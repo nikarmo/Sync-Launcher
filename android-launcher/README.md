@@ -1,0 +1,28 @@
+# Sync 3 Head Unit Launcher — Android APK Project
+
+This directory wraps the Sync 3 web launcher into a native **Android Home Launcher APK** (`com.sync3.launcher`) configured for 7-inch 1024×600 landscape car head units (Android 7.0+ / API 24–35).
+
+## Included Native Launcher Features
+- **True Android Home Launcher**: Registered with `HOME` + `DEFAULT` + `singleTask` intent filters so you can set it as your head unit's default launcher on boot.
+- **Immersive Fullscreen Landscape**: Hides Android status and navigation bars on pure black background and blocks the Back button from exiting the launcher.
+- **Native App Discovery & Launch**: Automatically lists and opens real installed head-unit apps (`PackageManager`) from the Apps drawer.
+- **Native Handoffs**: Direct Android `ACTION_DIAL` phone dialer handoff plus native Waze and Google Maps app launch intents.
+- **Hardware Controls**: Syncs screen brightness and media volume (`AudioManager`) with the head unit.
+
+## How to Build the `.apk`
+
+### Option 1: Zero-Setup Cloud Build via GitHub Actions (Recommended)
+1. Push this project to a GitHub repository.
+2. *(Optional)* In GitHub **Settings → Secrets and variables → Actions**, add `VITE_GOOGLE_MAPS_API_KEY` if you want live Google Maps baked into the APK.
+3. Open the **Actions** tab → **Build Sync 3 Launcher APK** → download `Sync3Launcher-debug-apk` (`app-debug.apk`).
+
+### Option 2: Build Locally in Android Studio
+1. From the project root, bundle the latest web build into Android assets:
+   ```bash
+   npm install
+   npm run sync:android
+   ```
+2. Open the `android-launcher/` folder in **Android Studio**.
+3. Wait for Gradle Sync to complete, then click **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+4. Copy `android-launcher/app/build/outputs/apk/debug/app-debug.apk` to a USB drive and install it on your Android head unit.
+5. Press the Home button on your head unit and choose **Sync 3 Launcher → Always**.

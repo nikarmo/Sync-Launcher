@@ -33,6 +33,14 @@ import {
   DEFAULT_TRACKS,
   FM_STATIONS,
 } from '../data/defaults';
+import {
+  adjustNativeAndroidVolume,
+  dialViaNativeAndroid,
+  getInstalledNativeAndroidApps,
+  isRunningInAndroidApk,
+  launchNativeAndroidPackage,
+  setNativeAndroidBrightness,
+} from '../utils/androidBridge';
 
 const STORAGE_KEY = 'sync3_headunit_state_v1';
 
@@ -286,6 +294,37 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     root.setAttribute('data-skin', settings.skin);
   }, [isDark, settings.skin]);
 
+  // Sync hardware brightness & discover installed apps when running inside the Android Launcher APK
+  useEffect(() => {
+    setNativeAndroidBrightness(settings.brightness);
+  }, [settings.brightness]);
+
+  useEffect(() => {
+    if (!isRunningInAndroidApk()) return;
+    const nativeApps = getInstalledNativeAndroidApps();
+    if (nativeApps.length === 0) return;
+
+    setApps((prev) => {
+      const existingPkgs = new Set(prev.map((a) => a.packageName));
+      const discovered: AndroidAppItem[] = [];
+      for (const item of nativeApps) {
+        if (existingPkgs.has(item.packageName)) continue;
+        existingPkgs.add(item.packageName);
+        discovered.push({
+          id: `android-${item.packageName}`,
+          name: item.name,
+          packageName: item.packageName,
+          category: 'System',
+          accentColor: '#1e3a5f',
+          iconKey: 'smartphone',
+          module: 'settings',
+          pinnedToHome: false,
+        });
+      }
+      return discovered.length > 0 ? [...prev, ...discovered] : prev;
+    });
+  }, []);
+
   // Persist launcher preferences
   useEffect(() => {
     try {
@@ -431,6 +470,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     (delta: number) => {
       setMuted(false);
       setVolume((v) => Math.max(0, Math.min(30, v + delta)));
+      adjustNativeAndroidVolume(delta);
       showVolumeRing();
     },
     [showVolumeRing]
@@ -641,12 +681,15 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       playClickTone();
       const sanitized = phone.replace(/[^0-9+*#]/g, '');
       if (settings.nativeDialerHandoff && sanitized) {
-        const link = document.createElement('a');
-        link.href = `tel:${sanitized}`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        const handledNatively = dialViaNativeAndroid(sanitized);
+        if (!handledNatively) {
+          const link = document.createElement('a');
+          link.href = `tel:${sanitized}`;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
       }
       const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       setActiveCall({
@@ -759,6 +802,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const launchAndroidApp = useCallback(
     (app: AndroidAppItem) => {
       playClickTone();
+      // Inside the Android Launcher APK, try launching the real installed Android package first
+      if (isRunningInAndroidApk() && app.packageName && launchNativeAndroidPackage(app.packageName)) {
+        return;
+      }
       switch (app.module) {
         case 'nav':
           setActiveTabRaw('nav');
