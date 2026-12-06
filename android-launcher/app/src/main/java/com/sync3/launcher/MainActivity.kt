@@ -55,8 +55,7 @@ class MainActivity : AppCompatActivity() {
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
-                databaseEnabled = true
-                geolocationEnabled = true
+                setGeolocationEnabled(true)
                 mediaPlaybackRequiresUserGesture = false
                 allowFileAccess = false
                 allowContentAccess = false
@@ -68,17 +67,18 @@ class MainActivity : AppCompatActivity() {
 
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
-                    view: WebView,
-                    request: WebResourceRequest
+                    view: WebView?,
+                    request: WebResourceRequest?
                 ): WebResourceResponse? {
-                    return assetLoader.shouldInterceptRequest(request.url)
+                    val uri = request?.url ?: return null
+                    return assetLoader.shouldInterceptRequest(uri)
                 }
 
                 override fun shouldOverrideUrlLoading(
-                    view: WebView,
-                    request: WebResourceRequest
+                    view: WebView?,
+                    request: WebResourceRequest?
                 ): Boolean {
-                    val uri = request.url
+                    val uri = request?.url ?: return false
                     val scheme = uri.scheme?.lowercase() ?: ""
                     val host = uri.host?.lowercase() ?: ""
 
@@ -168,7 +168,7 @@ class MainActivity : AppCompatActivity() {
             }
             startActivity(intent)
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             false
         }
     }
@@ -180,7 +180,7 @@ class MainActivity : AppCompatActivity() {
             }
             startActivity(intent)
             true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             false
         }
     }
@@ -202,7 +202,7 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     false
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 false
             }
         }
@@ -234,7 +234,7 @@ class MainActivity : AppCompatActivity() {
                 for (info in resolveInfos) {
                     val pkg = info.activityInfo?.packageName ?: continue
                     if (pkg == activity.packageName || !seen.add(pkg)) continue
-                    val label = info.loadLabel(pm)?.toString()?.trim().orEmpty()
+                    val label = info.loadLabel(pm).toString().trim()
                     if (label.isEmpty()) continue
                     arr.put(
                         JSONObject().apply {
@@ -244,7 +244,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
                 arr.toString()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 "[]"
             }
         }
@@ -268,7 +268,7 @@ class MainActivity : AppCompatActivity() {
                 val direction =
                     if (delta > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // Ignore if device restricts stream volume adjustment
             }
         }

@@ -38,7 +38,7 @@ jobs:
 
       - name: Build Debug Launcher APK
         working-directory: android-launcher
-        run: gradle assembleDebug
+        run: gradle assembleDebug --console=plain
 
       - name: Upload Sync 3 Launcher APK
         uses: actions/upload-artifact@v4
