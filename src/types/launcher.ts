@@ -1,0 +1,179 @@
+export type TabId = 'home' | 'audio' | 'climate' | 'phone' | 'nav' | 'apps' | 'settings';
+
+export type AudioSource = 'fm' | 'am' | 'bluetooth' | 'spotify' | 'usb';
+
+export type ThemeMode = 'day' | 'night' | 'auto';
+export type SkinVariant = 'sync34' | 'performance' | 'lincoln';
+export type UnitSystem = 'imperial' | 'metric';
+export type BootLogo = 'oval' | 'st' | 'raptor' | 'mustang' | 'bronco' | 'minimal';
+
+export interface MediaTrack {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  durationSec: number;
+  coverUrl: string;
+  source: 'bluetooth' | 'spotify' | 'usb';
+}
+
+export interface RadioPreset {
+  slot: number;
+  band: 'fm' | 'am';
+  frequency: number;
+  callsign: string;
+  genre: string;
+}
+
+export interface SoundSettings {
+  bass: number; // -7 to +7
+  mid: number; // -7 to +7
+  treble: number; // -7 to +7
+  balance: number; // -7 (left) to +7 (right)
+  fade: number; // -7 (rear) to +7 (front)
+  speedComp: 'off' | 'low' | 'medium' | 'high';
+  occupancy: 'all' | 'driver';
+}
+
+export interface ClimateState {
+  power: boolean;
+  auto: boolean;
+  ac: boolean;
+  maxAc: boolean;
+  dual: boolean;
+  recirculate: boolean;
+  frontDefrost: boolean;
+  rearDefrost: boolean;
+  driverTempF: number; // 60 to 85 (59 = LO, 86 = HI)
+  passengerTempF: number;
+  fanSpeed: number; // 0 to 7
+  ventWindshield: boolean;
+  ventFace: boolean;
+  ventFloor: boolean;
+  driverSeatHeat: 0 | 1 | 2 | 3;
+  driverSeatCool: 0 | 1 | 2 | 3;
+  passengerSeatHeat: 0 | 1 | 2 | 3;
+  passengerSeatCool: 0 | 1 | 2 | 3;
+  heatedWheel: boolean;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  phone: string;
+  label: string;
+  favorite: boolean;
+}
+
+export interface CallRecord {
+  id: string;
+  name: string;
+  phone: string;
+  type: 'incoming' | 'outgoing' | 'missed';
+  timeLabel: string;
+}
+
+export interface ActiveCall {
+  name: string;
+  phone: string;
+  startedAt: number;
+  muted: boolean;
+  onHold: boolean;
+  privacyHandset: boolean;
+}
+
+export interface NavPOI {
+  id: string;
+  name: string;
+  category: 'home' | 'work' | 'fuel' | 'coffee' | 'parking' | 'ev';
+  address: string;
+  x: number; // map coordinate 0..1000
+  y: number; // map coordinate 0..1000
+  distanceMi: number;
+  etaMin: number;
+}
+
+export interface MapDestination {
+  id: string;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+}
+
+export interface RouteSummary {
+  distanceMeters: number;
+  durationMillis: number;
+}
+
+export interface NavState {
+  carX: number;
+  carY: number;
+  headingDeg: number;
+  speedMph: number;
+  currentStreet: string;
+  zoom: number; // 0.7 to 2.2 (canvas)
+  mapZoom: number; // 4 to 20 (Google Maps)
+  mapCenter: { lat: number; lng: number };
+  viewMode: '2d-heading' | '2d-north' | '3d';
+  voiceGuidance: boolean;
+  drivingSim: boolean;
+  activeDestination: NavPOI | null;
+  activeMapDestination: MapDestination | null;
+  routeSummary: RouteSummary | null;
+  routeProgress: number; // 0 to 1
+  gpsCoords: { lat: number; lon: number } | null;
+}
+
+export type BuiltinAppModule =
+  | 'obd2'
+  | 'equalizer'
+  | 'weather'
+  | 'dashcam'
+  | 'zlink'
+  | 'calculator'
+  | 'nav'
+  | 'audio-spotify'
+  | 'audio-fm'
+  | 'audio-bt'
+  | 'reverse-cam'
+  | 'settings';
+
+export interface AndroidAppItem {
+  id: string;
+  name: string;
+  packageName: string;
+  category: 'Navigation' | 'Media' | 'Vehicle' | 'System';
+  accentColor: string;
+  iconKey: string;
+  module: BuiltinAppModule;
+  pinnedToHome: boolean;
+}
+
+export interface PairedDevice {
+  id: string;
+  name: string;
+  battery: number;
+  signal: number; // 1..4
+  connected: boolean;
+  audioProfile: boolean;
+  phoneProfile: boolean;
+}
+
+export type HomeLeftWidget = 'navi' | 'weather';
+
+export interface LauncherSettings {
+  themeMode: ThemeMode;
+  skin: SkinVariant;
+  brightness: number; // 30 to 100
+  clock24h: boolean;
+  units: UnitSystem;
+  touchBeep: boolean;
+  bootLogo: BootLogo;
+  outsideTempF: number;
+  wifiConnected: boolean;
+  wifiSsid: string;
+  nativeDialerHandoff: boolean;
+  preview1024x600: boolean;
+  homeLeftWidget: HomeLeftWidget;
+}

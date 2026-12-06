@@ -1,0 +1,303 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AdvancedMarker,
+  Map as GoogleMap,
+  MapCameraChangedEvent,
+  useApiLoadingStatus,
+  APILoadingStatus,
+  useMap,
+  useMapsLibrary,
+} from '@vis.gl/react-google-maps';
+import { useLauncher } from '../context/LauncherContext';
+import { SyncMapCanvas } from './SyncMapCanvas';
+import { isGmpQuotaError, notifyGmpQuotaExceeded } from '../utils/navHandoff';
+import { RouteSummary } from '../types/launcher';
+
+export const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || '';
+
+interface RouteOverlayProps {
+  originLat: number;
+  originLng: number;
+  destLat: number;
+  destLng: number;
+  onSummary: (summary: RouteSummary | null) => void;
+  onError?: (msg: string | null) => void;
+}
+
+type ComputeRoutesPromise = ReturnType<typeof google.maps.routes.Route.computeRoutes>;
+
+/**
+ * Computes and renders a driving route polyline via Routes API (Route.computeRoutes).
+ * Uses strict primitive dependencies, inFlightRef sharing, and latched error handling.
+ */
+const LiveRouteOverlay: React.FC<RouteOverlayProps> = ({
+  originLat,
+  originLng,
+  destLat,
+  destLng,
+  onSummary,
+  onError,
+}) => {
+  const map = useMap();
+  const routesLib = useMapsLibrary('routes');
+
+  const polylinesRef = useRef<google.maps.Polyline[]>([]);
+  const lastFetchedKeyRef = useRef<string | null>(null);
+  const inFlightRef = useRef<{ key: string; promise: ComputeRoutesPromise } | null>(null);
+  const onSummaryRef = useRef(onSummary);
+  const onErrorRef = useRef(onError);
+
+  useEffect(() => {
+    onSummaryRef.current = onSummary;
+    onErrorRef.current = onError;
+  });
+
+  const originKey = `${originLat.toFixed(5)},${originLng.toFixed(5)}`;
+  const destKey = `${destLat.toFixed(5)},${destLng.toFixed(5)}`;
+
+  useEffect(() => {
+    if (!routesLib || !map) {
+      polylinesRef.current.forEach((p) => p.setMap(null));
+      return;
+    }
+
+    const requestKey = `${originKey}->${destKey}:DRIVING`;
+    if (lastFetchedKeyRef.current === requestKey) {
+      polylinesRef.current.forEach((p) => {
+        if (p.getMap() !== map) p.setMap(map);
+      });
+      return;
+    }
+
+    let cancelled = false;
+    let activePromise: ComputeRoutesPromise;
+
+    if (inFlightRef.current?.key === requestKey) {
+      activePromise = inFlightRef.current.promise;
+    } else {
+      polylinesRef.current.forEach((p) => p.setMap(null));
+      polylinesRef.current = [];
+      lastFetchedKeyRef.current = null;
+
+      const request: google.maps.routes.ComputeRoutesRequest = {
+        origin: { lat: originLat, lng: originLng },
+        destination: { lat: destLat, lng: destLng },
+        travelMode: 'DRIVING',
+        fields: ['path', 'distanceMeters', 'durationMillis', 'viewport'],
+      };
+
+      activePromise = routesLib.Route.computeRoutes(request);
+      inFlightRef.current = { key: requestKey, promise: activePromise };
+    }
+
+    onErrorRef.current?.(null);
+
+    activePromise
+      .then((response) => {
+        if (cancelled) return;
+        if (inFlightRef.current?.key === requestKey) {
+          inFlightRef.current = null;
+        }
+        lastFetchedKeyRef.current = requestKey;
+
+        const primaryRoute = response?.routes?.[0];
+        if (!primaryRoute) {
+          onSummaryRef.current(null);
+          onErrorRef.current?.('No driving route found for this destination.');
+          return;
+        }
+
+        const newPolylines = primaryRoute.createPolylines();
+        newPolylines.forEach((polyline: google.maps.Polyline) => {
+          polyline.setOptions({
+            strokeColor: '#38bdf8',
+            strokeOpacity: 0.95,
+            strokeWeight: 6,
+          });
+          polyline.setMap(map);
+        });
+        polylinesRef.current = newPolylines;
+
+        if (primaryRoute.viewport) {
+          map.fitBounds(primaryRoute.viewport, 60);
+        }
+
+        onSummaryRef.current({
+          distanceMeters: primaryRoute.distanceMeters ?? 0,
+          durationMillis: primaryRoute.durationMillis ?? 0,
+        });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        if (inFlightRef.current?.key === requestKey) {
+          inFlightRef.current = null;
+        }
+        lastFetchedKeyRef.current = requestKey;
+        onSummaryRef.current(null);
+        if (isGmpQuotaError(err)) {
+          notifyGmpQuotaExceeded();
+        }
+        console.error('Error computing routes:', err);
+        onErrorRef.current?.(
+          err instanceof Error ? err.message : 'Unable to compute driving route.'
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [routesLib, map, originKey, destKey, originLat, originLng, destLat, destLng]);
+
+  useEffect(() => {
+    return () => {
+      polylinesRef.current.forEach((p) => p.setMap(null));
+      polylinesRef.current = [];
+    };
+  }, []);
+
+  return null;
+};
+
+interface MapCameraSyncProps {
+  centerLat: number;
+  centerLng: number;
+  zoom: number;
+  tilt: number;
+}
+
+const MapCameraSync: React.FC<MapCameraSyncProps> = ({ centerLat, centerLng, zoom, tilt }) => {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map) return;
+    map.setZoom(zoom);
+  }, [map, zoom]);
+
+  useEffect(() => {
+    if (!map) return;
+    map.setTilt(tilt);
+  }, [map, tilt]);
+
+  useEffect(() => {
+    if (!map) return;
+    map.panTo({ lat: centerLat, lng: centerLng });
+  }, [map, centerLat, centerLng]);
+
+  return null;
+};
+
+interface SyncGoogleMapProps {
+  compact?: boolean;
+  onMapClick?: () => void;
+  onRouteError?: (msg: string | null) => void;
+}
+
+export const SyncGoogleMap: React.FC<SyncGoogleMapProps> = ({
+  compact = false,
+  onMapClick,
+  onRouteError,
+}) => {
+  const { nav, isDark, updateNav, setRouteSummary } = useLauncher();
+  const loadingStatus = useApiLoadingStatus();
+  const [hasDragged, setHasDragged] = useState(false);
+
+  const handleCameraChanged = useCallback(
+    (ev: MapCameraChangedEvent) => {
+      if (compact) return;
+      const nextZoom = ev.detail.zoom;
+      if (typeof nextZoom === 'number' && Math.abs(nextZoom - nav.mapZoom) >= 0.5) {
+        updateNav({ mapZoom: Math.round(nextZoom) });
+      }
+    },
+    [compact, nav.mapZoom, updateNav]
+  );
+
+  // Graceful fallback to local Sync 3 map canvas if no key or auth failure
+  if (
+    !GOOGLE_MAPS_API_KEY ||
+    loadingStatus === APILoadingStatus.AUTH_FAILURE ||
+    loadingStatus === APILoadingStatus.FAILED
+  ) {
+    return <SyncMapCanvas compact={compact} onMapClick={onMapClick} />;
+  }
+
+  const originLat = nav.gpsCoords?.lat ?? nav.mapCenter.lat;
+  const originLng = nav.gpsCoords?.lon ?? nav.mapCenter.lng;
+  const tilt = nav.viewMode === '3d' ? 45 : 0;
+
+  return (
+    <div
+      className="relative w-full h-full"
+      onClick={compact && onMapClick ? onMapClick : undefined}
+    >
+      <GoogleMap
+        mapId="DEMO_MAP_ID"
+        colorScheme={isDark ? 'DARK' : 'LIGHT'}
+        defaultCenter={{ lat: originLat, lng: originLng }}
+        defaultZoom={compact ? Math.max(12, nav.mapZoom - 1) : nav.mapZoom}
+        gestureHandling={compact ? 'none' : 'greedy'}
+        disableDefaultUI
+        clickableIcons={!compact}
+        onDragstart={() => setHasDragged(true)}
+        onCameraChanged={handleCameraChanged}
+        internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+        style={{ width: '100%', height: '100%' }}
+      >
+        {/* Sync camera zoom/tilt/recenter when not actively dragging */}
+        {!hasDragged && (
+          <MapCameraSync
+            centerLat={originLat}
+            centerLng={originLng}
+            zoom={compact ? Math.max(12, nav.mapZoom - 1) : nav.mapZoom}
+            tilt={tilt}
+          />
+        )}
+
+        {/* Vehicle GPS Marker */}
+        <AdvancedMarker position={{ lat: originLat, lng: originLng }} title="Vehicle Position">
+          <div className="relative flex items-center justify-center w-9 h-9">
+            <span
+              className="absolute inset-0 rounded-full opacity-30"
+              style={{ backgroundColor: 'var(--sync-accent)' }}
+            />
+            <span
+              className="relative flex items-center justify-center w-5 h-5 rounded-full border-2 border-white shadow-md"
+              style={{ backgroundColor: 'var(--sync-accent)' }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-white" />
+            </span>
+          </div>
+        </AdvancedMarker>
+
+        {/* Active Destination Marker & Live Route Polyline */}
+        {nav.activeMapDestination && (
+          <>
+            <AdvancedMarker
+              position={{
+                lat: nav.activeMapDestination.lat,
+                lng: nav.activeMapDestination.lng,
+              }}
+              title={nav.activeMapDestination.name}
+            >
+              <div className="flex flex-col items-center">
+                <div className="px-2 py-0.5 mb-1 rounded-md bg-black/85 text-white text-[11px] font-semibold shadow-md whitespace-nowrap max-w-[160px] truncate border border-white/20">
+                  {nav.activeMapDestination.name}
+                </div>
+                <div className="w-4 h-4 rounded-full bg-red-600 border-2 border-white shadow-lg" />
+              </div>
+            </AdvancedMarker>
+
+            <LiveRouteOverlay
+              originLat={originLat}
+              originLng={originLng}
+              destLat={nav.activeMapDestination.lat}
+              destLng={nav.activeMapDestination.lng}
+              onSummary={setRouteSummary}
+              onError={onRouteError}
+            />
+          </>
+        )}
+      </GoogleMap>
+    </div>
+  );
+};

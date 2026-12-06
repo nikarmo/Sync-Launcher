@@ -1,0 +1,149 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect, useState } from 'react';
+import { APIProvider } from '@vis.gl/react-google-maps';
+import { LauncherProvider, useLauncher } from './context/LauncherContext';
+import { TopStatusBar } from './components/TopStatusBar';
+import { BottomDock } from './components/BottomDock';
+import {
+  CalmScreenOverlay,
+  ReverseCameraOverlay,
+  VolumeRingOverlay,
+} from './components/Overlays';
+import { AppModuleModal } from './components/AppModuleModal';
+import { GOOGLE_MAPS_API_KEY } from './components/SyncGoogleMap';
+import { HomeScreen } from './screens/HomeScreen';
+import { AudioScreen } from './screens/AudioScreen';
+import { ClimateScreen } from './screens/ClimateScreen';
+import { PhoneScreen } from './screens/PhoneScreen';
+import { NavigationScreen } from './screens/NavigationScreen';
+import { AppsScreen } from './screens/AppsScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
+
+const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => void }> = ({
+  quotaExceeded,
+  onDismissQuota,
+}) => {
+  const { activeTab, settings } = useLauncher();
+
+  const renderScreen = () => {
+    switch (activeTab) {
+      case 'home':
+        return <HomeScreen />;
+      case 'audio':
+        return <AudioScreen />;
+      case 'climate':
+        return <ClimateScreen />;
+      case 'phone':
+        return <PhoneScreen />;
+      case 'nav':
+        return <NavigationScreen />;
+      case 'apps':
+        return <AppsScreen />;
+      case 'settings':
+        return <SettingsScreen />;
+    }
+  };
+
+  // Real head-unit backlight dimmer overlay based on brightness setting
+  const dimOpacity = Math.max(0, (100 - settings.brightness) / 100) * 0.72;
+
+  const shellContent = (
+    <div
+      className={`relative flex flex-col overflow-hidden ${
+        settings.preview1024x600
+          ? 'w-[1024px] h-[600px] max-w-full max-h-full rounded-xl border border-zinc-700 shadow-2xl'
+          : 'h-screen w-screen'
+      }`}
+      style={{ backgroundColor: 'var(--sync-canvas)' }}
+    >
+      {quotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm flex items-center justify-center gap-3">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+          <button
+            type="button"
+            onClick={onDismissQuota}
+            className="text-xs font-bold px-2 py-0.5 rounded bg-amber-200/80 hover:bg-amber-300/80 text-amber-950 shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <TopStatusBar />
+
+      <main className="relative flex-1 min-h-0 w-full overflow-hidden">
+        {renderScreen()}
+        <AppModuleModal />
+      </main>
+
+      <BottomDock />
+
+      <VolumeRingOverlay />
+      <CalmScreenOverlay />
+      <ReverseCameraOverlay />
+
+      {/* Backlight Dimmer Layer */}
+      {dimOpacity > 0.01 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[60] bg-black transition-opacity duration-150"
+          style={{ opacity: dimOpacity }}
+        />
+      )}
+    </div>
+  );
+
+  if (settings.preview1024x600) {
+    return (
+      <div className="h-screen w-screen bg-black flex items-center justify-center p-2 overflow-hidden">
+        {shellContent}
+      </div>
+    );
+  }
+
+  return shellContent;
+};
+
+export default function App() {
+  const [quotaExceeded, setQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const onQuota = () => setQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuota);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuota);
+  }, []);
+
+  const appTree = (
+    <LauncherProvider>
+      <HeadUnitShell
+        quotaExceeded={quotaExceeded}
+        onDismissQuota={() => setQuotaExceeded(false)}
+      />
+    </LauncherProvider>
+  );
+
+  if (GOOGLE_MAPS_API_KEY) {
+    return (
+      <APIProvider apiKey={GOOGLE_MAPS_API_KEY} language="en" region="US">
+        {appTree}
+      </APIProvider>
+    );
+  }
+
+  return appTree;
+}

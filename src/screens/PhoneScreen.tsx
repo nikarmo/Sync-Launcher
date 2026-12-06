@@ -1,0 +1,499 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Bluetooth,
+  Clock,
+  Delete,
+  Grid3X3,
+  Mic,
+  MicOff,
+  Pause,
+  Phone,
+  PhoneCall,
+  PhoneIncoming,
+  PhoneMissed,
+  PhoneOff,
+  PhoneOutgoing,
+  Smartphone,
+  Star,
+  Users,
+} from 'lucide-react';
+import { useLauncher } from '../context/LauncherContext';
+
+type PhoneTab = 'keypad' | 'recents' | 'contacts' | 'favorites' | 'devices';
+
+const DIAL_KEYS: Array<{ digit: string; letters: string }> = [
+  { digit: '1', letters: '' },
+  { digit: '2', letters: 'ABC' },
+  { digit: '3', letters: 'DEF' },
+  { digit: '4', letters: 'GHI' },
+  { digit: '5', letters: 'JKL' },
+  { digit: '6', letters: 'MNO' },
+  { digit: '7', letters: 'PQRS' },
+  { digit: '8', letters: 'TUV' },
+  { digit: '9', letters: 'WXYZ' },
+  { digit: '*', letters: '' },
+  { digit: '0', letters: '+' },
+  { digit: '#', letters: '' },
+];
+
+export const PhoneScreen: React.FC = () => {
+  const {
+    now,
+    devices,
+    connectedDevice,
+    connectDevice,
+    contacts,
+    toggleFavoriteContact,
+    recents,
+    activeCall,
+    startCall,
+    endCall,
+    toggleCallFlag,
+    playClickTone,
+  } = useLauncher();
+
+  const [subTab, setSubTab] = useState<PhoneTab>('keypad');
+  const [dialBuffer, setDialBuffer] = useState<string>('');
+  const [contactSearch, setContactSearch] = useState<string>('');
+
+  const callElapsed = activeCall
+    ? Math.max(0, Math.floor((now.getTime() - activeCall.startedAt) / 1000))
+    : 0;
+  const callTimer = `${Math.floor(callElapsed / 60)
+    .toString()
+    .padStart(2, '0')}:${(callElapsed % 60).toString().padStart(2, '0')}`;
+
+  const filteredContacts = useMemo(() => {
+    const base = subTab === 'favorites' ? contacts.filter((c) => c.favorite) : contacts;
+    const q = contactSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q)
+    );
+  }, [contacts, subTab, contactSearch]);
+
+  const tabs: Array<{ id: PhoneTab; label: string; Icon: React.FC<{ className?: string }> }> = [
+    { id: 'keypad', label: 'Keypad', Icon: Grid3X3 },
+    { id: 'recents', label: 'Recents', Icon: Clock },
+    { id: 'contacts', label: 'Contacts', Icon: Users },
+    { id: 'favorites', label: 'Favorites', Icon: Star },
+    { id: 'devices', label: 'Devices', Icon: Bluetooth },
+  ];
+
+  return (
+    <div className="h-full w-full p-2.5 sm:p-3 flex flex-col sm:flex-row gap-2.5 sm:gap-3 overflow-hidden">
+      {/* Left Rail */}
+      <aside className="sync-panel sm:w-[144px] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto">
+        {tabs.map(({ id, label, Icon }) => {
+          const active = subTab === id && !activeCall;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setSubTab(id)}
+              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[44px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+              style={{
+                backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
+                borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                color: active ? '#ffffff' : 'var(--sync-ink)',
+              }}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+
+        {connectedDevice && (
+          <div
+            className="hidden sm:flex flex-col mt-auto pt-2 px-2 border-t text-xs"
+            style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink-muted)' }}
+          >
+            <span className="font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
+              {connectedDevice.name}
+            </span>
+            <span className="tabular-nums mt-0.5">Battery {connectedDevice.battery}%</span>
+          </div>
+        )}
+      </aside>
+
+      {/* Main Panel */}
+      <section className="sync-panel flex-1 rounded-xl p-3 sm:p-4 flex flex-col min-w-0 overflow-y-auto">
+        {activeCall ? (
+          /* ACTIVE IN-CALL CONSOLE */
+          <div className="h-full flex flex-col items-center justify-between py-2 gap-4">
+            <div className="flex flex-col items-center text-center gap-1.5">
+              <div
+                className="w-16 h-16 rounded-full flex items-center justify-center font-display text-xl font-bold text-white"
+                style={{ backgroundColor: 'var(--sync-accent)' }}
+              >
+                {activeCall.name
+                  .split(' ')
+                  .map((p) => p[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase()}
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold" style={{ color: 'var(--sync-ink)' }}>
+                {activeCall.name}
+              </h2>
+              <div className="text-sm" style={{ color: 'var(--sync-ink-muted)' }}>
+                {activeCall.phone} ·{' '}
+                <span
+                  className="font-mono-tabular font-semibold"
+                  style={{ color: activeCall.onHold ? 'var(--sync-heat)' : 'var(--sync-success)' }}
+                >
+                  {activeCall.onHold ? 'On Hold' : callTimer}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 w-full max-w-md">
+              <button
+                type="button"
+                onClick={() => toggleCallFlag('muted')}
+                className="sync-press flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border text-xs font-semibold"
+                style={{
+                  backgroundColor: activeCall.muted
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: activeCall.muted ? 'var(--sync-accent)' : 'var(--sync-border)',
+                  color: activeCall.muted ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                {activeCall.muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                <span>{activeCall.muted ? 'Muted' : 'Mute'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleCallFlag('onHold')}
+                className="sync-press flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border text-xs font-semibold"
+                style={{
+                  backgroundColor: activeCall.onHold
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: activeCall.onHold ? 'var(--sync-accent)' : 'var(--sync-border)',
+                  color: activeCall.onHold ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                <Pause className="w-5 h-5" />
+                <span>{activeCall.onHold ? 'Resume' : 'Hold'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleCallFlag('privacyHandset')}
+                className="sync-press flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border text-xs font-semibold"
+                style={{
+                  backgroundColor: activeCall.privacyHandset
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: activeCall.privacyHandset
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-border)',
+                  color: activeCall.privacyHandset ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                <Smartphone className="w-5 h-5" />
+                <span>{activeCall.privacyHandset ? 'Handset' : 'Privacy'}</span>
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full max-w-md">
+              <a
+                href={`tel:${activeCall.phone.replace(/[^0-9+*#]/g, '')}`}
+                className="sync-press flex items-center justify-center gap-2 w-full min-h-[54px] rounded-xl border text-sm font-semibold whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                  color: 'var(--sync-ink)',
+                }}
+              >
+                <PhoneCall className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                <span>Open Native Dialer</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={endCall}
+                className="sync-press flex items-center justify-center gap-2.5 w-full min-h-[54px] rounded-xl text-base font-bold text-white whitespace-nowrap"
+                style={{ backgroundColor: 'var(--sync-danger)' }}
+              >
+                <PhoneOff className="w-5 h-5" />
+                <span>End Call</span>
+              </button>
+            </div>
+          </div>
+        ) : subTab === 'keypad' ? (
+          /* SYNC 3 DIAL PAD */
+          <div className="h-full grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div className="md:col-span-5 flex flex-col gap-2.5">
+              <div
+                className="min-h-[54px] px-3.5 rounded-xl border flex items-center justify-between gap-2"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                }}
+              >
+                <span
+                  className="font-mono-tabular text-xl sm:text-2xl font-bold truncate"
+                  style={{ color: 'var(--sync-ink)' }}
+                >
+                  {dialBuffer || 'Enter Number'}
+                </span>
+                {dialBuffer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClickTone();
+                      setDialBuffer((b) => b.slice(0, -1));
+                    }}
+                    aria-label="Backspace"
+                    className="sync-press flex items-center justify-center w-10 h-10 rounded-lg shrink-0"
+                    style={{ color: 'var(--sync-ink-muted)' }}
+                  >
+                    <Delete className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={!dialBuffer}
+                onClick={() => {
+                  const matched = contacts.find(
+                    (c) => c.phone.replace(/\D/g, '') === dialBuffer.replace(/\D/g, '')
+                  );
+                  startCall(matched?.name ?? dialBuffer, dialBuffer);
+                  setDialBuffer('');
+                }}
+                className="sync-press flex items-center justify-center gap-2 min-h-[50px] rounded-xl text-base font-bold text-white disabled:opacity-45"
+                style={{ backgroundColor: 'var(--sync-success)' }}
+              >
+                <Phone className="w-5 h-5" />
+                <span>Call</span>
+              </button>
+
+              <div className="hidden md:block pt-1">
+                <div className="text-xs font-semibold mb-1.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                  Quick Dial Favorites
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {contacts
+                    .filter((c) => c.favorite)
+                    .slice(0, 3)
+                    .map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => startCall(c.name, c.phone)}
+                        className="sync-press flex items-center justify-between px-3 min-h-[42px] rounded-lg border text-left"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                        }}
+                      >
+                        <span className="text-sm font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
+                          {c.name}
+                        </span>
+                        <PhoneCall className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="md:col-span-7 grid grid-cols-3 gap-2 max-w-md w-full mx-auto">
+              {DIAL_KEYS.map(({ digit, letters }) => (
+                <button
+                  key={digit}
+                  type="button"
+                  onClick={() => {
+                    playClickTone();
+                    if (dialBuffer.length < 15) setDialBuffer((b) => b + digit);
+                  }}
+                  className="sync-press flex flex-col items-center justify-center min-h-[54px] rounded-xl border"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  <span className="font-display text-xl sm:text-2xl font-bold leading-none">{digit}</span>
+                  {letters && (
+                    <span
+                      className="text-[10px] font-semibold tracking-widest mt-0.5"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      {letters}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : subTab === 'recents' ? (
+          <div className="flex flex-col gap-2">
+            <h2 className="font-display text-lg font-bold mb-1" style={{ color: 'var(--sync-ink)' }}>
+              Recent Calls
+            </h2>
+            {recents.map((rec) => (
+              <button
+                key={rec.id}
+                type="button"
+                onClick={() => startCall(rec.name, rec.phone)}
+                className="sync-press flex items-center justify-between gap-3 px-4 min-h-[60px] rounded-xl border text-left"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                }}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  {rec.type === 'missed' ? (
+                    <PhoneMissed className="w-5 h-5 shrink-0" style={{ color: 'var(--sync-danger)' }} />
+                  ) : rec.type === 'incoming' ? (
+                    <PhoneIncoming className="w-5 h-5 shrink-0" style={{ color: 'var(--sync-success)' }} />
+                  ) : (
+                    <PhoneOutgoing className="w-5 h-5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  )}
+                  <div className="min-w-0">
+                    <div
+                      className="text-base font-semibold truncate"
+                      style={{
+                        color: rec.type === 'missed' ? 'var(--sync-danger)' : 'var(--sync-ink)',
+                      }}
+                    >
+                      {rec.name}
+                    </div>
+                    <div className="text-xs font-mono-tabular" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {rec.phone}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-xs font-semibold whitespace-nowrap" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {rec.timeLabel}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : subTab === 'devices' ? (
+          <div className="flex flex-col gap-3">
+            <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+              Paired Bluetooth Phones
+            </h2>
+            {devices.map((dev) => (
+              <div
+                key={dev.id}
+                className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: dev.connected ? 'var(--sync-accent)' : 'var(--sync-border)',
+                }}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <Smartphone className="w-6 h-6 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <div className="min-w-0">
+                    <div className="text-base font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
+                      {dev.name}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {dev.connected ? 'Connected · Phone & Media Audio' : 'Paired · Stand-by'} · Battery{' '}
+                      {dev.battery}%
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => connectDevice(dev.id)}
+                  className="sync-press px-4 min-h-[44px] rounded-lg text-xs font-semibold whitespace-nowrap"
+                  style={{
+                    backgroundColor: dev.connected ? 'var(--sync-danger)' : 'var(--sync-accent)',
+                    color: '#ffffff',
+                  }}
+                >
+                  {dev.connected ? 'Disconnect' : 'Connect'}
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          /* CONTACTS / FAVORITES */
+          <div className="flex flex-col gap-3 h-full">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+                {subTab === 'favorites' ? 'Favorite Contacts' : 'Phonebook'}
+              </h2>
+              <input
+                type="text"
+                value={contactSearch}
+                onChange={(e) => setContactSearch(e.target.value)}
+                placeholder="Filter contacts..."
+                className="w-48 sm:w-64 min-h-[42px] px-3 rounded-lg border text-sm focus:outline-none"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                  color: 'var(--sync-ink)',
+                }}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2 overflow-y-auto pr-1">
+              {filteredContacts.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between gap-3 px-4 min-h-[60px] rounded-xl border"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => startCall(c.name, c.phone)}
+                    className="flex-1 flex items-center gap-3 text-left min-w-0 py-2"
+                  >
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
+                      style={{ backgroundColor: 'var(--sync-accent)' }}
+                    >
+                      {c.name[0]}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-base font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
+                        {c.name}
+                      </div>
+                      <div className="text-xs font-mono-tabular" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {c.label} · {c.phone}
+                      </div>
+                    </div>
+                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleFavoriteContact(c.id)}
+                      aria-label={c.favorite ? 'Remove favorite' : 'Add favorite'}
+                      className="sync-press flex items-center justify-center w-11 h-11 rounded-lg"
+                      style={{ color: c.favorite ? '#d97706' : 'var(--sync-ink-subtle)' }}
+                    >
+                      <Star className="w-5 h-5" fill={c.favorite ? '#d97706' : 'none'} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startCall(c.name, c.phone)}
+                      aria-label={`Call ${c.name}`}
+                      className="sync-press flex items-center justify-center w-11 h-11 rounded-lg text-white"
+                      style={{ backgroundColor: 'var(--sync-success)' }}
+                    >
+                      <Phone className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};

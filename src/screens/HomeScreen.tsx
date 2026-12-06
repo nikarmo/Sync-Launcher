@@ -1,0 +1,545 @@
+import React from 'react';
+import {
+  Bluetooth,
+  Calculator,
+  Camera,
+  CloudSun,
+  CornerUpRight,
+  ExternalLink,
+  Gauge,
+  LayoutGrid,
+  MapPin,
+  Music2,
+  Navigation,
+  Pause,
+  Phone,
+  PhoneCall,
+  Play,
+  Radio,
+  Settings,
+  SkipBack,
+  SkipForward,
+  Sliders,
+  Smartphone,
+  Video,
+} from 'lucide-react';
+import { useLauncher } from '../context/LauncherContext';
+import { SyncGoogleMap } from '../components/SyncGoogleMap';
+import { HomeWeatherPanel } from '../components/HomeWeatherPanel';
+import { AndroidAppItem } from '../types/launcher';
+import { buildGoogleMapsUrl, buildWazeUrl } from '../utils/navHandoff';
+
+function renderShortcutIcon(key: string) {
+  const cls = 'w-5 h-5';
+  switch (key) {
+    case 'navigation':
+      return <Navigation className={cls} />;
+    case 'music':
+      return <Music2 className={cls} />;
+    case 'gauge':
+      return <Gauge className={cls} />;
+    case 'sliders':
+      return <Sliders className={cls} />;
+    case 'video':
+      return <Video className={cls} />;
+    case 'cloud':
+      return <CloudSun className={cls} />;
+    case 'radio':
+      return <Radio className={cls} />;
+    case 'camera':
+      return <Camera className={cls} />;
+    case 'bluetooth':
+      return <Bluetooth className={cls} />;
+    case 'calculator':
+      return <Calculator className={cls} />;
+    case 'settings':
+      return <Settings className={cls} />;
+    default:
+      return <Smartphone className={cls} />;
+  }
+}
+
+export const HomeScreen: React.FC = () => {
+  const {
+    setActiveTab,
+    settings,
+    updateSettings,
+    nav,
+    audioSource,
+    isPlaying,
+    togglePlay,
+    currentTrack,
+    trackElapsedSec,
+    nextTrackOrStation,
+    prevTrackOrStation,
+    fmFreq,
+    amFreq,
+    stationInfo,
+    connectedDevice,
+    contacts,
+    activeCall,
+    startCall,
+    endCall,
+    apps,
+    launchAndroidApp,
+    formatSpeed,
+    formatDistance,
+  } = useLauncher();
+
+  const speed = formatSpeed(nav.speedMph);
+  const pinnedApps: AndroidAppItem[] = apps.filter((a) => a.pinnedToHome).slice(0, 4);
+  const favContacts = contacts.filter((c) => c.favorite).slice(0, 2);
+  const isRadio = audioSource === 'fm' || audioSource === 'am';
+  const showWeather = settings.homeLeftWidget === 'weather';
+
+  const originCenter = nav.gpsCoords
+    ? { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon }
+    : nav.mapCenter;
+  const wazeUrl = buildWazeUrl(nav.activeMapDestination, originCenter);
+  const googleMapsUrl = buildGoogleMapsUrl(nav.activeMapDestination, originCenter);
+
+  const routeMiles = nav.routeSummary ? nav.routeSummary.distanceMeters / 1609.344 : null;
+  const routeMin = nav.routeSummary
+    ? Math.max(1, Math.round(nav.routeSummary.durationMillis / 60000))
+    : null;
+
+  const sourceLabel =
+    audioSource === 'fm'
+      ? 'FM Radio'
+      : audioSource === 'am'
+        ? 'AM Radio'
+        : audioSource === 'spotify'
+          ? 'Spotify'
+          : audioSource === 'bluetooth'
+            ? 'Bluetooth Audio'
+            : 'USB Media';
+
+  const progressPct = Math.min(100, (trackElapsedSec / Math.max(1, currentTrack.durationSec)) * 100);
+
+  return (
+    <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3 overflow-hidden">
+      {/* LEFT HALF (Iconic Sync 3 Primary Tile — Toggleable between Live Navi & Weather) */}
+      <section
+        aria-label={showWeather ? 'Weather widget' : 'Navigation preview'}
+        className="sync-panel relative md:col-span-7 rounded-xl overflow-hidden flex flex-col min-h-[200px]"
+      >
+        {/* Top-Right Navi | Weather Segmented Switch */}
+        <div
+          role="tablist"
+          aria-label="Home left widget mode"
+          className="absolute top-2.5 right-2.5 z-20 flex items-center p-0.5 rounded-lg border shadow-md"
+          style={{
+            backgroundColor: 'var(--sync-surface-raised)',
+            borderColor: 'var(--sync-border-strong)',
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!showWeather}
+            onClick={() => updateSettings({ homeLeftWidget: 'navi' })}
+            className="sync-press flex items-center gap-1.5 px-2.5 min-h-[34px] rounded-md text-xs font-bold transition-colors"
+            style={{
+              backgroundColor: !showWeather ? 'var(--sync-accent)' : 'transparent',
+              color: !showWeather ? '#ffffff' : 'var(--sync-ink-muted)',
+            }}
+          >
+            <Navigation className="w-3.5 h-3.5" />
+            <span>Navi</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={showWeather}
+            onClick={() => updateSettings({ homeLeftWidget: 'weather' })}
+            className="sync-press flex items-center gap-1.5 px-2.5 min-h-[34px] rounded-md text-xs font-bold transition-colors"
+            style={{
+              backgroundColor: showWeather ? 'var(--sync-accent)' : 'transparent',
+              color: showWeather ? '#ffffff' : 'var(--sync-ink-muted)',
+            }}
+          >
+            <CloudSun className="w-3.5 h-3.5" />
+            <span>Weather</span>
+          </button>
+        </div>
+
+        {showWeather ? (
+          <HomeWeatherPanel />
+        ) : (
+          <div className="relative flex-1 w-full h-full">
+            <SyncGoogleMap compact onMapClick={() => setActiveTab('nav')} />
+
+            {/* Top-left Active Route Banner or Quick Navigation Trigger */}
+            {nav.activeMapDestination ? (
+              <button
+                type="button"
+                onClick={() => setActiveTab('nav')}
+                className="sync-press absolute top-2.5 left-2.5 max-w-[calc(100%-190px)] flex items-center gap-2 px-3 py-1.5 rounded-lg text-left text-white shadow-md z-10"
+                style={{ backgroundColor: 'var(--sync-accent)' }}
+              >
+                <CornerUpRight className="w-5 h-5 shrink-0" />
+                <div className="min-w-0">
+                  {routeMiles != null && routeMin != null && (
+                    <div className="text-[11px] font-medium opacity-90 tabular-nums">
+                      {formatDistance(routeMiles)} · {routeMin} min
+                    </div>
+                  )}
+                  <div className="text-xs sm:text-sm font-semibold truncate">
+                    {nav.activeMapDestination.name}
+                  </div>
+                </div>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveTab('nav')}
+                className="sync-press absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--sync-surface-raised)',
+                  borderColor: 'var(--sync-border-strong)',
+                  color: 'var(--sync-ink)',
+                }}
+              >
+                <Navigation className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                <span>Open Map</span>
+              </button>
+            )}
+
+            {/* Bottom-left Live Speed Readout */}
+            <div
+              className="absolute bottom-2.5 left-2.5 z-10 flex items-baseline gap-1.5 px-3 py-1.5 rounded-lg border shadow-sm"
+              style={{
+                backgroundColor: 'var(--sync-surface-raised)',
+                borderColor: 'var(--sync-border-strong)',
+              }}
+            >
+              <span
+                className="font-mono-tabular text-2xl font-bold leading-none"
+                style={{ color: 'var(--sync-ink)' }}
+              >
+                {speed.value}
+              </span>
+              <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                {speed.unit}
+              </span>
+            </div>
+
+            {/* Bottom-right Quick Waze & Google Maps Android Handoff Buttons */}
+            <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1.5">
+              <a
+                href={wazeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sync-press flex items-center gap-1 px-2.5 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
+                style={{ backgroundColor: '#0284c7' }}
+              >
+                <Navigation className="w-3.5 h-3.5 shrink-0" />
+                <span>Waze</span>
+                <ExternalLink className="w-3 h-3 opacity-80 shrink-0" />
+              </a>
+              <a
+                href={googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sync-press flex items-center gap-1 px-2.5 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
+                style={{ backgroundColor: '#15803d' }}
+              >
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span>Maps</span>
+                <ExternalLink className="w-3 h-3 opacity-80 shrink-0" />
+              </a>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* RIGHT HALF (Stacked Sync 3 Audio Tile + Phone & Android Launcher Shortcuts Tile) */}
+      <div className="md:col-span-5 flex flex-col gap-2.5 sm:gap-3 min-h-0">
+        {/* TOP RIGHT: Audio Now Playing Tile */}
+        <section
+          aria-label="Audio widget"
+          className="sync-panel flex-1 rounded-xl p-3 sm:p-3.5 flex flex-col justify-between min-h-0"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('audio')}
+              className="flex items-center gap-1.5 text-left min-w-0 hover:opacity-80"
+            >
+              <Music2 className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+              <span
+                className="text-xs font-semibold tracking-wide truncate"
+                style={{ color: 'var(--sync-ink-muted)' }}
+              >
+                {sourceLabel}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('audio')}
+              className="text-xs font-semibold whitespace-nowrap hover:underline"
+              style={{ color: 'var(--sync-accent)' }}
+            >
+              Sources
+            </button>
+          </div>
+
+          {isRadio ? (
+            <button
+              type="button"
+              onClick={() => setActiveTab('audio')}
+              className="my-1 flex items-center justify-between gap-3 text-left"
+            >
+              <div>
+                <div className="flex items-baseline gap-2">
+                  <span
+                    className="font-display text-3xl sm:text-4xl font-bold tabular-nums tracking-tight"
+                    style={{ color: 'var(--sync-ink)' }}
+                  >
+                    {audioSource === 'fm' ? fmFreq.toFixed(1) : amFreq}
+                  </span>
+                  <span
+                    className="text-sm font-semibold"
+                    style={{ color: 'var(--sync-accent)' }}
+                  >
+                    {audioSource === 'fm' ? 'FM' : 'AM'}
+                  </span>
+                </div>
+                <div
+                  className="text-xs sm:text-sm font-medium mt-0.5 truncate"
+                  style={{ color: 'var(--sync-ink-muted)' }}
+                >
+                  {stationInfo.callsign} · {stationInfo.genre}
+                </div>
+              </div>
+            </button>
+          ) : (
+            <div className="my-1 flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('audio')}
+                className="w-[64px] h-[64px] rounded-lg overflow-hidden shrink-0 border"
+                style={{
+                  borderColor: 'var(--sync-border)',
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                }}
+              >
+                <img
+                  src={currentTrack.coverUrl}
+                  alt={currentTrack.album}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('audio')}
+                className="flex-1 min-w-0 text-left"
+              >
+                <div
+                  className="font-display text-base sm:text-lg font-bold truncate"
+                  style={{ color: 'var(--sync-ink)' }}
+                >
+                  {currentTrack.title}
+                </div>
+                <div
+                  className="text-xs sm:text-sm font-medium truncate"
+                  style={{ color: 'var(--sync-ink-muted)' }}
+                >
+                  {currentTrack.artist}
+                </div>
+                <div
+                  className="mt-2 h-1.5 w-full rounded-full overflow-hidden"
+                  style={{ backgroundColor: 'var(--sync-border)' }}
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${progressPct}%`,
+                      backgroundColor: 'var(--sync-accent)',
+                    }}
+                  />
+                </div>
+              </button>
+            </div>
+          )}
+
+          {/* Tactile Transport Controls */}
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={prevTrackOrStation}
+              aria-label="Previous"
+              className="sync-press flex items-center justify-center min-h-[44px] rounded-lg border"
+              style={{
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: 'var(--sync-border)',
+                color: 'var(--sync-ink)',
+              }}
+            >
+              <SkipBack className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={isPlaying ? 'Pause' : 'Play'}
+              className="sync-press flex items-center justify-center min-h-[44px] rounded-lg text-white"
+              style={{ backgroundColor: 'var(--sync-accent)' }}
+            >
+              {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={nextTrackOrStation}
+              aria-label="Next"
+              className="sync-press flex items-center justify-center min-h-[44px] rounded-lg border"
+              style={{
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: 'var(--sync-border)',
+                color: 'var(--sync-ink)',
+              }}
+            >
+              <SkipForward className="w-5 h-5" />
+            </button>
+          </div>
+        </section>
+
+        {/* BOTTOM RIGHT: Phone Status & Pinned Android Apps Launcher Tile */}
+        <section
+          aria-label="Phone and Android quick apps"
+          className="sync-panel flex-1 rounded-xl p-3 sm:p-3.5 flex flex-col justify-between min-h-0"
+        >
+          {/* Phone Header + Quick Dial */}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('phone')}
+                className="flex items-center gap-1.5 min-w-0 hover:opacity-80"
+              >
+                <Phone className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                <span
+                  className="text-xs font-semibold truncate"
+                  style={{ color: 'var(--sync-ink-muted)' }}
+                >
+                  {connectedDevice
+                    ? `${connectedDevice.name} · ${connectedDevice.battery}%`
+                    : 'No Phone Connected'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('phone')}
+                className="text-xs font-semibold whitespace-nowrap hover:underline"
+                style={{ color: 'var(--sync-accent)' }}
+              >
+                Keypad
+              </button>
+            </div>
+
+            {activeCall ? (
+              <div
+                className="flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-lg border"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
+                    {activeCall.name}
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--sync-success)' }}>
+                    Active Call
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={endCall}
+                  className="sync-press px-3 min-h-[38px] rounded-lg text-xs font-semibold text-white whitespace-nowrap"
+                  style={{ backgroundColor: 'var(--sync-danger)' }}
+                >
+                  End Call
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {favContacts.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => startCall(c.name, c.phone)}
+                    className="sync-press flex items-center gap-2 px-2.5 min-h-[42px] rounded-lg border text-left min-w-0"
+                    style={{
+                      backgroundColor: 'var(--sync-surface-subtle)',
+                      borderColor: 'var(--sync-border)',
+                    }}
+                  >
+                    <PhoneCall
+                      className="w-3.5 h-3.5 shrink-0"
+                      style={{ color: 'var(--sync-accent)' }}
+                    />
+                    <span
+                      className="text-xs sm:text-sm font-semibold truncate"
+                      style={{ color: 'var(--sync-ink)' }}
+                    >
+                      {c.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Hairline Divider + Android Head Unit Quick Launch Row */}
+          <div
+            className="pt-2 mt-2 border-t"
+            style={{ borderColor: 'var(--sync-border)' }}
+          >
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                Android Apps
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('apps')}
+                className="flex items-center gap-1 text-xs font-semibold hover:underline"
+                style={{ color: 'var(--sync-accent)' }}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>All Apps</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {pinnedApps.map((app) => (
+                <button
+                  key={app.id}
+                  type="button"
+                  onClick={() => launchAndroidApp(app)}
+                  className="sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[54px] rounded-lg border"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                  }}
+                >
+                  <span
+                    className="flex items-center justify-center w-7 h-7 rounded-md text-white"
+                    style={{ backgroundColor: app.accentColor }}
+                  >
+                    {renderShortcutIcon(app.iconKey)}
+                  </span>
+                  <span
+                    className="text-[10px] sm:text-[11px] font-semibold truncate max-w-full"
+                    style={{ color: 'var(--sync-ink)' }}
+                  >
+                    {app.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,165 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Sync 3.4 Day Mode — Cool brushed automotive ice-blue & crisp white panels */
+    --sync-canvas: #dce5f0;
+    --sync-canvas-deep: #cfdbe9;
+    --sync-surface: #f7fafd;
+    --sync-surface-raised: #ffffff;
+    --sync-surface-subtle: #e7eff8;
+    --sync-bar: #eef4fb;
+    --sync-border: #bfcfe0;
+    --sync-border-strong: #9fb7d0;
+    --sync-ink: #11243b;
+    --sync-ink-muted: #455e7a;
+    --sync-ink-subtle: #647c96;
+
+    /* Iconic Ford Sync 3 Royal Cobalt Accent */
+    --sync-accent: #105dab;
+    --sync-accent-hover: #0d4e91;
+    --sync-accent-soft: #d9e9f9;
+    --sync-accent-ink: #ffffff;
+    --sync-heat: #d94826;
+    --sync-cool: #0e76c4;
+    --sync-danger: #c9332b;
+    --sync-success: #167c4c;
+  }
+
+  .dark {
+    /* Sync 3.4 Night Mode — True OLED Black canvas & neutral dark charcoal panels */
+    --sync-canvas: #000000;
+    --sync-canvas-deep: #000000;
+    --sync-surface: #0e0e10;
+    --sync-surface-raised: #18181b;
+    --sync-surface-subtle: #141417;
+    --sync-bar: #070708;
+    --sync-border: #26262b;
+    --sync-border-strong: #383840;
+    --sync-ink: #f4f4f6;
+    --sync-ink-muted: #a1a1aa;
+    --sync-ink-subtle: #71717a;
+
+    --sync-accent: #1c7ed6;
+    --sync-accent-hover: #258ee9;
+    --sync-accent-soft: #12263d;
+    --sync-accent-ink: #ffffff;
+    --sync-heat: #eb5e38;
+    --sync-cool: #30a4f4;
+    --sync-danger: #dc423a;
+    --sync-success: #229a60;
+  }
+
+  /* Optional Sync 3 Skin Variants (selectable in Settings) */
+  [data-skin="performance"] {
+    --sync-accent: #c8252b;
+    --sync-accent-hover: #a91c22;
+    --sync-accent-soft: #f7d9da;
+  }
+  .dark[data-skin="performance"] {
+    --sync-canvas: #000000;
+    --sync-canvas-deep: #000000;
+    --sync-surface: #0e0e10;
+    --sync-surface-raised: #18181b;
+    --sync-surface-subtle: #141417;
+    --sync-bar: #070708;
+    --sync-border: #27272c;
+    --sync-border-strong: #3a3a42;
+    --sync-accent: #df3239;
+    --sync-accent-hover: #ef444b;
+    --sync-accent-soft: #331416;
+  }
+
+  [data-skin="lincoln"] {
+    --sync-accent: #8e6132;
+    --sync-accent-hover: #754e26;
+    --sync-accent-soft: #efe3d5;
+  }
+  .dark[data-skin="lincoln"] {
+    --sync-canvas: #000000;
+    --sync-canvas-deep: #000000;
+    --sync-surface: #0f0e0d;
+    --sync-surface-raised: #1a1816;
+    --sync-surface-subtle: #151412;
+    --sync-bar: #080707;
+    --sync-border: #2b2723;
+    --sync-border-strong: #403a34;
+    --sync-accent: #c68e4d;
+    --sync-accent-hover: #d79f5d;
+    --sync-accent-soft: #2e2216;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-body);
+    background-color: var(--sync-canvas);
+    color: var(--sync-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom subtle automotive scrollbar for lists */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--sync-border-strong);
+    border-radius: 9999px;
+  }
+}
+
+/* Tactile automotive button press */
+.sync-press {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 140ms ease,
+              border-color 140ms ease,
+              color 140ms ease;
+}
+.sync-press:active {
+  transform: scale(0.975);
+}
+
+/* Sync 3 subtle brushed surface highlight */
+.sync-panel {
+  background-color: var(--sync-surface);
+  border: 1px solid var(--sync-border);
+  box-shadow: 0 2px 6px rgba(10, 28, 52, 0.06);
+}
+.dark .sync-panel {
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-press {
+    transition: none;
+  }
+  .sync-press:active {
+    transform: none;
+  }
+}

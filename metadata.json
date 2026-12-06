@@ -1,0 +1,6 @@
+{
+  "name": "Sync 3 Head Unit Launcher",
+  "description": "Automotive touchscreen launcher for Android head units modeled after Ford Sync 3 with navigation, audio, dual-zone climate, hands-free phone, and Android app drawer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
