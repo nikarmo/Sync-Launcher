@@ -22,7 +22,7 @@ jobs:
         env:
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
         run: |
-          npm ci || npm install
+          npm install --legacy-peer-deps --no-audit --no-fund
           npm run sync:android
 
       - name: Set up JDK 17
@@ -34,7 +34,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '8.9'
 
       - name: Build Debug Launcher APK
         working-directory: android-launcher
