@@ -3,8 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val ciVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
-val ciVersionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.0"
+val ciVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 100
+val ciVersionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.100"
 
 val customKeystorePath = System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
 val customKeystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
@@ -16,6 +16,9 @@ val hasCustomKeystore =
         customKeystorePassword.isNotBlank() &&
         customKeyAlias.isNotBlank() &&
         customKeyPassword.isNotBlank()
+
+val bundledDebugKeystore = file("sync3-debug.p12")
+val hasBundledDebugKeystore = bundledDebugKeystore.exists()
 
 android {
     namespace = "com.sync3.launcher"
@@ -36,20 +39,38 @@ android {
                 storePassword = customKeystorePassword
                 keyAlias = customKeyAlias
                 keyPassword = customKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        } else if (hasBundledDebugKeystore) {
+            create("bundledDebug") {
+                storeFile = bundledDebugKeystore
+                storeType = "PKCS12"
+                storePassword = "android"
+                keyAlias = "sync3debug"
+                keyPassword = "android"
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
 
     buildTypes {
+        val activeSigningConfig = when {
+            hasCustomKeystore -> signingConfigs.getByName("persistent")
+            hasBundledDebugKeystore -> signingConfigs.getByName("bundledDebug")
+            else -> null
+        }
+
         debug {
-            if (hasCustomKeystore) {
-                signingConfig = signingConfigs.getByName("persistent")
+            if (activeSigningConfig != null) {
+                signingConfig = activeSigningConfig
             }
         }
         release {
             isMinifyEnabled = false
-            if (hasCustomKeystore) {
-                signingConfig = signingConfigs.getByName("persistent")
+            if (activeSigningConfig != null) {
+                signingConfig = activeSigningConfig
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

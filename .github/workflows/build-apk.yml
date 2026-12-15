@@ -36,12 +36,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Cache debug keystore for consistent in-place updates
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: sync3-debug-keystore-v1
-
       - name: Decode persistent signing keystore (if configured in GitHub Secrets)
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -51,15 +45,19 @@ jobs:
             echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/android-launcher/sync3-signing.jks" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Launcher APK (auto-incremented versionCode)
+      - name: Build Launcher APK (permanent signing key & auto-incremented versionCode)
         working-directory: android-launcher
         env:
-          APP_VERSION_CODE: ${{ github.run_number }}
-          APP_VERSION_NAME: 1.0.${{ github.run_number }}
+          RUN_NUMBER: ${{ github.run_number }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle assembleDebug --console=plain
+        run: |
+          export APP_VERSION_CODE=$((100 + RUN_NUMBER))
+          export APP_VERSION_NAME="1.0.${APP_VERSION_CODE}"
+          echo "Building Sync3Launcher versionCode=${APP_VERSION_CODE} versionName=${APP_VERSION_NAME}"
+          gradle assembleDebug --console=plain
+          keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | head -n 12
 
       - name: Upload Sync 3 Launcher APK
         uses: actions/upload-artifact@v4
