@@ -2,13 +2,33 @@ package com.sync3.launcher
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
+import android.provider.CallLog
+import android.provider.ContactsContract
+import android.provider.Settings
+import android.telephony.TelephonyManager
+import android.util.Base64
+import android.view.KeyEvent
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -27,15 +47,22 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private var cachedArtTrackKey: String = ""
+    private var cachedArtDataUrl: String = ""
 
     companion object {
         private const val LAUNCHER_HOST = "appassets.androidplatform.net"
         private const val LAUNCHER_URL = "https://$LAUNCHER_HOST/index.html"
-        private const val LOCATION_PERMISSION_CODE = 1001
+        private const val PERMISSIONS_REQUEST_CODE = 1001
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -43,7 +70,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         enableFullscreenImmersiveMode()
-        requestLocationPermissionIfNeeded()
+        requestStartupPermissionsIfNeeded()
 
         val assetLoader = WebViewAssetLoader.Builder()
             .setDomain(LAUNCHER_HOST)
@@ -89,7 +116,7 @@ class MainActivity : AppCompatActivity() {
 
                     // Hand off tel:, waze://, geo:, Waze universal links, Google Maps links, and external URLs to native Android
                     if (scheme == "tel") {
-                        openDialIntent(uri.toString())
+                        placeCallOrDial(uri.toString())
                         return true
                     }
                     if (
@@ -129,10 +156,41 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    override fun onResume() {
+        super.onResume()
+        enableFullscreenImmersiveMode()
+        notifyWebPhoneDataUpdated()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             enableFullscreenImmersiveMode()
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PERMISSIONS_REQUEST_CODE) {
+            notifyWebPhoneDataUpdated()
+        }
+    }
+
+    internal fun notifyWebPhoneDataUpdated() {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            try {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sync3-android-phone-updated'));",
+                    null
+                )
+            } catch (e: Exception) {
+                // Ignore if WebView is not ready
+            }
         }
     }
 
@@ -144,21 +202,111 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
-    private fun requestLocationPermissionIfNeeded() {
-        val granted = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) {
+    private fun requiredRuntimePermissions(): List<String> {
+        val perms = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.READ_PHONE_STATE
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            perms.add(Manifest.permission.BLUETOOTH_CONNECT)
+        }
+        return perms
+    }
+
+    private fun requestStartupPermissionsIfNeeded() {
+        val missing = requiredRuntimePermissions().filter { perm ->
+            ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
             ActivityCompat.requestPermissions(
                 this,
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ),
-                LOCATION_PERMISSION_CODE
+                missing.toTypedArray(),
+                PERMISSIONS_REQUEST_CODE
             )
         }
+    }
+
+    internal fun requestPhonePermissionsNow() {
+        val phonePerms = mutableListOf(
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.READ_PHONE_STATE
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            phonePerms.add(Manifest.permission.BLUETOOTH_CONNECT)
+        }
+        val missing = phonePerms.filter { perm ->
+            ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            runOnUiThread {
+                ActivityCompat.requestPermissions(
+                    this,
+                    missing.toTypedArray(),
+                    PERMISSIONS_REQUEST_CODE
+                )
+            }
+        } else {
+            notifyWebPhoneDataUpdated()
+        }
+    }
+
+    internal fun hasPermission(permission: String): Boolean {
+        return ContextCompat.checkSelfPermission(this, permission) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    internal fun hasBluetoothConnectPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            hasPermission(Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            true
+        }
+    }
+
+    internal fun hasMediaListenerAccess(): Boolean {
+        return try {
+            val enabled = Settings.Secure.getString(
+                contentResolver,
+                "enabled_notification_listeners"
+            ) ?: ""
+            enabled.contains(packageName)
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    internal fun openNotificationListenerSettingsScreen(): Boolean {
+        return try {
+            val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    internal fun placeCallOrDial(telUri: String): Boolean {
+        if (hasPermission(Manifest.permission.CALL_PHONE) && telUri.length > 4) {
+            try {
+                val callIntent = Intent(Intent.ACTION_CALL, Uri.parse(telUri)).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(callIntent)
+                return true
+            } catch (e: Exception) {
+                // Fall back to ACTION_DIAL below
+            }
+        }
+        return openDialIntent(telUri)
     }
 
     internal fun openDialIntent(telUri: String): Boolean {
@@ -182,6 +330,165 @@ class MainActivity : AppCompatActivity() {
             true
         } catch (e: Exception) {
             false
+        }
+    }
+
+    internal fun openBluetoothSettingsScreen(): Boolean {
+        return try {
+            val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    internal fun openNativeHeadUnitPhone(): Boolean {
+        val knownHeadUnitBtPackages = listOf(
+            "com.syu.bt",
+            "com.tw.bt",
+            "com.microntek.bluetooth",
+            "com.goodocom.gocsdk",
+            "com.nwd.bt",
+            "com.car.bt",
+            "com.ts.bt",
+            "com.google.android.dialer",
+            "com.android.dialer"
+        )
+        for (pkg in knownHeadUnitBtPackages) {
+            try {
+                val launch = packageManager.getLaunchIntentForPackage(pkg)
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launch)
+                    return true
+                }
+            } catch (e: Exception) {
+                // Try next package
+            }
+        }
+        return openDialIntent("tel:")
+    }
+
+    internal fun getPrimaryMediaController(): MediaController? {
+        if (!hasMediaListenerAccess()) return null
+        return try {
+            val manager =
+                getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
+                    ?: return null
+            val component = ComponentName(this, Sync3MediaListenerService::class.java)
+            val controllers = manager.getActiveSessions(component)
+            if (controllers.isEmpty()) return null
+            controllers.firstOrNull { ctrl ->
+                ctrl.playbackState?.state == PlaybackState.STATE_PLAYING
+            } ?: controllers.firstOrNull { ctrl ->
+                ctrl.metadata != null
+            } ?: controllers.firstOrNull()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    internal fun resolveAppLabel(pkg: String): String {
+        return try {
+            val appInfo = packageManager.getApplicationInfo(pkg, 0)
+            packageManager.getApplicationLabel(appInfo).toString().trim()
+        } catch (e: Exception) {
+            pkg
+        }
+    }
+
+    internal fun encodeArtworkCached(trackKey: String, bitmap: Bitmap?): String {
+        if (bitmap == null) {
+            if (cachedArtTrackKey != trackKey) {
+                cachedArtTrackKey = trackKey
+                cachedArtDataUrl = ""
+            }
+            return ""
+        }
+        if (cachedArtTrackKey == trackKey && cachedArtDataUrl.isNotEmpty()) {
+            return cachedArtDataUrl
+        }
+        return try {
+            val maxDim = 160
+            val width = bitmap.width.coerceAtLeast(1)
+            val height = bitmap.height.coerceAtLeast(1)
+            val scale = minOf(maxDim.toFloat() / width.toFloat(), maxDim.toFloat() / height.toFloat(), 1f)
+            val scaledW = (width * scale).toInt().coerceAtLeast(1)
+            val scaledH = (height * scale).toInt().coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(bitmap, scaledW, scaledH, true)
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 75, out)
+            if (scaled != bitmap) {
+                scaled.recycle()
+            }
+            val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            val dataUrl = "data:image/jpeg;base64,$b64"
+            cachedArtTrackKey = trackKey
+            cachedArtDataUrl = dataUrl
+            dataUrl
+        } catch (e: Exception) {
+            ""
+        }
+    }
+
+    internal fun dispatchFallbackMediaKey(keyCode: Int): Boolean {
+        return try {
+            val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    internal fun isDeviceConnectedCompat(device: BluetoothDevice, adapter: BluetoothAdapter): Boolean {
+        try {
+            val method = device.javaClass.getMethod("isConnected")
+            val result = method.invoke(device)
+            if (result is Boolean) {
+                return result
+            }
+        } catch (e: Exception) {
+            // Fall back to adapter profile connection state below
+        }
+        return try {
+            val hfp = adapter.getProfileConnectionState(BluetoothProfile.HEADSET)
+            val a2dp = adapter.getProfileConnectionState(BluetoothProfile.A2DP)
+            hfp == BluetoothProfile.STATE_CONNECTED || a2dp == BluetoothProfile.STATE_CONNECTED
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    internal fun getDeviceBatteryCompat(device: BluetoothDevice): Int {
+        return try {
+            val method = device.javaClass.getMethod("getBatteryLevel")
+            val level = method.invoke(device) as? Int ?: -1
+            if (level in 0..100) level else -1
+        } catch (e: Exception) {
+            -1
+        }
+    }
+
+    internal fun formatCallTimestamp(epochMs: Long): String {
+        if (epochMs <= 0L) return ""
+        val nowCal = Calendar.getInstance()
+        val callCal = Calendar.getInstance().apply { timeInMillis = epochMs }
+        val sameYear = nowCal.get(Calendar.YEAR) == callCal.get(Calendar.YEAR)
+        val dayDiff = nowCal.get(Calendar.DAY_OF_YEAR) - callCal.get(Calendar.DAY_OF_YEAR)
+        return when {
+            sameYear && dayDiff == 0 ->
+                SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(epochMs))
+            sameYear && dayDiff == 1 -> "Yesterday"
+            sameYear && dayDiff in 2..6 ->
+                SimpleDateFormat("EEE", Locale.getDefault()).format(Date(epochMs))
+            else ->
+                SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(epochMs))
         }
     }
 
@@ -217,7 +524,423 @@ class MainActivity : AppCompatActivity() {
         fun dialNumber(phone: String): Boolean {
             val sanitized = phone.replace(Regex("[^0-9+*#]"), "")
             if (sanitized.isBlank()) return false
-            return activity.openDialIntent("tel:$sanitized")
+            return activity.placeCallOrDial("tel:$sanitized")
+        }
+
+        @JavascriptInterface
+        fun openBluetoothSettings(): Boolean = activity.openBluetoothSettingsScreen()
+
+        @JavascriptInterface
+        fun openNativePhoneApp(): Boolean = activity.openNativeHeadUnitPhone()
+
+        @JavascriptInterface
+        fun openMediaAccessSettings(): Boolean = activity.openNotificationListenerSettingsScreen()
+
+        @JavascriptInterface
+        fun requestPhonePermissions() {
+            activity.requestPhonePermissionsNow()
+        }
+
+        @JavascriptInterface
+        fun getPhonePermissionsJson(): String {
+            return JSONObject().apply {
+                put("contacts", activity.hasPermission(Manifest.permission.READ_CONTACTS))
+                put("callLog", activity.hasPermission(Manifest.permission.READ_CALL_LOG))
+                put("bluetooth", activity.hasBluetoothConnectPermission())
+                put("callPhone", activity.hasPermission(Manifest.permission.CALL_PHONE))
+                put("phoneState", activity.hasPermission(Manifest.permission.READ_PHONE_STATE))
+                put("mediaListener", activity.hasMediaListenerAccess())
+            }.toString()
+        }
+
+        @SuppressLint("MissingPermission")
+        @JavascriptInterface
+        fun getBluetoothDevicesJson(): String {
+            if (!activity.hasBluetoothConnectPermission()) return "[]"
+            return try {
+                val manager =
+                    activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+                val adapter = manager?.adapter ?: return "[]"
+                val bonded = adapter.bondedDevices ?: return "[]"
+                val arr = JSONArray()
+
+                for (dev in bonded) {
+                    val name = dev.name?.trim().orEmpty()
+                    val addr = dev.address ?: continue
+                    val connected = activity.isDeviceConnectedCompat(dev, adapter)
+                    val battery = activity.getDeviceBatteryCompat(dev)
+                    arr.put(
+                        JSONObject().apply {
+                            put("id", "bt-$addr")
+                            put("name", if (name.isNotEmpty()) name else addr)
+                            put("battery", battery)
+                            put("signal", if (connected) 4 else 0)
+                            put("connected", connected)
+                            put("audioProfile", true)
+                            put("phoneProfile", true)
+                        }
+                    )
+                }
+                arr.toString()
+            } catch (e: Exception) {
+                "[]"
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        @Suppress("DEPRECATION")
+        @JavascriptInterface
+        fun getWifiStatusJson(): String {
+            return try {
+                val cm =
+                    activity.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                val activeNet = cm?.activeNetwork
+                val caps = if (activeNet != null) cm.getNetworkCapabilities(activeNet) else null
+                val isWifiConnected =
+                    caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+
+                if (!isWifiConnected) {
+                    return JSONObject().apply {
+                        put("connected", false)
+                        put("level", 0)
+                        put("ssid", "")
+                    }.toString()
+                }
+
+                val wifiManager =
+                    activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                val info = wifiManager?.connectionInfo
+                val rssi = info?.rssi ?: -127
+                val level = if (rssi <= -120) {
+                    1
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && wifiManager != null) {
+                    val maxLevel = wifiManager.maxSignalLevel.coerceAtLeast(1)
+                    val raw = wifiManager.calculateSignalLevel(rssi).coerceIn(0, maxLevel)
+                    ((raw.toFloat() / maxLevel.toFloat()) * 4f).toInt().coerceIn(1, 4)
+                } else {
+                    WifiManager.calculateSignalLevel(rssi, 5).coerceIn(1, 4)
+                }
+
+                val rawSsid = info?.ssid?.trim().orEmpty().removeSurrounding("\"")
+                val cleanSsid =
+                    if (rawSsid.isEmpty() || rawSsid.equals("<unknown ssid>", ignoreCase = true)) {
+                        "Wi-Fi"
+                    } else {
+                        rawSsid
+                    }
+
+                JSONObject().apply {
+                    put("connected", true)
+                    put("level", level)
+                    put("ssid", cleanSsid)
+                }.toString()
+            } catch (e: Exception) {
+                JSONObject().apply {
+                    put("connected", false)
+                    put("level", 0)
+                    put("ssid", "")
+                }.toString()
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        @JavascriptInterface
+        fun getCellularStatusJson(): String {
+            return try {
+                val tm =
+                    activity.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+                        ?: return JSONObject().apply {
+                            put("hasSim", false)
+                            put("level", 0)
+                            put("carrier", "")
+                            put("networkType", "")
+                        }.toString()
+
+                val hasSim = tm.simState == TelephonyManager.SIM_STATE_READY
+                if (!hasSim) {
+                    return JSONObject().apply {
+                        put("hasSim", false)
+                        put("level", 0)
+                        put("carrier", "")
+                        put("networkType", "")
+                    }.toString()
+                }
+
+                val carrier = tm.networkOperatorName?.trim().orEmpty()
+                val level = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    (tm.signalStrength?.level ?: 0).coerceIn(0, 4)
+                } else {
+                    3
+                }
+
+                val netTypeLabel = if (activity.hasPermission(Manifest.permission.READ_PHONE_STATE)) {
+                    val dataType = tm.dataNetworkType
+                    when (dataType) {
+                        20 -> "5G" // TelephonyManager.NETWORK_TYPE_NR
+                        TelephonyManager.NETWORK_TYPE_LTE -> "4G"
+                        TelephonyManager.NETWORK_TYPE_HSPAP,
+                        TelephonyManager.NETWORK_TYPE_HSPA,
+                        TelephonyManager.NETWORK_TYPE_HSDPA,
+                        TelephonyManager.NETWORK_TYPE_HSUPA,
+                        TelephonyManager.NETWORK_TYPE_UMTS,
+                        TelephonyManager.NETWORK_TYPE_EVDO_0,
+                        TelephonyManager.NETWORK_TYPE_EVDO_A,
+                        TelephonyManager.NETWORK_TYPE_EVDO_B -> "3G"
+                        TelephonyManager.NETWORK_TYPE_EDGE,
+                        TelephonyManager.NETWORK_TYPE_GPRS -> "2G"
+                        else -> ""
+                    }
+                } else {
+                    ""
+                }
+
+                JSONObject().apply {
+                    put("hasSim", true)
+                    put("level", level)
+                    put("carrier", carrier)
+                    put("networkType", netTypeLabel)
+                }.toString()
+            } catch (e: Exception) {
+                JSONObject().apply {
+                    put("hasSim", false)
+                    put("level", 0)
+                    put("carrier", "")
+                    put("networkType", "")
+                }.toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun getActiveMediaJson(): String {
+            val hasAccess = activity.hasMediaListenerAccess()
+            if (!hasAccess) {
+                return JSONObject().apply {
+                    put("hasPermission", false)
+                    put("active", false)
+                }.toString()
+            }
+
+            return try {
+                val controller = activity.getPrimaryMediaController()
+                if (controller == null) {
+                    return JSONObject().apply {
+                        put("hasPermission", true)
+                        put("active", false)
+                    }.toString()
+                }
+
+                val meta = controller.metadata
+                val state = controller.playbackState
+                val pkg = controller.packageName ?: ""
+                val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
+                val artist = (
+                    meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                        ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+                        ?: ""
+                    ).trim()
+                val album = meta?.getString(MediaMetadata.METADATA_KEY_ALBUM)?.trim().orEmpty()
+                val durationMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+                val posMs = state?.position ?: 0L
+                val isPlaying = state?.state == PlaybackState.STATE_PLAYING
+
+                if (title.isEmpty() && artist.isEmpty()) {
+                    return JSONObject().apply {
+                        put("hasPermission", true)
+                        put("active", false)
+                    }.toString()
+                }
+
+                val artBitmap = meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                    ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                val trackKey = "$pkg|$title|$artist|$album"
+                val artworkUrl = activity.encodeArtworkCached(trackKey, artBitmap)
+
+                JSONObject().apply {
+                    put("hasPermission", true)
+                    put("active", true)
+                    put("packageName", pkg)
+                    put("appName", activity.resolveAppLabel(pkg))
+                    put("title", title.ifEmpty { "Playing Audio" })
+                    put("artist", artist.ifEmpty { activity.resolveAppLabel(pkg) })
+                    put("album", album)
+                    put("isPlaying", isPlaying)
+                    put("durationSec", (durationMs / 1000L).coerceAtLeast(0L))
+                    put("positionSec", (posMs / 1000L).coerceAtLeast(0L))
+                    put("artworkDataUrl", artworkUrl)
+                }.toString()
+            } catch (e: Exception) {
+                JSONObject().apply {
+                    put("hasPermission", hasAccess)
+                    put("active", false)
+                }.toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun sendMediaAction(action: String): Boolean {
+            return try {
+                val controller = activity.getPrimaryMediaController()
+                if (controller != null) {
+                    val controls = controller.transportControls
+                    val playing = controller.playbackState?.state == PlaybackState.STATE_PLAYING
+                    when (action) {
+                        "toggle" -> if (playing) controls.pause() else controls.play()
+                        "play" -> controls.play()
+                        "pause" -> controls.pause()
+                        "next" -> controls.skipToNext()
+                        "previous" -> controls.skipToPrevious()
+                        else -> return false
+                    }
+                    true
+                } else {
+                    when (action) {
+                        "toggle" -> activity.dispatchFallbackMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                        "play" -> activity.dispatchFallbackMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+                        "pause" -> activity.dispatchFallbackMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+                        "next" -> activity.dispatchFallbackMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+                        "previous" -> activity.dispatchFallbackMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                        else -> false
+                    }
+                }
+            } catch (e: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun seekMediaTo(seconds: Long): Boolean {
+            return try {
+                val controller = activity.getPrimaryMediaController() ?: return false
+                controller.transportControls.seekTo(seconds.coerceAtLeast(0L) * 1000L)
+                true
+            } catch (e: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun getContactsJson(): String {
+            if (!activity.hasPermission(Manifest.permission.READ_CONTACTS)) return "[]"
+            return try {
+                val projection = arrayOf(
+                    ContactsContract.CommonDataKinds.Phone._ID,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.TYPE,
+                    ContactsContract.CommonDataKinds.Phone.LABEL,
+                    ContactsContract.CommonDataKinds.Phone.STARRED
+                )
+                val sortOrder =
+                    "${ContactsContract.CommonDataKinds.Phone.STARRED} DESC, ${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
+                val cursor = activity.contentResolver.query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    projection,
+                    null,
+                    null,
+                    sortOrder
+                ) ?: return "[]"
+
+                val arr = JSONArray()
+                val seen = HashSet<String>()
+                cursor.use { c ->
+                    val idIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone._ID)
+                    val nameIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                    val numIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                    val typeIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.TYPE)
+                    val labelIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.LABEL)
+                    val starIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.STARRED)
+
+                    while (c.moveToNext() && arr.length() < 250) {
+                        val rawNumber = if (numIdx >= 0) c.getString(numIdx)?.trim().orEmpty() else ""
+                        if (rawNumber.isEmpty()) continue
+                        val name = if (nameIdx >= 0) c.getString(nameIdx)?.trim().orEmpty() else ""
+                        val normalizedKey = "${name.lowercase()}|${rawNumber.replace(Regex("\\D"), "")}"
+                        if (!seen.add(normalizedKey)) continue
+
+                        val id = if (idIdx >= 0) c.getString(idIdx) ?: normalizedKey else normalizedKey
+                        val type = if (typeIdx >= 0) c.getInt(typeIdx) else ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE
+                        val customLabel = if (labelIdx >= 0) c.getString(labelIdx) else null
+                        val typeLabel = ContactsContract.CommonDataKinds.Phone.getTypeLabel(
+                            activity.resources,
+                            type,
+                            customLabel
+                        ).toString()
+                        val starred = if (starIdx >= 0) c.getInt(starIdx) == 1 else false
+
+                        arr.put(
+                            JSONObject().apply {
+                                put("id", "contact-$id")
+                                put("name", if (name.isNotEmpty()) name else rawNumber)
+                                put("phone", rawNumber)
+                                put("label", typeLabel.ifBlank { "Mobile" })
+                                put("favorite", starred)
+                            }
+                        )
+                    }
+                }
+                arr.toString()
+            } catch (e: Exception) {
+                "[]"
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        @JavascriptInterface
+        fun getCallLogJson(): String {
+            if (!activity.hasPermission(Manifest.permission.READ_CALL_LOG)) return "[]"
+            return try {
+                val projection = arrayOf(
+                    CallLog.Calls._ID,
+                    CallLog.Calls.CACHED_NAME,
+                    CallLog.Calls.NUMBER,
+                    CallLog.Calls.TYPE,
+                    CallLog.Calls.DATE
+                )
+                val cursor = activity.contentResolver.query(
+                    CallLog.Calls.CONTENT_URI,
+                    projection,
+                    null,
+                    null,
+                    "${CallLog.Calls.DATE} DESC"
+                ) ?: return "[]"
+
+                val arr = JSONArray()
+                cursor.use { c ->
+                    val idIdx = c.getColumnIndex(CallLog.Calls._ID)
+                    val nameIdx = c.getColumnIndex(CallLog.Calls.CACHED_NAME)
+                    val numIdx = c.getColumnIndex(CallLog.Calls.NUMBER)
+                    val typeIdx = c.getColumnIndex(CallLog.Calls.TYPE)
+                    val dateIdx = c.getColumnIndex(CallLog.Calls.DATE)
+
+                    while (c.moveToNext() && arr.length() < 40) {
+                        val number = if (numIdx >= 0) c.getString(numIdx)?.trim().orEmpty() else ""
+                        if (number.isEmpty()) continue
+                        val cachedName = if (nameIdx >= 0) c.getString(nameIdx)?.trim().orEmpty() else ""
+                        val id = if (idIdx >= 0) c.getString(idIdx) ?: "${arr.length()}" else "${arr.length()}"
+                        val rawType = if (typeIdx >= 0) c.getInt(typeIdx) else CallLog.Calls.OUTGOING_TYPE
+                        val dateMs = if (dateIdx >= 0) c.getLong(dateIdx) else 0L
+
+                        val callType = when (rawType) {
+                            CallLog.Calls.INCOMING_TYPE -> "incoming"
+                            CallLog.Calls.OUTGOING_TYPE -> "outgoing"
+                            else -> "missed"
+                        }
+
+                        arr.put(
+                            JSONObject().apply {
+                                put("id", "log-$id")
+                                put("name", if (cachedName.isNotEmpty()) cachedName else number)
+                                put("phone", number)
+                                put("type", callType)
+                                put("timeLabel", activity.formatCallTimestamp(dateMs))
+                            }
+                        )
+                    }
+                }
+                arr.toString()
+            } catch (e: Exception) {
+                "[]"
+            }
         }
 
         @JavascriptInterface

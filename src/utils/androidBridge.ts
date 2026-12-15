@@ -1,6 +1,44 @@
+import { CallRecord, Contact, PairedDevice } from '../types/launcher';
+
 export interface NativeAndroidAppInfo {
   name: string;
   packageName: string;
+}
+
+export interface NativePhonePermissions {
+  contacts: boolean;
+  callLog: boolean;
+  bluetooth: boolean;
+  callPhone: boolean;
+  phoneState: boolean;
+  mediaListener: boolean;
+}
+
+export interface NativeWifiStatus {
+  connected: boolean;
+  level: number; // 0..4
+  ssid: string;
+}
+
+export interface NativeCellularStatus {
+  hasSim: boolean;
+  level: number; // 0..4
+  carrier: string;
+  networkType: string; // '5G' | '4G' | '3G' | '2G' | ''
+}
+
+export interface NativeMediaSession {
+  hasPermission: boolean;
+  active: boolean;
+  packageName: string;
+  appName: string;
+  title: string;
+  artist: string;
+  album: string;
+  isPlaying: boolean;
+  durationSec: number;
+  positionSec: number;
+  artworkDataUrl: string;
 }
 
 export interface Sync3AndroidBridge {
@@ -8,6 +46,19 @@ export interface Sync3AndroidBridge {
   launchPackage?: (packageName: string) => boolean;
   openUrl?: (url: string) => boolean;
   dialNumber?: (phone: string) => boolean;
+  openBluetoothSettings?: () => boolean;
+  openNativePhoneApp?: () => boolean;
+  openMediaAccessSettings?: () => boolean;
+  requestPhonePermissions?: () => void;
+  getPhonePermissionsJson?: () => string;
+  getBluetoothDevicesJson?: () => string;
+  getWifiStatusJson?: () => string;
+  getCellularStatusJson?: () => string;
+  getActiveMediaJson?: () => string;
+  sendMediaAction?: (action: 'toggle' | 'play' | 'pause' | 'next' | 'previous') => boolean;
+  seekMediaTo?: (seconds: number) => boolean;
+  getContactsJson?: () => string;
+  getCallLogJson?: () => string;
   getInstalledAppsJson?: () => string;
   setScreenBrightness?: (percent: number) => void;
   adjustSystemVolume?: (delta: number) => void;
@@ -40,6 +91,211 @@ export function dialViaNativeAndroid(phone: string): boolean {
     return Boolean(window.Sync3Android?.dialNumber?.(phone));
   } catch {
     return false;
+  }
+}
+
+export function openNativeBluetoothSettings(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.openBluetoothSettings?.());
+  } catch {
+    return false;
+  }
+}
+
+export function openNativePhoneApp(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.openNativePhoneApp?.());
+  } catch {
+    return false;
+  }
+}
+
+export function openNativeMediaAccessSettings(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.openMediaAccessSettings?.());
+  } catch {
+    return false;
+  }
+}
+
+export function requestNativePhonePermissions(): void {
+  try {
+    window.Sync3Android?.requestPhonePermissions?.();
+  } catch {
+    // Ignore outside Android APK
+  }
+}
+
+export function getNativePhonePermissions(): NativePhonePermissions {
+  try {
+    const raw = window.Sync3Android?.getPhonePermissionsJson?.();
+    if (!raw) {
+      return {
+        contacts: false,
+        callLog: false,
+        bluetooth: false,
+        callPhone: false,
+        phoneState: false,
+        mediaListener: false,
+      };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      contacts: Boolean(parsed?.contacts),
+      callLog: Boolean(parsed?.callLog),
+      bluetooth: Boolean(parsed?.bluetooth),
+      callPhone: Boolean(parsed?.callPhone),
+      phoneState: Boolean(parsed?.phoneState),
+      mediaListener: Boolean(parsed?.mediaListener),
+    };
+  } catch {
+    return {
+      contacts: false,
+      callLog: false,
+      bluetooth: false,
+      callPhone: false,
+      phoneState: false,
+      mediaListener: false,
+    };
+  }
+}
+
+export function getNativeBluetoothDevices(): PairedDevice[] {
+  try {
+    const raw = window.Sync3Android?.getBluetoothDevicesJson?.();
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((d) => typeof d?.name === 'string' && typeof d?.id === 'string')
+      .map((d) => ({
+        id: String(d.id),
+        name: String(d.name),
+        battery: typeof d.battery === 'number' ? d.battery : -1,
+        signal: typeof d.signal === 'number' ? d.signal : 0,
+        connected: Boolean(d.connected),
+        audioProfile: Boolean(d.audioProfile ?? true),
+        phoneProfile: Boolean(d.phoneProfile ?? true),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function getNativeWifiStatus(): NativeWifiStatus | null {
+  try {
+    const raw = window.Sync3Android?.getWifiStatusJson?.();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return {
+      connected: Boolean(parsed?.connected),
+      level:
+        typeof parsed?.level === 'number' ? Math.max(0, Math.min(4, Math.round(parsed.level))) : 0,
+      ssid: typeof parsed?.ssid === 'string' ? parsed.ssid : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function getNativeCellularStatus(): NativeCellularStatus | null {
+  try {
+    const raw = window.Sync3Android?.getCellularStatusJson?.();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return {
+      hasSim: Boolean(parsed?.hasSim),
+      level:
+        typeof parsed?.level === 'number' ? Math.max(0, Math.min(4, Math.round(parsed.level))) : 0,
+      carrier: typeof parsed?.carrier === 'string' ? parsed.carrier : '',
+      networkType: typeof parsed?.networkType === 'string' ? parsed.networkType : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function getNativeMediaSession(): NativeMediaSession | null {
+  try {
+    const raw = window.Sync3Android?.getActiveMediaJson?.();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return {
+      hasPermission: Boolean(parsed?.hasPermission),
+      active: Boolean(parsed?.active),
+      packageName: typeof parsed?.packageName === 'string' ? parsed.packageName : '',
+      appName: typeof parsed?.appName === 'string' ? parsed.appName : '',
+      title: typeof parsed?.title === 'string' ? parsed.title : '',
+      artist: typeof parsed?.artist === 'string' ? parsed.artist : '',
+      album: typeof parsed?.album === 'string' ? parsed.album : '',
+      isPlaying: Boolean(parsed?.isPlaying),
+      durationSec: typeof parsed?.durationSec === 'number' ? Math.max(0, parsed.durationSec) : 0,
+      positionSec: typeof parsed?.positionSec === 'number' ? Math.max(0, parsed.positionSec) : 0,
+      artworkDataUrl: typeof parsed?.artworkDataUrl === 'string' ? parsed.artworkDataUrl : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function sendNativeMediaAction(
+  action: 'toggle' | 'play' | 'pause' | 'next' | 'previous'
+): boolean {
+  try {
+    return Boolean(window.Sync3Android?.sendMediaAction?.(action));
+  } catch {
+    return false;
+  }
+}
+
+export function seekNativeMediaTo(seconds: number): boolean {
+  try {
+    return Boolean(window.Sync3Android?.seekMediaTo?.(Math.max(0, Math.round(seconds))));
+  } catch {
+    return false;
+  }
+}
+
+export function getNativeContacts(): Contact[] {
+  try {
+    const raw = window.Sync3Android?.getContactsJson?.();
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((c) => typeof c?.phone === 'string' && c.phone.trim().length > 0)
+      .map((c) => ({
+        id: String(c.id ?? c.phone),
+        name: String(c.name ?? c.phone),
+        phone: String(c.phone),
+        label: String(c.label ?? 'Mobile'),
+        favorite: Boolean(c.favorite),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function getNativeCallLog(): CallRecord[] {
+  try {
+    const raw = window.Sync3Android?.getCallLogJson?.();
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((r) => typeof r?.phone === 'string' && r.phone.trim().length > 0)
+      .map((r) => ({
+        id: String(r.id ?? `${r.phone}-${r.timeLabel}`),
+        name: String(r.name ?? r.phone),
+        phone: String(r.phone),
+        type:
+          r.type === 'incoming' || r.type === 'outgoing' || r.type === 'missed'
+            ? r.type
+            : 'outgoing',
+        timeLabel: String(r.timeLabel ?? ''),
+      }));
+  } catch {
+    return [];
   }
 }
 

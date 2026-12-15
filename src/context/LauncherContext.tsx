@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import {
   ActiveCall,
   AndroidAppItem,
+  AppLanguage,
   AudioSource,
   BuiltinAppModule,
   CallRecord,
@@ -18,6 +19,7 @@ import {
   SoundSettings,
   TabId,
 } from '../types/launcher';
+import { TRANSLATIONS, TranslationBundle } from '../i18n/translations';
 import {
   AM_STATIONS,
   DEFAULT_ANDROID_APPS,
@@ -37,10 +39,30 @@ import {
   adjustNativeAndroidVolume,
   dialViaNativeAndroid,
   getInstalledNativeAndroidApps,
+  getNativeBluetoothDevices,
+  getNativeCallLog,
+  getNativeCellularStatus,
+  getNativeContacts,
+  getNativeMediaSession,
+  getNativePhonePermissions,
+  getNativeWifiStatus,
   isRunningInAndroidApk,
   launchNativeAndroidPackage,
+  NativeAndroidAppInfo,
+  NativeCellularStatus,
+  NativeMediaSession,
+  NativePhonePermissions,
+  NativeWifiStatus,
+  openNativeBluetoothSettings,
+  openNativeMediaAccessSettings,
+  openNativePhoneApp,
+  requestNativePhonePermissions,
+  seekNativeMediaTo,
+  sendNativeMediaAction,
   setNativeAndroidBrightness,
 } from '../utils/androidBridge';
+import { CatalogAppEntry } from '../data/appCatalog';
+import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
 
 const STORAGE_KEY = 'sync3_headunit_state_v1';
 
@@ -70,7 +92,9 @@ interface LauncherContextValue {
   now: Date;
   isDark: boolean;
 
-  // Settings
+  // Settings & i18n
+  lang: AppLanguage;
+  t: TranslationBundle;
   settings: LauncherSettings;
   updateSettings: (patch: Partial<LauncherSettings>) => void;
   resetAllDefaults: () => void;
@@ -125,7 +149,17 @@ interface LauncherContextValue {
   updateClimate: (patch: Partial<ClimateState>) => void;
   adjustTemp: (zone: 'driver' | 'passenger', delta: number) => void;
 
-  // Phone
+  // Phone & Connectivity
+  isAndroidApk: boolean;
+  phonePermissions: NativePhonePermissions;
+  wifiStatus: NativeWifiStatus;
+  cellularStatus: NativeCellularStatus;
+  nativeMedia: NativeMediaSession | null;
+  openAndroidMediaAccessSettings: () => void;
+  syncNativePhoneData: () => void;
+  requestAndroidPhonePermissions: () => void;
+  openAndroidBluetoothSettings: () => void;
+  openAndroidPhoneApp: () => void;
   devices: PairedDevice[];
   connectedDevice: PairedDevice | null;
   connectDevice: (id: string) => void;
@@ -147,14 +181,26 @@ interface LauncherContextValue {
   cancelRoute: () => void;
   requestRealGps: () => void;
 
+  // Live Open-Meteo Weather
+  weather: LiveWeatherData | null;
+  weatherLoading: boolean;
+  weatherError: string | null;
+  refreshWeather: () => void;
+  setWeatherCity: (name: string, lat: number, lng: number) => void;
+  useGpsForWeather: () => void;
+
   // Android Apps
   apps: AndroidAppItem[];
+  installedNativeApps: NativeAndroidAppInfo[];
+  refreshInstalledApps: () => void;
   togglePinApp: (id: string) => void;
+  addAppFromList: (entry: CatalogAppEntry) => void;
   addCustomApp: (name: string, packageName: string, category: AndroidAppItem['category'], module: BuiltinAppModule) => void;
   removeApp: (id: string) => void;
 
   // Helpers
   formatTemp: (tempF: number) => string;
+  formatWeatherTemp: (tempF: number) => string;
   formatSpeed: (mph: number) => { value: number; unit: string };
   formatDistance: (miles: number) => string;
   playClickTone: () => void;
@@ -168,9 +214,26 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [activeTab, setActiveTabRaw] = useState<TabId>('home');
   const [now, setNow] = useState<Date>(() => new Date());
 
-  const [settings, setSettings] = useState<LauncherSettings>({
-    ...DEFAULT_SETTINGS,
-    ...(persisted.settings ?? {}),
+  const [settings, setSettings] = useState<LauncherSettings>(() => {
+    let previewDefault = persisted.settings?.preview1024x600 ?? DEFAULT_SETTINGS.preview1024x600;
+    try {
+      const migratedKey = 'sync3_preview_1024_default_v1';
+      if (!localStorage.getItem(migratedKey)) {
+        previewDefault = true;
+        localStorage.setItem(migratedKey, '1');
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    return {
+      ...DEFAULT_SETTINGS,
+      ...(persisted.settings ?? {}),
+      preview1024x600: previewDefault,
+      weatherLocation: {
+        ...DEFAULT_SETTINGS.weatherLocation,
+        ...(persisted.settings?.weatherLocation ?? {}),
+      },
+    };
   });
   const [climate, setClimate] = useState<ClimateState>({
     ...DEFAULT_CLIMATE,
@@ -182,6 +245,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   });
   const [presets, setPresets] = useState<RadioPreset[]>(persisted.presets ?? DEFAULT_PRESETS);
   const [apps, setApps] = useState<AndroidAppItem[]>(persisted.apps ?? DEFAULT_ANDROID_APPS);
+  const [installedNativeApps, setInstalledNativeApps] = useState<NativeAndroidAppInfo[]>([]);
   const [contacts, setContacts] = useState<Contact[]>(persisted.contacts ?? DEFAULT_CONTACTS);
   const [dspBands, setDspBands] = useState<number[]>(
     persisted.dspBands ?? [2, 3, 1, 0, -1, 0, 2, 3, 2, 1]
@@ -207,6 +271,18 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [repeat, setRepeat] = useState<boolean>(false);
 
   // Phone state
+  const isAndroidApk = useMemo(() => isRunningInAndroidApk(), []);
+  const [phonePermissions, setPhonePermissions] = useState<NativePhonePermissions>({
+    contacts: false,
+    callLog: false,
+    bluetooth: false,
+    callPhone: false,
+    phoneState: false,
+    mediaListener: false,
+  });
+  const [nativeWifiStatus, setNativeWifiStatus] = useState<NativeWifiStatus | null>(null);
+  const [nativeCellularStatus, setNativeCellularStatus] = useState<NativeCellularStatus | null>(null);
+  const [nativeMedia, setNativeMedia] = useState<NativeMediaSession | null>(null);
   const [devices, setDevices] = useState<PairedDevice[]>(DEFAULT_DEVICES);
   const [recents, setRecents] = useState<CallRecord[]>(DEFAULT_RECENTS);
   const [activeCall, setActiveCall] = useState<ActiveCall | null>(null);
@@ -230,6 +306,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     routeProgress: 0,
     gpsCoords: null,
   });
+
+  // Live Open-Meteo weather state
+  const [weather, setWeather] = useState<LiveWeatherData | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState<boolean>(false);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [weatherRefreshNonce, setWeatherRefreshNonce] = useState<number>(0);
 
   // Web Audio gentle click feedback
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -284,6 +366,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return hr < 7 || hr >= 19;
   }, [settings.themeMode, now]);
 
+  const lang: AppLanguage = settings.language === 'en' ? 'en' : 'pl';
+  const t = useMemo(() => TRANSLATIONS[lang], [lang]);
+
   useEffect(() => {
     const root = document.documentElement;
     if (isDark) {
@@ -292,38 +377,210 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       root.classList.remove('dark');
     }
     root.setAttribute('data-skin', settings.skin);
-  }, [isDark, settings.skin]);
+    root.lang = lang;
+  }, [isDark, settings.skin, lang]);
 
   // Sync hardware brightness & discover installed apps when running inside the Android Launcher APK
   useEffect(() => {
     setNativeAndroidBrightness(settings.brightness);
   }, [settings.brightness]);
 
-  useEffect(() => {
-    if (!isRunningInAndroidApk()) return;
+  const refreshInstalledApps = useCallback(() => {
+    if (!isAndroidApk) return;
     const nativeApps = getInstalledNativeAndroidApps();
-    if (nativeApps.length === 0) return;
+    nativeApps.sort((a, b) => a.name.localeCompare(b.name));
+    setInstalledNativeApps(nativeApps);
+  }, [isAndroidApk]);
 
-    setApps((prev) => {
-      const existingPkgs = new Set(prev.map((a) => a.packageName));
-      const discovered: AndroidAppItem[] = [];
-      for (const item of nativeApps) {
-        if (existingPkgs.has(item.packageName)) continue;
-        existingPkgs.add(item.packageName);
-        discovered.push({
-          id: `android-${item.packageName}`,
-          name: item.name,
-          packageName: item.packageName,
-          category: 'System',
-          accentColor: '#1e3a5f',
-          iconKey: 'smartphone',
-          module: 'settings',
-          pinnedToHome: false,
-        });
+  useEffect(() => {
+    refreshInstalledApps();
+  }, [refreshInstalledApps]);
+
+  // Auto-acquire GPS once on startup when GPS weather is enabled
+  useEffect(() => {
+    if (!settings.weatherLocation.useGps || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = Number(pos.coords.longitude.toFixed(5));
+        setNav((prev) => ({
+          ...prev,
+          gpsCoords: { lat, lon: lng },
+          mapCenter: { lat, lng },
+        }));
+      },
+      () => {
+        // Keep fallback location if geolocation permission is denied
+      },
+      { timeout: 8000, maximumAge: 300000 }
+    );
+  }, [settings.weatherLocation.useGps]);
+
+  // Fetch live Open-Meteo weather whenever location changes, on manual refresh, or every 15 min
+  const activeWeatherLat =
+    settings.weatherLocation.useGps && nav.gpsCoords
+      ? nav.gpsCoords.lat
+      : settings.weatherLocation.lat;
+  const activeWeatherLng =
+    settings.weatherLocation.useGps && nav.gpsCoords
+      ? nav.gpsCoords.lon
+      : settings.weatherLocation.lng;
+  const activeWeatherName =
+    settings.weatherLocation.useGps && nav.gpsCoords
+      ? `${t.common.currentGps} (${nav.gpsCoords.lat.toFixed(2)}, ${nav.gpsCoords.lon.toFixed(2)})`
+      : settings.weatherLocation.name;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadWeather = async () => {
+      setWeatherLoading(true);
+      setWeatherError(null);
+      try {
+        const data = await fetchOpenMeteoWeather(
+          activeWeatherLat,
+          activeWeatherLng,
+          activeWeatherName,
+          settings.clock24h,
+          lang
+        );
+        if (cancelled) return;
+        setWeather(data);
+        setSettings((prev) =>
+          prev.outsideTempF === data.current.tempF
+            ? prev
+            : { ...prev, outsideTempF: data.current.tempF }
+        );
+      } catch (err: unknown) {
+        if (cancelled) return;
+        setWeatherError(err instanceof Error ? err.message : 'Unable to reach Open-Meteo');
+      } finally {
+        if (!cancelled) {
+          setWeatherLoading(false);
+        }
       }
-      return discovered.length > 0 ? [...prev, ...discovered] : prev;
-    });
-  }, []);
+    };
+
+    void loadWeather();
+    const intervalId = window.setInterval(() => {
+      void loadWeather();
+    }, 15 * 60 * 1000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [activeWeatherLat, activeWeatherLng, activeWeatherName, settings.clock24h, lang, weatherRefreshNonce]);
+
+  // Sync real Android Bluetooth devices, Wi-Fi, SIM cellular, live MediaSession, Contacts, and Call Log
+  const refreshNativeMediaNow = useCallback(() => {
+    if (!isAndroidApk) return;
+    const media = getNativeMediaSession();
+    if (media) {
+      setNativeMedia(media);
+    }
+  }, [isAndroidApk]);
+
+  const syncNativePhoneData = useCallback(() => {
+    if (!isAndroidApk) return;
+    const perms = getNativePhonePermissions();
+    setPhonePermissions(perms);
+
+    const wifi = getNativeWifiStatus();
+    if (wifi) {
+      setNativeWifiStatus(wifi);
+      setSettings((prev) =>
+        prev.wifiConnected === wifi.connected && prev.wifiSsid === (wifi.ssid || prev.wifiSsid)
+          ? prev
+          : {
+              ...prev,
+              wifiConnected: wifi.connected,
+              wifiSsid: wifi.ssid || prev.wifiSsid,
+            }
+      );
+    }
+
+    const cell = getNativeCellularStatus();
+    if (cell) {
+      setNativeCellularStatus(cell);
+    }
+
+    refreshNativeMediaNow();
+
+    if (perms.bluetooth) {
+      const nativeDevices = getNativeBluetoothDevices();
+      setDevices(nativeDevices);
+    }
+
+    if (perms.contacts) {
+      const nativeContacts = getNativeContacts();
+      setContacts((prev) => {
+        const prevFavPhones = new Set(
+          prev.filter((c) => c.favorite).map((c) => c.phone.replace(/\D/g, ''))
+        );
+        return nativeContacts.map((c) => ({
+          ...c,
+          favorite: c.favorite || prevFavPhones.has(c.phone.replace(/\D/g, '')),
+        }));
+      });
+    }
+
+    if (perms.callLog) {
+      const nativeRecents = getNativeCallLog();
+      setRecents(nativeRecents);
+    }
+  }, [isAndroidApk, refreshNativeMediaNow]);
+
+  useEffect(() => {
+    if (!isAndroidApk) return;
+    syncNativePhoneData();
+    const handleNativeUpdate = () => {
+      syncNativePhoneData();
+    };
+    window.addEventListener('sync3-android-phone-updated', handleNativeUpdate);
+    const statusPollId = window.setInterval(() => {
+      const wifi = getNativeWifiStatus();
+      if (wifi) setNativeWifiStatus(wifi);
+      const cell = getNativeCellularStatus();
+      if (cell) setNativeCellularStatus(cell);
+      if (getNativePhonePermissions().bluetooth) {
+        setDevices(getNativeBluetoothDevices());
+      }
+    }, 15000);
+    const mediaPollId = window.setInterval(() => {
+      refreshNativeMediaNow();
+    }, 2000);
+    return () => {
+      window.removeEventListener('sync3-android-phone-updated', handleNativeUpdate);
+      window.clearInterval(statusPollId);
+      window.clearInterval(mediaPollId);
+    };
+  }, [isAndroidApk, syncNativePhoneData, refreshNativeMediaNow]);
+
+  const wifiStatus: NativeWifiStatus = useMemo(
+    () =>
+      isAndroidApk && nativeWifiStatus
+        ? nativeWifiStatus
+        : {
+            connected: settings.wifiConnected,
+            level: settings.wifiConnected ? 4 : 0,
+            ssid: settings.wifiSsid,
+          },
+    [isAndroidApk, nativeWifiStatus, settings.wifiConnected, settings.wifiSsid]
+  );
+
+  const cellularStatus: NativeCellularStatus = useMemo(
+    () =>
+      isAndroidApk && nativeCellularStatus
+        ? nativeCellularStatus
+        : {
+            hasSim: false,
+            level: 0,
+            carrier: '',
+            networkType: '',
+          },
+    [isAndroidApk, nativeCellularStatus]
+  );
 
   // Persist launcher preferences
   useEffect(() => {
@@ -343,13 +600,38 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [settings, climate, sound, presets, apps, contacts, dspBands]);
 
-  // Media playback timer
-  const currentTrack = DEFAULT_TRACKS[currentTrackIndex] ?? DEFAULT_TRACKS[0];
+  // Media playback timer & live Android MediaSession projection
+  const demoTrack = DEFAULT_TRACKS[currentTrackIndex] ?? DEFAULT_TRACKS[0];
+  const useLiveNativeMedia =
+    isAndroidApk && Boolean(nativeMedia?.active) && audioSource !== 'fm' && audioSource !== 'am';
+
+  const currentTrack: MediaTrack = useMemo(() => {
+    if (useLiveNativeMedia && nativeMedia) {
+      return {
+        id: `native-${nativeMedia.packageName}-${nativeMedia.title}`,
+        title: nativeMedia.title || 'Now Playing',
+        artist: nativeMedia.artist || nativeMedia.appName || 'Android Media',
+        album: nativeMedia.album || nativeMedia.appName || '',
+        durationSec: nativeMedia.durationSec > 0 ? nativeMedia.durationSec : 180,
+        coverUrl: nativeMedia.artworkDataUrl || demoTrack.coverUrl,
+        source: audioSource === 'bluetooth' ? 'bluetooth' : audioSource === 'usb' ? 'usb' : 'spotify',
+      };
+    }
+    return demoTrack;
+  }, [useLiveNativeMedia, nativeMedia, demoTrack, audioSource]);
+
+  const effectiveIsPlaying = useLiveNativeMedia && nativeMedia ? nativeMedia.isPlaying : isPlaying;
+  const effectiveElapsedSec =
+    useLiveNativeMedia && nativeMedia
+      ? Math.min(currentTrack.durationSec, nativeMedia.positionSec)
+      : trackElapsedSec;
+
   useEffect(() => {
+    if (useLiveNativeMedia) return;
     if (!isPlaying || audioSource === 'fm' || audioSource === 'am' || activeCall) return;
     const id = window.setInterval(() => {
       setTrackElapsedSec((prev) => {
-        if (prev + 1 >= currentTrack.durationSec) {
+        if (prev + 1 >= demoTrack.durationSec) {
           if (repeat) return 0;
           setCurrentTrackIndex((idx) =>
             shuffle ? Math.floor(Math.random() * DEFAULT_TRACKS.length) : (idx + 1) % DEFAULT_TRACKS.length
@@ -360,7 +642,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [isPlaying, audioSource, activeCall, currentTrack.durationSec, repeat, shuffle]);
+  }, [useLiveNativeMedia, isPlaying, audioSource, activeCall, demoTrack.durationSec, repeat, shuffle]);
 
   // Simulated GPS road cruise loop
   useEffect(() => {
@@ -561,6 +843,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .sort((a, b) => a - b);
       const next = known.find((f) => f > amFreq + 5) ?? known[0];
       setAmFreq(next);
+    } else if (isAndroidApk) {
+      sendNativeMediaAction('next');
+      window.setTimeout(refreshNativeMediaNow, 260);
     } else {
       setCurrentTrackIndex((idx) =>
         shuffle ? Math.floor(Math.random() * DEFAULT_TRACKS.length) : (idx + 1) % DEFAULT_TRACKS.length
@@ -568,7 +853,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setTrackElapsedSec(0);
       setIsPlaying(true);
     }
-  }, [audioSource, fmFreq, amFreq, shuffle, playClickTone]);
+  }, [audioSource, fmFreq, amFreq, shuffle, isAndroidApk, refreshNativeMediaNow, playClickTone]);
 
   const prevTrackOrStation = useCallback(() => {
     playClickTone();
@@ -584,12 +869,15 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .sort((a, b) => b - a);
       const prev = known.find((f) => f < amFreq - 5) ?? known[0];
       setAmFreq(prev);
+    } else if (isAndroidApk) {
+      sendNativeMediaAction('previous');
+      window.setTimeout(refreshNativeMediaNow, 260);
     } else {
       setCurrentTrackIndex((idx) => (idx - 1 + DEFAULT_TRACKS.length) % DEFAULT_TRACKS.length);
       setTrackElapsedSec(0);
       setIsPlaying(true);
     }
-  }, [audioSource, fmFreq, amFreq, playClickTone]);
+  }, [audioSource, fmFreq, amFreq, isAndroidApk, refreshNativeMediaNow, playClickTone]);
 
   const saveCurrentToPreset = useCallback(
     (slot: number) => {
@@ -658,6 +946,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const connectDevice = useCallback(
     (id: string) => {
       playClickTone();
+      if (isAndroidApk) {
+        openNativeBluetoothSettings();
+        return;
+      }
       setDevices((prev) =>
         prev.map((d) => ({
           ...d,
@@ -665,8 +957,28 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }))
       );
     },
-    [playClickTone]
+    [isAndroidApk, playClickTone]
   );
+
+  const requestAndroidPhonePermissions = useCallback(() => {
+    playClickTone();
+    requestNativePhonePermissions();
+  }, [playClickTone]);
+
+  const openAndroidBluetoothSettings = useCallback(() => {
+    playClickTone();
+    openNativeBluetoothSettings();
+  }, [playClickTone]);
+
+  const openAndroidPhoneApp = useCallback(() => {
+    playClickTone();
+    openNativePhoneApp();
+  }, [playClickTone]);
+
+  const openAndroidMediaAccessSettings = useCallback(() => {
+    playClickTone();
+    openNativeMediaAccessSettings();
+  }, [playClickTone]);
 
   const toggleFavoriteContact = useCallback(
     (id: string) => {
@@ -798,6 +1110,57 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
   }, [playClickTone]);
 
+  const refreshWeather = useCallback(() => {
+    playClickTone();
+    setWeatherRefreshNonce((n) => n + 1);
+  }, [playClickTone]);
+
+  const setWeatherCity = useCallback(
+    (name: string, lat: number, lng: number) => {
+      playClickTone();
+      setSettings((prev) => ({
+        ...prev,
+        weatherLocation: {
+          name,
+          lat,
+          lng,
+          useGps: false,
+        },
+      }));
+    },
+    [playClickTone]
+  );
+
+  const useGpsForWeather = useCallback(() => {
+    playClickTone();
+    setSettings((prev) => ({
+      ...prev,
+      weatherLocation: {
+        ...prev.weatherLocation,
+        useGps: true,
+      },
+    }));
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(5));
+          const lng = Number(pos.coords.longitude.toFixed(5));
+          setNav((prev) => ({
+            ...prev,
+            gpsCoords: { lat, lon: lng },
+            mapCenter: { lat, lng },
+          }));
+          setWeatherRefreshNonce((n) => n + 1);
+        },
+        () => {
+          setWeatherRefreshNonce((n) => n + 1);
+        }
+      );
+    } else {
+      setWeatherRefreshNonce((n) => n + 1);
+    }
+  }, [playClickTone]);
+
   // Android Apps launcher helpers
   const launchAndroidApp = useCallback(
     (app: AndroidAppItem) => {
@@ -849,6 +1212,27 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setApps((prev) =>
         prev.map((a) => (a.id === id ? { ...a, pinnedToHome: !a.pinnedToHome } : a))
       );
+    },
+    [playClickTone]
+  );
+
+  const addAppFromList = useCallback(
+    (entry: CatalogAppEntry) => {
+      playClickTone();
+      setApps((prev) => {
+        const exists = prev.some(
+          (a) => a.packageName.toLowerCase() === entry.packageName.toLowerCase()
+        );
+        if (exists) return prev;
+        return [
+          ...prev,
+          {
+            ...entry,
+            id: `app-${entry.packageName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
+            pinnedToHome: false,
+          },
+        ];
+      });
     },
     [playClickTone]
   );
@@ -939,6 +1323,17 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [settings.units]
   );
 
+  const formatWeatherTemp = useCallback(
+    (tempF: number) => {
+      if (settings.units === 'metric') {
+        const c = Math.round(((tempF - 32) * 5) / 9);
+        return `${c}°`;
+      }
+      return `${Math.round(tempF)}°`;
+    },
+    [settings.units]
+  );
+
   const formatSpeed = useCallback(
     (mph: number) => {
       if (settings.units === 'metric') {
@@ -964,6 +1359,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setActiveTab,
     now,
     isDark,
+    lang,
+    t,
     settings,
     updateSettings,
     resetAllDefaults,
@@ -985,16 +1382,29 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       playClickTone();
       setAudioSource(src);
     },
-    isPlaying,
+    isPlaying: effectiveIsPlaying,
     togglePlay: () => {
       playClickTone();
-      setIsPlaying((p) => !p);
+      if (isAndroidApk && audioSource !== 'fm' && audioSource !== 'am') {
+        sendNativeMediaAction('toggle');
+        window.setTimeout(refreshNativeMediaNow, 260);
+      } else {
+        setIsPlaying((p) => !p);
+      }
     },
     tracks: DEFAULT_TRACKS,
     currentTrackIndex,
     currentTrack,
-    trackElapsedSec,
-    seekTrack: (sec) => setTrackElapsedSec(Math.max(0, Math.min(currentTrack.durationSec, sec))),
+    trackElapsedSec: effectiveElapsedSec,
+    seekTrack: (sec) => {
+      const clamped = Math.max(0, Math.min(currentTrack.durationSec, sec));
+      if (useLiveNativeMedia) {
+        seekNativeMediaTo(clamped);
+        window.setTimeout(refreshNativeMediaNow, 250);
+      } else {
+        setTrackElapsedSec(clamped);
+      }
+    },
     nextTrackOrStation,
     prevTrackOrStation,
     selectTrack: (idx) => {
@@ -1028,6 +1438,16 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     climate,
     updateClimate,
     adjustTemp,
+    isAndroidApk,
+    phonePermissions,
+    wifiStatus,
+    cellularStatus,
+    nativeMedia,
+    openAndroidMediaAccessSettings,
+    syncNativePhoneData,
+    requestAndroidPhonePermissions,
+    openAndroidBluetoothSettings,
+    openAndroidPhoneApp,
     devices,
     connectedDevice,
     connectDevice,
@@ -1046,11 +1466,21 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setRouteSummary,
     cancelRoute,
     requestRealGps,
+    weather,
+    weatherLoading,
+    weatherError,
+    refreshWeather,
+    setWeatherCity,
+    useGpsForWeather,
     apps,
+    installedNativeApps,
+    refreshInstalledApps,
     togglePinApp,
+    addAppFromList,
     addCustomApp,
     removeApp,
     formatTemp,
+    formatWeatherTemp,
     formatSpeed,
     formatDistance,
     playClickTone,

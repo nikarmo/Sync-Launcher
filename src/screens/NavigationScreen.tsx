@@ -41,7 +41,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
   biasLng,
 }) => {
   const placesLib = useMapsLibrary('places');
-  const { setMapDestination } = useLauncher();
+  const { setMapDestination, t } = useLauncher();
   const [selectingId, setSelectingId] = useState<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
 
@@ -67,7 +67,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
         const loc = place.location;
         if (!loc) {
-          setDetailError('Selected place does not have map coordinates.');
+          setDetailError(t.nav.noCoordinatesErr);
           setSelectingId(null);
           return;
         }
@@ -91,12 +91,12 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
           notifyGmpQuotaExceeded();
         }
         console.error('Place detail fetch failed:', err);
-        setDetailError('Unable to load place details. Please try again.');
+        setDetailError(t.nav.placeDetailErr);
       } finally {
         setSelectingId(null);
       }
     },
-    [placesLib, setMapDestination, resetSession, onQueryChange, onClose]
+    [placesLib, setMapDestination, resetSession, onQueryChange, onClose, t]
   );
 
   return (
@@ -112,7 +112,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
           type="text"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search address, city, or place..."
+          placeholder={t.nav.searchPlaceholder}
           autoFocus
           className="flex-1 min-h-[42px] px-3 rounded-lg border text-sm focus:outline-none"
           style={{
@@ -124,7 +124,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close destination search"
+          aria-label={t.common.close}
           className="sync-press flex items-center justify-center w-10 h-10 rounded-lg border shrink-0"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
@@ -142,7 +142,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
           style={{ color: 'var(--sync-ink-muted)' }}
         >
           <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--sync-accent)' }} />
-          <span>Searching Google Places...</span>
+          <span>{t.nav.searchingPlaces}</span>
         </div>
       )}
 
@@ -155,7 +155,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
             color: 'var(--sync-ink)',
           }}
         >
-          <span className="truncate">{detailError || 'Search unavailable right now.'}</span>
+          <span className="truncate">{detailError || t.nav.searchUnavailable}</span>
           {error && (
             <button
               type="button"
@@ -163,7 +163,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
               className="font-bold underline shrink-0"
               style={{ color: 'var(--sync-accent)' }}
             >
-              Retry
+              {t.common.retry}
             </button>
           )}
         </div>
@@ -171,7 +171,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
       {!isLoading && query.trim().length < 2 && (
         <div className="px-2 py-1.5 text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-          Type a destination to route inside Google Maps or hand off to Waze / Google Maps app.
+          {t.nav.typeDestinationHint}
         </div>
       )}
 
@@ -234,6 +234,9 @@ export const NavigationScreen: React.FC = () => {
     formatSpeed,
     formatDistance,
     now,
+    settings,
+    lang,
+    t,
   } = useLauncher();
 
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
@@ -255,7 +258,7 @@ export const NavigationScreen: React.FC = () => {
   };
 
   const viewModeLabel =
-    nav.viewMode === '3d' ? '3D' : nav.viewMode === '2d-north' ? '2D North' : '2D Head';
+    nav.viewMode === '3d' ? '3D' : nav.viewMode === '2d-north' ? t.nav.view2dNorth : t.nav.view2dHead;
 
   const distanceMiles = nav.routeSummary ? nav.routeSummary.distanceMeters / 1609.344 : null;
   const durationMin = nav.routeSummary
@@ -263,9 +266,10 @@ export const NavigationScreen: React.FC = () => {
     : null;
   const arrivalTime =
     durationMin != null
-      ? new Date(now.getTime() + durationMin * 60000).toLocaleTimeString([], {
-          hour: 'numeric',
+      ? new Date(now.getTime() + durationMin * 60000).toLocaleTimeString(lang === 'pl' ? 'pl-PL' : 'en-US', {
+          hour: settings.clock24h ? '2-digit' : 'numeric',
           minute: '2-digit',
+          hour12: !settings.clock24h,
         })
       : null;
 
@@ -290,7 +294,7 @@ export const NavigationScreen: React.FC = () => {
               <CornerUpRight className="w-6 h-6 shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-medium opacity-90 truncate">
-                  {nav.activeMapDestination.address || 'Active Google Maps Route'}
+                  {nav.activeMapDestination.address || t.nav.activeRouteFallback}
                 </div>
                 <div className="text-sm sm:text-base font-bold truncate">
                   {nav.activeMapDestination.name}
@@ -299,7 +303,7 @@ export const NavigationScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSearchOpen((s) => !s)}
-                aria-label="Change destination"
+                aria-label={t.nav.searchDestination}
                 className="sync-press flex items-center justify-center w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 shrink-0"
               >
                 <Search className="w-4 h-4" />
@@ -318,12 +322,12 @@ export const NavigationScreen: React.FC = () => {
                         {formatDistance(distanceMiles)}
                       </span>
                       {arrivalTime && (
-                        <span style={{ color: 'var(--sync-ink-muted)' }}>ETA {arrivalTime}</span>
+                        <span style={{ color: 'var(--sync-ink-muted)' }}>{t.nav.eta} {arrivalTime}</span>
                       )}
                     </>
                   ) : (
                     <span style={{ color: 'var(--sync-ink-muted)' }}>
-                      {routeError || 'Calculating driving route...'}
+                      {routeError || t.nav.calculatingRoute}
                     </span>
                   )}
                 </div>
@@ -336,7 +340,7 @@ export const NavigationScreen: React.FC = () => {
                   className="sync-press px-2.5 min-h-[34px] rounded-lg text-xs font-semibold text-white shrink-0"
                   style={{ backgroundColor: 'var(--sync-danger)' }}
                 >
-                  End
+                  {t.nav.end}
                 </button>
               </div>
 
@@ -350,7 +354,7 @@ export const NavigationScreen: React.FC = () => {
                   style={{ backgroundColor: '#0284c7' }}
                 >
                   <Navigation className="w-3.5 h-3.5 shrink-0" />
-                  <span>Open in Waze</span>
+                  <span>{t.nav.openInWaze}</span>
                   <ExternalLink className="w-3 h-3 opacity-80 shrink-0" />
                 </a>
                 <a
@@ -379,7 +383,7 @@ export const NavigationScreen: React.FC = () => {
             }}
           >
             <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-            <span className="text-sm font-semibold truncate">Search destination...</span>
+            <span className="text-sm font-semibold truncate">{t.nav.searchDestination}</span>
           </button>
         )}
 

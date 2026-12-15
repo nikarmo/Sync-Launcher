@@ -1,16 +1,53 @@
 import React from 'react';
 import {
+  Battery,
   Bluetooth,
   Home,
   Moon,
   PhoneCall,
-  Signal,
   Sun,
   Volume2,
   VolumeX,
-  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+
+const WifiSignalIcon: React.FC<{ level: number; className?: string }> = ({ level, className }) => {
+  const clamped = Math.max(0, Math.min(4, level));
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Outer arc (level 4) */}
+      <path d="M2 8.82a15 15 0 0 1 20 0" opacity={clamped >= 4 ? 1 : 0.25} />
+      {/* Mid-outer arc (level 3) */}
+      <path d="M5 12.859a10 10 0 0 1 14 0" opacity={clamped >= 3 ? 1 : 0.25} />
+      {/* Inner arc (level 2) */}
+      <path d="M8.5 16.429a5 5 0 0 1 7 0" opacity={clamped >= 2 ? 1 : 0.25} />
+      {/* Base dot (level 1+) */}
+      <circle cx="12" cy="20" r="1" fill="currentColor" stroke="none" opacity={clamped >= 1 ? 1 : 0.25} />
+    </svg>
+  );
+};
+
+const CellSignalIcon: React.FC<{ level: number; className?: string }> = ({ level, className }) => {
+  const clamped = Math.max(0, Math.min(4, level));
+  return (
+    <svg viewBox="0 0 20 16" fill="currentColor" className={className} aria-hidden="true">
+      <rect x="1" y="11" width="3" height="4" rx="0.8" opacity={clamped >= 1 ? 1 : 0.25} />
+      <rect x="6" y="8" width="3" height="7" rx="0.8" opacity={clamped >= 2 ? 1 : 0.25} />
+      <rect x="11" y="5" width="3" height="10" rx="0.8" opacity={clamped >= 3 ? 1 : 0.25} />
+      <rect x="16" y="2" width="3" height="13" rx="0.8" opacity={clamped >= 4 ? 1 : 0.25} />
+    </svg>
+  );
+};
 
 export const TopStatusBar: React.FC = () => {
   const {
@@ -18,19 +55,25 @@ export const TopStatusBar: React.FC = () => {
     setActiveTab,
     now,
     isDark,
+    lang,
+    t,
     settings,
     updateSettings,
     climate,
     connectedDevice,
+    wifiStatus,
+    cellularStatus,
     activeCall,
     volume,
     muted,
     adjustVolume,
     formatTemp,
+    formatWeatherTemp,
     setCalmScreen,
+    setActiveAppModal,
   } = useLauncher();
 
-  const timeString = now.toLocaleTimeString([], {
+  const timeString = now.toLocaleTimeString(lang === 'pl' ? 'pl-PL' : 'en-US', {
     hour: settings.clock24h ? '2-digit' : 'numeric',
     minute: '2-digit',
     hour12: !settings.clock24h,
@@ -78,19 +121,22 @@ export const TopStatusBar: React.FC = () => {
             className="text-lg font-semibold tabular-nums"
             style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
           >
-            {climate.power ? formatTemp(climate.driverTempF) : 'OFF'}
+            {climate.power ? formatTemp(climate.driverTempF) : t.common.off}
           </span>
         </button>
 
-        <div
-          className="hidden sm:flex items-center gap-1 text-xs sm:text-sm whitespace-nowrap shrink-0"
+        <button
+          type="button"
+          onClick={() => setActiveAppModal('weather')}
+          title={t.home.weather}
+          className="sync-press hidden sm:flex items-center gap-1 min-h-[38px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-xs sm:text-sm whitespace-nowrap shrink-0"
           style={{ color: 'var(--sync-ink-muted)' }}
         >
-          <span>Ext</span>
+          <span>{t.common.extTemp}</span>
           <span className="font-semibold tabular-nums" style={{ color: 'var(--sync-ink)' }}>
-            {formatTemp(settings.outsideTempF)}
+            {formatWeatherTemp(settings.outsideTempF)}
           </span>
-        </div>
+        </button>
       </div>
 
       {/* Center Zone: Iconic Sync 3 Centered Clock & Active Call Banner */}
@@ -110,7 +156,7 @@ export const TopStatusBar: React.FC = () => {
           <button
             type="button"
             onClick={() => setCalmScreen(true)}
-            title="Tap clock for Calm Screen"
+            title={t.common.tapClockCalm}
             className="sync-press px-3.5 min-h-[40px] rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center"
           >
             <span
@@ -123,33 +169,65 @@ export const TopStatusBar: React.FC = () => {
         )}
       </div>
 
-      {/* Right Zone: Connectivity + Volume + Day/Night + Passenger Temp */}
+      {/* Right Zone: Real Bluetooth Name/Battery + Real Wi-Fi Signal + Volume + Day/Night + Passenger Temp */}
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         {connectedDevice && (
           <button
             type="button"
             onClick={() => setActiveTab('phone')}
-            title={`Connected: ${connectedDevice.name}`}
+            title={
+              connectedDevice.battery >= 0
+                ? `${connectedDevice.name} · ${connectedDevice.battery}%`
+                : `Connected: ${connectedDevice.name}`
+            }
             className="hidden md:flex items-center gap-1.5 min-h-[40px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            <Bluetooth className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+            <Bluetooth className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
             <span className="text-xs font-medium max-w-[96px] truncate">{connectedDevice.name}</span>
-            <Signal className="w-4 h-4 ml-0.5" />
+            {connectedDevice.battery >= 0 && (
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums">
+                <Battery className="w-3.5 h-3.5" />
+                {connectedDevice.battery}%
+              </span>
+            )}
           </button>
         )}
 
-        {settings.wifiConnected && (
+        {cellularStatus.hasSim && (
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
-            aria-label="Wi-Fi status"
-            className="hidden sm:flex items-center justify-center min-w-[38px] min-h-[40px] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+            title={`${cellularStatus.carrier || 'SIM'} ${cellularStatus.networkType} · ${t.common.signal} ${cellularStatus.level}/4`}
+            aria-label={`Head unit cellular signal ${cellularStatus.level} of 4`}
+            className="hidden sm:flex items-center gap-1 min-h-[40px] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            <Wifi className="w-4 h-4" />
+            {cellularStatus.networkType && (
+              <span className="text-[10px] font-bold leading-none">{cellularStatus.networkType}</span>
+            )}
+            <CellSignalIcon level={cellularStatus.level} className="w-4 h-3.5" />
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('settings')}
+          title={
+            wifiStatus.connected
+              ? `${wifiStatus.ssid || 'Wi-Fi'} · ${t.common.signal} ${wifiStatus.level}/4`
+              : t.common.wifiDisconnected
+          }
+          aria-label={wifiStatus.connected ? `Wi-Fi signal ${wifiStatus.level} of 4` : 'Wi-Fi disconnected'}
+          className="hidden sm:flex items-center justify-center min-w-[38px] min-h-[40px] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+          style={{ color: wifiStatus.connected ? 'var(--sync-ink-muted)' : 'var(--sync-ink-subtle)' }}
+        >
+          {wifiStatus.connected ? (
+            <WifiSignalIcon level={wifiStatus.level} className="w-4 h-4" />
+          ) : (
+            <WifiOff className="w-4 h-4 opacity-55" />
+          )}
+        </button>
 
         <button
           type="button"
@@ -188,7 +266,7 @@ export const TopStatusBar: React.FC = () => {
             className="text-lg font-semibold tabular-nums"
             style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
           >
-            {climate.power ? formatTemp(climate.passengerTempF) : 'OFF'}
+            {climate.power ? formatTemp(climate.passengerTempF) : t.common.off}
           </span>
         </button>
       </div>

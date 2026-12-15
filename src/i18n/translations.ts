@@ -1,0 +1,1035 @@
+import { AndroidAppItem, AppLanguage } from '../types/launcher';
+
+export interface TranslationBundle {
+  // Bottom Dock
+  dock: {
+    audio: string;
+    climate: string;
+    phone: string;
+    nav: string;
+    apps: string;
+    settings: string;
+  };
+  // Top Status Bar & Common
+  common: {
+    off: string;
+    on: string;
+    enabled: string;
+    disabled: string;
+    done: string;
+    back: string;
+    cancel: string;
+    close: string;
+    refresh: string;
+    sync: string;
+    retry: string;
+    loading: string;
+    allowAccess: string;
+    enable: string;
+    extTemp: string;
+    tapClockCalm: string;
+    wifiDisconnected: string;
+    signal: string;
+    battery: string;
+    connected: string;
+    paired: string;
+    connect: string;
+    disconnect: string;
+    currentGps: string;
+  };
+  // Overlays
+  overlays: {
+    muted: string;
+    audio: string;
+    mute: string;
+    unmute: string;
+    tapToWake: string;
+    checkSurroundings: string;
+    normalView: string;
+    hitchZoom: string;
+    exitReverse: string;
+    parkAid: string;
+    clear: string;
+    steeringWheel: string;
+  };
+  // Home Screen & Weather Tile
+  home: {
+    navi: string;
+    weather: string;
+    openMap: string;
+    maps: string;
+    sources: string;
+    keypad: string;
+    noPhoneConnected: string;
+    activeCall: string;
+    endCall: string;
+    openPhoneSync: string;
+    androidApps: string;
+    allApps: string;
+    fmRadio: string;
+    amRadio: string;
+    btAudio: string;
+    usbMedia: string;
+    liveSuffix: string;
+    weatherOffline: string;
+    openMeteoLive: string;
+    feelsLike: string;
+    rh: string;
+    fiveDayCity: string;
+    rainNow: string;
+    wind: string;
+    visibility: string;
+    rainAndTemp: string;
+    hourly: string;
+    upcoming2h: string;
+    rainWord: string;
+  };
+  // Audio Screen
+  audio: {
+    sound: string;
+    soundSettings: string;
+    treble: string;
+    midrange: string;
+    bass: string;
+    occupancyMode: string;
+    allSeats: string;
+    driverFocus: string;
+    balanceFade: string;
+    front: string;
+    rear: string;
+    left: string;
+    right: string;
+    center: string;
+    directTune: string;
+    savePreset: string;
+    tapPresetToSave: string;
+    tapToOverwrite: string;
+    seek: string;
+    tuneMinus: string;
+    tunePlus: string;
+    enableNotifBanner: string;
+    playlistQueue: string;
+    enterFrequency: string;
+    fmStereo: string;
+    amClear: string;
+    audioSuffix: string;
+  };
+  // Climate Screen
+  climate: {
+    driverZone: string;
+    passengerZone: string;
+    heat: string;
+    cool: string;
+    power: string;
+    windshield: string;
+    panelVents: string;
+    floorVents: string;
+    recirculate: string;
+    maxDefrost: string;
+    heatedWheel: string;
+  };
+  // Phone Screen
+  phone: {
+    keypad: string;
+    recents: string;
+    contacts: string;
+    favorites: string;
+    devices: string;
+    onHold: string;
+    mute: string;
+    muted: string;
+    hold: string;
+    resume: string;
+    privacy: string;
+    handset: string;
+    openNativeDialer: string;
+    endCall: string;
+    enterNumber: string;
+    call: string;
+    quickDialFavorites: string;
+    recentCalls: string;
+    btPhoneApp: string;
+    allowCallLogBanner: string;
+    noRecentCalls: string;
+    noRecentCallsHint: string;
+    openHeadUnitBtPhone: string;
+    pairedBtPhones: string;
+    btSettings: string;
+    allowBtBanner: string;
+    noPairedBt: string;
+    noPairedBtHint: string;
+    openBtSettings: string;
+    connectedPhoneMedia: string;
+    pairedStandby: string;
+    favoriteContacts: string;
+    phonebook: string;
+    filterContacts: string;
+    allowContactsBanner: string;
+    noFavoritesYet: string;
+    noMatchingContacts: string;
+    noContactsFound: string;
+    noFavoritesHint: string;
+    noContactsHint: string;
+  };
+  // Navigation Screen
+  nav: {
+    searchPlaceholder: string;
+    searchingPlaces: string;
+    noCoordinatesErr: string;
+    placeDetailErr: string;
+    searchUnavailable: string;
+    typeDestinationHint: string;
+    activeRouteFallback: string;
+    calculatingRoute: string;
+    end: string;
+    openInWaze: string;
+    searchDestination: string;
+    eta: string;
+    view2dNorth: string;
+    view2dHead: string;
+  };
+  // Apps Screen
+  apps: {
+    categories: Record<'All' | AndroidAppItem['category'], string>;
+    editApps: string;
+    addApp: string;
+    noAppsInCategory: string;
+    addFromList: string;
+    pinned: string;
+    addInstalledTitle: string;
+    addAppsTitle: string;
+    pickerSubtitle: string;
+    searchApps: string;
+    noMatchingApps: string;
+    added: string;
+    add: string;
+  };
+  // Settings Screen
+  settings: {
+    title: string;
+    tiles: {
+      display: string;
+      appearance: string;
+      clock: string;
+      audio: string;
+      connectivity: string;
+      vehicle: string;
+    };
+    themeModes: Record<'day' | 'night' | 'auto', string>;
+    skins: {
+      sync34: { label: string; desc: string };
+      performance: { label: string; desc: string };
+      lincoln: { label: string; desc: string };
+    };
+    speedCompLevels: Record<'off' | 'low' | 'medium' | 'high', string>;
+    displayMode: string;
+    displayModeDesc: string;
+    backlightBrightness: string;
+    framePreviewTitle: string;
+    framePreviewDesc: string;
+    frameBox: string;
+    fullScreen: string;
+    calmScreen: string;
+    calmScreenDesc: string;
+    activateCalmScreen: string;
+    oemColorSkin: string;
+    bootLogo: string;
+    language: string;
+    languageDesc: string;
+    clockFormat: string;
+    clockFormatDesc: string;
+    hour24: string;
+    hour12: string;
+    measurementUnits: string;
+    measurementUnitsDesc: string;
+    imperialLabel: string;
+    metricLabel: string;
+    touchTone: string;
+    touchToneDesc: string;
+    speedCompVolume: string;
+    speedCompVolumeDesc: string;
+    liveNowPlaying: string;
+    liveNowPlayingGranted: string;
+    liveNowPlayingPrompt: string;
+    enableAccess: string;
+    openAudioTone: string;
+    inVehicleWifi: string;
+    connectedTo: string;
+    disconnected: string;
+    wifiOn: string;
+    wifiOff: string;
+    bluetoothDevices: string;
+    native1TapCalling: string;
+    callPhoneGranted: string;
+    callPhonePrompt: string;
+    callPhoneWebDesc: string;
+    allow1TapCall: string;
+    headUnitSimSignal: string;
+    simBars: string;
+    noSimDetected: string;
+    grantPhoneState: string;
+    reverseCameraFeed: string;
+    reverseCameraDesc: string;
+    testRearCamera: string;
+    canBusTitle: string;
+    canVolUp: string;
+    canVolDown: string;
+    canTapClock: string;
+    canProtocol: string;
+    masterReset: string;
+    masterResetDesc: string;
+    confirmReset: string;
+    resetDefaults: string;
+    vehicleSubtitle: string;
+    speedCompShort: string;
+    beepShort: string;
+  };
+  // App Modals
+  modals: {
+    titles: Record<string, string>;
+    obd: {
+      engineSpeed: string;
+      turboBoost: string;
+      coolantTemp: string;
+      batteryVoltage: string;
+      oilPressure: string;
+      instantEconomy: string;
+      throttleSim: string;
+    };
+    eqPresets: Record<string, string>;
+    weather: {
+      searchCityPlaceholder: string;
+      searchingCities: string;
+      useGps: string;
+      humidity: string;
+      refreshError: string;
+      rainAndTemp8h: string;
+      rainLegend: string;
+      tempLegend: string;
+    };
+    dashcam: {
+      stopRecording: string;
+      startRecording: string;
+      lockClip: string;
+      quality: string;
+      sdStorage: string;
+    };
+    zlink: {
+      title: string;
+      pairedDesc: string;
+      unpairedDesc: string;
+      androidAuto: string;
+      carPlay: string;
+      launchNav: string;
+      mediaControls: string;
+    };
+    calc: {
+      distance: string;
+      mpg: string;
+      fuelPrice: string;
+      estFuel: string;
+      estCost: string;
+    };
+  };
+}
+
+export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
+  pl: {
+    dock: {
+      audio: 'Audio',
+      climate: 'Klimat',
+      phone: 'Telefon',
+      nav: 'Nawigacja',
+      apps: 'Aplikacje',
+      settings: 'Ustawienia',
+    },
+    common: {
+      off: 'WYŁ.',
+      on: 'WŁ.',
+      enabled: 'Włączone',
+      disabled: 'Wyłączone',
+      done: 'Gotowe',
+      back: 'Wstecz',
+      cancel: 'Anuluj',
+      close: 'Zamknij',
+      refresh: 'Odśwież',
+      sync: 'Synchronizuj',
+      retry: 'Ponów',
+      loading: 'Ładowanie',
+      allowAccess: 'Zezwól',
+      enable: 'Włącz',
+      extTemp: 'Zewn.',
+      tapClockCalm: 'Dotknij zegara, aby włączyć Ekran Spokojny',
+      wifiDisconnected: 'Wi-Fi rozłączone',
+      signal: 'Sygnał',
+      battery: 'Bateria',
+      connected: 'Połączono',
+      paired: 'Sparowano',
+      connect: 'Połącz',
+      disconnect: 'Rozłącz',
+      currentGps: 'Aktualny GPS',
+    },
+    overlays: {
+      muted: 'Wyciszone',
+      audio: 'Audio',
+      mute: 'Wycisz',
+      unmute: 'Odcisz',
+      tapToWake: 'Dotknij dowolnego miejsca, aby wybudzić ekran',
+      checkSurroundings: 'Sprawdź otoczenie ze względów bezpieczeństwa',
+      normalView: 'Widok normalny',
+      hitchZoom: 'Zbliżenie haka',
+      exitReverse: 'Zamknij kamerę',
+      parkAid: 'Czujniki',
+      clear: 'Czysto',
+      steeringWheel: 'Kierownica',
+    },
+    home: {
+      navi: 'Nawi',
+      weather: 'Pogoda',
+      openMap: 'Otwórz mapę',
+      maps: 'Mapy',
+      sources: 'Źródła',
+      keypad: 'Klawiatura',
+      noPhoneConnected: 'Brak telefonu',
+      activeCall: 'Aktywne połączenie',
+      endCall: 'Zakończ',
+      openPhoneSync: 'Otwórz Telefon i synchronizuj kontakty',
+      androidApps: 'Aplikacje Android',
+      allApps: 'Wszystkie',
+      fmRadio: 'Radio FM',
+      amRadio: 'Radio AM',
+      btAudio: 'Audio Bluetooth',
+      usbMedia: 'Media USB',
+      liveSuffix: 'Na żywo',
+      weatherOffline: 'Pogoda offline',
+      openMeteoLive: 'Open-Meteo na żywo',
+      feelsLike: 'Odcz.',
+      rh: 'Wilg.',
+      fiveDayCity: '5 dni / Miasto',
+      rainNow: 'Opady teraz',
+      wind: 'Wiatr',
+      visibility: 'Widoczność',
+      rainAndTemp: 'Opady i Temp.',
+      hourly: 'Godzinowa',
+      upcoming2h: 'Prognoza co 2 godziny',
+      rainWord: 'opadów',
+    },
+    audio: {
+      sound: 'Dźwięk',
+      soundSettings: 'Ustawienia dźwięku',
+      treble: 'Wysokie',
+      midrange: 'Średnie',
+      bass: 'Bas',
+      occupancyMode: 'Tryb kabiny',
+      allSeats: 'Wszystkie fotele',
+      driverFocus: 'Kierowca',
+      balanceFade: 'Balans i Fader',
+      front: 'Przód',
+      rear: 'Tył',
+      left: 'Lewa',
+      right: 'Prawa',
+      center: 'Środek',
+      directTune: 'Wpisz częstotl.',
+      savePreset: 'Zapisz stację',
+      tapPresetToSave: 'Dotknij przycisku P1–P6',
+      tapToOverwrite: 'Dotknij, aby nadpisać',
+      seek: 'Szukaj',
+      tuneMinus: 'Strój −',
+      tunePlus: 'Strój +',
+      enableNotifBanner: 'Włącz dostęp do powiadomień, aby wyświetlać Spotify / YouTube Music na żywo.',
+      playlistQueue: 'Kolejka odtwarzania',
+      enterFrequency: 'Zatwierdź częstotliwość',
+      fmStereo: 'FM Stereo · RDS',
+      amClear: 'AM Długie / Średnie',
+      audioSuffix: 'Audio',
+    },
+    climate: {
+      driverZone: 'Strefa kierowcy',
+      passengerZone: 'Strefa pasażera',
+      heat: 'Grzanie',
+      cool: 'Chłodz.',
+      power: 'Zasilanie',
+      windshield: 'Na szybę',
+      panelVents: 'Na twarz',
+      floorVents: 'Na nogi',
+      recirculate: 'Obieg zamk.',
+      maxDefrost: 'Max odszr.',
+      heatedWheel: 'Kierownica',
+    },
+    phone: {
+      keypad: 'Klawiatura',
+      recents: 'Ostatnie',
+      contacts: 'Kontakty',
+      favorites: 'Ulubione',
+      devices: 'Urządzenia',
+      onHold: 'Wstrzymane',
+      mute: 'Wycisz',
+      muted: 'Wyciszone',
+      hold: 'Wstrzymaj',
+      resume: 'Wznów',
+      privacy: 'Prywatne',
+      handset: 'Telefon',
+      openNativeDialer: 'Otwórz dialer Android',
+      endCall: 'Zakończ',
+      enterNumber: 'Wpisz numer',
+      call: 'Zadzwoń',
+      quickDialFavorites: 'Szybkie wybieranie',
+      recentCalls: 'Ostatnie połączenia',
+      btPhoneApp: 'Aplikacja BT Tel.',
+      allowCallLogBanner: 'Zezwól na dostęp do rejestru połączeń, aby wczytać ostatnie rozmowy Bluetooth.',
+      noRecentCalls: 'Brak ostatnich połączeń w rejestrze Androida',
+      noRecentCallsHint: 'Upewnij się, że w ustawieniach Bluetooth telefonu włączono udostępnianie kontaktów i historii połączeń, lub otwórz wbudowaną aplikację BT Telefon.',
+      openHeadUnitBtPhone: 'Otwórz aplikację BT Telefon',
+      pairedBtPhones: 'Sparowane telefony Bluetooth',
+      btSettings: 'Ustaw. BT',
+      allowBtBanner: 'Zezwól na uprawnienie Urządzenia w pobliżu, aby wyświetlić sparowane telefony.',
+      noPairedBt: 'Nie znaleziono sparowanych urządzeń Bluetooth',
+      noPairedBtHint: 'Sparuj telefon w ustawieniach Bluetooth radia lub w aplikacji BT Telefon, aby synchronizować kontakty i rozmowy.',
+      openBtSettings: 'Otwórz ustawienia Bluetooth',
+      connectedPhoneMedia: 'Połączono · Telefon i Multimedia',
+      pairedStandby: 'Sparowano · Gotowy',
+      favoriteContacts: 'Ulubione kontakty',
+      phonebook: 'Książka telefoniczna',
+      filterContacts: 'Szukaj kontaktów...',
+      allowContactsBanner: 'Zezwól na dostęp do Kontaktów, aby wyświetlić książkę telefoniczną Bluetooth.',
+      noFavoritesYet: 'Brak ulubionych kontaktów',
+      noMatchingContacts: 'Brak pasujących kontaktów',
+      noContactsFound: 'Brak kontaktów w pamięci Androida',
+      noFavoritesHint: 'Dotknij gwiazdki przy dowolnym kontakcie, aby przypiąć go do szybkiego wybierania.',
+      noContactsHint: 'Włącz udostępnianie kontaktów przez Bluetooth w telefonie lub zsynchronizuj konto Google na radiu.',
+    },
+    nav: {
+      searchPlaceholder: 'Szukaj adresu, miasta lub miejsca...',
+      searchingPlaces: 'Szukam w Google Places...',
+      noCoordinatesErr: 'Wybrane miejsce nie posiada współrzędnych na mapie.',
+      placeDetailErr: 'Nie udało się wczytać szczegółów miejsca. Spróbuj ponownie.',
+      searchUnavailable: 'Wyszukiwanie jest chwilowo niedostępne.',
+      typeDestinationHint: 'Wpisz cel podróży, aby wyznaczyć trasę tutaj lub przekazać ją do Waze / Google Maps.',
+      activeRouteFallback: 'Aktywna trasa Google Maps',
+      calculatingRoute: 'Wyznaczanie trasy...',
+      end: 'Zakończ',
+      openInWaze: 'Otwórz w Waze',
+      searchDestination: 'Szukaj celu podróży...',
+      eta: 'Przyjazd',
+      view2dNorth: '2D Północ',
+      view2dHead: '2D Jazda',
+    },
+    apps: {
+      categories: {
+        All: 'Wszystkie',
+        Navigation: 'Nawigacja',
+        Media: 'Media',
+        Vehicle: 'Pojazd',
+        System: 'System',
+      },
+      editApps: 'Edytuj',
+      addApp: 'Dodaj',
+      noAppsInCategory: 'Brak aplikacji w tej kategorii',
+      addFromList: 'Dodaj z listy aplikacji',
+      pinned: 'Przypięta',
+      addInstalledTitle: 'Dodaj zainstalowane aplikacje',
+      addAppsTitle: 'Dodaj aplikacje do menu',
+      pickerSubtitle: 'Dotknij dowolnej aplikacji poniżej, aby dodać ją lub usunąć z menu',
+      searchApps: 'Szukaj aplikacji...',
+      noMatchingApps: 'Nie znaleziono pasujących aplikacji',
+      added: 'Dodano',
+      add: 'Dodaj',
+    },
+    settings: {
+      title: 'Ustawienia',
+      tiles: {
+        display: 'Wyświetlacz',
+        appearance: 'Motyw Sync',
+        clock: 'Język, Zegar i Jednostki',
+        audio: 'Dźwięk i Dotyk',
+        connectivity: 'Bluetooth i Wi-Fi',
+        vehicle: 'Radio i Kamera',
+      },
+      themeModes: {
+        day: 'Dzień',
+        night: 'Noc',
+        auto: 'Auto',
+      },
+      skins: {
+        sync34: { label: 'Sync 3.4 Niebieski', desc: 'Klasyczny błękit Ford Sync' },
+        performance: { label: 'ST Performance', desc: 'Karbon i sportowa czerwień' },
+        lincoln: { label: 'Lincoln Brąz', desc: 'Ciepłe espresso i miedź' },
+      },
+      speedCompLevels: {
+        off: 'Wył.',
+        low: 'Niski',
+        medium: 'Średni',
+        high: 'Wysoki',
+      },
+      displayMode: 'Tryb wyświetlania',
+      displayModeDesc: 'Wybierz tryb dzienny, nocny (OLED) lub automatyczny',
+      backlightBrightness: 'Jasność podświetlenia',
+      framePreviewTitle: 'Podgląd ramki 7" (1024×600)',
+      framePreviewDesc: 'Pokazuj dokładną ramkę 1024×600 w przeglądarce (APK na Androidzie zawsze działa na pełnym ekranie)',
+      frameBox: 'Ramka 1024×600',
+      fullScreen: 'Pełny ekran',
+      calmScreen: 'Ekran Spokojny',
+      calmScreenDesc: 'Minimalistyczny czarny zegar do jazdy nocą',
+      activateCalmScreen: 'Włącz Ekran Spokojny',
+      oemColorSkin: 'Kolorystyka OEM',
+      bootLogo: 'Logo startowe radia',
+      language: 'Język interfejsu',
+      languageDesc: 'Zmień język całego launchera, pogody i ustawień',
+      clockFormat: 'Format zegara',
+      clockFormatDesc: 'Synchronizowany automatycznie z zegarem GPS radia',
+      hour24: '24-godzinny',
+      hour12: '12-godzinny',
+      measurementUnits: 'Jednostki miary',
+      measurementUnitsDesc: 'Dotyczy prędkości, dystansu, pogody, opadów i klimatyzacji',
+      imperialLabel: 'Imperialne (mph / °F)',
+      metricLabel: 'Metryczne (km/h / °C)',
+      touchTone: 'Dźwięk dotyku',
+      touchToneDesc: 'Delikatny sygnał Sync 3 przy naciskaniu przycisków',
+      speedCompVolume: 'Głośność zależna od prędkości',
+      speedCompVolumeDesc: 'Automatycznie podnosi głośność podczas szybszej jazdy',
+      liveNowPlaying: 'Odtwarzane na żywo (Spotify / YouTube Music)',
+      liveNowPlayingGranted: 'Dostęp do powiadomień aktywny — wyświetla okładki i sterowanie',
+      liveNowPlayingPrompt: 'Zezwól na dostęp do powiadomień, aby wyświetlać muzykę i okładki na żywo',
+      enableAccess: 'Włącz dostęp',
+      openAudioTone: 'Otwórz korektor barwy i balansu',
+      inVehicleWifi: 'Wi-Fi w pojeździe',
+      connectedTo: 'Połączono z',
+      disconnected: 'Rozłączono',
+      wifiOn: 'Wi-Fi Wł.',
+      wifiOff: 'Wi-Fi Wył.',
+      bluetoothDevices: 'Urządzenia Bluetooth',
+      native1TapCalling: 'Szybkie dzwonienie 1 dotknięciem',
+      callPhoneGranted: 'Uprawnienie CALL_PHONE aktywne (natychmiastowe połączenie)',
+      callPhonePrompt: 'Obecnie otwiera ekran potwierdzenia — przyznaj uprawnienie Telefon dla 1 dotknięcia',
+      callPhoneWebDesc: 'Przekazuje wybrane numery bezpośrednio do dialera Android',
+      allow1TapCall: 'Zezwól na 1-tap',
+      headUnitSimSignal: 'Sygnał SIM 4G / 5G w radiu',
+      simBars: 'kresek',
+      noSimDetected: 'Nie wykryto aktywnej karty SIM w radiu',
+      grantPhoneState: 'Przyznaj uprawnienie Stan telefonu, aby odczytywać zasięg SIM',
+      reverseCameraFeed: 'Podgląd kamery cofania',
+      reverseCameraDesc: 'Podgląd obrazu z kamery wstecznej z dynamicznymi liniami skrętu',
+      testRearCamera: 'Test kamery cofania',
+      canBusTitle: 'CAN-Bus i przyciski z kierownicy',
+      canVolUp: 'Ctrl / Alt + Góra: Głośniej',
+      canVolDown: 'Ctrl / Alt + Dół: Ciszej',
+      canTapClock: 'Dotknij zegara: Ekran Spokojny',
+      canProtocol: 'Protokół CAN: Ford MS-CAN Sync 3',
+      masterReset: 'Reset fabryczny launchera',
+      masterResetDesc: 'Przywróć domyślne stacje, motyw, klimatyzację i skróty Androida',
+      confirmReset: 'Potwierdź reset',
+      resetDefaults: 'Przywróć domyślne',
+      vehicleSubtitle: 'Kamera, SWC i Reset',
+      speedCompShort: 'Głośn. prędk.',
+      beepShort: 'Dźwięk',
+    },
+    modals: {
+      titles: {
+        obd2: 'Torque OBD2 · Wskaźniki pojazdu',
+        equalizer: 'Korektor DSP 10-pasmowy',
+        weather: 'Radar pogodowy i opady',
+        dashcam: 'Wideorejestrator DVR',
+        zlink: 'CarLink · Projekcja bezprzewodowa',
+        calculator: 'Kalkulator paliwa i trasy',
+      },
+      obd: {
+        engineSpeed: 'Obroty silnika',
+        turboBoost: 'Doładowanie Turbo',
+        coolantTemp: 'Temp. płynu chłodz.',
+        batteryVoltage: 'Napięcie akumulatora',
+        oilPressure: 'Ciśnienie oleju',
+        instantEconomy: 'Chwilowe spalanie',
+        throttleSim: 'Symulacja pedału gazu',
+      },
+      eqPresets: {
+        Flat: 'Płaski',
+        Rock: 'Rock',
+        Vocal: 'Wokal',
+        'Bass Boost': 'Podbicie basu',
+        Acoustic: 'Akustyczny',
+      },
+      weather: {
+        searchCityPlaceholder: 'Zmień miasto pogody (Open-Meteo)...',
+        searchingCities: 'Szukam miast...',
+        useGps: 'Użyj GPS',
+        humidity: 'Wilgotność',
+        refreshError: 'Nie udało się odświeżyć Open-Meteo',
+        rainAndTemp8h: 'Opady i temperatura (kolejne 8 godzin)',
+        rainLegend: 'Opady',
+        tempLegend: 'Temp.',
+      },
+      dashcam: {
+        stopRecording: 'Zatrzymaj nagrywanie',
+        startRecording: 'Rozpocznij nagrywanie w pętli',
+        lockClip: 'Zablokuj nagranie zdarzenia',
+        quality: 'Jakość',
+        sdStorage: 'Karta SD: 74 GB wolne ze 128 GB · Czujnik G: Średni',
+      },
+      zlink: {
+        title: 'Bezprzewodowa projekcja telefonu',
+        pairedDesc: 'sparowany przez Bluetooth i Wi-Fi Direct 5 GHz.',
+        unpairedDesc: 'Połącz telefon w zakładce Telefon → Urządzenia, aby włączyć projekcję bezprzewodową.',
+        androidAuto: 'Android Auto Bezprzewodowe',
+        carPlay: 'Apple CarPlay Bezprzewodowe',
+        launchNav: 'Uruchom nawigację',
+        mediaControls: 'Sterowanie mediami',
+      },
+      calc: {
+        distance: 'Dystans',
+        mpg: 'Spalanie',
+        fuelPrice: 'Cena paliwa',
+        estFuel: 'Szacowane paliwo',
+        estCost: 'Szacowany koszt trasy',
+      },
+    },
+  },
+  en: {
+    dock: {
+      audio: 'Audio',
+      climate: 'Climate',
+      phone: 'Phone',
+      nav: 'Navigation',
+      apps: 'Apps',
+      settings: 'Settings',
+    },
+    common: {
+      off: 'OFF',
+      on: 'ON',
+      enabled: 'Enabled',
+      disabled: 'Disabled',
+      done: 'Done',
+      back: 'Back',
+      cancel: 'Cancel',
+      close: 'Close',
+      refresh: 'Refresh',
+      sync: 'Sync',
+      retry: 'Retry',
+      loading: 'Loading',
+      allowAccess: 'Allow Access',
+      enable: 'Enable',
+      extTemp: 'Ext',
+      tapClockCalm: 'Tap clock for Calm Screen',
+      wifiDisconnected: 'Wi-Fi Disconnected',
+      signal: 'Signal',
+      battery: 'Battery',
+      connected: 'Connected',
+      paired: 'Paired',
+      connect: 'Connect',
+      disconnect: 'Disconnect',
+      currentGps: 'Current GPS',
+    },
+    overlays: {
+      muted: 'Muted',
+      audio: 'Audio',
+      mute: 'Mute',
+      unmute: 'Unmute',
+      tapToWake: 'Tap anywhere to wake display',
+      checkSurroundings: 'Check surroundings for safety',
+      normalView: 'Normal View',
+      hitchZoom: 'Hitch Zoom',
+      exitReverse: 'Exit Reverse',
+      parkAid: 'Park Aid',
+      clear: 'Clear',
+      steeringWheel: 'Steering Wheel',
+    },
+    home: {
+      navi: 'Navi',
+      weather: 'Weather',
+      openMap: 'Open Map',
+      maps: 'Maps',
+      sources: 'Sources',
+      keypad: 'Keypad',
+      noPhoneConnected: 'No Phone Connected',
+      activeCall: 'Active Call',
+      endCall: 'End Call',
+      openPhoneSync: 'Open Phone & Sync Contacts',
+      androidApps: 'Android Apps',
+      allApps: 'All Apps',
+      fmRadio: 'FM Radio',
+      amRadio: 'AM Radio',
+      btAudio: 'Bluetooth Audio',
+      usbMedia: 'USB Media',
+      liveSuffix: 'Live',
+      weatherOffline: 'Weather Offline',
+      openMeteoLive: 'Open-Meteo Live',
+      feelsLike: 'Feels',
+      rh: 'RH',
+      fiveDayCity: '5-Day & City',
+      rainNow: 'Rain Now',
+      wind: 'Wind',
+      visibility: 'Visibility',
+      rainAndTemp: 'Rain & Temp',
+      hourly: 'Hourly',
+      upcoming2h: 'Upcoming 2-Hour Outlook',
+      rainWord: 'rain',
+    },
+    audio: {
+      sound: 'Sound',
+      soundSettings: 'Sound Settings',
+      treble: 'Treble',
+      midrange: 'Midrange',
+      bass: 'Bass',
+      occupancyMode: 'Occupancy Mode',
+      allSeats: 'All Seats',
+      driverFocus: 'Driver Focus',
+      balanceFade: 'Balance & Fade',
+      front: 'Front',
+      rear: 'Rear',
+      left: 'Left',
+      right: 'Right',
+      center: 'Center',
+      directTune: 'Direct Tune',
+      savePreset: 'Save Preset',
+      tapPresetToSave: 'Tap Preset to Save',
+      tapToOverwrite: 'Tap to overwrite',
+      seek: 'Seek',
+      tuneMinus: 'Tune −',
+      tunePlus: 'Tune +',
+      enableNotifBanner: 'Enable Notification Access to display live Spotify / YouTube Music Now Playing.',
+      playlistQueue: 'Playlist Queue',
+      enterFrequency: 'Enter Frequency',
+      fmStereo: 'FM Stereo · HD1',
+      amClear: 'AM Clear Channel',
+      audioSuffix: 'Audio',
+    },
+    climate: {
+      driverZone: 'Driver Zone',
+      passengerZone: 'Passenger Zone',
+      heat: 'Heat',
+      cool: 'Cool',
+      power: 'Power',
+      windshield: 'Windshield',
+      panelVents: 'Panel Vents',
+      floorVents: 'Floor Vents',
+      recirculate: 'Recirculate',
+      maxDefrost: 'Max Defrost',
+      heatedWheel: 'Heated Wheel',
+    },
+    phone: {
+      keypad: 'Keypad',
+      recents: 'Recents',
+      contacts: 'Contacts',
+      favorites: 'Favorites',
+      devices: 'Devices',
+      onHold: 'On Hold',
+      mute: 'Mute',
+      muted: 'Muted',
+      hold: 'Hold',
+      resume: 'Resume',
+      privacy: 'Privacy',
+      handset: 'Handset',
+      openNativeDialer: 'Open Native Dialer',
+      endCall: 'End Call',
+      enterNumber: 'Enter Number',
+      call: 'Call',
+      quickDialFavorites: 'Quick Dial Favorites',
+      recentCalls: 'Recent Calls',
+      btPhoneApp: 'BT Phone App',
+      allowCallLogBanner: 'Allow Call Log access to load your Bluetooth recent calls.',
+      noRecentCalls: 'No recent calls found in Android Call Log',
+      noRecentCallsHint: "Make sure Phone Book & Call History sharing is enabled on your phone's Bluetooth settings, or open your head unit's built-in BT Phone app.",
+      openHeadUnitBtPhone: 'Open Head-Unit BT Phone',
+      pairedBtPhones: 'Paired Bluetooth Phones',
+      btSettings: 'BT Settings',
+      allowBtBanner: 'Allow Nearby Devices permission to list paired Bluetooth phones.',
+      noPairedBt: 'No paired Bluetooth devices found',
+      noPairedBtHint: "Pair your phone in Android Bluetooth Settings or your head unit's BT Phone app to sync contacts and calls.",
+      openBtSettings: 'Open Bluetooth Settings',
+      connectedPhoneMedia: 'Connected · Phone & Media Audio',
+      pairedStandby: 'Paired · Stand-by',
+      favoriteContacts: 'Favorite Contacts',
+      phonebook: 'Phonebook',
+      filterContacts: 'Filter contacts...',
+      allowContactsBanner: 'Allow Contacts access to show your synced Bluetooth phonebook.',
+      noFavoritesYet: 'No favorite contacts yet',
+      noMatchingContacts: 'No matching contacts',
+      noContactsFound: 'No contacts found in Android Phonebook',
+      noFavoritesHint: 'Tap the star icon on any contact to pin them for one-tap quick dial.',
+      noContactsHint: 'Enable Contact Sharing on your phone over Bluetooth or sync a Google account on this head unit.',
+    },
+    nav: {
+      searchPlaceholder: 'Search address, city, or place...',
+      searchingPlaces: 'Searching Google Places...',
+      noCoordinatesErr: 'Selected place does not have map coordinates.',
+      placeDetailErr: 'Unable to load place details. Please try again.',
+      searchUnavailable: 'Search unavailable right now.',
+      typeDestinationHint: 'Type a destination to route inside Google Maps or hand off to Waze / Google Maps app.',
+      activeRouteFallback: 'Active Google Maps Route',
+      calculatingRoute: 'Calculating driving route...',
+      end: 'End',
+      openInWaze: 'Open in Waze',
+      searchDestination: 'Search destination...',
+      eta: 'ETA',
+      view2dNorth: '2D North',
+      view2dHead: '2D Head',
+    },
+    apps: {
+      categories: {
+        All: 'All',
+        Navigation: 'Navigation',
+        Media: 'Media',
+        Vehicle: 'Vehicle',
+        System: 'System',
+      },
+      editApps: 'Edit Apps',
+      addApp: 'Add App',
+      noAppsInCategory: 'No apps in this category yet',
+      addFromList: 'Add from App List',
+      pinned: 'Pinned',
+      addInstalledTitle: 'Add Installed Head-Unit Apps',
+      addAppsTitle: 'Add Apps to Menu',
+      pickerSubtitle: 'Tap any app below to add or remove it from your Apps menu',
+      searchApps: 'Search apps...',
+      noMatchingApps: 'No matching apps found',
+      added: 'Added',
+      add: 'Add',
+    },
+    settings: {
+      title: 'Settings',
+      tiles: {
+        display: 'Display',
+        appearance: 'Sync Theme',
+        clock: 'Language, Clock & Units',
+        audio: 'Sound & Touch',
+        connectivity: 'Bluetooth & Wi-Fi',
+        vehicle: 'Head Unit & Camera',
+      },
+      themeModes: {
+        day: 'Day',
+        night: 'Night',
+        auto: 'Auto',
+      },
+      skins: {
+        sync34: { label: 'Sync 3.4 Blue', desc: 'Classic Ford Royal Cobalt' },
+        performance: { label: 'ST Performance', desc: 'Carbon Slate & Track Red' },
+        lincoln: { label: 'Lincoln Bronze', desc: 'Warm Espresso & Copper' },
+      },
+      speedCompLevels: {
+        off: 'Off',
+        low: 'Low',
+        medium: 'Medium',
+        high: 'High',
+      },
+      displayMode: 'Display Mode',
+      displayModeDesc: 'Choose Ford Sync 3 Day, Night, or Auto headlight schedule',
+      backlightBrightness: 'Backlight Brightness',
+      framePreviewTitle: '7" Head Unit Frame Preview (1024×600)',
+      framePreviewDesc: 'Show exact 1024×600 head-unit preview in browser (Android APK always runs full screen)',
+      frameBox: '1024×600 Box',
+      fullScreen: 'Full Screen',
+      calmScreen: 'Calm Screen',
+      calmScreenDesc: 'Minimal dark night-driving clock overlay',
+      activateCalmScreen: 'Activate Calm Screen',
+      oemColorSkin: 'OEM Color Skin',
+      bootLogo: 'Head Unit Boot Splash Logo',
+      language: 'Interface Language',
+      languageDesc: 'Switch language across all screens, weather, and settings',
+      clockFormat: 'Clock Format',
+      clockFormatDesc: 'Synced automatically with Android Head Unit GPS clock',
+      hour24: '24-Hour',
+      hour12: '12-Hour',
+      measurementUnits: 'Measurement Units',
+      measurementUnitsDesc: 'Applies to Navigation speed, distance, weather, and Climate',
+      imperialLabel: 'Imperial (mph / °F)',
+      metricLabel: 'Metric (km/h / °C)',
+      touchTone: 'Touchscreen Feedback Tone',
+      touchToneDesc: 'Subtle Sync 3 chime when tapping buttons',
+      speedCompVolume: 'Speed Compensated Volume',
+      speedCompVolumeDesc: 'Automatically raises audio level at highway speed',
+      liveNowPlaying: 'Live Now Playing (Spotify / YouTube Music)',
+      liveNowPlayingGranted: 'Notification Access granted — showing live track info & controls',
+      liveNowPlayingPrompt: 'Allow Notification Access so Sync 3 can show live music artwork & controls',
+      enableAccess: 'Enable Access',
+      openAudioTone: 'Open Audio Tone & Balance',
+      inVehicleWifi: 'In-Vehicle Wi-Fi Hotspot',
+      connectedTo: 'Connected to',
+      disconnected: 'Disconnected',
+      wifiOn: 'Wi-Fi On',
+      wifiOff: 'Wi-Fi Off',
+      bluetoothDevices: 'Bluetooth Devices',
+      native1TapCalling: 'Native Android 1-Tap Calling',
+      callPhoneGranted: 'Direct CALL_PHONE permission active (1-tap instant call)',
+      callPhonePrompt: 'Currently opens dialer confirmation — grant Phone permission for 1-tap calling',
+      callPhoneWebDesc: 'Send dialed numbers directly to Android phone dialer',
+      allow1TapCall: 'Allow 1-Tap Call',
+      headUnitSimSignal: 'Head-Unit SIM 4G / 5G Signal',
+      simBars: 'bars',
+      noSimDetected: 'No active SIM card detected in head unit',
+      grantPhoneState: 'Grant Phone State permission to read head-unit SIM signal',
+      reverseCameraFeed: 'Reverse Camera Feed',
+      reverseCameraDesc: 'Preview backup camera input with dynamic steering guide lines',
+      testRearCamera: 'Test Rear Camera',
+      canBusTitle: 'CAN-Bus & Steering Wheel Key Bindings',
+      canVolUp: 'Ctrl / Alt + Up: Volume Up',
+      canVolDown: 'Ctrl / Alt + Down: Volume Down',
+      canTapClock: 'Tap Top Clock: Calm Screen',
+      canProtocol: 'CAN Protocol: Ford MS-CAN Sync 3',
+      masterReset: 'Master Reset Launcher',
+      masterResetDesc: 'Restore default presets, theme, climate, and Android shortcuts',
+      confirmReset: 'Confirm Reset',
+      resetDefaults: 'Reset Defaults',
+      vehicleSubtitle: 'Rear Cam, SWC & Reset',
+      speedCompShort: 'Speed Comp',
+      beepShort: 'Beep',
+    },
+    modals: {
+      titles: {
+        obd2: 'Torque OBD2 · Vehicle Gauges',
+        equalizer: 'DSP 10-Band Equalizer',
+        weather: 'Automotive Weather Radar',
+        dashcam: 'DVR Front Dashcam',
+        zlink: 'CarLink · Wireless Projection',
+        calculator: 'Fuel & Trip Cost Calculator',
+      },
+      obd: {
+        engineSpeed: 'Engine Speed',
+        turboBoost: 'Turbo Boost',
+        coolantTemp: 'Coolant Temp',
+        batteryVoltage: 'Battery Voltage',
+        oilPressure: 'Oil Pressure',
+        instantEconomy: 'Instant Economy',
+        throttleSim: 'Throttle Pedal Simulation',
+      },
+      eqPresets: {
+        Flat: 'Flat',
+        Rock: 'Rock',
+        Vocal: 'Vocal',
+        'Bass Boost': 'Bass Boost',
+        Acoustic: 'Acoustic',
+      },
+      weather: {
+        searchCityPlaceholder: 'Change weather city (Open-Meteo)...',
+        searchingCities: 'Searching cities...',
+        useGps: 'Use GPS',
+        humidity: 'Humidity',
+        refreshError: 'Could not refresh Open-Meteo',
+        rainAndTemp8h: 'Rain & Temp (Next 8 Hours)',
+        rainLegend: 'Rain',
+        tempLegend: 'Temp',
+      },
+      dashcam: {
+        stopRecording: 'Stop Recording',
+        startRecording: 'Start Loop Recording',
+        lockClip: 'Lock Incident Clip',
+        quality: 'Quality',
+        sdStorage: 'SD Storage: 74 GB free of 128 GB · G-Sensor Medium',
+      },
+      zlink: {
+        title: 'Wireless Phone Projection',
+        pairedDesc: 'paired via Bluetooth & 5 GHz Wi-Fi Direct.',
+        unpairedDesc: 'Connect a phone in Phone → Devices to enable wireless projection.',
+        androidAuto: 'Android Auto Wireless',
+        carPlay: 'Apple CarPlay Wireless',
+        launchNav: 'Launch Projected Navigation',
+        mediaControls: 'Media Controls',
+      },
+      calc: {
+        distance: 'Distance',
+        mpg: 'Vehicle MPG',
+        fuelPrice: 'Fuel Price',
+        estFuel: 'Estimated Fuel Needed',
+        estCost: 'Estimated Trip Cost',
+      },
+    },
+  },
+};

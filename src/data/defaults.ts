@@ -352,17 +352,24 @@ export const DEFAULT_DEVICES: PairedDevice[] = [
 export const DEFAULT_MAP_CENTER = { lat: 42.3223, lng: -83.1763 };
 
 export const DEFAULT_SETTINGS: LauncherSettings = {
+  language: 'pl',
   themeMode: 'day',
   skin: 'sync34',
   brightness: 100,
-  clock24h: false,
-  units: 'imperial',
+  clock24h: true,
+  units: 'metric',
   touchBeep: false,
   bootLogo: 'oval',
   outsideTempF: 64,
   wifiConnected: true,
   wifiSsid: 'CarHotspot_5G',
   nativeDialerHandoff: true,
-  preview1024x600: false,
+  preview1024x600: true,
   homeLeftWidget: 'navi',
+  weatherLocation: {
+    name: 'Katowice, Silesia',
+    lat: 50.2649,
+    lng: 19.0238,
+    useGps: true,
+  },
 };

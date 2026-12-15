@@ -13,7 +13,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
-import { BootLogo, SkinVariant, ThemeMode } from '../types/launcher';
+import { AppLanguage, BootLogo, SkinVariant, ThemeMode } from '../types/launcher';
 
 type SettingsSection =
   | null
@@ -36,6 +36,13 @@ export const SettingsScreen: React.FC = () => {
     connectDevice,
     sound,
     updateSound,
+    isAndroidApk,
+    phonePermissions,
+    cellularStatus,
+    openAndroidMediaAccessSettings,
+    requestAndroidPhonePermissions,
+    lang,
+    t,
   } = useLauncher();
 
   const [section, setSection] = useState<SettingsSection>(null);
@@ -49,43 +56,38 @@ export const SettingsScreen: React.FC = () => {
   }> = [
     {
       id: 'display',
-      title: 'Display',
-      subtitle: `${settings.themeMode === 'auto' ? 'Auto' : settings.themeMode === 'night' ? 'Night' : 'Day'} · ${settings.brightness}%`,
+      title: t.settings.tiles.display,
+      subtitle: `${t.settings.themeModes[settings.themeMode]} · ${settings.brightness}%`,
       Icon: Sun,
     },
     {
       id: 'appearance',
-      title: 'Sync Theme',
-      subtitle:
-        settings.skin === 'sync34'
-          ? 'Sync 3.4 Blue'
-          : settings.skin === 'performance'
-            ? 'Performance Red'
-            : 'Warm Bronze',
+      title: t.settings.tiles.appearance,
+      subtitle: t.settings.skins[settings.skin].label,
       Icon: Palette,
     },
     {
       id: 'clock',
-      title: 'Clock & Units',
-      subtitle: `${settings.clock24h ? '24-Hour' : '12-Hour'} · ${settings.units === 'metric' ? 'km/h & °C' : 'mph & °F'}`,
+      title: t.settings.tiles.clock,
+      subtitle: `${lang === 'pl' ? 'Polski' : 'English'} · ${settings.clock24h ? '24h' : '12h'} · ${settings.units === 'metric' ? 'km/h & °C' : 'mph & °F'}`,
       Icon: Clock,
     },
     {
       id: 'audio',
-      title: 'Sound & Touch',
-      subtitle: `Speed Comp ${sound.speedComp} · Beep ${settings.touchBeep ? 'On' : 'Off'}`,
+      title: t.settings.tiles.audio,
+      subtitle: `${t.settings.speedCompShort}: ${t.settings.speedCompLevels[sound.speedComp]} · ${t.settings.beepShort}: ${settings.touchBeep ? t.common.on : t.common.off}`,
       Icon: Volume2,
     },
     {
       id: 'connectivity',
-      title: 'Bluetooth & Wi-Fi',
-      subtitle: settings.wifiConnected ? settings.wifiSsid : 'Wi-Fi Off',
+      title: t.settings.tiles.connectivity,
+      subtitle: settings.wifiConnected ? settings.wifiSsid : t.settings.wifiOff,
       Icon: Wifi,
     },
     {
       id: 'vehicle',
-      title: 'Head Unit & Camera',
-      subtitle: 'Rear Cam, SWC & Reset',
+      title: t.settings.tiles.vehicle,
+      subtitle: t.settings.vehicleSubtitle,
       Icon: Camera,
     },
   ];
@@ -115,7 +117,7 @@ export const SettingsScreen: React.FC = () => {
                   {title}
                 </div>
                 <div
-                  className="text-xs font-medium mt-0.5 capitalize"
+                  className="text-xs font-medium mt-0.5"
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
                   {subtitle}
@@ -145,10 +147,10 @@ export const SettingsScreen: React.FC = () => {
           }}
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Settings</span>
+          <span>{t.settings.title}</span>
         </button>
-        <h2 className="font-display text-lg font-bold capitalize" style={{ color: 'var(--sync-ink)' }}>
-          {tiles.find((t) => t.id === section)?.title}
+        <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+          {tiles.find((tile) => tile.id === section)?.title}
         </h2>
         <div className="w-24 hidden sm:block" />
       </div>
@@ -159,10 +161,10 @@ export const SettingsScreen: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Display Mode
+                  {t.settings.displayMode}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Choose Ford Sync 3 Day, Night, or Auto headlight schedule
+                  {t.settings.displayModeDesc}
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -171,7 +173,7 @@ export const SettingsScreen: React.FC = () => {
                     key={mode}
                     type="button"
                     onClick={() => updateSettings({ themeMode: mode })}
-                    className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold capitalize"
+                    className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold"
                     style={{
                       backgroundColor:
                         settings.themeMode === mode
@@ -182,7 +184,7 @@ export const SettingsScreen: React.FC = () => {
                       color: settings.themeMode === mode ? '#ffffff' : 'var(--sync-ink)',
                     }}
                   >
-                    {mode}
+                    {t.settings.themeModes[mode]}
                   </button>
                 ))}
               </div>
@@ -191,7 +193,7 @@ export const SettingsScreen: React.FC = () => {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <span className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Backlight Brightness
+                  {t.settings.backlightBrightness}
                 </span>
                 <span className="font-mono-tabular text-sm font-bold" style={{ color: 'var(--sync-accent)' }}>
                   {settings.brightness}%
@@ -213,10 +215,10 @@ export const SettingsScreen: React.FC = () => {
             >
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  7&quot; Head Unit Frame Preview (1024×600)
+                  {t.settings.framePreviewTitle}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Lock display preview to exact 1024×600 on desktop monitors (keep off on head unit)
+                  {t.settings.framePreviewDesc}
                 </div>
               </div>
               <button
@@ -233,7 +235,7 @@ export const SettingsScreen: React.FC = () => {
                   color: settings.preview1024x600 ? '#ffffff' : 'var(--sync-ink)',
                 }}
               >
-                {settings.preview1024x600 ? '1024×600 Box' : 'Full Screen'}
+                {settings.preview1024x600 ? t.settings.frameBox : t.settings.fullScreen}
               </button>
             </div>
 
@@ -243,10 +245,10 @@ export const SettingsScreen: React.FC = () => {
             >
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Calm Screen
+                  {t.settings.calmScreen}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Minimal dark night-driving clock overlay
+                  {t.settings.calmScreenDesc}
                 </div>
               </div>
               <button
@@ -256,7 +258,7 @@ export const SettingsScreen: React.FC = () => {
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
                 <Moon className="w-4 h-4" />
-                <span>Activate Calm Screen</span>
+                <span>{t.settings.activateCalmScreen}</span>
               </button>
             </div>
           </div>
@@ -266,17 +268,18 @@ export const SettingsScreen: React.FC = () => {
           <div className="max-w-2xl mx-auto flex flex-col gap-6">
             <div>
               <div className="text-base font-bold mb-2.5" style={{ color: 'var(--sync-ink)' }}>
-                OEM Color Skin
+                {t.settings.oemColorSkin}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {(
                   [
-                    { id: 'sync34', label: 'Sync 3.4 Blue', desc: 'Classic Ford Royal Cobalt', swatch: '#105dab' },
-                    { id: 'performance', label: 'ST Performance', desc: 'Carbon Slate & Track Red', swatch: '#c8252b' },
-                    { id: 'lincoln', label: 'Lincoln Bronze', desc: 'Warm Espresso & Copper', swatch: '#8e6132' },
-                  ] as Array<{ id: SkinVariant; label: string; desc: string; swatch: string }>
+                    { id: 'sync34', swatch: '#105dab' },
+                    { id: 'performance', swatch: '#c8252b' },
+                    { id: 'lincoln', swatch: '#8e6132' },
+                  ] as Array<{ id: SkinVariant; swatch: string }>
                 ).map((sk) => {
                   const active = settings.skin === sk.id;
+                  const meta = t.settings.skins[sk.id];
                   return (
                     <button
                       key={sk.id}
@@ -292,10 +295,10 @@ export const SettingsScreen: React.FC = () => {
                     >
                       <span className="w-8 h-8 rounded-lg" style={{ backgroundColor: sk.swatch }} />
                       <div className="font-display text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
-                        {sk.label}
+                        {meta.label}
                       </div>
                       <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                        {sk.desc}
+                        {meta.desc}
                       </div>
                     </button>
                   );
@@ -305,7 +308,7 @@ export const SettingsScreen: React.FC = () => {
 
             <div>
               <div className="text-base font-bold mb-2.5" style={{ color: 'var(--sync-ink)' }}>
-                Head Unit Boot Splash Logo
+                {t.settings.bootLogo}
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {(['oval', 'st', 'raptor', 'mustang', 'bronco', 'minimal'] as BootLogo[]).map(
@@ -339,10 +342,47 @@ export const SettingsScreen: React.FC = () => {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Clock Format
+                  {t.settings.language}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Synced automatically with Android Head Unit GPS clock
+                  {t.settings.languageDesc}
+                </div>
+              </div>
+              <div className="flex gap-1.5">
+                {(
+                  [
+                    { id: 'pl', label: 'Polski' },
+                    { id: 'en', label: 'English' },
+                  ] as Array<{ id: AppLanguage; label: string }>
+                ).map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => updateSettings({ language: id })}
+                    className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                    style={{
+                      backgroundColor:
+                        lang === id ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
+                      borderColor: lang === id ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: lang === id ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className="flex items-center justify-between gap-3 pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.clockFormat}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.clockFormatDesc}
                 </div>
               </div>
               <div className="flex gap-1.5">
@@ -351,7 +391,7 @@ export const SettingsScreen: React.FC = () => {
                     key={String(is24)}
                     type="button"
                     onClick={() => updateSettings({ clock24h: is24 })}
-                    className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold"
+                    className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
                     style={{
                       backgroundColor:
                         settings.clock24h === is24
@@ -362,26 +402,29 @@ export const SettingsScreen: React.FC = () => {
                       color: settings.clock24h === is24 ? '#ffffff' : 'var(--sync-ink)',
                     }}
                   >
-                    {is24 ? '24-Hour' : '12-Hour'}
+                    {is24 ? t.settings.hour24 : t.settings.hour12}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3">
+            <div
+              className="flex items-center justify-between gap-3 pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Measurement Units
+                  {t.settings.measurementUnits}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Applies to Navigation speed, distance, OBD2, and Climate temperatures
+                  {t.settings.measurementUnitsDesc}
                 </div>
               </div>
               <div className="flex gap-1.5">
                 {(
                   [
-                    { id: 'imperial', label: 'Imperial (mph / °F)' },
-                    { id: 'metric', label: 'Metric (km/h / °C)' },
+                    { id: 'metric', label: t.settings.metricLabel },
+                    { id: 'imperial', label: t.settings.imperialLabel },
                   ] as const
                 ).map(({ id, label }) => (
                   <button
@@ -410,10 +453,10 @@ export const SettingsScreen: React.FC = () => {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Touchscreen Feedback Tone
+                  {t.settings.touchTone}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Subtle Sync 3 chime when tapping buttons
+                  {t.settings.touchToneDesc}
                 </div>
               </div>
               <button
@@ -428,17 +471,17 @@ export const SettingsScreen: React.FC = () => {
                   color: settings.touchBeep ? '#ffffff' : 'var(--sync-ink)',
                 }}
               >
-                {settings.touchBeep ? 'Enabled' : 'Disabled'}
+                {settings.touchBeep ? t.common.enabled : t.common.disabled}
               </button>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Speed Compensated Volume
+                  {t.settings.speedCompVolume}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Automatically raises audio level at highway speed
+                  {t.settings.speedCompVolumeDesc}
                 </div>
               </div>
               <div className="grid grid-cols-4 gap-1.5">
@@ -447,7 +490,7 @@ export const SettingsScreen: React.FC = () => {
                     key={lvl}
                     type="button"
                     onClick={() => updateSound({ speedComp: lvl })}
-                    className="sync-press px-3 min-h-[44px] rounded-lg border text-xs font-semibold capitalize"
+                    className="sync-press px-3 min-h-[44px] rounded-lg border text-xs font-semibold"
                     style={{
                       backgroundColor:
                         sound.speedComp === lvl
@@ -458,11 +501,45 @@ export const SettingsScreen: React.FC = () => {
                       color: sound.speedComp === lvl ? '#ffffff' : 'var(--sync-ink)',
                     }}
                   >
-                    {lvl}
+                    {t.settings.speedCompLevels[lvl]}
                   </button>
                 ))}
               </div>
             </div>
+
+            {isAndroidApk && (
+              <div
+                className="flex items-center justify-between gap-3 pt-3 border-t"
+                style={{ borderColor: 'var(--sync-border)' }}
+              >
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.liveNowPlaying}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {phonePermissions.mediaListener
+                      ? t.settings.liveNowPlayingGranted
+                      : t.settings.liveNowPlayingPrompt}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={openAndroidMediaAccessSettings}
+                  className="sync-press px-4 min-h-[44px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
+                  style={{
+                    backgroundColor: phonePermissions.mediaListener
+                      ? 'var(--sync-surface-subtle)'
+                      : 'var(--sync-accent)',
+                    borderColor: phonePermissions.mediaListener
+                      ? 'var(--sync-border)'
+                      : 'var(--sync-accent)',
+                    color: phonePermissions.mediaListener ? 'var(--sync-ink)' : '#ffffff',
+                  }}
+                >
+                  {phonePermissions.mediaListener ? t.common.enabled : t.settings.enableAccess}
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
@@ -471,7 +548,7 @@ export const SettingsScreen: React.FC = () => {
               style={{ backgroundColor: 'var(--sync-accent)' }}
             >
               <Sliders className="w-4 h-4" />
-              <span>Open Audio Tone &amp; Balance</span>
+              <span>{t.settings.openAudioTone}</span>
             </button>
           </div>
         )}
@@ -481,10 +558,12 @@ export const SettingsScreen: React.FC = () => {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  In-Vehicle Wi-Fi Hotspot
+                  {t.settings.inVehicleWifi}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  {settings.wifiConnected ? `Connected to ${settings.wifiSsid}` : 'Disconnected'}
+                  {settings.wifiConnected
+                    ? `${t.settings.connectedTo} ${settings.wifiSsid}`
+                    : t.settings.disconnected}
                 </div>
               </div>
               <button
@@ -499,14 +578,14 @@ export const SettingsScreen: React.FC = () => {
                   color: settings.wifiConnected ? '#ffffff' : 'var(--sync-ink)',
                 }}
               >
-                {settings.wifiConnected ? 'Wi-Fi On' : 'Wi-Fi Off'}
+                {settings.wifiConnected ? t.settings.wifiOn : t.settings.wifiOff}
               </button>
             </div>
 
             <div className="flex flex-col gap-2">
               <div className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--sync-ink)' }}>
                 <Bluetooth className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                <span>Bluetooth Devices</span>
+                <span>{t.settings.bluetoothDevices}</span>
               </div>
               {devices.map((d) => (
                 <div
@@ -522,7 +601,8 @@ export const SettingsScreen: React.FC = () => {
                       {d.name}
                     </div>
                     <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                      {d.connected ? 'Connected' : 'Paired'} · Battery {d.battery}%
+                      {d.connected ? t.common.connected : t.common.paired}
+                      {d.battery >= 0 ? ` · ${t.common.battery} ${d.battery}%` : ''}
                     </div>
                   </div>
                   <button
@@ -533,7 +613,7 @@ export const SettingsScreen: React.FC = () => {
                       backgroundColor: d.connected ? 'var(--sync-danger)' : 'var(--sync-accent)',
                     }}
                   >
-                    {d.connected ? 'Disconnect' : 'Connect'}
+                    {d.connected ? t.common.disconnect : t.common.connect}
                   </button>
                 </div>
               ))}
@@ -546,49 +626,92 @@ export const SettingsScreen: React.FC = () => {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Native Android Dialer Handoff
+                  {t.settings.native1TapCalling}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Send dialed numbers via tel: URI to Android&apos;s built-in phone dialer
+                  {isAndroidApk
+                    ? phonePermissions.callPhone
+                      ? t.settings.callPhoneGranted
+                      : t.settings.callPhonePrompt
+                    : t.settings.callPhoneWebDesc}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  updateSettings({ nativeDialerHandoff: !settings.nativeDialerHandoff })
-                }
-                className="sync-press px-5 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
-                style={{
-                  backgroundColor: settings.nativeDialerHandoff
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: settings.nativeDialerHandoff
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-border)',
-                  color: settings.nativeDialerHandoff ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                {settings.nativeDialerHandoff ? 'Enabled' : 'Disabled'}
-              </button>
+              <div className="flex items-center gap-2">
+                {isAndroidApk && !phonePermissions.callPhone && (
+                  <button
+                    type="button"
+                    onClick={requestAndroidPhonePermissions}
+                    className="sync-press px-3.5 min-h-[44px] rounded-lg text-xs font-semibold text-white whitespace-nowrap"
+                    style={{ backgroundColor: 'var(--sync-accent)' }}
+                  >
+                    {t.settings.allow1TapCall}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSettings({ nativeDialerHandoff: !settings.nativeDialerHandoff })
+                  }
+                  className="sync-press px-5 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                  style={{
+                    backgroundColor: settings.nativeDialerHandoff
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface-subtle)',
+                    borderColor: settings.nativeDialerHandoff
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border)',
+                    color: settings.nativeDialerHandoff ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  {settings.nativeDialerHandoff ? t.common.enabled : t.common.disabled}
+                </button>
+              </div>
             </div>
+
+            {isAndroidApk && (
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.headUnitSimSignal}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {cellularStatus.hasSim
+                      ? `${cellularStatus.carrier || 'SIM'} ${cellularStatus.networkType} · ${cellularStatus.level}/4 ${t.settings.simBars}`
+                      : phonePermissions.phoneState
+                        ? t.settings.noSimDetected
+                        : t.settings.grantPhoneState}
+                  </div>
+                </div>
+                {!phonePermissions.phoneState && (
+                  <button
+                    type="button"
+                    onClick={requestAndroidPhonePermissions}
+                    className="sync-press px-3.5 min-h-[44px] rounded-lg text-xs font-semibold text-white whitespace-nowrap"
+                    style={{ backgroundColor: 'var(--sync-accent)' }}
+                  >
+                    {t.common.allowAccess}
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Reverse Camera Feed
+                  {t.settings.reverseCameraFeed}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Preview backup camera input with dynamic steering guide lines
+                  {t.settings.reverseCameraDesc}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setReverseCamOpen(true)}
-                className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-semibold text-white"
+                className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-semibold text-white whitespace-nowrap"
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
                 <Camera className="w-4 h-4" />
-                <span>Test Rear Camera</span>
+                <span>{t.settings.testRearCamera}</span>
               </button>
             </div>
 
@@ -600,13 +723,13 @@ export const SettingsScreen: React.FC = () => {
               }}
             >
               <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
-                CAN-Bus &amp; Steering Wheel Key Bindings
+                {t.settings.canBusTitle}
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                <span>Ctrl / Alt + Up: Volume Up</span>
-                <span>Ctrl / Alt + Down: Volume Down</span>
-                <span>Tap Top Clock: Calm Screen</span>
-                <span>CAN Protocol: Ford MS-CAN Sync 3</span>
+                <span>{t.settings.canVolUp}</span>
+                <span>{t.settings.canVolDown}</span>
+                <span>{t.settings.canTapClock}</span>
+                <span>{t.settings.canProtocol}</span>
               </div>
             </div>
 
@@ -616,10 +739,10 @@ export const SettingsScreen: React.FC = () => {
             >
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  Master Reset Launcher
+                  {t.settings.masterReset}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Restore default presets, theme, climate, and Android shortcuts
+                  {t.settings.masterResetDesc}
                 </div>
               </div>
               {confirmReset ? (
@@ -634,7 +757,7 @@ export const SettingsScreen: React.FC = () => {
                       color: 'var(--sync-ink)',
                     }}
                   >
-                    Cancel
+                    {t.common.cancel}
                   </button>
                   <button
                     type="button"
@@ -645,14 +768,14 @@ export const SettingsScreen: React.FC = () => {
                     className="sync-press px-4 min-h-[44px] rounded-lg text-xs font-semibold text-white"
                     style={{ backgroundColor: 'var(--sync-danger)' }}
                   >
-                    Confirm Reset
+                    {t.settings.confirmReset}
                   </button>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => setConfirmReset(true)}
-                  className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold"
+                  className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-danger)',
@@ -660,7 +783,7 @@ export const SettingsScreen: React.FC = () => {
                   }}
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>Reset Defaults</span>
+                  <span>{t.settings.resetDefaults}</span>
                 </button>
               )}
             </div>

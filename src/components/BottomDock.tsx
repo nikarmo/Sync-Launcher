@@ -11,22 +11,21 @@ import { useLauncher } from '../context/LauncherContext';
 import { TabId } from '../types/launcher';
 
 interface DockItem {
-  id: TabId;
-  label: string;
+  id: Exclude<TabId, 'home'>;
   Icon: React.FC<{ className?: string; strokeWidth?: number }>;
 }
 
 const DOCK_ITEMS: DockItem[] = [
-  { id: 'audio', label: 'Audio', Icon: Music2 },
-  { id: 'climate', label: 'Climate', Icon: Fan },
-  { id: 'phone', label: 'Phone', Icon: Phone },
-  { id: 'nav', label: 'Navigation', Icon: Navigation },
-  { id: 'apps', label: 'Apps', Icon: LayoutGrid },
-  { id: 'settings', label: 'Settings', Icon: Settings },
+  { id: 'audio', Icon: Music2 },
+  { id: 'climate', Icon: Fan },
+  { id: 'phone', Icon: Phone },
+  { id: 'nav', Icon: Navigation },
+  { id: 'apps', Icon: LayoutGrid },
+  { id: 'settings', Icon: Settings },
 ];
 
 export const BottomDock: React.FC = () => {
-  const { activeTab, setActiveTab } = useLauncher();
+  const { activeTab, setActiveTab, t } = useLauncher();
 
   return (
     <nav
@@ -37,8 +36,9 @@ export const BottomDock: React.FC = () => {
         borderColor: 'var(--sync-border)',
       }}
     >
-      {DOCK_ITEMS.map(({ id, label, Icon }, idx) => {
+      {DOCK_ITEMS.map(({ id, Icon }, idx) => {
         const isActive = activeTab === id;
+        const label = t.dock[id];
         return (
           <button
             key={id}

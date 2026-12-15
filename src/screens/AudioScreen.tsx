@@ -11,6 +11,7 @@ import {
   Play,
   Radio,
   Repeat,
+  ShieldCheck,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -62,6 +63,10 @@ export const AudioScreen: React.FC = () => {
     setRepeat,
     sound,
     updateSound,
+    isAndroidApk,
+    nativeMedia,
+    openAndroidMediaAccessSettings,
+    t,
   } = useLauncher();
 
   const [storeMode, setStoreMode] = useState<boolean>(false);
@@ -125,7 +130,7 @@ export const AudioScreen: React.FC = () => {
             }}
           >
             <Sliders className="w-4 h-4 shrink-0" />
-            <span>Sound</span>
+            <span>{t.audio.sound}</span>
           </button>
         </div>
       </aside>
@@ -136,7 +141,7 @@ export const AudioScreen: React.FC = () => {
           <div className="h-full flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
-                Sound Settings
+                {t.audio.soundSettings}
               </h2>
               <button
                 type="button"
@@ -148,7 +153,7 @@ export const AudioScreen: React.FC = () => {
                   color: 'var(--sync-ink)',
                 }}
               >
-                Done
+                {t.common.done}
               </button>
             </div>
 
@@ -157,9 +162,9 @@ export const AudioScreen: React.FC = () => {
               <div className="flex flex-col gap-4">
                 {(
                   [
-                    { key: 'treble', label: 'Treble' },
-                    { key: 'mid', label: 'Midrange' },
-                    { key: 'bass', label: 'Bass' },
+                    { key: 'treble', label: t.audio.treble },
+                    { key: 'mid', label: t.audio.midrange },
+                    { key: 'bass', label: t.audio.bass },
                   ] as const
                 ).map(({ key, label }) => (
                   <div key={key} className="flex items-center gap-3">
@@ -210,7 +215,7 @@ export const AudioScreen: React.FC = () => {
 
                 <div className="flex items-center justify-between pt-2">
                   <span className="text-sm font-semibold" style={{ color: 'var(--sync-ink)' }}>
-                    Occupancy Mode
+                    {t.audio.occupancyMode}
                   </span>
                   <div className="flex items-center gap-1.5">
                     {(['all', 'driver'] as const).map((mode) => (
@@ -218,7 +223,7 @@ export const AudioScreen: React.FC = () => {
                         key={mode}
                         type="button"
                         onClick={() => updateSound({ occupancy: mode })}
-                        className="sync-press px-4 min-h-[42px] rounded-lg border text-xs font-semibold capitalize"
+                        className="sync-press px-4 min-h-[42px] rounded-lg border text-xs font-semibold"
                         style={{
                           backgroundColor:
                             sound.occupancy === mode
@@ -229,7 +234,7 @@ export const AudioScreen: React.FC = () => {
                           color: sound.occupancy === mode ? '#ffffff' : 'var(--sync-ink)',
                         }}
                       >
-                        {mode === 'all' ? 'All Seats' : 'Driver Focus'}
+                        {mode === 'all' ? t.audio.allSeats : t.audio.driverFocus}
                       </button>
                     ))}
                   </div>
@@ -239,7 +244,7 @@ export const AudioScreen: React.FC = () => {
               {/* Cabin Balance / Fade Target Pad */}
               <div className="flex flex-col items-center gap-2">
                 <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink)' }}>
-                  Balance &amp; Fade
+                  {t.audio.balanceFade}
                 </span>
                 <div
                   className="relative w-40 h-40 rounded-2xl border flex items-center justify-center"
@@ -257,16 +262,16 @@ export const AudioScreen: React.FC = () => {
                     style={{ backgroundColor: 'var(--sync-border)' }}
                   />
                   <span className="absolute top-2 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                    Front
+                    {t.audio.front}
                   </span>
                   <span className="absolute bottom-2 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                    Rear
+                    {t.audio.rear}
                   </span>
                   <span className="absolute left-2 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                     L
                   </span>
                   <span className="absolute right-2 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                    R
+                    P
                   </span>
 
                   {/* Crosshair Indicator */}
@@ -289,7 +294,7 @@ export const AudioScreen: React.FC = () => {
                       color: 'var(--sync-ink)',
                     }}
                   >
-                    Left
+                    {t.audio.left}
                   </button>
                   <button
                     type="button"
@@ -301,7 +306,7 @@ export const AudioScreen: React.FC = () => {
                       color: 'var(--sync-ink)',
                     }}
                   >
-                    Front
+                    {t.audio.front}
                   </button>
                   <button
                     type="button"
@@ -313,7 +318,7 @@ export const AudioScreen: React.FC = () => {
                       color: 'var(--sync-accent)',
                     }}
                   >
-                    Center
+                    {t.audio.center}
                   </button>
                   <button
                     type="button"
@@ -325,7 +330,7 @@ export const AudioScreen: React.FC = () => {
                       color: 'var(--sync-ink)',
                     }}
                   >
-                    Rear
+                    {t.audio.rear}
                   </button>
                   <button
                     type="button"
@@ -337,7 +342,7 @@ export const AudioScreen: React.FC = () => {
                       color: 'var(--sync-ink)',
                     }}
                   >
-                    Right
+                    {t.audio.right}
                   </button>
                 </div>
               </div>
@@ -349,7 +354,7 @@ export const AudioScreen: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                  {audioSource === 'fm' ? 'FM Stereo · HD1' : 'AM Clear Channel'}
+                  {audioSource === 'fm' ? t.audio.fmStereo : t.audio.amClear}
                 </div>
                 <div className="flex items-baseline gap-3 mt-1">
                   <span
@@ -383,7 +388,7 @@ export const AudioScreen: React.FC = () => {
                   }}
                 >
                   <Hash className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                  <span>Direct Tune</span>
+                  <span>{t.audio.directTune}</span>
                 </button>
                 <button
                   type="button"
@@ -396,7 +401,7 @@ export const AudioScreen: React.FC = () => {
                   }}
                 >
                   <BookmarkPlus className="w-4 h-4" />
-                  <span>{storeMode ? 'Tap Preset to Save' : 'Save Preset'}</span>
+                  <span>{storeMode ? t.audio.tapPresetToSave : t.audio.savePreset}</span>
                 </button>
               </div>
             </div>
@@ -414,7 +419,7 @@ export const AudioScreen: React.FC = () => {
                 }}
               >
                 <SkipBack className="w-4 h-4" />
-                <span>Seek</span>
+                <span>{t.audio.seek}</span>
               </button>
               <button
                 type="button"
@@ -429,7 +434,7 @@ export const AudioScreen: React.FC = () => {
                 }}
               >
                 <ChevronLeft className="w-5 h-5" />
-                <span>Tune −</span>
+                <span>{t.audio.tuneMinus}</span>
               </button>
               <button
                 type="button"
@@ -443,7 +448,7 @@ export const AudioScreen: React.FC = () => {
                   color: 'var(--sync-ink)',
                 }}
               >
-                <span>Tune +</span>
+                <span>{t.audio.tunePlus}</span>
                 <ChevronRight className="w-5 h-5" />
               </button>
               <button
@@ -456,7 +461,7 @@ export const AudioScreen: React.FC = () => {
                   color: 'var(--sync-ink)',
                 }}
               >
-                <span>Seek</span>
+                <span>{t.audio.seek}</span>
                 <SkipForward className="w-4 h-4" />
               </button>
             </div>
@@ -502,7 +507,7 @@ export const AudioScreen: React.FC = () => {
                       <span className="text-[11px] font-semibold opacity-75">P{preset.slot}</span>
                     </div>
                     <span className="text-xs font-medium opacity-85 truncate max-w-full">
-                      {storeMode ? 'Tap to overwrite' : `${preset.callsign} · ${preset.genre}`}
+                      {storeMode ? t.audio.tapToOverwrite : `${preset.callsign} · ${preset.genre}`}
                     </span>
                   </button>
                 );
@@ -511,7 +516,33 @@ export const AudioScreen: React.FC = () => {
           </div>
         ) : (
           /* STREAMING / BLUETOOTH / USB MEDIA VIEW */
-          <div className="h-full grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div className="h-full flex flex-col gap-2.5 min-h-0">
+            {isAndroidApk && !nativeMedia?.hasPermission && (
+              <div
+                className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border shrink-0"
+                style={{
+                  backgroundColor: 'var(--sync-accent-soft)',
+                  borderColor: 'var(--sync-accent)',
+                }}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <ShieldCheck className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <span className="text-xs font-medium truncate" style={{ color: 'var(--sync-ink)' }}>
+                    {t.audio.enableNotifBanner}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={openAndroidMediaAccessSettings}
+                  className="sync-press px-3 min-h-[34px] rounded-lg text-xs font-semibold text-white whitespace-nowrap shrink-0"
+                  style={{ backgroundColor: 'var(--sync-accent)' }}
+                >
+                  {t.common.enable}
+                </button>
+              </div>
+            )}
+
+            <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
             {/* Now Playing Column */}
             <div className="md:col-span-7 flex flex-col justify-between h-full gap-3">
               <div className="flex items-center gap-4">
@@ -532,7 +563,11 @@ export const AudioScreen: React.FC = () => {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold mb-1" style={{ color: 'var(--sync-accent)' }}>
                     <Disc3 className="w-4 h-4 shrink-0" />
-                    <span className="capitalize">{audioSource} Audio</span>
+                    <span className="capitalize">
+                      {nativeMedia?.active && nativeMedia.appName
+                        ? `${nativeMedia.appName} · ${t.home.liveSuffix}`
+                        : `${audioSource} ${t.audio.audioSuffix}`}
+                    </span>
                   </div>
                   <h2
                     className="font-display text-xl sm:text-2xl font-bold truncate"
@@ -641,14 +676,14 @@ export const AudioScreen: React.FC = () => {
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <div className="text-xs font-semibold mb-1.5" style={{ color: 'var(--sync-ink-muted)' }}>
-                Playlist Queue
+                {t.audio.playlistQueue}
               </div>
               <div className="flex flex-col gap-1.5 overflow-y-auto pr-1">
-                {tracks.map((t, i) => {
+                {tracks.map((tItem, i) => {
                   const active = i === currentTrackIndex;
                   return (
                     <button
-                      key={t.id}
+                      key={tItem.id}
                       type="button"
                       onClick={() => selectTrack(i)}
                       className="sync-press flex items-center gap-3 p-2 rounded-lg border text-left min-h-[54px]"
@@ -661,22 +696,23 @@ export const AudioScreen: React.FC = () => {
                       }}
                     >
                       <img
-                        src={t.coverUrl}
-                        alt={t.title}
+                        src={tItem.coverUrl}
+                        alt={tItem.title}
                         referrerPolicy="no-referrer"
                         className="w-10 h-10 rounded object-cover shrink-0"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold truncate">{t.title}</div>
-                        <div className="text-xs opacity-80 truncate">{t.artist}</div>
+                        <div className="text-sm font-semibold truncate">{tItem.title}</div>
+                        <div className="text-xs opacity-80 truncate">{tItem.artist}</div>
                       </div>
                       <span className="text-xs font-mono-tabular opacity-75 shrink-0">
-                        {formatSec(t.durationSec)}
+                        {formatSec(tItem.durationSec)}
                       </span>
                     </button>
                   );
                 })}
               </div>
+            </div>
             </div>
           </div>
         )}
@@ -694,7 +730,7 @@ export const AudioScreen: React.FC = () => {
           >
             <div className="flex items-center justify-between mb-3">
               <span className="font-display text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                Direct Tune ({audioSource.toUpperCase()})
+                {t.audio.directTune} ({audioSource.toUpperCase()})
               </span>
               <button
                 type="button"
@@ -702,7 +738,7 @@ export const AudioScreen: React.FC = () => {
                   setDirectTuneOpen(false);
                   setDirectInput('');
                 }}
-                aria-label="Close"
+                aria-label={t.common.close}
                 className="w-10 h-10 flex items-center justify-center rounded-lg"
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
@@ -745,7 +781,7 @@ export const AudioScreen: React.FC = () => {
               className="sync-press mt-3 w-full h-12 rounded-lg text-sm font-semibold text-white"
               style={{ backgroundColor: 'var(--sync-accent)' }}
             >
-              Enter Frequency
+              {t.audio.enterFrequency}
             </button>
           </div>
         </div>

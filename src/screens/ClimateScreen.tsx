@@ -12,7 +12,7 @@ import {
 import { useLauncher } from '../context/LauncherContext';
 
 export const ClimateScreen: React.FC = () => {
-  const { climate, updateClimate, adjustTemp, formatTemp } = useLauncher();
+  const { climate, updateClimate, adjustTemp, formatTemp, t } = useLauncher();
 
   const cycleSeat = (val: 0 | 1 | 2 | 3): 0 | 1 | 2 | 3 => {
     if (val === 0) return 3;
@@ -31,7 +31,7 @@ export const ClimateScreen: React.FC = () => {
       {/* DRIVER ZONE (Left) */}
       <section className="sync-panel md:col-span-3 rounded-xl p-3 flex flex-col items-center justify-between gap-2">
         <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-          Driver Zone
+          {t.climate.driverZone}
         </span>
 
         <div className="flex flex-col items-center gap-1.5 w-full max-w-[170px]">
@@ -53,7 +53,7 @@ export const ClimateScreen: React.FC = () => {
             className="font-display text-4xl sm:text-5xl font-bold tabular-nums py-0.5"
             style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
           >
-            {climate.power ? formatTemp(climate.driverTempF) : 'OFF'}
+            {climate.power ? formatTemp(climate.driverTempF) : t.common.off}
           </div>
 
           <button
@@ -91,7 +91,7 @@ export const ClimateScreen: React.FC = () => {
             }}
           >
             <Flame className="w-4 h-4" />
-            <span className="text-[11px] font-semibold">Heat</span>
+            <span className="text-[11px] font-semibold">{t.climate.heat}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
@@ -128,7 +128,7 @@ export const ClimateScreen: React.FC = () => {
             }}
           >
             <Snowflake className="w-4 h-4" />
-            <span className="text-[11px] font-semibold">Cool</span>
+            <span className="text-[11px] font-semibold">{t.climate.cool}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
@@ -164,7 +164,7 @@ export const ClimateScreen: React.FC = () => {
             }}
           >
             <Power className="w-4 h-4" />
-            <span>Power</span>
+            <span>{t.climate.power}</span>
           </button>
 
           {(
@@ -257,12 +257,12 @@ export const ClimateScreen: React.FC = () => {
           <div className="col-span-7 grid grid-cols-2 gap-1.5">
             {(
               [
-                { key: 'ventWindshield', label: 'Windshield' },
-                { key: 'ventFace', label: 'Panel Vents' },
-                { key: 'ventFloor', label: 'Floor Vents' },
-                { key: 'recirculate', label: 'Recirculate' },
-                { key: 'frontDefrost', label: 'Max Defrost' },
-                { key: 'heatedWheel', label: 'Heated Wheel' },
+                { key: 'ventWindshield', label: t.climate.windshield },
+                { key: 'ventFace', label: t.climate.panelVents },
+                { key: 'ventFloor', label: t.climate.floorVents },
+                { key: 'recirculate', label: t.climate.recirculate },
+                { key: 'frontDefrost', label: t.climate.maxDefrost },
+                { key: 'heatedWheel', label: t.climate.heatedWheel },
               ] as const
             ).map(({ key, label }) => {
               const active = climate[key];
@@ -367,7 +367,7 @@ export const ClimateScreen: React.FC = () => {
       {/* PASSENGER ZONE (Right) */}
       <section className="sync-panel md:col-span-3 rounded-xl p-3 flex flex-col items-center justify-between gap-2">
         <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-          Passenger Zone
+          {t.climate.passengerZone}
         </span>
 
         <div className="flex flex-col items-center gap-1.5 w-full max-w-[170px]">
@@ -389,7 +389,7 @@ export const ClimateScreen: React.FC = () => {
             className="font-display text-4xl sm:text-5xl font-bold tabular-nums py-0.5"
             style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
           >
-            {climate.power ? formatTemp(climate.passengerTempF) : 'OFF'}
+            {climate.power ? formatTemp(climate.passengerTempF) : t.common.off}
           </div>
 
           <button
@@ -427,7 +427,7 @@ export const ClimateScreen: React.FC = () => {
             }}
           >
             <Flame className="w-4 h-4" />
-            <span className="text-[11px] font-semibold">Heat</span>
+            <span className="text-[11px] font-semibold">{t.climate.heat}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
@@ -464,7 +464,7 @@ export const ClimateScreen: React.FC = () => {
             }}
           >
             <Snowflake className="w-4 h-4" />
-            <span className="text-[11px] font-semibold">Cool</span>
+            <span className="text-[11px] font-semibold">{t.climate.cool}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span

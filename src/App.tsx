@@ -27,7 +27,27 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
   quotaExceeded,
   onDismissQuota,
 }) => {
-  const { activeTab, settings } = useLauncher();
+  const { activeTab, settings, isAndroidApk } = useLauncher();
+  const usePreviewFrame = settings.preview1024x600 && !isAndroidApk;
+
+  const [previewScale, setPreviewScale] = useState<number>(1);
+
+  useEffect(() => {
+    if (!usePreviewFrame) {
+      setPreviewScale(1);
+      return;
+    }
+    const updateScale = () => {
+      const pad = 16;
+      const availW = Math.max(320, window.innerWidth - pad);
+      const availH = Math.max(240, window.innerHeight - pad);
+      const next = Math.min(1, availW / 1024, availH / 600);
+      setPreviewScale(Number(next.toFixed(4)));
+    };
+    updateScale();
+    window.addEventListener('resize', updateScale);
+    return () => window.removeEventListener('resize', updateScale);
+  }, [usePreviewFrame]);
 
   const renderScreen = () => {
     switch (activeTab) {
@@ -54,11 +74,15 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
   const shellContent = (
     <div
       className={`relative flex flex-col overflow-hidden ${
-        settings.preview1024x600
-          ? 'w-[1024px] h-[600px] max-w-full max-h-full rounded-xl border border-zinc-700 shadow-2xl'
+        usePreviewFrame
+          ? 'w-[1024px] h-[600px] shrink-0 rounded-xl border border-zinc-800 shadow-2xl'
           : 'h-screen w-screen'
       }`}
-      style={{ backgroundColor: 'var(--sync-canvas)' }}
+      style={{
+        backgroundColor: 'var(--sync-canvas)',
+        transform: usePreviewFrame && previewScale < 1 ? `scale(${previewScale})` : undefined,
+        transformOrigin: 'center center',
+      }}
     >
       {quotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm flex items-center justify-center gap-3">
@@ -108,9 +132,9 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
     </div>
   );
 
-  if (settings.preview1024x600) {
+  if (usePreviewFrame) {
     return (
-      <div className="h-screen w-screen bg-black flex items-center justify-center p-2 overflow-hidden">
+      <div className="h-screen w-screen bg-black flex items-center justify-center overflow-hidden">
         {shellContent}
       </div>
     );

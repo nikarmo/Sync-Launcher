@@ -4,7 +4,7 @@ import { useLauncher } from '../context/LauncherContext';
 import { REAR_CAMERA_IMAGE } from '../data/defaults';
 
 export const VolumeRingOverlay: React.FC = () => {
-  const { volume, muted, volumeOverlayVisible, adjustVolume, toggleMute } = useLauncher();
+  const { volume, muted, volumeOverlayVisible, adjustVolume, toggleMute, t } = useLauncher();
 
   if (!volumeOverlayVisible) return null;
 
@@ -59,7 +59,7 @@ export const VolumeRingOverlay: React.FC = () => {
             {muted ? '0' : volume}
           </span>
           <span className="text-[11px] font-medium mt-1" style={{ color: 'var(--sync-ink-muted)' }}>
-            {muted ? 'Muted' : 'Audio'}
+            {muted ? t.overlays.muted : t.overlays.audio}
           </span>
         </div>
       </div>
@@ -88,7 +88,7 @@ export const VolumeRingOverlay: React.FC = () => {
             color: muted ? '#ffffff' : 'var(--sync-ink)',
           }}
         >
-          {muted ? 'Unmute' : 'Mute'}
+          {muted ? t.overlays.unmute : t.overlays.mute}
         </button>
         <button
           type="button"
@@ -109,17 +109,18 @@ export const VolumeRingOverlay: React.FC = () => {
 };
 
 export const CalmScreenOverlay: React.FC = () => {
-  const { calmScreen, setCalmScreen, now, settings, formatTemp } = useLauncher();
+  const { calmScreen, setCalmScreen, now, settings, formatWeatherTemp, lang, t } = useLauncher();
 
   if (!calmScreen) return null;
 
-  const timeString = now.toLocaleTimeString([], {
+  const locale = lang === 'pl' ? 'pl-PL' : 'en-US';
+  const timeString = now.toLocaleTimeString(locale, {
     hour: settings.clock24h ? '2-digit' : 'numeric',
     minute: '2-digit',
     hour12: !settings.clock24h,
   });
 
-  const dateString = now.toLocaleDateString([], {
+  const dateString = now.toLocaleDateString(locale, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -137,18 +138,18 @@ export const CalmScreenOverlay: React.FC = () => {
           {timeString}
         </span>
         <div className="flex items-center gap-3 text-base sm:text-lg text-zinc-400">
-          <span>{dateString}</span>
+          <span className="capitalize">{dateString}</span>
           <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{formatTemp(settings.outsideTempF)}</span>
+          <span className="tabular-nums">{formatWeatherTemp(settings.outsideTempF)}</span>
         </div>
-        <span className="mt-10 text-xs text-zinc-500">Tap anywhere to wake display</span>
+        <span className="mt-10 text-xs text-zinc-500">{t.overlays.tapToWake}</span>
       </div>
     </button>
   );
 };
 
 export const ReverseCameraOverlay: React.FC = () => {
-  const { reverseCamOpen, setReverseCamOpen } = useLauncher();
+  const { reverseCamOpen, setReverseCamOpen, t } = useLauncher();
   const [steerAngle, setSteerAngle] = useState<number>(0); // -30 to +30 deg
   const [zoomedHitch, setZoomedHitch] = useState<boolean>(false);
 
@@ -172,7 +173,7 @@ export const ReverseCameraOverlay: React.FC = () => {
         <div className="absolute top-0 inset-x-0 flex items-center justify-between px-5 py-3 bg-gradient-to-b from-black/80 via-black/45 to-transparent">
           <div className="flex items-center gap-3">
             <span className="text-sm sm:text-base font-semibold tracking-tight text-white">
-              Check surroundings for safety
+              {t.overlays.checkSurroundings}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -181,7 +182,7 @@ export const ReverseCameraOverlay: React.FC = () => {
               onClick={() => setZoomedHitch((z) => !z)}
               className="sync-press px-3.5 min-h-[44px] rounded-lg border border-white/30 bg-black/60 text-sm font-semibold whitespace-nowrap"
             >
-              {zoomedHitch ? 'Normal View' : 'Hitch Zoom'}
+              {zoomedHitch ? t.overlays.normalView : t.overlays.hitchZoom}
             </button>
             <button
               type="button"
@@ -189,7 +190,7 @@ export const ReverseCameraOverlay: React.FC = () => {
               className="sync-press flex items-center gap-1.5 px-4 min-h-[44px] rounded-lg bg-[#105dab] text-sm font-semibold whitespace-nowrap"
             >
               <X className="w-4 h-4" />
-              Exit Reverse
+              {t.overlays.exitReverse}
             </button>
           </div>
         </div>
@@ -257,7 +258,7 @@ export const ReverseCameraOverlay: React.FC = () => {
 
         {/* Top-Right Ford Park Pilot Overhead Vehicle Radar Graphic */}
         <div className="hidden sm:flex flex-col items-center justify-center absolute top-16 right-5 w-28 py-3 px-2 rounded-xl bg-black/70 border border-white/20">
-          <span className="text-[11px] font-medium text-slate-300 mb-2">Park Aid</span>
+          <span className="text-[11px] font-medium text-slate-300 mb-2">{t.overlays.parkAid}</span>
           <svg viewBox="0 0 80 120" className="w-16 h-24">
             <rect x="20" y="18" width="40" height="72" rx="10" fill="#1e293b" stroke="#94a3b8" strokeWidth="2" />
             <rect x="25" y="30" width="30" height="16" rx="3" fill="#334155" />
@@ -266,12 +267,12 @@ export const ReverseCameraOverlay: React.FC = () => {
             <path d="M 22 97 Q 40 104 58 97" stroke="#22c55e" strokeWidth="4" fill="none" strokeLinecap="round" />
             <path d="M 16 106 Q 40 115 64 106" stroke="#22c55e" strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.65" />
           </svg>
-          <span className="text-[11px] text-emerald-400 font-semibold mt-1">Clear</span>
+          <span className="text-[11px] text-emerald-400 font-semibold mt-1">{t.overlays.clear}</span>
         </div>
 
         {/* Interactive Steering Angle Test Slider */}
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-4 px-5 py-2.5 rounded-xl bg-black/75 border border-white/20">
-          <span className="text-xs font-medium text-slate-300 whitespace-nowrap">Steering Wheel</span>
+          <span className="text-xs font-medium text-slate-300 whitespace-nowrap">{t.overlays.steeringWheel}</span>
           <input
             type="range"
             min={-30}

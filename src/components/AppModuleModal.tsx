@@ -2,17 +2,33 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CloudRain,
-  CloudSun,
+  Crosshair,
+  Droplets,
+  Eye,
   Gauge,
+  Loader2,
   Lock,
+  MapPin,
   Radio,
+  RefreshCw,
+  Search,
   Smartphone,
-  Sun,
   Video,
   Wind,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { REAR_CAMERA_IMAGE } from '../data/defaults';
+import {
+  describeRainSummary,
+  describeWmoCode,
+  formatPrecipAmount,
+  formatVisibility,
+  formatWind,
+  OpenMeteoCityResult,
+  searchOpenMeteoCities,
+} from '../services/openMeteo';
+import { WeatherGlyph } from './WeatherGlyph';
+import { RainTempChart } from './RainTempChart';
 
 const EQ_FREQS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
 
@@ -33,9 +49,22 @@ export const AppModuleModal: React.FC = () => {
     applyDspPreset,
     connectedDevice,
     settings,
-    formatTemp,
+    formatWeatherTemp,
     setActiveTab,
+    weather,
+    weatherLoading,
+    weatherError,
+    refreshWeather,
+    setWeatherCity,
+    useGpsForWeather,
+    lang,
+    t,
   } = useLauncher();
+
+  // Weather city search state
+  const [cityQuery, setCityQuery] = useState<string>('');
+  const [cityResults, setCityResults] = useState<OpenMeteoCityResult[]>([]);
+  const [citySearching, setCitySearching] = useState<boolean>(false);
 
   // OBD2 Live Telemetry
   const [throttle, setThrottle] = useState<number>(22);
@@ -48,9 +77,9 @@ export const AppModuleModal: React.FC = () => {
   const [dvrRes, setDvrRes] = useState<'1080p 60fps' | '1440p HDR'>('1440p HDR');
 
   // Trip Calculator state
-  const [tripMiles, setTripMiles] = useState<string>('185');
-  const [mpg, setMpg] = useState<string>('26');
-  const [fuelPrice, setFuelPrice] = useState<string>('3.49');
+  const [tripDist, setTripDist] = useState<string>('240');
+  const [consumption, setConsumption] = useState<string>('7.5');
+  const [fuelPrice, setFuelPrice] = useState<string>('6.45');
 
   // CarLink mode
   const [projectionMode, setProjectionMode] = useState<'android-auto' | 'carplay'>('android-auto');
@@ -66,21 +95,40 @@ export const AppModuleModal: React.FC = () => {
     return () => window.clearInterval(id);
   }, [activeAppModal, throttle]);
 
+  useEffect(() => {
+    if (activeAppModal !== 'weather') return;
+    const trimmed = cityQuery.trim();
+    if (trimmed.length < 2) {
+      setCityResults([]);
+      setCitySearching(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setCitySearching(true);
+      try {
+        const results = await searchOpenMeteoCities(trimmed, lang);
+        if (!cancelled) setCityResults(results);
+      } catch {
+        if (!cancelled) setCityResults([]);
+      } finally {
+        if (!cancelled) setCitySearching(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeAppModal, cityQuery, lang]);
+
   if (!activeAppModal) return null;
 
-  const titles: Record<string, string> = {
-    obd2: 'Torque OBD2 · Vehicle Gauges',
-    equalizer: 'DSP 10-Band Equalizer',
-    weather: 'Automotive Weather Radar',
-    dashcam: 'DVR Front Dashcam',
-    zlink: 'CarLink · Wireless Projection',
-    calculator: 'Fuel & Trip Cost Calculator',
-  };
-
-  const tripCost =
-    ((parseFloat(tripMiles) || 0) / Math.max(1, parseFloat(mpg) || 1)) *
-    (parseFloat(fuelPrice) || 0);
-  const gallonsUsed = (parseFloat(tripMiles) || 0) / Math.max(1, parseFloat(mpg) || 1);
+  const isMetric = settings.units === 'metric';
+  const distVal = parseFloat(tripDist) || 0;
+  const consVal = Math.max(0.1, parseFloat(consumption) || 0.1);
+  const priceVal = parseFloat(fuelPrice) || 0;
+  const fuelNeeded = isMetric ? (distVal / 100) * consVal : distVal / consVal;
+  const tripCost = fuelNeeded * priceVal;
 
   return (
     <div
@@ -100,14 +148,14 @@ export const AppModuleModal: React.FC = () => {
           }}
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
+          <span>{t.common.back}</span>
         </button>
 
         <h2
           className="font-display text-lg sm:text-xl font-bold truncate"
           style={{ color: 'var(--sync-ink)' }}
         >
-          {titles[activeAppModal] ?? 'Android App'}
+          {t.modals.titles[activeAppModal] ?? 'Android'}
         </h2>
 
         <div className="w-20 hidden sm:block" />
@@ -119,12 +167,12 @@ export const AppModuleModal: React.FC = () => {
           <div className="h-full flex flex-col justify-between gap-5">
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {[
-                { label: 'Engine Speed', value: `${rpm}`, unit: 'RPM', pct: Math.min(100, (rpm / 6800) * 100) },
-                { label: 'Turbo Boost', value: `${boost > 0 ? '+' : ''}${boost}`, unit: 'PSI', pct: Math.max(0, Math.min(100, ((boost + 10) / 30) * 100)) },
-                { label: 'Coolant Temp', value: settings.units === 'metric' ? '90' : '194', unit: settings.units === 'metric' ? '°C' : '°F', pct: 62 },
-                { label: 'Battery Voltage', value: '14.2', unit: 'V', pct: 84 },
-                { label: 'Oil Pressure', value: '48', unit: 'PSI', pct: 68 },
-                { label: 'Instant Economy', value: settings.units === 'metric' ? '8.4' : '28.1', unit: settings.units === 'metric' ? 'L/100' : 'MPG', pct: 74 },
+                { label: t.modals.obd.engineSpeed, value: `${rpm}`, unit: 'RPM', pct: Math.min(100, (rpm / 6800) * 100) },
+                { label: t.modals.obd.turboBoost, value: `${boost > 0 ? '+' : ''}${boost}`, unit: isMetric ? 'BAR' : 'PSI', pct: Math.max(0, Math.min(100, ((boost + 10) / 30) * 100)) },
+                { label: t.modals.obd.coolantTemp, value: isMetric ? '90' : '194', unit: isMetric ? '°C' : '°F', pct: 62 },
+                { label: t.modals.obd.batteryVoltage, value: '14.2', unit: 'V', pct: 84 },
+                { label: t.modals.obd.oilPressure, value: '48', unit: 'PSI', pct: 68 },
+                { label: t.modals.obd.instantEconomy, value: isMetric ? '8.4' : '28.1', unit: isMetric ? 'L/100' : 'MPG', pct: 74 },
               ].map((g) => (
                 <div
                   key={g.label}
@@ -169,7 +217,7 @@ export const AppModuleModal: React.FC = () => {
               }}
             >
               <span className="text-sm font-semibold" style={{ color: 'var(--sync-ink)' }}>
-                Throttle Pedal Simulation
+                {t.modals.obd.throttleSim}
               </span>
               <input
                 type="range"
@@ -201,7 +249,7 @@ export const AppModuleModal: React.FC = () => {
                     color: 'var(--sync-ink)',
                   }}
                 >
-                  {name}
+                  {t.modals.eqPresets[name] ?? name}
                 </button>
               ))}
             </div>
@@ -219,7 +267,7 @@ export const AppModuleModal: React.FC = () => {
                       max={10}
                       value={dspBands[idx]}
                       onChange={(e) => setDspBand(idx, Number(e.target.value))}
-                      aria-label={`${freq} Hz band`}
+                      aria-label={`${freq} Hz`}
                       className="w-32 -rotate-90 accent-[#105dab]"
                     />
                   </div>
@@ -232,74 +280,277 @@ export const AppModuleModal: React.FC = () => {
           </div>
         )}
 
-        {activeAppModal === 'weather' && (
-          <div className="h-full flex flex-col justify-between gap-5">
-            <div className="flex flex-wrap items-center justify-between gap-4 p-5 rounded-xl border" style={{ backgroundColor: 'var(--sync-surface-subtle)', borderColor: 'var(--sync-border)' }}>
-              <div className="flex items-center gap-4">
-                <CloudSun className="w-14 h-14" style={{ color: 'var(--sync-accent)' }} />
-                <div>
-                  <div className="font-display text-4xl font-bold tabular-nums" style={{ color: 'var(--sync-ink)' }}>
-                    {formatTemp(settings.outsideTempF)}
-                  </div>
-                  <div className="text-sm font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
-                    Partly Cloudy · Dearborn Metro
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-6 text-sm">
-                <div>
-                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>Road Visibility</div>
-                  <div className="font-semibold" style={{ color: 'var(--sync-ink)' }}>10 mi Clear</div>
-                </div>
-                <div>
-                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>Wind</div>
-                  <div className="font-semibold flex items-center gap-1" style={{ color: 'var(--sync-ink)' }}>
-                    <Wind className="w-4 h-4" /> 9 mph SW
-                  </div>
-                </div>
-              </div>
-            </div>
+        {activeAppModal === 'weather' && (() => {
+          const wmo = describeWmoCode(
+            weather?.current.weatherCode ?? 2,
+            weather?.current.isDay ?? true,
+            lang
+          );
+          const visStr = formatVisibility(
+            weather?.current.visibilityMeters ?? null,
+            settings.units,
+            lang
+          );
+          const windStr = formatWind(
+            weather?.current.windMph ?? 0,
+            weather?.current.windCompass ?? 'SW',
+            settings.units
+          );
+          const daily = weather?.daily ?? [];
+          const rainTimeline = weather?.rainTimeline ?? [];
+          const rainSummary = describeRainSummary(rainTimeline, settings.units, lang);
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              {[
-                { day: 'Today', high: 66, low: 52, cond: 'Partly Cloudy', Icon: CloudSun },
-                { day: 'Sat', high: 71, low: 54, cond: 'Sunny', Icon: Sun },
-                { day: 'Sun', high: 68, low: 51, cond: 'Clear', Icon: Sun },
-                { day: 'Mon', high: 61, low: 48, cond: 'Light Rain', Icon: CloudRain },
-                { day: 'Tue', high: 64, low: 49, cond: 'Partly Cloudy', Icon: CloudSun },
-              ].map(({ day, high, low, cond, Icon }) => (
-                <div
-                  key={day}
-                  className="p-4 rounded-xl border flex flex-col items-center gap-2 text-center"
+          return (
+            <div className="h-full flex flex-col justify-between gap-3">
+              {/* City Search + GPS + Refresh Bar */}
+              <div className="relative flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search
+                    className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
+                    style={{ color: 'var(--sync-ink-muted)' }}
+                  />
+                  <input
+                    type="text"
+                    value={cityQuery}
+                    onChange={(e) => setCityQuery(e.target.value)}
+                    placeholder={t.modals.weather.searchCityPlaceholder}
+                    className="w-full min-h-[42px] pl-9 pr-3 rounded-lg border text-sm focus:outline-none"
+                    style={{
+                      backgroundColor: 'var(--sync-surface-subtle)',
+                      borderColor: 'var(--sync-border)',
+                      color: 'var(--sync-ink)',
+                    }}
+                  />
+                  {(citySearching || cityResults.length > 0) && (
+                    <div
+                      className="absolute left-0 right-0 top-[46px] z-30 rounded-xl border shadow-xl overflow-hidden"
+                      style={{
+                        backgroundColor: 'var(--sync-surface-raised)',
+                        borderColor: 'var(--sync-border-strong)',
+                      }}
+                    >
+                      {citySearching && (
+                        <div
+                          className="flex items-center gap-2 px-3 py-2.5 text-xs"
+                          style={{ color: 'var(--sync-ink-muted)' }}
+                        >
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>{t.modals.weather.searchingCities}</span>
+                        </div>
+                      )}
+                      {cityResults.map((c) => {
+                        const fullLabel = [c.name, c.admin1, c.country].filter(Boolean).join(', ');
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => {
+                              setWeatherCity(c.admin1 ? `${c.name}, ${c.admin1}` : c.name, c.latitude, c.longitude);
+                              setCityQuery('');
+                              setCityResults([]);
+                            }}
+                            className="sync-press w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm border-b last:border-b-0 hover:opacity-85"
+                            style={{
+                              borderColor: 'var(--sync-border)',
+                              color: 'var(--sync-ink)',
+                            }}
+                          >
+                            <MapPin className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                            <span className="truncate font-medium">{fullLabel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={useGpsForWeather}
+                  className="sync-press flex items-center gap-1.5 px-3 min-h-[42px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+                  style={{
+                    backgroundColor: settings.weatherLocation.useGps
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface-subtle)',
+                    borderColor: settings.weatherLocation.useGps
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border)',
+                    color: settings.weatherLocation.useGps ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  <Crosshair className="w-4 h-4" />
+                  <span>{t.modals.weather.useGps}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={refreshWeather}
+                  className="sync-press flex items-center gap-1.5 px-3 min-h-[42px] rounded-lg border text-xs font-semibold whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
                   }}
                 >
-                  <span className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>{day}</span>
-                  <Icon className="w-7 h-7" style={{ color: 'var(--sync-accent)' }} />
-                  <span className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>{cond}</span>
-                  <span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--sync-ink)' }}>
-                    {formatTemp(high)} / {formatTemp(low)}
+                  <RefreshCw className={`w-4 h-4 ${weatherLoading ? 'animate-spin' : ''}`} />
+                  <span>{t.common.refresh}</span>
+                </button>
+              </div>
+
+              {/* Current Live Weather Banner */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl border"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                }}
+              >
+                <div className="flex items-center gap-3.5">
+                  <WeatherGlyph
+                    iconKey={wmo.iconKey}
+                    className="w-11 h-11 shrink-0"
+                    style={{ color: 'var(--sync-accent)' }}
+                  />
+                  <div>
+                    <div className="flex items-baseline gap-2.5">
+                      <span
+                        className="font-display text-3xl sm:text-4xl font-bold tabular-nums"
+                        style={{ color: 'var(--sync-ink)' }}
+                      >
+                        {formatWeatherTemp(weather?.current.tempF ?? settings.outsideTempF)}
+                      </span>
+                      <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {t.home.feelsLike} {formatWeatherTemp(weather?.current.feelsLikeF ?? settings.outsideTempF)}
+                      </span>
+                    </div>
+                    <div className="text-sm font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {wmo.label} · {weather?.locationName ?? settings.weatherLocation.name}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-4 text-sm">
+                  <div>
+                    <div className="text-xs flex items-center gap-1" style={{ color: 'var(--sync-ink-muted)' }}>
+                      <CloudRain className="w-3.5 h-3.5" /> {t.home.rainNow}
+                    </div>
+                    <div className="font-semibold tabular-nums" style={{ color: 'var(--sync-ink)' }}>
+                      {formatPrecipAmount(weather?.current.precipMmNow ?? 0, settings.units, true)} · {weather?.current.precipProbNow ?? 0}%
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs flex items-center gap-1" style={{ color: 'var(--sync-ink-muted)' }}>
+                      <Eye className="w-3.5 h-3.5" /> {t.home.visibility}
+                    </div>
+                    <div className="font-semibold" style={{ color: 'var(--sync-ink)' }}>{visStr}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs flex items-center gap-1" style={{ color: 'var(--sync-ink-muted)' }}>
+                      <Wind className="w-3.5 h-3.5" /> {t.home.wind}
+                    </div>
+                    <div className="font-semibold" style={{ color: 'var(--sync-ink)' }}>{windStr}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs flex items-center gap-1" style={{ color: 'var(--sync-ink-muted)' }}>
+                      <Droplets className="w-3.5 h-3.5" /> {t.modals.weather.humidity}
+                    </div>
+                    <div className="font-semibold tabular-nums" style={{ color: 'var(--sync-ink)' }}>
+                      {weather?.current.humidityPct ?? 0}%
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {weatherError && (
+                <div className="text-xs font-semibold px-3 py-2 rounded-lg border text-amber-500" style={{ borderColor: 'var(--sync-border)' }}>
+                  {t.modals.weather.refreshError}: {weatherError}
+                </div>
+              )}
+
+              {/* 8-Hour Rain Precipitation & Temperature Chart */}
+              <div
+                className="flex-1 min-h-[148px] p-3 rounded-xl border flex flex-col gap-2"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    <CloudRain className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                    <span>{t.modals.weather.rainAndTemp8h}</span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold ml-1" style={{ color: 'var(--sync-ink-muted)' }}>
+                      <span className="w-2 h-2 rounded-sm inline-block" style={{ backgroundColor: 'var(--sync-accent)' }} />
+                      {t.modals.weather.rainLegend}
+                      <span className="w-3 h-0.5 rounded-full inline-block ml-1.5" style={{ backgroundColor: 'var(--sync-ink)' }} />
+                      {t.modals.weather.tempLegend}
+                    </span>
+                  </div>
+                  <span className="text-xs font-medium truncate" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {rainSummary}
                   </span>
                 </div>
-              ))}
+
+                <RainTempChart
+                  timeline={rainTimeline}
+                  units={settings.units}
+                  formatWeatherTemp={formatWeatherTemp}
+                  loading={weatherLoading}
+                />
+              </div>
+
+              {/* Real 5-Day Daily Forecast from Open-Meteo */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                {daily.map((day) => {
+                  const dayWmo = describeWmoCode(day.weatherCode, true, lang);
+                  return (
+                    <div
+                      key={day.dateIso}
+                      className="p-2.5 rounded-xl border flex flex-col items-center gap-1 text-center"
+                      style={{
+                        backgroundColor: 'var(--sync-surface-subtle)',
+                        borderColor: 'var(--sync-border)',
+                      }}
+                    >
+                      <span className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                        {day.dayLabel}
+                      </span>
+                      <WeatherGlyph
+                        iconKey={dayWmo.iconKey}
+                        className="w-6 h-6"
+                        style={{ color: 'var(--sync-accent)' }}
+                      />
+                      <span className="text-[11px] truncate max-w-full" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {dayWmo.label}
+                      </span>
+                      <span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--sync-ink)' }}>
+                        {formatWeatherTemp(day.highF)} / {formatWeatherTemp(day.lowF)}
+                      </span>
+                      <span className="text-[10px] font-semibold tabular-nums" style={{ color: 'var(--sync-accent)' }}>
+                        {day.precipSumMm >= 0.1
+                          ? `${formatPrecipAmount(day.precipSumMm, settings.units)} · ${day.precipProbMax}%`
+                          : `${day.precipProbMax}% ${t.home.rainWord}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {activeAppModal === 'dashcam' && (
           <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <div className="lg:col-span-8 relative rounded-xl overflow-hidden border bg-black min-h-[220px]" style={{ borderColor: 'var(--sync-border)' }}>
               <img
                 src={REAR_CAMERA_IMAGE}
-                alt="Front DVR camera preview"
+                alt={t.modals.titles.dashcam}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
               <div className="absolute top-3 left-3 px-3 py-1.5 rounded-lg bg-black/75 text-white text-xs font-mono-tabular flex items-center gap-2">
                 <Video className="w-4 h-4 text-red-500" />
-                <span>{recording ? 'REC · Loop 3m' : 'PAUSED'}</span>
+                <span>{recording ? 'REC · 3m' : 'PAUZA'}</span>
                 <span>·</span>
                 <span>{dvrRes}</span>
               </div>
@@ -313,7 +564,7 @@ export const AppModuleModal: React.FC = () => {
                   className="sync-press w-full min-h-[50px] rounded-xl text-sm font-bold text-white"
                   style={{ backgroundColor: recording ? 'var(--sync-danger)' : 'var(--sync-accent)' }}
                 >
-                  {recording ? 'Stop Recording' : 'Start Loop Recording'}
+                  {recording ? t.modals.dashcam.stopRecording : t.modals.dashcam.startRecording}
                 </button>
                 <button
                   type="button"
@@ -326,7 +577,7 @@ export const AppModuleModal: React.FC = () => {
                   }}
                 >
                   <Lock className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                  <span>Lock Incident Clip ({clipsLocked})</span>
+                  <span>{t.modals.dashcam.lockClip} ({clipsLocked})</span>
                 </button>
                 <button
                   type="button"
@@ -338,11 +589,11 @@ export const AppModuleModal: React.FC = () => {
                     color: 'var(--sync-ink)',
                   }}
                 >
-                  Quality: {dvrRes}
+                  {t.modals.dashcam.quality}: {dvrRes}
                 </button>
               </div>
               <div className="p-3 rounded-xl border text-xs" style={{ backgroundColor: 'var(--sync-surface-subtle)', borderColor: 'var(--sync-border)', color: 'var(--sync-ink-muted)' }}>
-                SD Storage: 74 GB free of 128 GB · G-Sensor Medium
+                {t.modals.dashcam.sdStorage}
               </div>
             </div>
           </div>
@@ -358,12 +609,12 @@ export const AppModuleModal: React.FC = () => {
             </div>
             <div>
               <h3 className="font-display text-2xl font-bold" style={{ color: 'var(--sync-ink)' }}>
-                Wireless Phone Projection
+                {t.modals.zlink.title}
               </h3>
               <p className="text-sm mt-1" style={{ color: 'var(--sync-ink-muted)' }}>
                 {connectedDevice
-                  ? `${connectedDevice.name} paired via Bluetooth & 5 GHz Wi-Fi Direct.`
-                  : 'Connect a phone in Phone → Devices to enable wireless projection.'}
+                  ? `${connectedDevice.name} ${t.modals.zlink.pairedDesc}`
+                  : t.modals.zlink.unpairedDesc}
               </p>
             </div>
 
@@ -382,7 +633,7 @@ export const AppModuleModal: React.FC = () => {
                     color: projectionMode === m ? '#ffffff' : 'var(--sync-ink)',
                   }}
                 >
-                  {m === 'android-auto' ? 'Android Auto Wireless' : 'Apple CarPlay Wireless'}
+                  {m === 'android-auto' ? t.modals.zlink.androidAuto : t.modals.zlink.carPlay}
                 </button>
               ))}
             </div>
@@ -397,7 +648,7 @@ export const AppModuleModal: React.FC = () => {
                 className="sync-press px-5 min-h-[48px] rounded-xl text-sm font-semibold text-white"
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
-                Launch Projected Navigation
+                {t.modals.zlink.launchNav}
               </button>
               <button
                 type="button"
@@ -413,7 +664,7 @@ export const AppModuleModal: React.FC = () => {
                 }}
               >
                 <Radio className="w-4 h-4" />
-                <span>Media Controls</span>
+                <span>{t.modals.zlink.mediaControls}</span>
               </button>
             </div>
           </div>
@@ -423,11 +674,11 @@ export const AppModuleModal: React.FC = () => {
           <div className="max-w-lg mx-auto flex flex-col gap-4 py-2">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                Distance (mi)
+                {t.modals.calc.distance} ({isMetric ? 'km' : 'mi'})
                 <input
                   type="number"
-                  value={tripMiles}
-                  onChange={(e) => setTripMiles(e.target.value)}
+                  value={tripDist}
+                  onChange={(e) => setTripDist(e.target.value)}
                   className="min-h-[48px] px-3 rounded-xl border text-lg font-mono-tabular font-bold"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
@@ -437,11 +688,12 @@ export const AppModuleModal: React.FC = () => {
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                Vehicle MPG
+                {t.modals.calc.mpg} ({isMetric ? 'L/100km' : 'MPG'})
                 <input
                   type="number"
-                  value={mpg}
-                  onChange={(e) => setMpg(e.target.value)}
+                  step="0.1"
+                  value={consumption}
+                  onChange={(e) => setConsumption(e.target.value)}
                   className="min-h-[48px] px-3 rounded-xl border text-lg font-mono-tabular font-bold"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
@@ -451,7 +703,7 @@ export const AppModuleModal: React.FC = () => {
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                Fuel Price ($/gal)
+                {t.modals.calc.fuelPrice} ({isMetric ? 'zł/L' : '$/gal'})
                 <input
                   type="number"
                   step="0.01"
@@ -476,18 +728,18 @@ export const AppModuleModal: React.FC = () => {
             >
               <div>
                 <div className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Estimated Fuel Needed
+                  {t.modals.calc.estFuel}
                 </div>
                 <div className="font-mono-tabular text-3xl font-bold mt-1" style={{ color: 'var(--sync-ink)' }}>
-                  {gallonsUsed.toFixed(1)} gal
+                  {fuelNeeded.toFixed(1)} {isMetric ? 'L' : 'gal'}
                 </div>
               </div>
               <div>
                 <div className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Estimated Trip Cost
+                  {t.modals.calc.estCost}
                 </div>
                 <div className="font-mono-tabular text-3xl font-bold mt-1" style={{ color: 'var(--sync-accent)' }}>
-                  ${tripCost.toFixed(2)}
+                  {isMetric ? `${tripCost.toFixed(2)} zł` : `$${tripCost.toFixed(2)}`}
                 </div>
               </div>
             </div>

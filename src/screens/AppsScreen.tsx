@@ -3,6 +3,7 @@ import {
   Bluetooth,
   Calculator,
   Camera,
+  Check,
   CloudSun,
   Gauge,
   Music2,
@@ -10,6 +11,8 @@ import {
   Pin,
   Plus,
   Radio,
+  RefreshCw,
+  Search,
   Settings,
   Sliders,
   Smartphone,
@@ -18,35 +21,39 @@ import {
   X,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
-import { AndroidAppItem, BuiltinAppModule } from '../types/launcher';
+import { AndroidAppItem } from '../types/launcher';
+import {
+  CatalogAppEntry,
+  classifyNativeAndroidApp,
+  POPULAR_ANDROID_APPS,
+} from '../data/appCatalog';
 
-function renderAppIcon(key: string) {
-  const cls = 'w-7 h-7';
+function renderAppIcon(key: string, sizeClass = 'w-7 h-7') {
   switch (key) {
     case 'navigation':
-      return <Navigation className={cls} />;
+      return <Navigation className={sizeClass} />;
     case 'music':
-      return <Music2 className={cls} />;
+      return <Music2 className={sizeClass} />;
     case 'gauge':
-      return <Gauge className={cls} />;
+      return <Gauge className={sizeClass} />;
     case 'sliders':
-      return <Sliders className={cls} />;
+      return <Sliders className={sizeClass} />;
     case 'video':
-      return <Video className={cls} />;
+      return <Video className={sizeClass} />;
     case 'cloud':
-      return <CloudSun className={cls} />;
+      return <CloudSun className={sizeClass} />;
     case 'radio':
-      return <Radio className={cls} />;
+      return <Radio className={sizeClass} />;
     case 'camera':
-      return <Camera className={cls} />;
+      return <Camera className={sizeClass} />;
     case 'bluetooth':
-      return <Bluetooth className={cls} />;
+      return <Bluetooth className={sizeClass} />;
     case 'calculator':
-      return <Calculator className={cls} />;
+      return <Calculator className={sizeClass} />;
     case 'settings':
-      return <Settings className={cls} />;
+      return <Settings className={sizeClass} />;
     default:
-      return <Smartphone className={cls} />;
+      return <Smartphone className={sizeClass} />;
   }
 }
 
@@ -59,33 +66,91 @@ const CATEGORIES: Array<'All' | AndroidAppItem['category']> = [
 ];
 
 export const AppsScreen: React.FC = () => {
-  const { apps, launchAndroidApp, togglePinApp, addCustomApp, removeApp } = useLauncher();
+  const {
+    apps,
+    isAndroidApk,
+    installedNativeApps,
+    refreshInstalledApps,
+    launchAndroidApp,
+    togglePinApp,
+    addAppFromList,
+    removeApp,
+    playClickTone,
+    t,
+  } = useLauncher();
 
   const [category, setCategory] = useState<'All' | AndroidAppItem['category']>('All');
   const [editMode, setEditMode] = useState<boolean>(false);
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
-  const [newName, setNewName] = useState<string>('');
-  const [newPackage, setNewPackage] = useState<string>('com.google.android.apps.maps');
-  const [newCategory, setNewCategory] = useState<AndroidAppItem['category']>('Navigation');
-  const [newModule, setNewModule] = useState<BuiltinAppModule>('nav');
+  const [pickerSearch, setPickerSearch] = useState<string>('');
+  const [pickerCategory, setPickerCategory] = useState<'All' | AndroidAppItem['category']>('All');
 
   const filteredApps = useMemo(() => {
     if (category === 'All') return apps;
     return apps.filter((a) => a.category === category);
   }, [apps, category]);
 
-  const handleCreateShortcut = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim()) return;
-    addCustomApp(newName, newPackage, newCategory, newModule);
-    setNewName('');
-    setNewPackage('com.android.custom.app');
-    setAddModalOpen(false);
+  // Map existing apps by packageName so the picker shows instant Added / Add state
+  const addedByPackage = useMemo(() => {
+    const map = new Map<string, AndroidAppItem>();
+    for (const app of apps) {
+      map.set(app.packageName.toLowerCase(), app);
+    }
+    return map;
+  }, [apps]);
+
+  // Build selectable app list:
+  // On Android APK -> real installed head-unit apps (plus any curated built-in modules)
+  // On Web Preview -> curated popular car & Android apps list
+  const availableAppList = useMemo<CatalogAppEntry[]>(() => {
+    if (isAndroidApk && installedNativeApps.length > 0) {
+      const seen = new Set<string>();
+      const list: CatalogAppEntry[] = [];
+      for (const nativeApp of installedNativeApps) {
+        const key = nativeApp.packageName.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push(classifyNativeAndroidApp(nativeApp.name, nativeApp.packageName));
+      }
+      return list;
+    }
+    return POPULAR_ANDROID_APPS;
+  }, [isAndroidApk, installedNativeApps]);
+
+  const filteredPickerApps = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    return availableAppList.filter((entry) => {
+      if (pickerCategory !== 'All' && entry.category !== pickerCategory) return false;
+      if (!q) return true;
+      return (
+        entry.name.toLowerCase().includes(q) ||
+        entry.category.toLowerCase().includes(q)
+      );
+    });
+  }, [availableAppList, pickerCategory, pickerSearch]);
+
+  const handleOpenPicker = () => {
+    playClickTone();
+    if (isAndroidApk) {
+      refreshInstalledApps();
+    }
+    setPickerSearch('');
+    setPickerCategory('All');
+    setAddModalOpen(true);
+  };
+
+  const handleToggleAppInMenu = (entry: CatalogAppEntry) => {
+    const existing = addedByPackage.get(entry.packageName.toLowerCase());
+    if (existing) {
+      removeApp(existing.id);
+    } else {
+      addAppFromList(entry);
+    }
   };
 
   return (
-    <div className="h-full w-full p-3 sm:p-4 flex flex-col gap-3 overflow-hidden">
-      {/* Toolbar: Filter Tabs + Customize Home + Add Android Shortcut */}
+    <div className="relative h-full w-full p-3 sm:p-4 flex flex-col gap-3 overflow-hidden">
+      {/* Toolbar: Filter Tabs + Edit/Pin + Add App from List */}
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div
           className="flex items-center gap-1 p-1 rounded-xl border overflow-x-auto"
@@ -107,7 +172,7 @@ export const AppsScreen: React.FC = () => {
                   color: active ? '#ffffff' : 'var(--sync-ink)',
                 }}
               >
-                {cat}
+                {t.apps.categories[cat]}
               </button>
             );
           })}
@@ -125,225 +190,301 @@ export const AppsScreen: React.FC = () => {
             }}
           >
             <Pin className="w-4 h-4" />
-            <span>{editMode ? 'Done Pinning' : 'Pin to Home'}</span>
+            <span>{editMode ? t.common.done : t.apps.editApps}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setAddModalOpen(true)}
+            onClick={handleOpenPicker}
             className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold text-white whitespace-nowrap"
             style={{ backgroundColor: 'var(--sync-accent)' }}
           >
             <Plus className="w-4 h-4" />
-            <span>Add App</span>
+            <span>{t.apps.addApp}</span>
           </button>
         </div>
       </div>
 
       {/* Sync 3 Large Android App Tile Grid */}
       <div className="flex-1 overflow-y-auto pr-0.5">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-          {filteredApps.map((app) => (
-            <div
-              key={app.id}
-              className="sync-panel relative rounded-xl p-3 flex flex-col items-center justify-center gap-2 min-h-[112px]"
+        {filteredApps.length === 0 ? (
+          <div
+            className="h-full flex flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center"
+            style={{
+              backgroundColor: 'var(--sync-surface)',
+              borderColor: 'var(--sync-border)',
+            }}
+          >
+            <Smartphone className="w-8 h-8" style={{ color: 'var(--sync-ink-muted)' }} />
+            <div className="text-sm font-semibold" style={{ color: 'var(--sync-ink)' }}>
+              {t.apps.noAppsInCategory}
+            </div>
+            <button
+              type="button"
+              onClick={handleOpenPicker}
+              className="sync-press flex items-center gap-1.5 px-4 min-h-[42px] rounded-lg text-xs font-semibold text-white"
+              style={{ backgroundColor: 'var(--sync-accent)' }}
             >
-              {editMode ? (
-                <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => togglePinApp(app.id)}
-                    aria-label={app.pinnedToHome ? 'Unpin from Home' : 'Pin to Home'}
-                    className="sync-press flex items-center justify-center w-8 h-8 rounded-lg border"
-                    style={{
-                      backgroundColor: app.pinnedToHome
-                        ? 'var(--sync-accent)'
-                        : 'var(--sync-surface-subtle)',
-                      borderColor: app.pinnedToHome ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: app.pinnedToHome ? '#ffffff' : 'var(--sync-ink-muted)',
-                    }}
-                  >
-                    <Pin className="w-3.5 h-3.5" />
-                  </button>
-                  {app.id.startsWith('custom-') && (
+              <Plus className="w-4 h-4" />
+              <span>{t.apps.addFromList}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+            {filteredApps.map((app) => (
+              <div
+                key={app.id}
+                className="sync-panel relative rounded-xl p-3 flex flex-col items-center justify-center gap-2 min-h-[112px]"
+              >
+                {editMode ? (
+                  <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => togglePinApp(app.id)}
+                      aria-label={app.pinnedToHome ? 'Unpin from Home' : 'Pin to Home'}
+                      className="sync-press flex items-center justify-center w-8 h-8 rounded-lg border"
+                      style={{
+                        backgroundColor: app.pinnedToHome
+                          ? 'var(--sync-accent)'
+                          : 'var(--sync-surface-subtle)',
+                        borderColor: app.pinnedToHome ? 'var(--sync-accent)' : 'var(--sync-border)',
+                        color: app.pinnedToHome ? '#ffffff' : 'var(--sync-ink-muted)',
+                      }}
+                    >
+                      <Pin className="w-3.5 h-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => removeApp(app.id)}
-                      aria-label="Remove custom app"
+                      aria-label={`Remove ${app.name}`}
                       className="sync-press flex items-center justify-center w-8 h-8 rounded-lg text-white"
                       style={{ backgroundColor: 'var(--sync-danger)' }}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
-                  )}
-                </div>
-              ) : (
-                app.pinnedToHome && (
-                  <span
-                    className="absolute top-2 right-2.5 text-[10px] font-semibold"
-                    style={{ color: 'var(--sync-accent)' }}
-                  >
-                    Pinned
-                  </span>
-                )
-              )}
+                  </div>
+                ) : (
+                  app.pinnedToHome && (
+                    <span
+                      className="absolute top-2 right-2.5 text-[10px] font-semibold"
+                      style={{ color: 'var(--sync-accent)' }}
+                    >
+                      {t.apps.pinned}
+                    </span>
+                  )
+                )}
 
-              <button
-                type="button"
-                onClick={() => (editMode ? togglePinApp(app.id) : launchAndroidApp(app))}
-                className="sync-press w-full flex flex-col items-center justify-center gap-2 text-center"
-              >
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-sm"
-                  style={{ backgroundColor: app.accentColor }}
+                <button
+                  type="button"
+                  onClick={() => (editMode ? togglePinApp(app.id) : launchAndroidApp(app))}
+                  className="sync-press w-full flex flex-col items-center justify-center gap-2 text-center"
                 >
-                  {renderAppIcon(app.iconKey)}
-                </div>
-                <div className="min-w-0 w-full">
                   <div
-                    className="font-display text-sm font-bold truncate"
-                    style={{ color: 'var(--sync-ink)' }}
+                    className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-sm"
+                    style={{ backgroundColor: app.accentColor }}
                   >
-                    {app.name}
+                    {renderAppIcon(app.iconKey)}
                   </div>
-                  <div
-                    className="text-[10px] font-mono-tabular truncate mt-0.5"
-                    style={{ color: 'var(--sync-ink-subtle)' }}
-                  >
-                    {app.packageName}
+                  <div className="min-w-0 w-full">
+                    <div
+                      className="font-display text-sm font-bold truncate"
+                      style={{ color: 'var(--sync-ink)' }}
+                    >
+                      {app.name}
+                    </div>
+                    <div
+                      className="text-[11px] font-medium truncate mt-0.5"
+                      style={{ color: 'var(--sync-ink-subtle)' }}
+                    >
+                      {t.apps.categories[app.category]}
+                    </div>
                   </div>
-                </div>
-              </button>
-            </div>
-          ))}
-        </div>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Add Custom Android App Shortcut Modal */}
+      {/* Add Apps from List Picker Modal */}
       {addModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <form
-            onSubmit={handleCreateShortcut}
-            className="w-full max-w-md rounded-2xl border p-5 shadow-2xl flex flex-col gap-4"
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-3">
+          <div
+            className="w-full h-full max-w-3xl max-h-[440px] rounded-2xl border p-4 shadow-2xl flex flex-col gap-3 overflow-hidden"
             style={{
               backgroundColor: 'var(--sync-surface-raised)',
               borderColor: 'var(--sync-border-strong)',
             }}
           >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
-                Add Android App Shortcut
-              </h3>
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(false)}
-                aria-label="Close modal"
-                className="w-10 h-10 flex items-center justify-center rounded-lg"
-                style={{ color: 'var(--sync-ink-muted)' }}
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <div>
+                <h3 className="font-display text-base sm:text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {isAndroidApk && installedNativeApps.length > 0
+                    ? t.apps.addInstalledTitle
+                    : t.apps.addAppsTitle}
+                </h3>
+                <p className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.apps.pickerSubtitle}
+                </p>
+              </div>
 
-            <div className="flex flex-col gap-3">
-              <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                App Display Name
-                <input
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Google Maps"
-                  className="min-h-[44px] px-3 rounded-lg border text-sm font-normal"
-                  style={{
-                    backgroundColor: 'var(--sync-surface-subtle)',
-                    borderColor: 'var(--sync-border)',
-                    color: 'var(--sync-ink)',
-                  }}
-                />
-              </label>
-
-              <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                Android Package Intent
-                <input
-                  type="text"
-                  value={newPackage}
-                  onChange={(e) => setNewPackage(e.target.value)}
-                  placeholder="com.example.app"
-                  className="min-h-[44px] px-3 rounded-lg border text-sm font-mono-tabular font-normal"
-                  style={{
-                    backgroundColor: 'var(--sync-surface-subtle)',
-                    borderColor: 'var(--sync-border)',
-                    color: 'var(--sync-ink)',
-                  }}
-                />
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Category
-                  <select
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value as AndroidAppItem['category'])}
-                    className="min-h-[44px] px-3 rounded-lg border text-sm font-normal"
+              <div className="flex items-center gap-1.5">
+                {isAndroidApk && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClickTone();
+                      refreshInstalledApps();
+                    }}
+                    className="sync-press flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg border text-xs font-semibold"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
                       borderColor: 'var(--sync-border)',
                       color: 'var(--sync-ink)',
                     }}
                   >
-                    <option value="Navigation">Navigation</option>
-                    <option value="Media">Media</option>
-                    <option value="Vehicle">Vehicle</option>
-                    <option value="System">System</option>
-                  </select>
-                </label>
-
-                <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                  Action Target
-                  <select
-                    value={newModule}
-                    onChange={(e) => setNewModule(e.target.value as BuiltinAppModule)}
-                    className="min-h-[44px] px-3 rounded-lg border text-sm font-normal"
-                    style={{
-                      backgroundColor: 'var(--sync-surface-subtle)',
-                      borderColor: 'var(--sync-border)',
-                      color: 'var(--sync-ink)',
-                    }}
-                  >
-                    <option value="nav">Navigation Map</option>
-                    <option value="audio-spotify">Media Player</option>
-                    <option value="obd2">OBD2 Gauges</option>
-                    <option value="equalizer">DSP Equalizer</option>
-                    <option value="zlink">CarLink Projection</option>
-                    <option value="weather">Weather Radar</option>
-                  </select>
-                </label>
+                    <RefreshCw className="w-3.5 h-3.5" style={{ color: 'var(--sync-accent)' }} />
+                    <span>{t.common.refresh}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setAddModalOpen(false)}
+                  aria-label={t.common.close}
+                  className="sync-press flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-lg text-xs font-semibold text-white"
+                  style={{ backgroundColor: 'var(--sync-accent)' }}
+                >
+                  <span>{t.common.done}</span>
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(false)}
-                className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold"
-                style={{
-                  backgroundColor: 'var(--sync-surface-subtle)',
-                  borderColor: 'var(--sync-border)',
-                  color: 'var(--sync-ink)',
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="sync-press px-5 min-h-[44px] rounded-lg text-sm font-semibold text-white"
-                style={{ backgroundColor: 'var(--sync-accent)' }}
-              >
-                Add Shortcut
-              </button>
+            {/* Search + Category Filter Row */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="relative flex-1 min-w-[180px]">
+                <Search
+                  className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
+                  style={{ color: 'var(--sync-ink-muted)' }}
+                />
+                <input
+                  type="text"
+                  value={pickerSearch}
+                  onChange={(e) => setPickerSearch(e.target.value)}
+                  placeholder={t.apps.searchApps}
+                  className="w-full min-h-[40px] pl-9 pr-3 rounded-lg border text-sm focus:outline-none"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                />
+              </div>
+
+              <div className="flex items-center gap-1 overflow-x-auto">
+                {CATEGORIES.map((cat) => {
+                  const active = pickerCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setPickerCategory(cat)}
+                      className="sync-press px-2.5 min-h-[38px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--sync-accent)'
+                          : 'var(--sync-surface-subtle)',
+                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                        color: active ? '#ffffff' : 'var(--sync-ink)',
+                      }}
+                    >
+                      {t.apps.categories[cat]}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </form>
+
+            {/* Scrollable 2-Column App Selection List */}
+            <div className="flex-1 overflow-y-auto pr-1">
+              {filteredPickerApps.length === 0 ? (
+                <div
+                  className="h-full flex flex-col items-center justify-center gap-2 text-center py-8"
+                  style={{ color: 'var(--sync-ink-muted)' }}
+                >
+                  <Smartphone className="w-7 h-7" />
+                  <span className="text-sm font-medium">{t.apps.noMatchingApps}</span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {filteredPickerApps.map((entry) => {
+                    const isAdded = addedByPackage.has(entry.packageName.toLowerCase());
+                    return (
+                      <button
+                        key={entry.packageName}
+                        type="button"
+                        onClick={() => handleToggleAppInMenu(entry)}
+                        className="sync-press flex items-center justify-between gap-3 px-3 py-2.5 min-h-[58px] rounded-xl border text-left"
+                        style={{
+                          backgroundColor: isAdded
+                            ? 'var(--sync-accent-soft)'
+                            : 'var(--sync-surface-subtle)',
+                          borderColor: isAdded ? 'var(--sync-accent)' : 'var(--sync-border)',
+                        }}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className="w-10 h-10 rounded-lg flex items-center justify-center text-white shrink-0"
+                            style={{ backgroundColor: entry.accentColor }}
+                          >
+                            {renderAppIcon(entry.iconKey, 'w-5 h-5')}
+                          </div>
+                          <div className="min-w-0">
+                            <div
+                              className="font-display text-sm font-bold truncate"
+                              style={{ color: 'var(--sync-ink)' }}
+                            >
+                              {entry.name}
+                            </div>
+                            <div
+                              className="text-[11px] font-medium truncate"
+                              style={{ color: 'var(--sync-ink-muted)' }}
+                            >
+                              {t.apps.categories[entry.category]}
+                            </div>
+                          </div>
+                        </div>
+
+                        <span
+                          className="flex items-center gap-1 px-2.5 min-h-[32px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0"
+                          style={{
+                            backgroundColor: isAdded
+                              ? 'var(--sync-accent)'
+                              : 'var(--sync-surface-raised)',
+                            color: isAdded ? '#ffffff' : 'var(--sync-ink)',
+                            border: isAdded ? 'none' : '1px solid var(--sync-border)',
+                          }}
+                        >
+                          {isAdded ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              <span>{t.apps.added}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>{t.apps.add}</span>
+                            </>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

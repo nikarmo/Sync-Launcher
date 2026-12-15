@@ -161,8 +161,17 @@ export interface PairedDevice {
 }
 
 export type HomeLeftWidget = 'navi' | 'weather';
+export type AppLanguage = 'pl' | 'en';
+
+export interface WeatherLocationPreference {
+  name: string;
+  lat: number;
+  lng: number;
+  useGps: boolean;
+}
 
 export interface LauncherSettings {
+  language: AppLanguage;
   themeMode: ThemeMode;
   skin: SkinVariant;
   brightness: number; // 30 to 100
@@ -176,4 +185,5 @@ export interface LauncherSettings {
   nativeDialerHandoff: boolean;
   preview1024x600: boolean;
   homeLeftWidget: HomeLeftWidget;
+  weatherLocation: WeatherLocationPreference;
 }

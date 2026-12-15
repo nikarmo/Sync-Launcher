@@ -77,6 +77,8 @@ export const HomeScreen: React.FC = () => {
     stationInfo,
     connectedDevice,
     contacts,
+    recents,
+    nativeMedia,
     activeCall,
     startCall,
     endCall,
@@ -84,11 +86,18 @@ export const HomeScreen: React.FC = () => {
     launchAndroidApp,
     formatSpeed,
     formatDistance,
+    t,
   } = useLauncher();
 
   const speed = formatSpeed(nav.speedMph);
   const pinnedApps: AndroidAppItem[] = apps.filter((a) => a.pinnedToHome).slice(0, 4);
   const favContacts = contacts.filter((c) => c.favorite).slice(0, 2);
+  const quickDialEntries: Array<{ id: string; name: string; phone: string }> =
+    favContacts.length > 0
+      ? favContacts
+      : recents.length > 0
+      ? recents.slice(0, 2)
+      : contacts.slice(0, 2);
   const isRadio = audioSource === 'fm' || audioSource === 'am';
   const showWeather = settings.homeLeftWidget === 'weather';
 
@@ -105,14 +114,16 @@ export const HomeScreen: React.FC = () => {
 
   const sourceLabel =
     audioSource === 'fm'
-      ? 'FM Radio'
+      ? t.home.fmRadio
       : audioSource === 'am'
-        ? 'AM Radio'
-        : audioSource === 'spotify'
-          ? 'Spotify'
-          : audioSource === 'bluetooth'
-            ? 'Bluetooth Audio'
-            : 'USB Media';
+        ? t.home.amRadio
+        : nativeMedia?.active && nativeMedia.appName
+          ? `${nativeMedia.appName} · ${t.home.liveSuffix}`
+          : audioSource === 'spotify'
+            ? 'Spotify'
+            : audioSource === 'bluetooth'
+              ? t.home.btAudio
+              : t.home.usbMedia;
 
   const progressPct = Math.min(100, (trackElapsedSec / Math.max(1, currentTrack.durationSec)) * 100);
 
@@ -123,51 +134,58 @@ export const HomeScreen: React.FC = () => {
         aria-label={showWeather ? 'Weather widget' : 'Navigation preview'}
         className="sync-panel relative md:col-span-7 rounded-xl overflow-hidden flex flex-col min-h-[200px]"
       >
-        {/* Top-Right Navi | Weather Segmented Switch */}
-        <div
-          role="tablist"
-          aria-label="Home left widget mode"
-          className="absolute top-2.5 right-2.5 z-20 flex items-center p-0.5 rounded-lg border shadow-md"
-          style={{
-            backgroundColor: 'var(--sync-surface-raised)',
-            borderColor: 'var(--sync-border-strong)',
-          }}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!showWeather}
-            onClick={() => updateSettings({ homeLeftWidget: 'navi' })}
-            className="sync-press flex items-center gap-1.5 px-2.5 min-h-[34px] rounded-md text-xs font-bold transition-colors"
-            style={{
-              backgroundColor: !showWeather ? 'var(--sync-accent)' : 'transparent',
-              color: !showWeather ? '#ffffff' : 'var(--sync-ink-muted)',
-            }}
-          >
-            <Navigation className="w-3.5 h-3.5" />
-            <span>Navi</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={showWeather}
-            onClick={() => updateSettings({ homeLeftWidget: 'weather' })}
-            className="sync-press flex items-center gap-1.5 px-2.5 min-h-[34px] rounded-md text-xs font-bold transition-colors"
-            style={{
-              backgroundColor: showWeather ? 'var(--sync-accent)' : 'transparent',
-              color: showWeather ? '#ffffff' : 'var(--sync-ink-muted)',
-            }}
-          >
-            <CloudSun className="w-3.5 h-3.5" />
-            <span>Weather</span>
-          </button>
-        </div>
+        {(() => {
+          const modeSwitch = (
+            <div
+              role="tablist"
+              aria-label="Home left widget mode"
+              className="flex items-center h-10 p-0.5 rounded-lg border shrink-0"
+              style={{
+                backgroundColor: 'var(--sync-surface-raised)',
+                borderColor: 'var(--sync-border-strong)',
+              }}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!showWeather}
+                onClick={() => updateSettings({ homeLeftWidget: 'navi' })}
+                className="sync-press flex items-center gap-1.5 px-2.5 h-full rounded-md text-xs font-bold transition-colors"
+                style={{
+                  backgroundColor: !showWeather ? 'var(--sync-accent)' : 'transparent',
+                  color: !showWeather ? '#ffffff' : 'var(--sync-ink-muted)',
+                }}
+              >
+                <Navigation className="w-3.5 h-3.5" />
+                <span>{t.home.navi}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={showWeather}
+                onClick={() => updateSettings({ homeLeftWidget: 'weather' })}
+                className="sync-press flex items-center gap-1.5 px-2.5 h-full rounded-md text-xs font-bold transition-colors"
+                style={{
+                  backgroundColor: showWeather ? 'var(--sync-accent)' : 'transparent',
+                  color: showWeather ? '#ffffff' : 'var(--sync-ink-muted)',
+                }}
+              >
+                <CloudSun className="w-3.5 h-3.5" />
+                <span>{t.home.weather}</span>
+              </button>
+            </div>
+          );
 
-        {showWeather ? (
-          <HomeWeatherPanel />
-        ) : (
-          <div className="relative flex-1 w-full h-full">
-            <SyncGoogleMap compact onMapClick={() => setActiveTab('nav')} />
+          if (showWeather) {
+            return <HomeWeatherPanel headerToggle={modeSwitch} />;
+          }
+
+          return (
+            <div className="relative flex-1 w-full h-full">
+              <div className="absolute top-2.5 right-2.5 z-20 shadow-md rounded-lg">
+                {modeSwitch}
+              </div>
+              <SyncGoogleMap compact onMapClick={() => setActiveTab('nav')} />
 
             {/* Top-left Active Route Banner or Quick Navigation Trigger */}
             {nav.activeMapDestination ? (
@@ -201,7 +219,7 @@ export const HomeScreen: React.FC = () => {
                 }}
               >
                 <Navigation className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                <span>Open Map</span>
+                <span>{t.home.openMap}</span>
               </button>
             )}
 
@@ -245,12 +263,13 @@ export const HomeScreen: React.FC = () => {
                 style={{ backgroundColor: '#15803d' }}
               >
                 <MapPin className="w-3.5 h-3.5 shrink-0" />
-                <span>Maps</span>
+                <span>{t.home.maps}</span>
                 <ExternalLink className="w-3 h-3 opacity-80 shrink-0" />
               </a>
             </div>
-          </div>
-        )}
+            </div>
+          );
+        })()}
       </section>
 
       {/* RIGHT HALF (Stacked Sync 3 Audio Tile + Phone & Android Launcher Shortcuts Tile) */}
@@ -280,7 +299,7 @@ export const HomeScreen: React.FC = () => {
               className="text-xs font-semibold whitespace-nowrap hover:underline"
               style={{ color: 'var(--sync-accent)' }}
             >
-              Sources
+              {t.home.sources}
             </button>
           </div>
 
@@ -423,8 +442,10 @@ export const HomeScreen: React.FC = () => {
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
                   {connectedDevice
-                    ? `${connectedDevice.name} · ${connectedDevice.battery}%`
-                    : 'No Phone Connected'}
+                    ? connectedDevice.battery >= 0
+                      ? `${connectedDevice.name} · ${connectedDevice.battery}%`
+                      : connectedDevice.name
+                    : t.home.noPhoneConnected}
                 </span>
               </button>
               <button
@@ -433,7 +454,7 @@ export const HomeScreen: React.FC = () => {
                 className="text-xs font-semibold whitespace-nowrap hover:underline"
                 style={{ color: 'var(--sync-accent)' }}
               >
-                Keypad
+                {t.home.keypad}
               </button>
             </div>
 
@@ -450,7 +471,7 @@ export const HomeScreen: React.FC = () => {
                     {activeCall.name}
                   </div>
                   <div className="text-[11px]" style={{ color: 'var(--sync-success)' }}>
-                    Active Call
+                    {t.home.activeCall}
                   </div>
                 </div>
                 <button
@@ -459,16 +480,16 @@ export const HomeScreen: React.FC = () => {
                   className="sync-press px-3 min-h-[38px] rounded-lg text-xs font-semibold text-white whitespace-nowrap"
                   style={{ backgroundColor: 'var(--sync-danger)' }}
                 >
-                  End Call
+                  {t.home.endCall}
                 </button>
               </div>
-            ) : (
+            ) : quickDialEntries.length > 0 ? (
               <div className="grid grid-cols-2 gap-2">
-                {favContacts.map((c) => (
+                {quickDialEntries.map((entry) => (
                   <button
-                    key={c.id}
+                    key={entry.id}
                     type="button"
-                    onClick={() => startCall(c.name, c.phone)}
+                    onClick={() => startCall(entry.name, entry.phone)}
                     className="sync-press flex items-center gap-2 px-2.5 min-h-[42px] rounded-lg border text-left min-w-0"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
@@ -483,11 +504,25 @@ export const HomeScreen: React.FC = () => {
                       className="text-xs sm:text-sm font-semibold truncate"
                       style={{ color: 'var(--sync-ink)' }}
                     >
-                      {c.name}
+                      {entry.name}
                     </span>
                   </button>
                 ))}
               </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveTab('phone')}
+                className="sync-press w-full flex items-center justify-center gap-2 px-3 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                  color: 'var(--sync-ink)',
+                }}
+              >
+                <Phone className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                <span>{t.home.openPhoneSync}</span>
+              </button>
             )}
           </div>
 
@@ -498,7 +533,7 @@ export const HomeScreen: React.FC = () => {
           >
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                Android Apps
+                {t.home.androidApps}
               </span>
               <button
                 type="button"
@@ -507,7 +542,7 @@ export const HomeScreen: React.FC = () => {
                 style={{ color: 'var(--sync-accent)' }}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span>All Apps</span>
+                <span>{t.home.allApps}</span>
               </button>
             </div>
             <div className="grid grid-cols-4 gap-1.5">

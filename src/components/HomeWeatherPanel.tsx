@@ -1,92 +1,163 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   CloudRain,
-  CloudSun,
+  Crosshair,
   Droplets,
   Eye,
-  Sun,
+  RefreshCw,
   Wind,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import {
+  describeRainSummary,
+  describeWmoCode,
+  formatPrecipAmount,
+  formatVisibility,
+  formatWind,
+} from '../services/openMeteo';
+import { WeatherGlyph } from './WeatherGlyph';
+import { RainTempChart } from './RainTempChart';
 
-export const HomeWeatherPanel: React.FC = () => {
-  const { settings, nav, formatTemp, setActiveAppModal } = useLauncher();
+interface HomeWeatherPanelProps {
+  headerToggle?: React.ReactNode;
+}
 
-  const isMetric = settings.units === 'metric';
-  const windValue = isMetric ? '14 km/h SW' : '9 mph SW';
-  const visibilityValue = isMetric ? '16 km Clear' : '10 mi Clear';
-  const feelsLikeF = settings.outsideTempF - 1;
+export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle }) => {
+  const {
+    settings,
+    weather,
+    weatherLoading,
+    weatherError,
+    refreshWeather,
+    useGpsForWeather,
+    formatWeatherTemp,
+    setActiveAppModal,
+    lang,
+    t,
+  } = useLauncher();
 
-  const locationLabel = nav.gpsCoords
-    ? `GPS ${nav.gpsCoords.lat.toFixed(2)}, ${nav.gpsCoords.lon.toFixed(2)}`
-    : 'Dearborn Metro';
+  const [stripMode, setStripMode] = useState<'rain' | 'hourly'>('rain');
 
-  const hourlyForecast = [
-    { time: 'Now', tempF: settings.outsideTempF, cond: 'Partly Cloudy', Icon: CloudSun },
-    { time: '+2h', tempF: settings.outsideTempF + 2, cond: 'Sunny', Icon: Sun },
-    { time: '+4h', tempF: settings.outsideTempF + 1, cond: 'Clear', Icon: Sun },
-    { time: '+6h', tempF: settings.outsideTempF - 4, cond: 'Showers', Icon: CloudRain },
-    { time: 'Tom', tempF: settings.outsideTempF + 5, cond: 'Sunny', Icon: Sun },
-  ];
+  const currentTempF = weather?.current.tempF ?? settings.outsideTempF;
+  const feelsLikeF = weather?.current.feelsLikeF ?? currentTempF;
+  const wmo = describeWmoCode(
+    weather?.current.weatherCode ?? 2,
+    weather?.current.isDay ?? true,
+    lang
+  );
+  const visibilityValue = formatVisibility(
+    weather?.current.visibilityMeters ?? null,
+    settings.units,
+    lang
+  );
+  const windValue = formatWind(
+    weather?.current.windMph ?? 0,
+    weather?.current.windCompass ?? 'SW',
+    settings.units
+  );
+  const humidityPct = weather?.current.humidityPct ?? 0;
+  const precipProbNow = weather?.current.precipProbNow ?? 0;
+  const precipMmNow = weather?.current.precipMmNow ?? 0;
+  const locationLabel = weather?.locationName ?? settings.weatherLocation.name;
+
+  const hourlySlots = weather?.hourly ?? [];
+  const rainTimeline = weather?.rainTimeline ?? [];
+  const rainSummary = describeRainSummary(rainTimeline, settings.units, lang);
 
   return (
     <div
-      className="h-full w-full p-3 sm:p-4 flex flex-col justify-between gap-2.5"
+      className="h-full w-full p-3 sm:p-3.5 flex flex-col justify-between gap-2"
       style={{ backgroundColor: 'var(--sync-surface)' }}
     >
-      {/* Top Row: Location & Condition label (leaves room on right for Navi/Weather toggle) */}
-      <div className="flex items-center justify-between pr-[170px] min-h-[38px]">
+      {/* Top Row: Location + GPS/Refresh Controls + Inline Navi/Weather Toggle */}
+      <div className="flex items-center justify-between gap-2 min-h-[40px]">
         <div className="min-w-0">
           <div
-            className="text-[11px] font-semibold uppercase tracking-wider truncate"
+            className="text-[10px] font-semibold uppercase tracking-wider leading-tight truncate"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            Road Weather
+            {weatherError ? t.home.weatherOffline : t.home.openMeteoLive}
           </div>
           <div
-            className="text-sm sm:text-base font-bold truncate"
+            className="text-sm sm:text-base font-bold leading-tight truncate"
             style={{ color: 'var(--sync-ink)' }}
           >
             {locationLabel}
           </div>
         </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={useGpsForWeather}
+            title="Use vehicle GPS"
+            aria-label="Use GPS for weather"
+            className="sync-press flex items-center justify-center w-10 h-10 rounded-lg border"
+            style={{
+              backgroundColor: 'var(--sync-surface-subtle)',
+              borderColor: 'var(--sync-border)',
+              color: settings.weatherLocation.useGps ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
+            }}
+          >
+            <Crosshair className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={refreshWeather}
+            title="Refresh live weather"
+            aria-label="Refresh live weather"
+            className="sync-press flex items-center justify-center w-10 h-10 rounded-lg border"
+            style={{
+              backgroundColor: 'var(--sync-surface-subtle)',
+              borderColor: 'var(--sync-border)',
+              color: 'var(--sync-ink)',
+            }}
+          >
+            <RefreshCw className={`w-4 h-4 ${weatherLoading ? 'animate-spin' : ''}`} />
+          </button>
+          {headerToggle}
+        </div>
       </div>
 
       {/* Hero Temperature & Road Conditions Row */}
       <div
-        className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border"
+        className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border"
         style={{
           backgroundColor: 'var(--sync-surface-subtle)',
           borderColor: 'var(--sync-border)',
         }}
       >
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <div
-            className="flex items-center justify-center w-14 h-14 rounded-xl shrink-0"
+            className="flex items-center justify-center w-12 h-12 rounded-xl shrink-0"
             style={{ backgroundColor: 'var(--sync-accent-soft)' }}
           >
-            <CloudSun className="w-9 h-9" style={{ color: 'var(--sync-accent)' }} />
+            <WeatherGlyph
+              iconKey={wmo.iconKey}
+              className="w-8 h-8"
+              style={{ color: 'var(--sync-accent)' }}
+            />
           </div>
           <div className="min-w-0">
             <div className="flex items-baseline gap-2">
               <span
-                className="font-display text-4xl sm:text-5xl font-bold leading-none tabular-nums"
+                className="font-display text-3xl sm:text-4xl font-bold leading-none tabular-nums"
                 style={{ color: 'var(--sync-ink)' }}
               >
-                {formatTemp(settings.outsideTempF)}
+                {formatWeatherTemp(currentTempF)}
               </span>
               <span
                 className="text-xs font-semibold tabular-nums"
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
-                Feels {formatTemp(feelsLikeF)}
+                {t.home.feelsLike} {formatWeatherTemp(feelsLikeF)} · {t.home.rh} {humidityPct}%
               </span>
             </div>
             <div
-              className="text-xs sm:text-sm font-semibold mt-1 truncate"
+              className="text-xs font-semibold mt-0.5 truncate"
               style={{ color: 'var(--sync-ink-muted)' }}
             >
-              Partly Cloudy · Dry Roads
+              {wmo.label} · {wmo.roadHint}
             </div>
           </div>
         </div>
@@ -94,39 +165,39 @@ export const HomeWeatherPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveAppModal('weather')}
-          className="sync-press shrink-0 px-3 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+          className="sync-press shrink-0 px-3 min-h-[38px] rounded-lg border text-xs font-semibold whitespace-nowrap"
           style={{
             backgroundColor: 'var(--sync-surface-raised)',
             borderColor: 'var(--sync-border)',
             color: 'var(--sync-accent)',
           }}
         >
-          5-Day Radar
+          {t.home.fiveDayCity}
         </button>
       </div>
 
-      {/* Driving Metrics Strip (Visibility, Wind, Humidity) */}
+      {/* Driving Metrics Strip (Rain Now, Wind, Visibility) */}
       <div className="grid grid-cols-3 gap-2">
         <div
-          className="px-2.5 py-2 rounded-lg border flex items-center gap-2 min-w-0"
+          className="px-2.5 py-1.5 rounded-lg border flex items-center gap-2 min-w-0"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
-            borderColor: 'var(--sync-border)',
+            borderColor: precipMmNow >= 0.1 || precipProbNow >= 50 ? 'var(--sync-accent)' : 'var(--sync-border)',
           }}
         >
-          <Eye className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+          <CloudRain className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
           <div className="min-w-0">
             <div className="text-[10px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-              Visibility
+              {t.home.rainNow}
             </div>
-            <div className="text-xs font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
-              {visibilityValue}
+            <div className="text-xs font-bold truncate tabular-nums" style={{ color: 'var(--sync-ink)' }}>
+              {formatPrecipAmount(precipMmNow, settings.units, true)} · {precipProbNow}%
             </div>
           </div>
         </div>
 
         <div
-          className="px-2.5 py-2 rounded-lg border flex items-center gap-2 min-w-0"
+          className="px-2.5 py-1.5 rounded-lg border flex items-center gap-2 min-w-0"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
             borderColor: 'var(--sync-border)',
@@ -135,7 +206,7 @@ export const HomeWeatherPanel: React.FC = () => {
           <Wind className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
           <div className="min-w-0">
             <div className="text-[10px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-              Wind
+              {t.home.wind}
             </div>
             <div className="text-xs font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
               {windValue}
@@ -144,53 +215,140 @@ export const HomeWeatherPanel: React.FC = () => {
         </div>
 
         <div
-          className="px-2.5 py-2 rounded-lg border flex items-center gap-2 min-w-0"
+          className="px-2.5 py-1.5 rounded-lg border flex items-center gap-2 min-w-0"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
             borderColor: 'var(--sync-border)',
           }}
         >
-          <Droplets className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+          <Eye className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
           <div className="min-w-0">
             <div className="text-[10px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-              Precip
+              {t.home.visibility}
             </div>
             <div className="text-xs font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
-              10% · 48% RH
+              {visibilityValue}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Compact Outlook Row (Fits cleanly inside 1024x600 without scrolling) */}
-      <div className="grid grid-cols-5 gap-1.5">
-        {hourlyForecast.map(({ time, tempF, cond, Icon }) => (
+      {/* Bottom Forecast Card: Rain Precipitation 8h Chart OR Hourly Outlook */}
+      <div
+        className="flex-1 min-h-0 rounded-xl border p-2.5 flex flex-col gap-2"
+        style={{
+          backgroundColor: 'var(--sync-surface-subtle)',
+          borderColor: 'var(--sync-border)',
+        }}
+      >
+        <div className="flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Droplets className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+            <span className="text-[11px] font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
+              {stripMode === 'rain' ? rainSummary : t.home.upcoming2h}
+            </span>
+          </div>
+
           <div
-            key={time}
-            className="py-2 px-1 rounded-lg border flex flex-col items-center justify-center gap-1 text-center"
+            className="flex items-center p-0.5 rounded-lg border shrink-0"
             style={{
-              backgroundColor: 'var(--sync-surface-subtle)',
+              backgroundColor: 'var(--sync-surface)',
               borderColor: 'var(--sync-border)',
             }}
           >
-            <span className="text-[10px] font-bold" style={{ color: 'var(--sync-ink-muted)' }}>
-              {time}
-            </span>
-            <Icon className="w-5 h-5" style={{ color: 'var(--sync-accent)' }} />
-            <span
-              className="text-xs sm:text-sm font-bold tabular-nums"
-              style={{ color: 'var(--sync-ink)' }}
+            <button
+              type="button"
+              onClick={() => setStripMode('rain')}
+              className="sync-press px-2 py-1 rounded text-[10px] font-bold"
+              style={{
+                backgroundColor: stripMode === 'rain' ? 'var(--sync-accent)' : 'transparent',
+                color: stripMode === 'rain' ? '#ffffff' : 'var(--sync-ink-muted)',
+              }}
             >
-              {formatTemp(tempF)}
-            </span>
-            <span
-              className="text-[9px] truncate max-w-full hidden sm:block"
-              style={{ color: 'var(--sync-ink-muted)' }}
+              {t.home.rainAndTemp}
+            </button>
+            <button
+              type="button"
+              onClick={() => setStripMode('hourly')}
+              className="sync-press px-2 py-1 rounded text-[10px] font-bold"
+              style={{
+                backgroundColor: stripMode === 'hourly' ? 'var(--sync-accent)' : 'transparent',
+                color: stripMode === 'hourly' ? '#ffffff' : 'var(--sync-ink-muted)',
+              }}
             >
-              {cond}
-            </span>
+              {t.home.hourly}
+            </button>
           </div>
-        ))}
+        </div>
+
+        {stripMode === 'rain' ? (
+          /* 8-Hour Visual Rain Precipitation Bars + Temperature Line Curve */
+          <RainTempChart
+            timeline={rainTimeline}
+            units={settings.units}
+            formatWeatherTemp={formatWeatherTemp}
+            loading={weatherLoading}
+            compact
+          />
+        ) : (
+          /* 2-Hour Temperature & Rain Outlook Cards */
+          <div className="grid grid-cols-5 gap-1.5 flex-1">
+            {hourlySlots.length > 0
+              ? hourlySlots.map((slot) => {
+                  const slotWmo = describeWmoCode(slot.weatherCode, slot.isDay, lang);
+                  return (
+                    <div
+                      key={slot.timeIso}
+                      className="py-1.5 px-1 rounded-lg border flex flex-col items-center justify-center gap-0.5 text-center"
+                      style={{
+                        backgroundColor: 'var(--sync-surface)',
+                        borderColor: 'var(--sync-border)',
+                      }}
+                    >
+                      <span className="text-[10px] font-bold" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {slot.label}
+                      </span>
+                      <WeatherGlyph
+                        iconKey={slotWmo.iconKey}
+                        className="w-5 h-5"
+                        style={{ color: 'var(--sync-accent)' }}
+                      />
+                      <span
+                        className="text-xs sm:text-sm font-bold tabular-nums"
+                        style={{ color: 'var(--sync-ink)' }}
+                      >
+                        {formatWeatherTemp(slot.tempF)}
+                      </span>
+                      <span
+                        className="text-[9px] font-semibold tabular-nums"
+                        style={{ color: slot.precipProb >= 30 ? 'var(--sync-accent)' : 'var(--sync-ink-muted)' }}
+                      >
+                        {slot.precipMm >= 0.1
+                          ? `${formatPrecipAmount(slot.precipMm, settings.units)} · ${slot.precipProb}%`
+                          : `${slot.precipProb}% ${t.home.rainWord}`}
+                      </span>
+                    </div>
+                  );
+                })
+              : Array.from({ length: 5 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="py-2 px-1 rounded-lg border flex flex-col items-center justify-center gap-1 text-center opacity-60"
+                    style={{
+                      backgroundColor: 'var(--sync-surface)',
+                      borderColor: 'var(--sync-border)',
+                    }}
+                  >
+                    <span className="text-[10px]" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {weatherLoading ? t.common.loading : '--'}
+                    </span>
+                    <span className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      --°
+                    </span>
+                  </div>
+                ))}
+          </div>
+        )}
       </div>
     </div>
   );
