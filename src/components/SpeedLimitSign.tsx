@@ -100,7 +100,11 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
           : '0 2px 6px rgba(0, 0, 0, 0.28)',
       }}
     >
-      <span className={`font-display ${textCls} font-extrabold tabular-nums leading-none tracking-tighter`}>
+      <span
+        className={`font-display ${textCls} font-extrabold tabular-nums leading-none ${
+          isThreeDigits ? 'tracking-tighter' : 'tracking-normal'
+        }`}
+      >
         {displayVal}
       </span>
     </div>

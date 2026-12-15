@@ -79,24 +79,9 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
       className="h-full w-full p-2.5 sm:p-3 flex flex-col justify-between gap-2"
       style={{ backgroundColor: 'var(--sync-surface)' }}
     >
-      {/* Top Row: Location + GPS/Refresh Controls + Inline Navi/Weather Toggle */}
-      <div className="flex items-center justify-between gap-2 min-h-[40px]">
-        <div className="min-w-0">
-          <div
-            className="text-[10px] font-semibold uppercase tracking-wider leading-tight truncate"
-            style={{ color: 'var(--sync-ink-muted)' }}
-          >
-            {weatherError ? t.home.weatherOffline : t.home.openMeteoLive}
-          </div>
-          <div
-            className="text-sm sm:text-base font-bold leading-tight truncate"
-            style={{ color: 'var(--sync-ink)' }}
-          >
-            {locationLabel}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
+      {/* Top Row: Speed Limit Sign + Location on Left, GPS/Refresh & Navi/Weather Controls on Right */}
+      <div className="flex items-center justify-between gap-3 min-h-[40px]">
+        <div className="flex items-center gap-4 pl-0.5 min-w-0">
           {nav.speedLimit && (
             <SpeedLimitSign
               limitKmh={nav.speedLimit.limitKmh}
@@ -107,6 +92,23 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
               titlePrefix={t.nav.speedLimit}
             />
           )}
+          <div className="min-w-0">
+            <div
+              className="text-[10px] font-semibold uppercase tracking-wider leading-tight truncate"
+              style={{ color: 'var(--sync-ink-muted)' }}
+            >
+              {weatherError ? t.home.weatherOffline : t.home.openMeteoLive}
+            </div>
+            <div
+              className="text-sm sm:text-base font-bold leading-tight truncate"
+              style={{ color: 'var(--sync-ink)' }}
+            >
+              {locationLabel}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={useGpsForWeather}

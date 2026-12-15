@@ -717,37 +717,52 @@ export const NavigationScreen: React.FC = () => {
         </button>
       </div>
 
-      {/* Bottom Bar: Speedometer, GPS Trip Computer, and One-Tap Yanosik / Waze / Google Maps */}
+      {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
       <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
-        <div className="flex items-center gap-2 pointer-events-auto min-w-0">
-          {nav.speedLimit && (
-            <SpeedLimitSign
-              limitKmh={nav.speedLimit.limitKmh}
-              units={settings.units}
-              overspeed={overspeed}
-              size="lg"
-              roadName={nav.speedLimit.roadName}
-              titlePrefix={t.nav.speedLimit}
-            />
-          )}
-          <div
-            className="flex items-baseline gap-1.5 px-3 py-2 rounded-xl border shadow-md shrink-0"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
+        {/* Native Android Head Unit Navigation App Handoff Buttons */}
+        <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
+          <a
+            href={yanosikUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => {
+              if (tryLaunchYanosikNative(nav.activeMapDestination)) {
+                e.preventDefault();
+              }
             }}
+            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
+            style={{ backgroundColor: '#dc2626', borderColor: '#b91c1c' }}
           >
-            <span
-              className="font-mono-tabular text-2xl font-bold leading-none"
-              style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
-            >
-              {speed.value}
-            </span>
-            <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-              {speed.unit}
-            </span>
-          </div>
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            <span>Yanosik</span>
+          </a>
 
+          <a
+            href={wazeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
+            style={{ backgroundColor: '#0284c7', borderColor: '#0369a1' }}
+          >
+            <Navigation className="w-4 h-4 shrink-0" />
+            <span>Waze</span>
+            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0 hidden md:inline" />
+          </a>
+
+          <a
+            href={googleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
+            style={{ backgroundColor: '#15803d', borderColor: '#166534' }}
+          >
+            <MapPin className="w-4 h-4 shrink-0" />
+            <span>Google Maps</span>
+            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0 hidden md:inline" />
+          </a>
+        </div>
+
+        <div className="flex items-center gap-2 pointer-events-auto min-w-0">
           <div
             className="hidden sm:flex items-center gap-2.5 px-3 min-h-[44px] rounded-xl border shadow-md"
             style={{
@@ -799,49 +814,35 @@ export const NavigationScreen: React.FC = () => {
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           </div>
-        </div>
 
-        {/* Native Android Head Unit Navigation App Handoff Buttons */}
-        <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
-          <a
-            href={yanosikUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => {
-              if (tryLaunchYanosikNative(nav.activeMapDestination)) {
-                e.preventDefault();
-              }
+          <div
+            className="flex items-baseline gap-1.5 px-3 py-2 rounded-xl border shadow-md shrink-0"
+            style={{
+              backgroundColor: 'var(--sync-surface-raised)',
+              borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
             }}
-            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
-            style={{ backgroundColor: '#dc2626', borderColor: '#b91c1c' }}
           >
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-            <span>Yanosik</span>
-          </a>
+            <span
+              className="font-mono-tabular text-2xl font-bold leading-none"
+              style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
+            >
+              {speed.value}
+            </span>
+            <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+              {speed.unit}
+            </span>
+          </div>
 
-          <a
-            href={wazeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
-            style={{ backgroundColor: '#0284c7', borderColor: '#0369a1' }}
-          >
-            <Navigation className="w-4 h-4 shrink-0" />
-            <span>Waze</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0 hidden md:inline" />
-          </a>
-
-          <a
-            href={googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
-            style={{ backgroundColor: '#15803d', borderColor: '#166534' }}
-          >
-            <MapPin className="w-4 h-4 shrink-0" />
-            <span>Google Maps</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0 hidden md:inline" />
-          </a>
+          {nav.speedLimit && (
+            <SpeedLimitSign
+              limitKmh={nav.speedLimit.limitKmh}
+              units={settings.units}
+              overspeed={overspeed}
+              size="lg"
+              roadName={nav.speedLimit.roadName}
+              titlePrefix={t.nav.speedLimit}
+            />
+          )}
         </div>
       </div>
     </div>
