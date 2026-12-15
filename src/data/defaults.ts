@@ -381,4 +381,5 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   },
   adaptiveTempLine: true,
   showClimateTemps: true,
+  speedLimitMode: 'topbar',
 };

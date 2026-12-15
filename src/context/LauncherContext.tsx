@@ -274,6 +274,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       },
       adaptiveTempLine: persisted.settings?.adaptiveTempLine ?? DEFAULT_SETTINGS.adaptiveTempLine,
       showClimateTemps: persisted.settings?.showClimateTemps ?? DEFAULT_SETTINGS.showClimateTemps,
+      speedLimitMode: persisted.settings?.speedLimitMode ?? DEFAULT_SETTINGS.speedLimitMode,
       brightnessMode: persisted.settings?.brightnessMode ?? DEFAULT_SETTINGS.brightnessMode,
       dayBrightness: persisted.settings?.dayBrightness ?? DEFAULT_SETTINGS.dayBrightness,
       nightBrightness: persisted.settings?.nightBrightness ?? DEFAULT_SETTINGS.nightBrightness,
@@ -622,6 +623,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const speedLimitLng = nav.gpsCoords ? nav.gpsCoords.lon : nav.mapCenter.lng;
 
   useEffect(() => {
+    if (settings.speedLimitMode === 'off') return;
     const last = lastSpeedLimitQueryRef.current;
     const nowTs = Date.now();
     if (last) {
@@ -643,7 +645,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
 
     return () => controller.abort();
-  }, [speedLimitLat, speedLimitLng]);
+  }, [speedLimitLat, speedLimitLng, settings.speedLimitMode]);
 
   // Fetch live Open-Meteo weather whenever location changes, on manual refresh, or every 15 min
   const activeWeatherLat =

@@ -42,7 +42,8 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
   } = useLauncher();
 
   const [stripMode, setStripMode] = useState<'rain' | 'hourly'>('rain');
-  const overspeed = isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
+  const overspeed =
+    settings.speedLimitMode !== 'off' && isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
 
   const currentTempF = weather?.current.tempF ?? settings.outsideTempF;
   const feelsLikeF = weather?.current.feelsLikeF ?? currentTempF;
@@ -82,7 +83,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
       {/* Top Row: Speed Limit Sign + Location on Left, GPS/Refresh & Navi/Weather Controls on Right */}
       <div className="flex items-center justify-between gap-3 min-h-[40px]">
         <div className="flex items-center gap-4 pl-0.5 min-w-0">
-          {nav.speedLimit && (
+          {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
             <SpeedLimitSign
               limitKmh={nav.speedLimit.limitKmh}
               units={settings.units}

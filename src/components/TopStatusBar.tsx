@@ -12,6 +12,8 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { SpeedLimitSign } from './SpeedLimitSign';
+import { isOverSpeedLimit } from '../services/speedLimit';
 
 const WifiSignalIcon: React.FC<{ level: number; className?: string }> = ({ level, className }) => {
   const clamped = Math.max(0, Math.min(4, level));
@@ -61,6 +63,7 @@ export const TopStatusBar: React.FC = () => {
     settings,
     updateSettings,
     climate,
+    nav,
     connectedDevice,
     wifiStatus,
     cellularStatus,
@@ -92,77 +95,97 @@ export const TopStatusBar: React.FC = () => {
         borderColor: 'var(--sync-border)',
       }}
     >
-      {/* Left Zone: Sync 3 Home button + Driver Temp + Outside Temp */}
-      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
-        <button
-          type="button"
-          onClick={() => setActiveTab('home')}
-          aria-label="Home screen"
-          className={`sync-press flex items-center justify-center min-w-[46px] min-h-[40px] rounded-lg border ${
-            activeTab === 'home'
-              ? 'text-white border-transparent'
-              : 'hover:opacity-90'
-          }`}
-          style={{
-            backgroundColor: activeTab === 'home' ? 'var(--sync-accent)' : 'var(--sync-surface)',
-            borderColor: activeTab === 'home' ? 'var(--sync-accent)' : 'var(--sync-border)',
-            color: activeTab === 'home' ? 'var(--sync-accent-ink)' : 'var(--sync-accent)',
-          }}
-        >
-          <Home className="w-[22px] h-[22px]" strokeWidth={2.2} />
-        </button>
-
-        {settings.showClimateTemps && (
+      {/* Left Half: Home + Driver Temp + Outside Temp + Centered Speed Limit Sign */}
+      <div
+        className={`flex-1 flex items-center min-w-0 ${
+          activeCall ? 'pr-[112px]' : 'pr-[46px]'
+        }`}
+      >
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => setActiveTab('climate')}
-            aria-label="Driver climate temperature"
-            className="sync-press flex items-center gap-1 min-h-[40px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
+            onClick={() => setActiveTab('home')}
+            aria-label="Home screen"
+            className={`sync-press flex items-center justify-center min-w-[46px] min-h-[40px] rounded-lg border ${
+              activeTab === 'home'
+                ? 'text-white border-transparent'
+                : 'hover:opacity-90'
+            }`}
+            style={{
+              backgroundColor: activeTab === 'home' ? 'var(--sync-accent)' : 'var(--sync-surface)',
+              borderColor: activeTab === 'home' ? 'var(--sync-accent)' : 'var(--sync-border)',
+              color: activeTab === 'home' ? 'var(--sync-accent-ink)' : 'var(--sync-accent)',
+            }}
           >
-            <span
-              className="text-xl font-semibold tabular-nums"
-              style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
-            >
-              {climate.power ? formatTemp(climate.driverTempF) : t.common.off}
-            </span>
+            <Home className="w-[22px] h-[22px]" strokeWidth={2.2} />
           </button>
-        )}
 
-        {(() => {
-          const outsideC = ((settings.outsideTempF - 32) * 5) / 9;
-          const isIce = outsideC <= 0.4;
-          const isFrost = outsideC <= 3.4;
-          const frostColor = isIce ? 'var(--sync-danger)' : '#f59e0b';
-          const frostTitle = isIce
-            ? t.common.iceWarning
-            : isFrost
-              ? t.common.frostWarning
-              : t.home.weather;
-          return (
+          {settings.showClimateTemps && (
             <button
               type="button"
-              onClick={() => setActiveAppModal('weather')}
-              title={frostTitle}
-              className="sync-press hidden sm:flex items-center gap-1.5 min-h-[40px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-sm sm:text-[15px] whitespace-nowrap shrink-0"
-              style={{ color: 'var(--sync-ink-muted)' }}
+              onClick={() => setActiveTab('climate')}
+              aria-label="Driver climate temperature"
+              className="sync-press flex items-center gap-1 min-h-[40px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
             >
-              {isFrost && (
-                <Snowflake
-                  className="w-[18px] h-[18px] shrink-0"
-                  style={{ color: frostColor }}
-                  aria-label={frostTitle}
-                />
-              )}
-              <span>{t.common.extTemp}</span>
               <span
-                className="text-base font-bold tabular-nums"
-                style={{ color: isIce ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
+                className="text-xl font-semibold tabular-nums"
+                style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
               >
-                {formatWeatherTemp(settings.outsideTempF)}
+                {climate.power ? formatTemp(climate.driverTempF) : t.common.off}
               </span>
             </button>
-          );
-        })()}
+          )}
+
+          {(() => {
+            const outsideC = ((settings.outsideTempF - 32) * 5) / 9;
+            const isIce = outsideC <= 0.4;
+            const isFrost = outsideC <= 3.4;
+            const frostColor = isIce ? 'var(--sync-danger)' : '#f59e0b';
+            const frostTitle = isIce
+              ? t.common.iceWarning
+              : isFrost
+                ? t.common.frostWarning
+                : t.home.weather;
+            return (
+              <button
+                type="button"
+                onClick={() => setActiveAppModal('weather')}
+                title={frostTitle}
+                className="sync-press hidden sm:flex items-center gap-1.5 min-h-[40px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-sm sm:text-[15px] whitespace-nowrap shrink-0"
+                style={{ color: 'var(--sync-ink-muted)' }}
+              >
+                {isFrost && (
+                  <Snowflake
+                    className="w-[18px] h-[18px] shrink-0"
+                    style={{ color: frostColor }}
+                    aria-label={frostTitle}
+                  />
+                )}
+                <span>{t.common.extTemp}</span>
+                <span
+                  className="text-base font-bold tabular-nums"
+                  style={{ color: isIce ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
+                >
+                  {formatWeatherTemp(settings.outsideTempF)}
+                </span>
+              </button>
+            );
+          })()}
+        </div>
+
+        {/* Mathematically centered in the gap between Outside Temp and Centered Clock */}
+        {settings.speedLimitMode === 'topbar' && nav.speedLimit && (
+          <div className="flex-1 flex items-center justify-center px-1 min-w-0">
+            <SpeedLimitSign
+              limitKmh={nav.speedLimit.limitKmh}
+              units={settings.units}
+              overspeed={isOverSpeedLimit(nav.speedMph, nav.speedLimit.limitKmh)}
+              size="sm"
+              roadName={nav.speedLimit.roadName}
+              titlePrefix={t.nav.speedLimit}
+            />
+          </div>
+        )}
       </div>
 
       {/* Center Zone: Iconic Sync 3 Centered Clock & Active Call Banner */}
@@ -195,8 +218,12 @@ export const TopStatusBar: React.FC = () => {
         )}
       </div>
 
-      {/* Right Zone: Real Bluetooth Name/Battery + Real Wi-Fi Signal + Volume + Day/Night + Passenger Temp */}
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      {/* Right Half: Real Bluetooth Name/Battery + Real Wi-Fi Signal + Volume + Day/Night + Passenger Temp */}
+      <div
+        className={`flex-1 flex items-center justify-end gap-1 sm:gap-1.5 min-w-0 ${
+          activeCall ? 'pl-[112px]' : 'pl-[46px]'
+        }`}
+      >
         {connectedDevice && (
           <button
             type="button"

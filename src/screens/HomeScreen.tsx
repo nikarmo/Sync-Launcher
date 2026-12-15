@@ -105,7 +105,8 @@ export const HomeScreen: React.FC = () => {
   const [showTripBadge, setShowTripBadge] = useState<boolean>(false);
 
   const speed = formatSpeed(nav.speedMph);
-  const overspeed = isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
+  const overspeed =
+    settings.speedLimitMode !== 'off' && isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
   const pinnedApps: AndroidAppItem[] = apps.filter((a) => a.pinnedToHome).slice(0, 4);
   const favContacts = contacts.filter((c) => c.favorite).slice(0, 2);
   const quickDialEntries: Array<{ id: string; name: string; phone: string }> =
@@ -364,7 +365,7 @@ export const HomeScreen: React.FC = () => {
                   </div>
                 )}
               </button>
-              {nav.speedLimit && (
+              {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
                 <SpeedLimitSign
                   limitKmh={nav.speedLimit.limitKmh}
                   units={settings.units}

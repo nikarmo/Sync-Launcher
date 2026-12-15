@@ -319,7 +319,8 @@ export const NavigationScreen: React.FC = () => {
   const [routeError, setRouteError] = useState<string | null>(null);
 
   const speed = formatSpeed(nav.speedMph);
-  const overspeed = isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
+  const overspeed =
+    settings.speedLimitMode !== 'off' && isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
   const originCenter = nav.gpsCoords
     ? { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon }
     : nav.mapCenter;
@@ -770,27 +771,27 @@ export const NavigationScreen: React.FC = () => {
               borderColor: 'var(--sync-border-strong)',
             }}
           >
-            <div className="flex items-center gap-2.5 text-xs">
+            <div className="flex items-center gap-3 text-sm leading-tight">
               <div>
-                <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--sync-ink-subtle)' }}>
+                <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                   {t.nav.tripDistance}
                 </div>
                 <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
                   {formatDistance(tripMiles)}
                 </div>
               </div>
-              <div className="h-5 w-px" style={{ backgroundColor: 'var(--sync-border)' }} />
+              <div className="h-6 w-px" style={{ backgroundColor: 'var(--sync-border)' }} />
               <div>
-                <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--sync-ink-subtle)' }}>
+                <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                   {t.nav.tripTime}
                 </div>
                 <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
                   {tripTimeLabel}
                 </div>
               </div>
-              <div className="h-5 w-px hidden md:block" style={{ backgroundColor: 'var(--sync-border)' }} />
+              <div className="h-6 w-px hidden md:block" style={{ backgroundColor: 'var(--sync-border)' }} />
               <div className="hidden md:block">
-                <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--sync-ink-subtle)' }}>
+                <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                   {t.nav.tripAvg}
                 </div>
                 <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
@@ -833,7 +834,7 @@ export const NavigationScreen: React.FC = () => {
             </span>
           </div>
 
-          {nav.speedLimit && (
+          {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
             <SpeedLimitSign
               limitKmh={nav.speedLimit.limitKmh}
               units={settings.units}

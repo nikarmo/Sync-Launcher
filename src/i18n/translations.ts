@@ -325,6 +325,11 @@ export interface TranslationBundle {
     systemBrightnessPrompt: string;
     showClimateTemps: string;
     showClimateTempsDesc: string;
+    speedLimitMode: string;
+    speedLimitModeDesc: string;
+    speedLimitOff: string;
+    speedLimitWidgets: string;
+    speedLimitTopBar: string;
   };
   // App Modals
   modals: {
@@ -706,6 +711,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       systemBrightnessPrompt: 'Zezwól na modyfikację ustawień, aby 0% w nocy działało także w nawigacji',
       showClimateTemps: 'Temperatury klimatyzacji na pasku',
       showClimateTempsDesc: 'Pokazuj temperatury stref kierowcy i pasażera na górnym pasku (wyłącz, jeśli brak odczytu z CAN-Bus)',
+      speedLimitMode: 'Znak ograniczenia prędkości',
+      speedLimitModeDesc: 'Wyświetlaj limit z OpenStreetMap na górnym pasku, na kafelkach lub całkowicie wyłącz',
+      speedLimitOff: 'Wyłączony',
+      speedLimitWidgets: 'Na kafelkach',
+      speedLimitTopBar: 'Górny pasek',
     },
     modals: {
       titles: {
@@ -1097,6 +1107,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       systemBrightnessPrompt: 'Allow system settings write so 0% night brightness stays active in nav apps',
       showClimateTemps: 'Climate Temps in Top Bar',
       showClimateTempsDesc: 'Show driver & passenger climate temperatures in the top status bar (hide if CAN-Bus HVAC is not connected)',
+      speedLimitMode: 'Speed Limit Sign',
+      speedLimitModeDesc: 'Show live OpenStreetMap speed limit in the top bar, on widgets, or turn it off',
+      speedLimitOff: 'Off',
+      speedLimitWidgets: 'On Widgets',
+      speedLimitTopBar: 'Top Bar',
     },
     modals: {
       titles: {

@@ -15,7 +15,14 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
-import { AppLanguage, BootLogo, BrightnessMode, SkinVariant, ThemeMode } from '../types/launcher';
+import {
+  AppLanguage,
+  BootLogo,
+  BrightnessMode,
+  SkinVariant,
+  SpeedLimitMode,
+  ThemeMode,
+} from '../types/launcher';
 
 type SettingsSection =
   | null
@@ -516,6 +523,47 @@ export const SettingsScreen: React.FC = () => {
               >
                 {settings.showClimateTemps ? t.common.enabled : t.common.disabled}
               </button>
+            </div>
+
+            <div
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.speedLimitMode}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.speedLimitModeDesc}
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 shrink-0">
+                {(
+                  [
+                    { id: 'off' as SpeedLimitMode, label: t.settings.speedLimitOff },
+                    { id: 'widgets' as SpeedLimitMode, label: t.settings.speedLimitWidgets },
+                    { id: 'topbar' as SpeedLimitMode, label: t.settings.speedLimitTopBar },
+                  ]
+                ).map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => updateSettings({ speedLimitMode: id })}
+                    className="sync-press px-3 min-h-[42px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+                    style={{
+                      backgroundColor:
+                        settings.speedLimitMode === id
+                          ? 'var(--sync-accent)'
+                          : 'var(--sync-surface-subtle)',
+                      borderColor:
+                        settings.speedLimitMode === id ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: settings.speedLimitMode === id ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div
