@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   Bluetooth,
+  Briefcase,
   Camera,
   Clock,
+  Home,
   Moon,
   Palette,
   RotateCcw,
@@ -13,7 +15,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
-import { AppLanguage, BootLogo, SkinVariant, ThemeMode } from '../types/launcher';
+import { AppLanguage, BootLogo, BrightnessMode, SkinVariant, ThemeMode } from '../types/launcher';
 
 type SettingsSection =
   | null
@@ -27,6 +29,10 @@ type SettingsSection =
 export const SettingsScreen: React.FC = () => {
   const {
     settings,
+    effectiveBrightness,
+    systemBrightness,
+    openAndroidWriteSettings,
+    isDark,
     updateSettings,
     resetAllDefaults,
     setCalmScreen,
@@ -41,9 +47,22 @@ export const SettingsScreen: React.FC = () => {
     cellularStatus,
     openAndroidMediaAccessSettings,
     requestAndroidPhonePermissions,
+    weather,
+    saveQuickPlace,
     lang,
     t,
   } = useLauncher();
+
+  const formatTwilightTime = (iso: string | null | undefined): string => {
+    if (!iso) return '--:--';
+    const match = iso.match(/T(\d{2}):(\d{2})/);
+    if (!match) return '--:--';
+    const hr = Number(match[1]);
+    const min = match[2];
+    if (settings.clock24h) return `${String(hr).padStart(2, '0')}:${min}`;
+    const h12 = hr % 12 || 12;
+    return `${h12}:${min} ${hr >= 12 ? 'PM' : 'AM'}`;
+  };
 
   const [section, setSection] = useState<SettingsSection>(null);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
@@ -57,7 +76,7 @@ export const SettingsScreen: React.FC = () => {
     {
       id: 'display',
       title: t.settings.tiles.display,
-      subtitle: `${t.settings.themeModes[settings.themeMode]} · ${settings.brightness}%`,
+      subtitle: `${t.settings.themeModes[settings.themeMode]} · ${effectiveBrightness}%${settings.brightnessMode === 'auto' ? ' (Auto)' : ''}`,
       Icon: Sun,
     },
     {
@@ -166,6 +185,16 @@ export const SettingsScreen: React.FC = () => {
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
                   {t.settings.displayModeDesc}
                 </div>
+                {weather?.sunriseIso && weather?.sunsetIso && (
+                  <div
+                    className="text-[11px] font-mono-tabular font-semibold mt-1"
+                    style={{ color: 'var(--sync-accent)' }}
+                  >
+                    {t.settings.autoTwilightPrefix}: {t.common.sunrise}{' '}
+                    {formatTwilightTime(weather.sunriseIso)} · {t.common.sunset}{' '}
+                    {formatTwilightTime(weather.sunsetIso)}
+                  </div>
+                )}
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {(['day', 'night', 'auto'] as ThemeMode[]).map((mode) => (
@@ -190,23 +219,209 @@ export const SettingsScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  {t.settings.backlightBrightness}
-                </span>
-                <span className="font-mono-tabular text-sm font-bold" style={{ color: 'var(--sync-accent)' }}>
-                  {settings.brightness}%
-                </span>
+            <div
+              className="flex flex-col gap-3.5 pt-3 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.brightnessMode}
+                    </span>
+                    <span
+                      className="px-2 py-0.5 rounded-md text-[11px] font-mono-tabular font-bold"
+                      style={{
+                        backgroundColor: 'var(--sync-accent-soft)',
+                        color: 'var(--sync-accent)',
+                      }}
+                    >
+                      {t.settings.currentBrightness}:{' '}
+                      {isAndroidApk && systemBrightness
+                        ? `${systemBrightness.percent}%`
+                        : `${effectiveBrightness}%`}
+                    </span>
+                  </div>
+                  <div className="text-xs mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.brightnessModeDesc}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 shrink-0">
+                  {(
+                    [
+                      { id: 'auto' as BrightnessMode, label: t.settings.brightnessAuto },
+                      { id: 'manual' as BrightnessMode, label: t.settings.brightnessManual },
+                    ]
+                  ).map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => updateSettings({ brightnessMode: id })}
+                      className="sync-press px-3.5 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
+                      style={{
+                        backgroundColor:
+                          settings.brightnessMode === id
+                            ? 'var(--sync-accent)'
+                            : 'var(--sync-surface-subtle)',
+                        borderColor:
+                          settings.brightnessMode === id
+                            ? 'var(--sync-accent)'
+                            : 'var(--sync-border)',
+                        color: settings.brightnessMode === id ? '#ffffff' : 'var(--sync-ink)',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <input
-                type="range"
-                min={35}
-                max={100}
-                value={settings.brightness}
-                onChange={(e) => updateSettings({ brightness: Number(e.target.value) })}
-                className="w-full accent-[#105dab]"
-              />
+
+              {settings.brightnessMode === 'auto' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div
+                    className="p-3 rounded-xl border flex flex-col gap-2"
+                    style={{
+                      backgroundColor: 'var(--sync-surface-subtle)',
+                      borderColor: !isDark ? 'var(--sync-accent)' : 'var(--sync-border)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="text-xs font-bold flex items-center gap-1.5"
+                        style={{ color: 'var(--sync-ink)' }}
+                      >
+                        <Sun className="w-3.5 h-3.5" style={{ color: 'var(--sync-accent)' }} />
+                        <span>{t.settings.dayBrightness}</span>
+                        {!isDark && (
+                          <span
+                            className="text-[10px] font-semibold"
+                            style={{ color: 'var(--sync-accent)' }}
+                          >
+                            · {t.settings.activeNow}
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        className="font-mono-tabular text-xs font-bold"
+                        style={{ color: 'var(--sync-accent)' }}
+                      >
+                        {settings.dayBrightness}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={settings.dayBrightness}
+                      onChange={(e) => updateSettings({ dayBrightness: Number(e.target.value) })}
+                      className="w-full accent-[#105dab]"
+                    />
+                  </div>
+
+                  <div
+                    className="p-3 rounded-xl border flex flex-col gap-2"
+                    style={{
+                      backgroundColor: 'var(--sync-surface-subtle)',
+                      borderColor: isDark ? 'var(--sync-accent)' : 'var(--sync-border)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="text-xs font-bold flex items-center gap-1.5"
+                        style={{ color: 'var(--sync-ink)' }}
+                      >
+                        <Moon className="w-3.5 h-3.5" style={{ color: 'var(--sync-accent)' }} />
+                        <span>{t.settings.nightBrightness}</span>
+                        {isDark && (
+                          <span
+                            className="text-[10px] font-semibold"
+                            style={{ color: 'var(--sync-accent)' }}
+                          >
+                            · {t.settings.activeNow}
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        className="font-mono-tabular text-xs font-bold"
+                        style={{ color: 'var(--sync-accent)' }}
+                      >
+                        {settings.nightBrightness}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={settings.nightBrightness}
+                      onChange={(e) => updateSettings({ nightBrightness: Number(e.target.value) })}
+                      className="w-full accent-[#105dab]"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.backlightBrightness}
+                    </span>
+                    <span
+                      className="font-mono-tabular text-sm font-bold"
+                      style={{ color: 'var(--sync-accent)' }}
+                    >
+                      {settings.brightness}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={settings.brightness}
+                    onChange={(e) => updateSettings({ brightness: Number(e.target.value) })}
+                    className="w-full accent-[#105dab]"
+                  />
+                </div>
+              )}
+
+              {isAndroidApk && (
+                <div
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl border"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: systemBrightness?.canWriteSettings
+                      ? 'var(--sync-border)'
+                      : 'var(--sync-accent)',
+                  }}
+                >
+                  <div>
+                    <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.systemBrightnessTitle}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {systemBrightness?.canWriteSettings
+                        ? t.settings.systemBrightnessGranted
+                        : t.settings.systemBrightnessPrompt}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openAndroidWriteSettings}
+                    className="sync-press px-3.5 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+                    style={{
+                      backgroundColor: systemBrightness?.canWriteSettings
+                        ? 'var(--sync-surface)'
+                        : 'var(--sync-accent)',
+                      borderColor: systemBrightness?.canWriteSettings
+                        ? 'var(--sync-border)'
+                        : 'var(--sync-accent)',
+                      color: systemBrightness?.canWriteSettings ? 'var(--sync-ink)' : '#ffffff',
+                    }}
+                  >
+                    {systemBrightness?.canWriteSettings
+                      ? t.common.enabled
+                      : t.common.allowAccess}
+                  </button>
+                </div>
+              )}
             </div>
 
             <div
@@ -236,6 +451,70 @@ export const SettingsScreen: React.FC = () => {
                 }}
               >
                 {settings.preview1024x600 ? t.settings.frameBox : t.settings.fullScreen}
+              </button>
+            </div>
+
+            <div
+              className="flex items-center justify-between gap-3 pt-3 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.adaptiveTempLine}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.adaptiveTempLineDesc}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({ adaptiveTempLine: !settings.adaptiveTempLine })
+                }
+                className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                style={{
+                  backgroundColor: settings.adaptiveTempLine
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: settings.adaptiveTempLine
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-border)',
+                  color: settings.adaptiveTempLine ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                {settings.adaptiveTempLine ? t.common.enabled : t.common.disabled}
+              </button>
+            </div>
+
+            <div
+              className="flex items-center justify-between gap-3 pt-3 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.showClimateTemps}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.showClimateTempsDesc}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({ showClimateTemps: !settings.showClimateTemps })
+                }
+                className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                style={{
+                  backgroundColor: settings.showClimateTemps
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: settings.showClimateTemps
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-border)',
+                  color: settings.showClimateTemps ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                {settings.showClimateTemps ? t.common.enabled : t.common.disabled}
               </button>
             </div>
 
@@ -713,6 +992,74 @@ export const SettingsScreen: React.FC = () => {
                 <Camera className="w-4 h-4" />
                 <span>{t.settings.testRearCamera}</span>
               </button>
+            </div>
+
+            <div
+              className="p-4 rounded-xl border flex flex-col gap-2.5"
+              style={{
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: 'var(--sync-border)',
+              }}
+            >
+              <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                {t.settings.savedPlacesTitle}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {(
+                  [
+                    {
+                      slot: 'home' as const,
+                      label: t.nav.homePlace,
+                      place: settings.savedPlaces.home,
+                      Icon: Home,
+                    },
+                    {
+                      slot: 'work' as const,
+                      label: t.nav.workPlace,
+                      place: settings.savedPlaces.work,
+                      Icon: Briefcase,
+                    },
+                  ]
+                ).map(({ slot, label, place, Icon }) => (
+                  <div
+                    key={slot}
+                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border"
+                    style={{
+                      backgroundColor: 'var(--sync-surface)',
+                      borderColor: 'var(--sync-border)',
+                    }}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold" style={{ color: 'var(--sync-ink)' }}>
+                          {label}
+                        </div>
+                        <div
+                          className="text-[11px] truncate"
+                          style={{ color: 'var(--sync-ink-muted)' }}
+                        >
+                          {place ? place.name : t.settings.notSet}
+                        </div>
+                      </div>
+                    </div>
+                    {place && (
+                      <button
+                        type="button"
+                        onClick={() => saveQuickPlace(slot, null)}
+                        className="sync-press px-2.5 min-h-[32px] rounded-md border text-[11px] font-semibold shrink-0"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-ink-muted)',
+                        }}
+                      >
+                        {t.settings.clear}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div

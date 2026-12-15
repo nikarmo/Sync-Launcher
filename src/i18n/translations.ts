@@ -36,6 +36,11 @@ export interface TranslationBundle {
     connect: string;
     disconnect: string;
     currentGps: string;
+    frostWarning: string;
+    iceWarning: string;
+    sunrise: string;
+    sunset: string;
+    reset: string;
   };
   // Overlays
   overlays: {
@@ -83,6 +88,9 @@ export interface TranslationBundle {
     hourly: string;
     upcoming2h: string;
     rainWord: string;
+    homePlace: string;
+    workPlace: string;
+    trip: string;
   };
   // Audio Screen
   audio: {
@@ -187,6 +195,21 @@ export interface TranslationBundle {
     eta: string;
     view2dNorth: string;
     view2dHead: string;
+    homePlace: string;
+    workPlace: string;
+    setHome: string;
+    setWork: string;
+    saveAsHome: string;
+    saveAsWork: string;
+    savedAsHome: string;
+    savedAsWork: string;
+    useCurrentGps: string;
+    tripDistance: string;
+    tripTime: string;
+    tripAvg: string;
+    resetTrip: string;
+    liveGps: string;
+    speedLimit: string;
   };
   // Apps Screen
   apps: {
@@ -283,6 +306,25 @@ export interface TranslationBundle {
     vehicleSubtitle: string;
     speedCompShort: string;
     beepShort: string;
+    autoTwilightPrefix: string;
+    adaptiveTempLine: string;
+    adaptiveTempLineDesc: string;
+    savedPlacesTitle: string;
+    notSet: string;
+    clear: string;
+    brightnessMode: string;
+    brightnessModeDesc: string;
+    brightnessAuto: string;
+    brightnessManual: string;
+    dayBrightness: string;
+    nightBrightness: string;
+    currentBrightness: string;
+    activeNow: string;
+    systemBrightnessTitle: string;
+    systemBrightnessGranted: string;
+    systemBrightnessPrompt: string;
+    showClimateTemps: string;
+    showClimateTempsDesc: string;
   };
   // App Modals
   modals: {
@@ -368,6 +410,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       connect: 'Połącz',
       disconnect: 'Rozłącz',
       currentGps: 'Aktualny GPS',
+      frostWarning: 'Uwaga: możliwe oblodzenie (≤ 3°C)',
+      iceWarning: 'Uwaga: mróz / gołoledź (≤ 0°C)',
+      sunrise: 'Wschód',
+      sunset: 'Zachód',
+      reset: 'Reset',
     },
     overlays: {
       muted: 'Wyciszone',
@@ -403,8 +450,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       liveSuffix: 'Na żywo',
       weatherOffline: 'Pogoda offline',
       openMeteoLive: 'Open-Meteo na żywo',
-      feelsLike: 'Odcz.',
-      rh: 'Wilg.',
+      feelsLike: 'Odczuwalna',
+      rh: 'Wilgotność',
       fiveDayCity: '5 dni / Miasto',
       rainNow: 'Opady teraz',
       wind: 'Wiatr',
@@ -413,6 +460,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       hourly: 'Godzinowa',
       upcoming2h: 'Prognoza co 2 godziny',
       rainWord: 'opadów',
+      homePlace: 'Dom',
+      workPlace: 'Praca',
+      trip: 'Trasa',
     },
     audio: {
       sound: 'Dźwięk',
@@ -513,6 +563,21 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       eta: 'Przyjazd',
       view2dNorth: '2D Północ',
       view2dHead: '2D Jazda',
+      homePlace: 'Dom',
+      workPlace: 'Praca',
+      setHome: 'Ustaw Dom',
+      setWork: 'Ustaw Praca',
+      saveAsHome: 'Zapisz jako Dom',
+      saveAsWork: 'Zapisz jako Praca',
+      savedAsHome: 'Dom zapisany',
+      savedAsWork: 'Praca zapisana',
+      useCurrentGps: 'Zapisz bieżący GPS',
+      tripDistance: 'Trasa',
+      tripTime: 'Czas',
+      tripAvg: 'Śr.',
+      resetTrip: 'Resetuj licznik trasy',
+      liveGps: 'GPS na żywo',
+      speedLimit: 'Ograniczenie prędkości',
     },
     apps: {
       categories: {
@@ -622,6 +687,25 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       vehicleSubtitle: 'Kamera, SWC i Reset',
       speedCompShort: 'Głośn. prędk.',
       beepShort: 'Dźwięk',
+      autoTwilightPrefix: 'Auto (GPS)',
+      adaptiveTempLine: 'Adaptacyjny kolor wykresu temperatury',
+      adaptiveTempLineDesc: 'Błękitny na mrozie (≤ 0°C), motyw Sync 3 w umiarkowanej pogodzie, ciepły w upale (≥ 25°C)',
+      savedPlacesTitle: 'Zapisane cele (Dom / Praca)',
+      notSet: 'Nie ustawiono',
+      clear: 'Wyczyść',
+      brightnessMode: 'Sterowanie podświetleniem',
+      brightnessModeDesc: 'Automatyczne ściemnianie po zmroku (GPS) lub ręczny suwak',
+      brightnessAuto: 'Auto (GPS)',
+      brightnessManual: 'Ręczny',
+      dayBrightness: 'Jasność w dzień',
+      nightBrightness: 'Jasność po zmroku',
+      currentBrightness: 'Aktualna jasność',
+      activeNow: 'Aktywna',
+      systemBrightnessTitle: 'Globalna jasność Androida',
+      systemBrightnessGranted: 'Aktywna — jasność utrzymuje się też w Waze, Mapach i Yanosiku',
+      systemBrightnessPrompt: 'Zezwól na modyfikację ustawień, aby 0% w nocy działało także w nawigacji',
+      showClimateTemps: 'Temperatury klimatyzacji na pasku',
+      showClimateTempsDesc: 'Pokazuj temperatury stref kierowcy i pasażera na górnym pasku (wyłącz, jeśli brak odczytu z CAN-Bus)',
     },
     modals: {
       titles: {
@@ -656,7 +740,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         refreshError: 'Nie udało się odświeżyć Open-Meteo',
         rainAndTemp8h: 'Opady i temperatura (kolejne 8 godzin)',
         rainLegend: 'Opady',
-        tempLegend: 'Temp.',
+        tempLegend: 'Temperatura',
       },
       dashcam: {
         stopRecording: 'Zatrzymaj nagrywanie',
@@ -717,6 +801,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       connect: 'Connect',
       disconnect: 'Disconnect',
       currentGps: 'Current GPS',
+      frostWarning: 'Caution: Possible Ice (≤ 3°C)',
+      iceWarning: 'Caution: Freezing / Black Ice (≤ 0°C)',
+      sunrise: 'Sunrise',
+      sunset: 'Sunset',
+      reset: 'Reset',
     },
     overlays: {
       muted: 'Muted',
@@ -762,6 +851,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       hourly: 'Hourly',
       upcoming2h: 'Upcoming 2-Hour Outlook',
       rainWord: 'rain',
+      homePlace: 'Home',
+      workPlace: 'Work',
+      trip: 'Trip',
     },
     audio: {
       sound: 'Sound',
@@ -862,6 +954,21 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       eta: 'ETA',
       view2dNorth: '2D North',
       view2dHead: '2D Head',
+      homePlace: 'Home',
+      workPlace: 'Work',
+      setHome: 'Set Home',
+      setWork: 'Set Work',
+      saveAsHome: 'Save as Home',
+      saveAsWork: 'Save as Work',
+      savedAsHome: 'Home Saved',
+      savedAsWork: 'Work Saved',
+      useCurrentGps: 'Save Current GPS',
+      tripDistance: 'Trip',
+      tripTime: 'Time',
+      tripAvg: 'Avg',
+      resetTrip: 'Reset Trip Computer',
+      liveGps: 'Live GPS',
+      speedLimit: 'Speed limit',
     },
     apps: {
       categories: {
@@ -971,6 +1078,25 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       vehicleSubtitle: 'Rear Cam, SWC & Reset',
       speedCompShort: 'Speed Comp',
       beepShort: 'Beep',
+      autoTwilightPrefix: 'Auto (GPS)',
+      adaptiveTempLine: 'Adaptive Temp Chart Line',
+      adaptiveTempLineDesc: 'Ice blue at freezing (≤ 0°C), Sync 3 ink in mild weather, warm heat coral at ≥ 25°C',
+      savedPlacesTitle: 'Saved Quick Places (Home / Work)',
+      notSet: 'Not set',
+      clear: 'Clear',
+      brightnessMode: 'Backlight Control',
+      brightnessModeDesc: 'Auto-dim after sunset (GPS) or manual brightness slider',
+      brightnessAuto: 'Auto (GPS)',
+      brightnessManual: 'Manual',
+      dayBrightness: 'Daytime Brightness',
+      nightBrightness: 'After-Dark Brightness',
+      currentBrightness: 'Current Brightness',
+      activeNow: 'Active',
+      systemBrightnessTitle: 'Global Android Brightness',
+      systemBrightnessGranted: 'Active — brightness persists in Waze, Maps & Yanosik too',
+      systemBrightnessPrompt: 'Allow system settings write so 0% night brightness stays active in nav apps',
+      showClimateTemps: 'Climate Temps in Top Bar',
+      showClimateTempsDesc: 'Show driver & passenger climate temperatures in the top status bar (hide if CAN-Bus HVAC is not connected)',
     },
     modals: {
       titles: {
@@ -1003,9 +1129,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         useGps: 'Use GPS',
         humidity: 'Humidity',
         refreshError: 'Could not refresh Open-Meteo',
-        rainAndTemp8h: 'Rain & Temp (Next 8 Hours)',
+        rainAndTemp8h: 'Rain & Temperature (Next 8 Hours)',
         rainLegend: 'Rain',
-        tempLegend: 'Temp',
+        tempLegend: 'Temperature',
       },
       dashcam: {
         stopRecording: 'Stop Recording',

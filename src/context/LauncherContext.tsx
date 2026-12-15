@@ -18,6 +18,7 @@ import {
   RouteSummary,
   SoundSettings,
   TabId,
+  TripComputerState,
 } from '../types/launcher';
 import { TRANSLATIONS, TranslationBundle } from '../i18n/translations';
 import {
@@ -39,16 +40,20 @@ import {
   adjustNativeAndroidVolume,
   dialViaNativeAndroid,
   getInstalledNativeAndroidApps,
+  getNativeAppIcon,
   getNativeBluetoothDevices,
   getNativeCallLog,
   getNativeCellularStatus,
   getNativeContacts,
   getNativeMediaSession,
   getNativePhonePermissions,
+  getNativeSystemBrightness,
+  getNativeSystemVolume,
   getNativeWifiStatus,
   isRunningInAndroidApk,
   launchNativeAndroidPackage,
   NativeAndroidAppInfo,
+  NativeBrightnessStatus,
   NativeCellularStatus,
   NativeMediaSession,
   NativePhonePermissions,
@@ -56,13 +61,17 @@ import {
   openNativeBluetoothSettings,
   openNativeMediaAccessSettings,
   openNativePhoneApp,
+  openNativeWriteSettingsPermission,
   requestNativePhonePermissions,
   seekNativeMediaTo,
   sendNativeMediaAction,
   setNativeAndroidBrightness,
+  setNativeAndroidVolume,
+  toggleNativeAndroidMute,
 } from '../utils/androidBridge';
 import { CatalogAppEntry } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
+import { fetchRoadSpeedLimit } from '../services/speedLimit';
 
 const STORAGE_KEY = 'sync3_headunit_state_v1';
 
@@ -86,6 +95,24 @@ function loadPersisted(): Partial<PersistedSlice> {
   }
 }
 
+function parseIsoMinutes(iso: string | null): number | null {
+  if (!iso) return null;
+  const match = iso.match(/T(\d{2}):(\d{2})/);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 interface LauncherContextValue {
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
@@ -96,6 +123,9 @@ interface LauncherContextValue {
   lang: AppLanguage;
   t: TranslationBundle;
   settings: LauncherSettings;
+  effectiveBrightness: number;
+  systemBrightness: NativeBrightnessStatus | null;
+  openAndroidWriteSettings: () => void;
   updateSettings: (patch: Partial<LauncherSettings>) => void;
   resetAllDefaults: () => void;
 
@@ -171,15 +201,19 @@ interface LauncherContextValue {
   endCall: () => void;
   toggleCallFlag: (flag: 'muted' | 'onHold' | 'privacyHandset') => void;
 
-  // Navigation
+  // Navigation & Trip Computer
   nav: NavState;
   pois: NavPOI[];
+  trip: TripComputerState;
+  resetTrip: () => void;
   updateNav: (patch: Partial<NavState>) => void;
   startRouteTo: (poi: NavPOI) => void;
   setMapDestination: (dest: MapDestination | null) => void;
   setRouteSummary: (summary: RouteSummary | null) => void;
   cancelRoute: () => void;
   requestRealGps: () => void;
+  saveQuickPlace: (slot: 'home' | 'work', dest: MapDestination | null) => void;
+  startQuickPlaceRoute: (slot: 'home' | 'work') => boolean;
 
   // Live Open-Meteo Weather
   weather: LiveWeatherData | null;
@@ -192,6 +226,7 @@ interface LauncherContextValue {
   // Android Apps
   apps: AndroidAppItem[];
   installedNativeApps: NativeAndroidAppInfo[];
+  getAppIconUrl: (packageName: string) => string;
   refreshInstalledApps: () => void;
   togglePinApp: (id: string) => void;
   addAppFromList: (entry: CatalogAppEntry) => void;
@@ -233,6 +268,15 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ...DEFAULT_SETTINGS.weatherLocation,
         ...(persisted.settings?.weatherLocation ?? {}),
       },
+      savedPlaces: {
+        ...DEFAULT_SETTINGS.savedPlaces,
+        ...(persisted.settings?.savedPlaces ?? {}),
+      },
+      adaptiveTempLine: persisted.settings?.adaptiveTempLine ?? DEFAULT_SETTINGS.adaptiveTempLine,
+      showClimateTemps: persisted.settings?.showClimateTemps ?? DEFAULT_SETTINGS.showClimateTemps,
+      brightnessMode: persisted.settings?.brightnessMode ?? DEFAULT_SETTINGS.brightnessMode,
+      dayBrightness: persisted.settings?.dayBrightness ?? DEFAULT_SETTINGS.dayBrightness,
+      nightBrightness: persisted.settings?.nightBrightness ?? DEFAULT_SETTINGS.nightBrightness,
     };
   });
   const [climate, setClimate] = useState<ClimateState>({
@@ -246,6 +290,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [presets, setPresets] = useState<RadioPreset[]>(persisted.presets ?? DEFAULT_PRESETS);
   const [apps, setApps] = useState<AndroidAppItem[]>(persisted.apps ?? DEFAULT_ANDROID_APPS);
   const [installedNativeApps, setInstalledNativeApps] = useState<NativeAndroidAppInfo[]>([]);
+  const [nativeAppIcons, setNativeAppIcons] = useState<Record<string, string>>({});
   const [contacts, setContacts] = useState<Contact[]>(persisted.contacts ?? DEFAULT_CONTACTS);
   const [dspBands, setDspBands] = useState<number[]>(
     persisted.dspBands ?? [2, 3, 1, 0, -1, 0, 2, 3, 2, 1]
@@ -283,6 +328,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [nativeWifiStatus, setNativeWifiStatus] = useState<NativeWifiStatus | null>(null);
   const [nativeCellularStatus, setNativeCellularStatus] = useState<NativeCellularStatus | null>(null);
   const [nativeMedia, setNativeMedia] = useState<NativeMediaSession | null>(null);
+  const [systemBrightness, setSystemBrightness] = useState<NativeBrightnessStatus | null>(null);
   const [devices, setDevices] = useState<PairedDevice[]>(DEFAULT_DEVICES);
   const [recents, setRecents] = useState<CallRecord[]>(DEFAULT_RECENTS);
   const [activeCall, setActiveCall] = useState<ActiveCall | null>(null);
@@ -305,7 +351,24 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     routeSummary: null,
     routeProgress: 0,
     gpsCoords: null,
+    speedLimit: {
+      limitKmh: 50,
+      roadName: '',
+      isEstimated: true,
+    },
   });
+
+  // GPS Trip Computer state & refs for speed smoothing / Haversine accumulation
+  const [trip, setTrip] = useState<TripComputerState>(() => ({
+    distanceMeters: 0,
+    startedAt: Date.now(),
+    movingSeconds: 0,
+    maxSpeedMph: 0,
+    liveGpsActive: false,
+  }));
+  const lastGpsFixRef = useRef<{ lat: number; lon: number; timestamp: number } | null>(null);
+  const smoothedSpeedMphRef = useRef<number>(0);
+  const lastSpeedLimitQueryRef = useRef<{ lat: number; lon: number; ts: number } | null>(null);
 
   // Live Open-Meteo weather state
   const [weather, setWeather] = useState<LiveWeatherData | null>(null);
@@ -358,13 +421,22 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => window.clearInterval(id);
   }, []);
 
-  // Theme computation & DOM class sync
+  // Theme computation & DOM class sync (Auto mode uses GPS Sunrise/Sunset from Open-Meteo)
   const isDark = useMemo(() => {
     if (settings.themeMode === 'night') return true;
     if (settings.themeMode === 'day') return false;
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const sunriseMin = parseIsoMinutes(weather?.sunriseIso ?? null);
+    const sunsetMin = parseIsoMinutes(weather?.sunsetIso ?? null);
+    if (sunriseMin !== null && sunsetMin !== null) {
+      return nowMin < sunriseMin || nowMin >= sunsetMin;
+    }
+    if (weather?.current) {
+      return !weather.current.isDay;
+    }
     const hr = now.getHours();
     return hr < 7 || hr >= 19;
-  }, [settings.themeMode, now]);
+  }, [settings.themeMode, now, weather]);
 
   const lang: AppLanguage = settings.language === 'en' ? 'en' : 'pl';
   const t = useMemo(() => TRANSLATIONS[lang], [lang]);
@@ -380,10 +452,52 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     root.lang = lang;
   }, [isDark, settings.skin, lang]);
 
-  // Sync hardware brightness & discover installed apps when running inside the Android Launcher APK
+  // Compute active brightness (Auto follows GPS Day/Night theme, Manual uses slider)
+  const effectiveBrightness = useMemo(() => {
+    if (settings.brightnessMode === 'auto') {
+      return Math.max(0, Math.min(100, isDark ? settings.nightBrightness : settings.dayBrightness));
+    }
+    return Math.max(0, Math.min(100, settings.brightness));
+  }, [settings.brightnessMode, settings.dayBrightness, settings.nightBrightness, settings.brightness, isDark]);
+
+  // Sync hardware brightness & observe external Android system brightness changes (headlights / status bar)
   useEffect(() => {
-    setNativeAndroidBrightness(settings.brightness);
-  }, [settings.brightness]);
+    setNativeAndroidBrightness(effectiveBrightness);
+    if (isAndroidApk) {
+      setSystemBrightness((prev) =>
+        prev ? { ...prev, percent: effectiveBrightness } : prev
+      );
+    }
+  }, [effectiveBrightness, isAndroidApk]);
+
+  useEffect(() => {
+    if (!isAndroidApk) return;
+    const initial = getNativeSystemBrightness();
+    if (initial) {
+      setSystemBrightness(initial);
+    }
+    const handleNativeBrightness = (e: Event) => {
+      const detail = (e as CustomEvent<{ percent?: number; canWriteSettings?: boolean }>).detail;
+      if (!detail || typeof detail.percent !== 'number') return;
+      const pct = Math.max(0, Math.min(100, Math.round(detail.percent)));
+      setSystemBrightness({
+        percent: pct,
+        canWriteSettings: Boolean(detail.canWriteSettings),
+      });
+      setSettings((prev) =>
+        prev.brightnessMode === 'manual' && prev.brightness !== pct
+          ? { ...prev, brightness: pct }
+          : prev
+      );
+    };
+    window.addEventListener('sync3-android-brightness', handleNativeBrightness);
+    return () => window.removeEventListener('sync3-android-brightness', handleNativeBrightness);
+  }, [isAndroidApk]);
+
+  const openAndroidWriteSettings = useCallback(() => {
+    playClickTone();
+    openNativeWriteSettingsPermission();
+  }, [playClickTone]);
 
   const refreshInstalledApps = useCallback(() => {
     if (!isAndroidApk) return;
@@ -396,25 +510,140 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     refreshInstalledApps();
   }, [refreshInstalledApps]);
 
-  // Auto-acquire GPS once on startup when GPS weather is enabled
+  // Cache real Android launcher icons (72x72 PNG data URLs) on demand when running inside APK
   useEffect(() => {
-    if (!settings.weatherLocation.useGps || !navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
+    if (!isAndroidApk) return;
+    const packages = new Set<string>();
+    for (const app of apps) {
+      if (app.packageName) packages.add(app.packageName);
+    }
+    for (const nativeApp of installedNativeApps) {
+      if (nativeApp.packageName) packages.add(nativeApp.packageName);
+    }
+    const updates: Record<string, string> = {};
+    let hasNew = false;
+    packages.forEach((pkg) => {
+      if (!(pkg in nativeAppIcons)) {
+        updates[pkg] = getNativeAppIcon(pkg);
+        hasNew = true;
+      }
+    });
+    if (hasNew) {
+      setNativeAppIcons((prev) => ({ ...prev, ...updates }));
+    }
+  }, [isAndroidApk, apps, installedNativeApps, nativeAppIcons]);
+
+  const getAppIconUrl = useCallback(
+    (packageName: string) => nativeAppIcons[packageName] || '',
+    [nativeAppIcons]
+  );
+
+  // Continuous high-accuracy GPS watch for live speed smoothing, standstill deadzone & trip computer
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(5));
         const lng = Number(pos.coords.longitude.toFixed(5));
+        const accuracy = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 999;
+        const ts = pos.timestamp || Date.now();
+        const prevFix = lastGpsFixRef.current;
+
+        let rawSpeedMs: number | null =
+          typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed) && pos.coords.speed >= 0
+            ? pos.coords.speed
+            : null;
+
+        let deltaM = 0;
+        let dtSec = 0;
+        if (prevFix) {
+          dtSec = Math.max(0, (ts - prevFix.timestamp) / 1000);
+          deltaM = haversineMeters(prevFix.lat, prevFix.lon, lat, lng);
+          if (rawSpeedMs === null && dtSec >= 0.8 && dtSec <= 15 && accuracy <= 35) {
+            rawSpeedMs = deltaM / dtSec;
+          }
+        }
+
+        // Standstill deadzone (< 1.1 m/s ≈ 4 km/h) prevents 0-2 km/h GPS jitter at traffic lights
+        if (rawSpeedMs === null || rawSpeedMs < 1.1 || accuracy > 45) {
+          smoothedSpeedMphRef.current = 0;
+        } else {
+          const rawMph = rawSpeedMs * 2.23694;
+          smoothedSpeedMphRef.current =
+            smoothedSpeedMphRef.current === 0
+              ? rawMph
+              : 0.65 * rawMph + 0.35 * smoothedSpeedMphRef.current;
+        }
+
+        const roundedMph = Math.round(smoothedSpeedMphRef.current);
+        const isMoving = smoothedSpeedMphRef.current >= 2.4;
+
+        setTrip((prev) => {
+          const addDist =
+            prevFix && accuracy <= 35 && isMoving && deltaM >= 4 && deltaM <= 500 ? deltaM : 0;
+          const addMovingSec = addDist > 0 ? Math.min(dtSec, 15) : 0;
+          return {
+            ...prev,
+            liveGpsActive: true,
+            distanceMeters: prev.distanceMeters + addDist,
+            movingSeconds: prev.movingSeconds + addMovingSec,
+            maxSpeedMph: Math.max(prev.maxSpeedMph, roundedMph),
+          };
+        });
+
+        if (accuracy <= 50) {
+          lastGpsFixRef.current = { lat, lon: lng, timestamp: ts };
+        }
+
         setNav((prev) => ({
           ...prev,
           gpsCoords: { lat, lon: lng },
           mapCenter: { lat, lng },
+          speedMph: roundedMph,
+          headingDeg:
+            typeof pos.coords.heading === 'number' &&
+            !Number.isNaN(pos.coords.heading) &&
+            isMoving
+              ? pos.coords.heading
+              : prev.headingDeg,
+          drivingSim: false,
         }));
       },
       () => {
-        // Keep fallback location if geolocation permission is denied
+        // Keep demo / fallback location if geolocation permission is denied
       },
-      { timeout: 8000, maximumAge: 300000 }
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
     );
-  }, [settings.weatherLocation.useGps]);
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, []);
+
+  // Fetch live road speed limit from OpenStreetMap Overpass API (throttled: >= 90m move & >= 10s)
+  const speedLimitLat = nav.gpsCoords ? nav.gpsCoords.lat : nav.mapCenter.lat;
+  const speedLimitLng = nav.gpsCoords ? nav.gpsCoords.lon : nav.mapCenter.lng;
+
+  useEffect(() => {
+    const last = lastSpeedLimitQueryRef.current;
+    const nowTs = Date.now();
+    if (last) {
+      const movedM = haversineMeters(last.lat, last.lon, speedLimitLat, speedLimitLng);
+      const elapsedMs = nowTs - last.ts;
+      if (movedM < 90 || elapsedMs < 10000) return;
+    }
+
+    lastSpeedLimitQueryRef.current = { lat: speedLimitLat, lon: speedLimitLng, ts: nowTs };
+    const controller = new AbortController();
+
+    void fetchRoadSpeedLimit(speedLimitLat, speedLimitLng, controller.signal).then((info) => {
+      if (!info || controller.signal.aborted) return;
+      setNav((prev) => ({
+        ...prev,
+        speedLimit: info,
+        currentStreet: info.roadName || prev.currentStreet,
+      }));
+    });
+
+    return () => controller.abort();
+  }, [speedLimitLat, speedLimitLng]);
 
   // Fetch live Open-Meteo weather whenever location changes, on manual refresh, or every 15 min
   const activeWeatherLat =
@@ -760,17 +989,49 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const setVolumeDirect = useCallback(
     (val: number) => {
+      const clamped = Math.max(0, Math.min(30, Math.round(val)));
       setMuted(false);
-      setVolume(Math.max(0, Math.min(30, val)));
+      setVolume(clamped);
+      if (isAndroidApk) {
+        setNativeAndroidVolume(clamped);
+      }
       showVolumeRing();
     },
-    [showVolumeRing]
+    [isAndroidApk, showVolumeRing]
   );
 
   const toggleMute = useCallback(() => {
-    setMuted((m) => !m);
+    if (isAndroidApk) {
+      const nextMuted = toggleNativeAndroidMute();
+      setMuted((m) => (nextMuted !== null ? nextMuted : !m));
+    } else {
+      setMuted((m) => !m);
+    }
     showVolumeRing();
-  }, [showVolumeRing]);
+  }, [isAndroidApk, showVolumeRing]);
+
+  // Sync initial Android STREAM_MUSIC volume & listen for hardware SWC volume button events
+  useEffect(() => {
+    if (!isAndroidApk) return;
+    const initial = getNativeSystemVolume();
+    if (initial) {
+      setVolume(initial.level);
+      setMuted(initial.muted);
+    }
+    const handleNativeVolume = (e: Event) => {
+      const detail = (e as CustomEvent<{ level?: number; muted?: boolean }>).detail;
+      if (!detail) return;
+      if (typeof detail.level === 'number') {
+        setVolume(Math.max(0, Math.min(30, Math.round(detail.level))));
+      }
+      if (typeof detail.muted === 'boolean') {
+        setMuted(detail.muted);
+      }
+      showVolumeRing();
+    };
+    window.addEventListener('sync3-android-volume', handleNativeVolume);
+    return () => window.removeEventListener('sync3-android-volume', handleNativeVolume);
+  }, [isAndroidApk, showVolumeRing]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -878,6 +1139,33 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setIsPlaying(true);
     }
   }, [audioSource, fmFreq, amFreq, isAndroidApk, refreshNativeMediaNow, playClickTone]);
+
+  const togglePlay = useCallback(() => {
+    playClickTone();
+    if (isAndroidApk && audioSource !== 'fm' && audioSource !== 'am') {
+      sendNativeMediaAction('toggle');
+      window.setTimeout(refreshNativeMediaNow, 260);
+    } else {
+      setIsPlaying((p) => !p);
+    }
+  }, [audioSource, isAndroidApk, playClickTone, refreshNativeMediaNow]);
+
+  // Listen for Android hardware steering wheel media keys (KEYCODE_MEDIA_NEXT / PREVIOUS / PLAY_PAUSE)
+  useEffect(() => {
+    if (!isAndroidApk) return;
+    const handleNativeMediaKey = (e: Event) => {
+      const action = (e as CustomEvent<{ action?: string }>).detail?.action;
+      if (action === 'next') {
+        nextTrackOrStation();
+      } else if (action === 'previous') {
+        prevTrackOrStation();
+      } else if (action === 'toggle') {
+        togglePlay();
+      }
+    };
+    window.addEventListener('sync3-android-media-key', handleNativeMediaKey);
+    return () => window.removeEventListener('sync3-android-media-key', handleNativeMediaKey);
+  }, [isAndroidApk, nextTrackOrStation, prevTrackOrStation, togglePlay]);
 
   const saveCurrentToPreset = useCallback(
     (slot: number) => {
@@ -1101,7 +1389,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...prev,
           gpsCoords: { lat, lon: lng },
           mapCenter: { lat, lng },
-          speedMph: pos.coords.speed ? Math.round(pos.coords.speed * 2.237) : prev.speedMph,
+          speedMph:
+            pos.coords.speed && pos.coords.speed >= 1.1
+              ? Math.round(pos.coords.speed * 2.23694)
+              : 0,
+          drivingSim: false,
         }));
       },
       () => {
@@ -1109,6 +1401,42 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     );
   }, [playClickTone]);
+
+  const resetTrip = useCallback(() => {
+    playClickTone();
+    setTrip((prev) => ({
+      distanceMeters: 0,
+      startedAt: Date.now(),
+      movingSeconds: 0,
+      maxSpeedMph: 0,
+      liveGpsActive: prev.liveGpsActive,
+    }));
+  }, [playClickTone]);
+
+  const saveQuickPlace = useCallback(
+    (slot: 'home' | 'work', dest: MapDestination | null) => {
+      playClickTone();
+      setSettings((prev) => ({
+        ...prev,
+        savedPlaces: {
+          ...prev.savedPlaces,
+          [slot]: dest,
+        },
+      }));
+    },
+    [playClickTone]
+  );
+
+  const startQuickPlaceRoute = useCallback(
+    (slot: 'home' | 'work'): boolean => {
+      const dest = settings.savedPlaces[slot];
+      if (!dest) return false;
+      setMapDestination(dest);
+      setActiveTabRaw('nav');
+      return true;
+    },
+    [settings.savedPlaces, setMapDestination]
+  );
 
   const refreshWeather = useCallback(() => {
     playClickTone();
@@ -1362,6 +1690,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     lang,
     t,
     settings,
+    effectiveBrightness,
+    systemBrightness,
+    openAndroidWriteSettings,
     updateSettings,
     resetAllDefaults,
     volume,
@@ -1383,15 +1714,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setAudioSource(src);
     },
     isPlaying: effectiveIsPlaying,
-    togglePlay: () => {
-      playClickTone();
-      if (isAndroidApk && audioSource !== 'fm' && audioSource !== 'am') {
-        sendNativeMediaAction('toggle');
-        window.setTimeout(refreshNativeMediaNow, 260);
-      } else {
-        setIsPlaying((p) => !p);
-      }
-    },
+    togglePlay,
     tracks: DEFAULT_TRACKS,
     currentTrackIndex,
     currentTrack,
@@ -1460,12 +1783,16 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toggleCallFlag,
     nav,
     pois: DEFAULT_POIS,
+    trip,
+    resetTrip,
     updateNav,
     startRouteTo,
     setMapDestination,
     setRouteSummary,
     cancelRoute,
     requestRealGps,
+    saveQuickPlace,
+    startQuickPlaceRoute,
     weather,
     weatherLoading,
     weatherError,
@@ -1474,6 +1801,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     useGpsForWeather,
     apps,
     installedNativeApps,
+    getAppIconUrl,
     refreshInstalledApps,
     togglePinApp,
     addAppFromList,

@@ -21,6 +21,14 @@ export const POPULAR_ANDROID_APPS: CatalogAppEntry[] = [
     module: 'nav',
   },
   {
+    name: 'Yanosik',
+    packageName: 'pl.neptis.yanosik.mobi.android',
+    category: 'Navigation',
+    accentColor: '#dc2626',
+    iconKey: 'navigation',
+    module: 'nav',
+  },
+  {
     name: 'Sygic GPS Navigation',
     packageName: 'com.sygic.aura',
     category: 'Navigation',
@@ -273,7 +281,7 @@ export function classifyNativeAndroidApp(name: string, packageName: string): Cat
   const hay = `${name} ${packageName}`.toLowerCase();
 
   if (
-    /maps|waze|navi|gps|sygic|tomtom|here|osmand|radar|plugshare|abrp|route/.test(hay)
+    /maps|waze|yanosik|navi|gps|sygic|tomtom|here|osmand|radar|plugshare|abrp|route/.test(hay)
   ) {
     return {
       name,

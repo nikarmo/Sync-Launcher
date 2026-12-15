@@ -41,6 +41,11 @@ export interface NativeMediaSession {
   artworkDataUrl: string;
 }
 
+export interface NativeBrightnessStatus {
+  percent: number;
+  canWriteSettings: boolean;
+}
+
 export interface Sync3AndroidBridge {
   isAndroidLauncher?: () => boolean;
   launchPackage?: (packageName: string) => boolean;
@@ -60,6 +65,12 @@ export interface Sync3AndroidBridge {
   getContactsJson?: () => string;
   getCallLogJson?: () => string;
   getInstalledAppsJson?: () => string;
+  getAppIconDataUrl?: (packageName: string) => string;
+  getSystemVolumeJson?: () => string;
+  setSystemVolume?: (level0To30: number) => void;
+  toggleSystemMute?: () => boolean;
+  getSystemBrightnessJson?: () => string;
+  openWriteSettingsPermission?: () => boolean;
   setScreenBrightness?: (percent: number) => void;
   adjustSystemVolume?: (delta: number) => void;
 }
@@ -299,9 +310,32 @@ export function getNativeCallLog(): CallRecord[] {
   }
 }
 
+export function getNativeSystemBrightness(): NativeBrightnessStatus | null {
+  try {
+    const raw = window.Sync3Android?.getSystemBrightnessJson?.();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.percent !== 'number') return null;
+    return {
+      percent: Math.max(0, Math.min(100, Math.round(parsed.percent))),
+      canWriteSettings: Boolean(parsed?.canWriteSettings),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function openNativeWriteSettingsPermission(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.openWriteSettingsPermission?.());
+  } catch {
+    return false;
+  }
+}
+
 export function setNativeAndroidBrightness(percent: number): void {
   try {
-    window.Sync3Android?.setScreenBrightness?.(percent);
+    window.Sync3Android?.setScreenBrightness?.(Math.max(0, Math.min(100, Math.round(percent))));
   } catch {
     // Ignore when not running inside Android WebView
   }
@@ -312,6 +346,46 @@ export function adjustNativeAndroidVolume(delta: number): void {
     window.Sync3Android?.adjustSystemVolume?.(delta);
   } catch {
     // Ignore when not running inside Android WebView
+  }
+}
+
+export function getNativeAppIcon(packageName: string): string {
+  try {
+    return window.Sync3Android?.getAppIconDataUrl?.(packageName) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function getNativeSystemVolume(): { level: number; muted: boolean } | null {
+  try {
+    const raw = window.Sync3Android?.getSystemVolumeJson?.();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.level !== 'number') return null;
+    return {
+      level: Math.max(0, Math.min(30, Math.round(parsed.level))),
+      muted: Boolean(parsed?.muted),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function setNativeAndroidVolume(level0To30: number): void {
+  try {
+    window.Sync3Android?.setSystemVolume?.(Math.max(0, Math.min(30, Math.round(level0To30))));
+  } catch {
+    // Ignore when not running inside Android WebView
+  }
+}
+
+export function toggleNativeAndroidMute(): boolean | null {
+  try {
+    if (!window.Sync3Android?.toggleSystemMute) return null;
+    return Boolean(window.Sync3Android.toggleSystemMute());
+  } catch {
+    return null;
   }
 }
 

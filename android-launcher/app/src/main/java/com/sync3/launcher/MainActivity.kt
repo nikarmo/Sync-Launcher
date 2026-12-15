@@ -10,8 +10,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -23,6 +27,8 @@ import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.Settings
@@ -58,6 +64,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var cachedArtTrackKey: String = ""
     private var cachedArtDataUrl: String = ""
+    private val appIconCache = HashMap<String, String>()
+    private var brightnessObserver: ContentObserver? = null
+    @Volatile private var lastAppBrightnessWriteMs: Long = 0L
 
     companion object {
         private const val LAUNCHER_HOST = "appassets.androidplatform.net"
@@ -121,8 +130,10 @@ class MainActivity : AppCompatActivity() {
                     }
                     if (
                         scheme == "waze" ||
+                        scheme == "yanosik" ||
                         scheme == "geo" ||
                         host.contains("waze.com") ||
+                        host.contains("yanosik.pl") ||
                         (host.contains("google.com") && uri.path?.startsWith("/maps") == true) ||
                         scheme == "http" ||
                         scheme == "https"
@@ -148,6 +159,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         webView.loadUrl(LAUNCHER_URL)
 
+        registerSystemBrightnessObserver()
+
         // Prevent the Back key from exiting the Home Launcher
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -156,10 +169,16 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    override fun onDestroy() {
+        unregisterSystemBrightnessObserver()
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
         enableFullscreenImmersiveMode()
         notifyWebPhoneDataUpdated()
+        notifyWebBrightnessChanged(readSystemBrightnessPercent(), canWriteSystemSettings())
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -192,6 +211,157 @@ class MainActivity : AppCompatActivity() {
                 // Ignore if WebView is not ready
             }
         }
+    }
+
+    internal fun readSystemVolumeState(): Pair<Int, Boolean> {
+        return try {
+            val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                ?: return Pair(14, false)
+            val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val curVol = audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVol)
+            val muted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                audio.isStreamMute(AudioManager.STREAM_MUSIC) || curVol == 0
+            } else {
+                curVol == 0
+            }
+            val level30 = Math.round((curVol.toFloat() / maxVol.toFloat()) * 30f).coerceIn(0, 30)
+            Pair(level30, muted)
+        } catch (e: Exception) {
+            Pair(14, false)
+        }
+    }
+
+    internal fun notifyWebVolumeChanged(level: Int, muted: Boolean) {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            try {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sync3-android-volume', { detail: { level: $level, muted: $muted } }));",
+                    null
+                )
+            } catch (e: Exception) {
+                // Ignore if WebView is not ready
+            }
+        }
+    }
+
+    internal fun notifyWebMediaKey(action: String) {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            try {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sync3-android-media-key', { detail: { action: '$action' } }));",
+                    null
+                )
+            } catch (e: Exception) {
+                // Ignore if WebView is not ready
+            }
+        }
+    }
+
+    internal fun canWriteSystemSettings(): Boolean {
+        return try {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.System.canWrite(this)
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    internal fun readSystemBrightnessPercent(): Int {
+        return try {
+            val raw = Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 204)
+            Math.round((raw.coerceIn(0, 255) / 255f) * 100f).coerceIn(0, 100)
+        } catch (e: Exception) {
+            80
+        }
+    }
+
+    internal fun notifyWebBrightnessChanged(percent: Int, canWrite: Boolean) {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            try {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sync3-android-brightness', { detail: { percent: $percent, canWriteSettings: $canWrite } }));",
+                    null
+                )
+            } catch (e: Exception) {
+                // Ignore if WebView is not ready
+            }
+        }
+    }
+
+    private fun registerSystemBrightnessObserver() {
+        try {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    super.onChange(selfChange)
+                    if (System.currentTimeMillis() - lastAppBrightnessWriteMs < 600L) {
+                        return
+                    }
+                    notifyWebBrightnessChanged(readSystemBrightnessPercent(), canWriteSystemSettings())
+                }
+            }
+            contentResolver.registerContentObserver(
+                Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
+                false,
+                observer
+            )
+            brightnessObserver = observer
+        } catch (e: Exception) {
+            // Ignore on restricted ROMs
+        }
+    }
+
+    private fun unregisterSystemBrightnessObserver() {
+        try {
+            brightnessObserver?.let { contentResolver.unregisterContentObserver(it) }
+            brightnessObserver = null
+        } catch (e: Exception) {
+            // Ignore
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> {
+                    val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                    val (lvl, muted) = readSystemVolumeState()
+                    notifyWebVolumeChanged(lvl, muted)
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                    val (lvl, muted) = readSystemVolumeState()
+                    notifyWebVolumeChanged(lvl, muted)
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_MUTE -> {
+                    val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
+                    }
+                    val (lvl, muted) = readSystemVolumeState()
+                    notifyWebVolumeChanged(lvl, muted)
+                    return true
+                }
+                KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                    notifyWebMediaKey("next")
+                    return true
+                }
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                    notifyWebMediaKey("previous")
+                    return true
+                }
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                    notifyWebMediaKey("toggle")
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun enableFullscreenImmersiveMode() {
@@ -412,7 +582,7 @@ class MainActivity : AppCompatActivity() {
             return cachedArtDataUrl
         }
         return try {
-            val maxDim = 160
+            val maxDim = 384
             val width = bitmap.width.coerceAtLeast(1)
             val height = bitmap.height.coerceAtLeast(1)
             val scale = minOf(maxDim.toFloat() / width.toFloat(), maxDim.toFloat() / height.toFloat(), 1f)
@@ -420,7 +590,7 @@ class MainActivity : AppCompatActivity() {
             val scaledH = (height * scale).toInt().coerceAtLeast(1)
             val scaled = Bitmap.createScaledBitmap(bitmap, scaledW, scaledH, true)
             val out = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 75, out)
+            scaled.compress(Bitmap.CompressFormat.JPEG, 84, out)
             if (scaled != bitmap) {
                 scaled.recycle()
             }
@@ -430,6 +600,41 @@ class MainActivity : AppCompatActivity() {
             cachedArtDataUrl = dataUrl
             dataUrl
         } catch (e: Exception) {
+            ""
+        }
+    }
+
+    internal fun encodeAppIconCached(pkg: String): String {
+        if (pkg.isBlank()) return ""
+        synchronized(appIconCache) {
+            appIconCache[pkg]?.let { return it }
+        }
+        return try {
+            val drawable: Drawable = packageManager.getApplicationIcon(pkg)
+            val size = 72
+            val bmp = if (drawable is BitmapDrawable && drawable.bitmap != null) {
+                Bitmap.createScaledBitmap(drawable.bitmap, size, size, true)
+            } else {
+                val created = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(created)
+                drawable.setBounds(0, 0, canvas.width, canvas.height)
+                drawable.draw(canvas)
+                created
+            }
+            val out = ByteArrayOutputStream()
+            bmp.compress(Bitmap.CompressFormat.PNG, 90, out)
+            if (!(drawable is BitmapDrawable && drawable.bitmap == bmp)) {
+                bmp.recycle()
+            }
+            val dataUrl = "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            synchronized(appIconCache) {
+                appIconCache[pkg] = dataUrl
+            }
+            dataUrl
+        } catch (e: Exception) {
+            synchronized(appIconCache) {
+                appIconCache[pkg] = ""
+            }
             ""
         }
     }
@@ -973,12 +1178,101 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun getSystemBrightnessJson(): String {
+            return JSONObject().apply {
+                put("percent", activity.readSystemBrightnessPercent())
+                put("canWriteSettings", activity.canWriteSystemSettings())
+            }.toString()
+        }
+
+        @JavascriptInterface
+        fun openWriteSettingsPermission(): Boolean {
+            return try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                        Uri.parse("package:${activity.packageName}")
+                    ).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    activity.startActivity(intent)
+                    true
+                } else {
+                    true
+                }
+            } catch (e: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
         fun setScreenBrightness(percent: Int) {
-            val clamped = percent.coerceIn(10, 100) / 100f
+            val clampedPct = percent.coerceIn(0, 100)
+            // Keep window floor at 0.01f (1%) so 0% enters minimum safe LCD night backlight without turning the panel off
+            val windowVal = if (clampedPct <= 0) 0.01f else clampedPct / 100f
             activity.runOnUiThread {
                 val params = activity.window.attributes
-                params.screenBrightness = clamped
+                params.screenBrightness = windowVal
                 activity.window.attributes = params
+            }
+            if (activity.canWriteSystemSettings()) {
+                try {
+                    activity.lastAppBrightnessWriteMs = System.currentTimeMillis()
+                    Settings.System.putInt(
+                        activity.contentResolver,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
+                    )
+                    val sysVal = Math.round((clampedPct / 100f) * 255f).coerceIn(0, 255)
+                    Settings.System.putInt(
+                        activity.contentResolver,
+                        Settings.System.SCREEN_BRIGHTNESS,
+                        sysVal
+                    )
+                } catch (e: Exception) {
+                    // Window-level brightness already applied above
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun getAppIconDataUrl(packageName: String): String {
+            return activity.encodeAppIconCached(packageName)
+        }
+
+        @JavascriptInterface
+        fun getSystemVolumeJson(): String {
+            val (level, muted) = activity.readSystemVolumeState()
+            return JSONObject().apply {
+                put("level", level)
+                put("muted", muted)
+            }.toString()
+        }
+
+        @JavascriptInterface
+        fun setSystemVolume(level0To30: Int) {
+            try {
+                val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    ?: return
+                val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                val target = Math.round((level0To30.coerceIn(0, 30) / 30f) * maxVol).coerceIn(0, maxVol)
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+            } catch (e: Exception) {
+                // Ignore if device restricts volume
+            }
+        }
+
+        @JavascriptInterface
+        fun toggleSystemMute(): Boolean {
+            return try {
+                val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    ?: return false
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
+                }
+                activity.readSystemVolumeState().second
+            } catch (e: Exception) {
+                false
             }
         }
 

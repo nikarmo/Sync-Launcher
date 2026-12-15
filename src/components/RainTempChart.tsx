@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { RainTimelinePoint, formatPrecipAmount } from '../services/openMeteo';
+import { RainTimelinePoint, formatPrecipAmount, formatSnowAmount } from '../services/openMeteo';
 import { UnitSystem } from '../types/launcher';
 
 interface RainTempChartProps {
@@ -8,6 +8,23 @@ interface RainTempChartProps {
   formatWeatherTemp: (tempF: number) => string;
   loading?: boolean;
   compact?: boolean;
+  adaptiveColor?: boolean;
+}
+
+function getTempLineColor(tempF: number, adaptive: boolean): string {
+  if (!adaptive) return 'var(--sync-temp-line)';
+  const tempC = ((tempF - 32) * 5) / 9;
+  if (tempC <= 0.4) return 'var(--sync-cool)';
+  if (tempC >= 25) return 'var(--sync-heat)';
+  return 'var(--sync-temp-line)';
+}
+
+function getTempLabelColor(tempF: number, adaptive: boolean): string {
+  if (!adaptive) return 'var(--sync-ink)';
+  const tempC = ((tempF - 32) * 5) / 9;
+  if (tempC <= 0.4) return 'var(--sync-cool)';
+  if (tempC >= 25) return 'var(--sync-heat)';
+  return 'var(--sync-ink)';
 }
 
 /**
@@ -39,6 +56,7 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
   formatWeatherTemp,
   loading = false,
   compact = false,
+  adaptiveColor = true,
 }) => {
   const gradId = useId().replace(/:/g, '');
 
@@ -68,7 +86,10 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
   }
 
   const count = timeline.length;
-  const maxRainMm = Math.max(2.5, ...timeline.map((s) => s.precipMm));
+  const maxBarVolume = Math.max(
+    2.5,
+    ...timeline.map((s) => Math.max(s.precipMm, (s.snowfallCm ?? 0) * 1.4))
+  );
 
   // Plot curve against the displayed unit temperature so identical labels stay level
   const displayTemps = timeline.map((s) =>
@@ -92,6 +113,8 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
       y: yPct,      // 0..100 SVG space
       xPct,
       yPct,
+      lineColor: getTempLineColor(slot.tempF, adaptiveColor),
+      labelColor: getTempLabelColor(slot.tempF, adaptiveColor),
       slot,
     };
   });
@@ -101,24 +124,25 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
     svgPoints.length > 0
       ? `${linePath} L ${svgPoints[svgPoints.length - 1].x.toFixed(1)} 100 L ${svgPoints[0].x.toFixed(1)} 100 Z`
       : '';
+  const dominantColor = svgPoints[0]?.lineColor ?? 'var(--sync-temp-line)';
 
   return (
     <div className="flex-1 flex flex-col gap-1.5 min-h-0 h-full">
-      {/* Row 1: Temperature Readouts aligned to each hour column */}
+      {/* Row 1: Temperature Readouts aligned to each hour column (sized for 7" head unit) */}
       <div className="grid grid-cols-8 shrink-0">
-        {timeline.map((slot) => (
-          <div key={`temp-${slot.timeIso}`} className="text-center min-w-0 px-0.5">
+        {svgPoints.map((pt) => (
+          <div key={`temp-${pt.slot.timeIso}`} className="text-center min-w-0 px-0.5">
             <span
-              className={`${compact ? 'text-[11px]' : 'text-xs'} font-bold tabular-nums leading-none`}
-              style={{ color: 'var(--sync-ink)' }}
+              className={`${compact ? 'text-sm' : 'text-[15px]'} font-bold tabular-nums leading-none`}
+              style={{ color: pt.labelColor }}
             >
-              {formatWeatherTemp(slot.tempF)}
+              {formatWeatherTemp(pt.slot.tempF)}
             </span>
           </div>
         ))}
       </div>
 
-      {/* Row 2: Full-Height Combined Rain Bars + Temperature Curve Overlay */}
+      {/* Row 2: Full-Height Combined Rain/Snow Bars + Temperature Curve Overlay */}
       <div
         className="relative flex-1 min-h-[72px] w-full rounded-lg overflow-hidden"
         style={{ backgroundColor: 'var(--sync-surface)' }}
@@ -137,31 +161,39 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
           style={{ borderColor: 'var(--sync-border-strong)' }}
         />
 
-        {/* Rain Precipitation Vertical Bars */}
+        {/* Rain & Snow Precipitation Vertical Bars */}
         <div className="relative z-0 h-full grid grid-cols-8 items-end pb-0.5">
           {timeline.map((slot) => {
-            const volPct = (slot.precipMm / maxRainMm) * 100;
-            const barHeightPct =
-              slot.precipMm >= 0.05
-                ? Math.max(18, Math.min(92, volPct))
-                : slot.precipProb > 0
-                  ? Math.max(8, Math.round(slot.precipProb * 0.42))
-                  : 4;
-            const hasRain = slot.precipMm >= 0.05;
+            const snowCm = slot.snowfallCm ?? 0;
+            const isSnow = slot.precipType === 'snow';
+            const isMixed = slot.precipType === 'mixed';
+            const effectiveVol = Math.max(slot.precipMm, snowCm * 1.4);
+            const hasPrecip = slot.precipMm >= 0.05 || snowCm >= 0.05;
+            const volPct = (effectiveVol / maxBarVolume) * 100;
+            const barHeightPct = hasPrecip
+              ? Math.max(20, Math.min(92, volPct))
+              : slot.precipProb > 0
+                ? Math.max(8, Math.round(slot.precipProb * 0.42))
+                : 4;
+            const barBg = isMixed
+              ? 'linear-gradient(to top, var(--sync-accent) 45%, #38bdf8 100%)'
+              : isSnow
+                ? '#38bdf8'
+                : hasPrecip
+                  ? slot.intensity === 'heavy'
+                    ? '#2563eb'
+                    : 'var(--sync-accent)'
+                  : slot.precipProb >= 25
+                    ? 'var(--sync-cool)'
+                    : 'var(--sync-border-strong)';
             return (
               <div key={`bar-${slot.timeIso}`} className="h-full flex items-end justify-center px-1">
                 <div
-                  className="w-full max-w-[38px] rounded-t-sm transition-all duration-300"
+                  className="w-full max-w-[40px] rounded-t-sm transition-all duration-300"
                   style={{
                     height: `${barHeightPct}%`,
-                    backgroundColor: hasRain
-                      ? slot.intensity === 'heavy'
-                        ? '#2563eb'
-                        : 'var(--sync-accent)'
-                      : slot.precipProb >= 25
-                        ? 'var(--sync-cool)'
-                        : 'var(--sync-border-strong)',
-                    opacity: hasRain ? 0.85 : slot.precipProb > 0 ? 0.45 : 0.25,
+                    background: barBg,
+                    opacity: hasPrecip ? (isSnow ? 0.92 : 0.88) : slot.precipProb > 0 ? 0.45 : 0.25,
                   }}
                 />
               </div>
@@ -177,9 +209,14 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
           aria-hidden="true"
         >
           <defs>
+            <linearGradient id={`tempStroke-${gradId}`} x1="0%" y1="0%" x2="100%" y2="0%">
+              {svgPoints.map((pt) => (
+                <stop key={`st-${pt.slot.timeIso}`} offset={`${pt.xPct.toFixed(1)}%`} stopColor={pt.lineColor} />
+              ))}
+            </linearGradient>
             <linearGradient id={`tempArea-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--sync-ink)" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="var(--sync-ink)" stopOpacity="0" />
+              <stop offset="0%" stopColor={dominantColor} stopOpacity="0.10" />
+              <stop offset="100%" stopColor={dominantColor} stopOpacity="0" />
             </linearGradient>
           </defs>
           {areaPath && <path d={areaPath} fill={`url(#tempArea-${gradId})`} />}
@@ -197,7 +234,7 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
           <path
             d={linePath}
             fill="none"
-            stroke="var(--sync-ink)"
+            stroke={`url(#tempStroke-${gradId})`}
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -214,7 +251,7 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
               style={{
                 left: `${pt.xPct}%`,
                 top: `${pt.yPct}%`,
-                backgroundColor: 'var(--sync-ink)',
+                backgroundColor: pt.lineColor,
                 borderColor: 'var(--sync-surface)',
               }}
             />
@@ -222,26 +259,43 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
         </div>
       </div>
 
-      {/* Row 3: Rain Amount / Chance + Time Labels */}
+      {/* Row 3: Rain / Snow Amount or Chance + Time Labels (sized for 7" screen) */}
       <div className="grid grid-cols-8 shrink-0">
         {timeline.map((slot) => {
+          const snowCm = slot.snowfallCm ?? 0;
+          const isSnowOrMixed = slot.precipType === 'snow' || slot.precipType === 'mixed';
+          const hasSnow = snowCm >= 0.05;
           const hasRain = slot.precipMm >= 0.05;
+          const amountLabel = hasSnow
+            ? compact
+              ? units === 'metric'
+                ? `${snowCm.toFixed(1)}cm`
+                : `${(snowCm / 2.54).toFixed(1)}"`
+              : formatSnowAmount(snowCm, units)
+            : hasRain
+              ? compact
+                ? units === 'metric'
+                  ? `${slot.precipMm.toFixed(1)}mm`
+                  : `${(slot.precipMm / 25.4).toFixed(2)}"`
+                : formatPrecipAmount(slot.precipMm, units)
+              : `${slot.precipProb}%`;
+
           return (
-            <div key={`lbl-${slot.timeIso}`} className="flex flex-col items-center min-w-0 px-0.5 leading-tight">
+            <div key={`lbl-${slot.timeIso}`} className="flex flex-col items-center min-w-0 px-0.5 leading-snug">
               <span
-                className={`${compact ? 'text-[10px]' : 'text-[11px]'} font-bold tabular-nums truncate max-w-full`}
-                style={{ color: hasRain ? 'var(--sync-accent)' : 'var(--sync-ink-muted)' }}
+                className="text-xs font-bold tabular-nums truncate max-w-full"
+                style={{
+                  color: isSnowOrMixed
+                    ? '#0284c7'
+                    : hasRain
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-ink-muted)',
+                }}
               >
-                {hasRain
-                  ? compact
-                    ? units === 'metric'
-                      ? `${slot.precipMm.toFixed(1)}mm`
-                      : `${(slot.precipMm / 25.4).toFixed(2)}"`
-                    : formatPrecipAmount(slot.precipMm, units)
-                  : `${slot.precipProb}%`}
+                {amountLabel}
               </span>
               <span
-                className={`${compact ? 'text-[9px]' : 'text-[10px]'} font-semibold truncate max-w-full`}
+                className="text-[11px] sm:text-xs font-semibold truncate max-w-full"
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
                 {slot.label}

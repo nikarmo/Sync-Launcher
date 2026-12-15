@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Bluetooth,
+  Briefcase,
   Calculator,
   Camera,
   CloudSun,
   CornerUpRight,
   ExternalLink,
   Gauge,
+  Home,
   LayoutGrid,
   MapPin,
   Music2,
@@ -17,6 +19,7 @@ import {
   Play,
   Radio,
   Settings,
+  ShieldAlert,
   SkipBack,
   SkipForward,
   Sliders,
@@ -26,8 +29,15 @@ import {
 import { useLauncher } from '../context/LauncherContext';
 import { SyncGoogleMap } from '../components/SyncGoogleMap';
 import { HomeWeatherPanel } from '../components/HomeWeatherPanel';
+import { SpeedLimitSign } from '../components/SpeedLimitSign';
+import { isOverSpeedLimit } from '../services/speedLimit';
 import { AndroidAppItem } from '../types/launcher';
-import { buildGoogleMapsUrl, buildWazeUrl } from '../utils/navHandoff';
+import {
+  buildGoogleMapsUrl,
+  buildWazeUrl,
+  buildYanosikUrl,
+  tryLaunchYanosikNative,
+} from '../utils/navHandoff';
 
 function renderShortcutIcon(key: string) {
   const cls = 'w-5 h-5';
@@ -65,6 +75,8 @@ export const HomeScreen: React.FC = () => {
     settings,
     updateSettings,
     nav,
+    trip,
+    startQuickPlaceRoute,
     audioSource,
     isPlaying,
     togglePlay,
@@ -83,13 +95,17 @@ export const HomeScreen: React.FC = () => {
     startCall,
     endCall,
     apps,
+    getAppIconUrl,
     launchAndroidApp,
     formatSpeed,
     formatDistance,
     t,
   } = useLauncher();
 
+  const [showTripBadge, setShowTripBadge] = useState<boolean>(false);
+
   const speed = formatSpeed(nav.speedMph);
+  const overspeed = isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
   const pinnedApps: AndroidAppItem[] = apps.filter((a) => a.pinnedToHome).slice(0, 4);
   const favContacts = contacts.filter((c) => c.favorite).slice(0, 2);
   const quickDialEntries: Array<{ id: string; name: string; phone: string }> =
@@ -106,6 +122,9 @@ export const HomeScreen: React.FC = () => {
     : nav.mapCenter;
   const wazeUrl = buildWazeUrl(nav.activeMapDestination, originCenter);
   const googleMapsUrl = buildGoogleMapsUrl(nav.activeMapDestination, originCenter);
+  const yanosikUrl = buildYanosikUrl(nav.activeMapDestination, originCenter);
+  const tripMiles = trip.distanceMeters / 1609.344;
+  const tripMins = Math.floor(trip.movingSeconds / 60);
 
   const routeMiles = nav.routeSummary ? nav.routeSummary.distanceMeters / 1609.344 : null;
   const routeMin = nav.routeSummary
@@ -208,63 +227,152 @@ export const HomeScreen: React.FC = () => {
                 </div>
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => setActiveTab('nav')}
-                className="sync-press absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap"
-                style={{
-                  backgroundColor: 'var(--sync-surface-raised)',
-                  borderColor: 'var(--sync-border-strong)',
-                  color: 'var(--sync-ink)',
-                }}
-              >
-                <Navigation className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                <span>{t.home.openMap}</span>
-              </button>
+              <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 max-w-[calc(100%-190px)]">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('nav')}
+                  className="sync-press flex items-center gap-1.5 px-2.5 min-h-[40px] rounded-lg border text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-raised)',
+                    borderColor: 'var(--sync-border-strong)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  <Navigation className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <span>{t.home.openMap}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!startQuickPlaceRoute('home')) setActiveTab('nav');
+                  }}
+                  title={settings.savedPlaces.home?.name || t.nav.setHome}
+                  className="sync-press flex items-center gap-1 px-2.5 min-h-[40px] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-raised)',
+                    borderColor: settings.savedPlaces.home
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border-strong)',
+                    color: settings.savedPlaces.home ? 'var(--sync-ink)' : 'var(--sync-ink-muted)',
+                  }}
+                >
+                  <Home className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <span className="hidden sm:inline">{t.home.homePlace}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!startQuickPlaceRoute('work')) setActiveTab('nav');
+                  }}
+                  title={settings.savedPlaces.work?.name || t.nav.setWork}
+                  className="sync-press flex items-center gap-1 px-2.5 min-h-[40px] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-raised)',
+                    borderColor: settings.savedPlaces.work
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border-strong)',
+                    color: settings.savedPlaces.work ? 'var(--sync-ink)' : 'var(--sync-ink-muted)',
+                  }}
+                >
+                  <Briefcase className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <span className="hidden sm:inline">{t.home.workPlace}</span>
+                </button>
+              </div>
             )}
 
-            {/* Bottom-left Live Speed Readout */}
-            <div
-              className="absolute bottom-2.5 left-2.5 z-10 flex items-baseline gap-1.5 px-3 py-1.5 rounded-lg border shadow-sm"
-              style={{
-                backgroundColor: 'var(--sync-surface-raised)',
-                borderColor: 'var(--sync-border-strong)',
-              }}
-            >
-              <span
-                className="font-mono-tabular text-2xl font-bold leading-none"
-                style={{ color: 'var(--sync-ink)' }}
+            {/* Bottom-left Speed Limit Sign + Live Speed Readout & Trip Computer */}
+            <div className="absolute bottom-2.5 left-2.5 z-10 flex items-center gap-2">
+              {nav.speedLimit && (
+                <SpeedLimitSign
+                  limitKmh={nav.speedLimit.limitKmh}
+                  units={settings.units}
+                  overspeed={overspeed}
+                  size="md"
+                  roadName={nav.speedLimit.roadName}
+                  titlePrefix={t.nav.speedLimit}
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => setShowTripBadge((v) => !v)}
+                className="sync-press flex items-center gap-2.5 px-3 py-1.5 rounded-lg border shadow-sm text-left"
+                style={{
+                  backgroundColor: 'var(--sync-surface-raised)',
+                  borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
+                }}
               >
-                {speed.value}
-              </span>
-              <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                {speed.unit}
-              </span>
+                <div className="flex items-baseline gap-1">
+                  <span
+                    className="font-mono-tabular text-2xl font-bold leading-none"
+                    style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
+                  >
+                    {speed.value}
+                  </span>
+                  <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {speed.unit}
+                  </span>
+                </div>
+                {(showTripBadge || trip.distanceMeters >= 100) && (
+                  <div
+                    className="pl-2 border-l flex flex-col leading-tight"
+                    style={{ borderColor: 'var(--sync-border)' }}
+                  >
+                    <span
+                      className="text-[10px] font-bold uppercase tracking-wide"
+                      style={{ color: 'var(--sync-ink-subtle)' }}
+                    >
+                      {t.home.trip}
+                    </span>
+                    <span
+                      className="font-mono-tabular text-xs font-bold"
+                      style={{ color: 'var(--sync-ink)' }}
+                    >
+                      {formatDistance(tripMiles)}
+                      {showTripBadge ? ` · ${tripMins}m` : ''}
+                    </span>
+                  </div>
+                )}
+              </button>
             </div>
 
-            {/* Bottom-right Quick Waze & Google Maps Android Handoff Buttons */}
+            {/* Bottom-right Quick Yanosik, Waze & Google Maps Android Handoff Buttons */}
             <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1.5">
+              <a
+                href={yanosikUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (tryLaunchYanosikNative(nav.activeMapDestination)) {
+                    e.preventDefault();
+                  }
+                }}
+                className="sync-press flex items-center gap-1 px-2 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
+                style={{ backgroundColor: '#dc2626' }}
+              >
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                <span>Yanosik</span>
+              </a>
               <a
                 href={wazeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="sync-press flex items-center gap-1 px-2.5 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
+                className="sync-press flex items-center gap-1 px-2 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
                 style={{ backgroundColor: '#0284c7' }}
               >
                 <Navigation className="w-3.5 h-3.5 shrink-0" />
                 <span>Waze</span>
-                <ExternalLink className="w-3 h-3 opacity-80 shrink-0" />
+                <ExternalLink className="w-3 h-3 opacity-80 shrink-0 hidden sm:inline" />
               </a>
               <a
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="sync-press flex items-center gap-1 px-2.5 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
+                className="sync-press flex items-center gap-1 px-2 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
                 style={{ backgroundColor: '#15803d' }}
               >
                 <MapPin className="w-3.5 h-3.5 shrink-0" />
                 <span>{t.home.maps}</span>
-                <ExternalLink className="w-3 h-3 opacity-80 shrink-0" />
+                <ExternalLink className="w-3 h-3 opacity-80 shrink-0 hidden sm:inline" />
               </a>
             </div>
             </div>
@@ -274,10 +382,10 @@ export const HomeScreen: React.FC = () => {
 
       {/* RIGHT HALF (Stacked Sync 3 Audio Tile + Phone & Android Launcher Shortcuts Tile) */}
       <div className="md:col-span-5 flex flex-col gap-2.5 sm:gap-3 min-h-0">
-        {/* TOP RIGHT: Audio Now Playing Tile */}
+        {/* TOP RIGHT: Audio Now Playing Tile (Enlarged Album Art relative to title & progress bar) */}
         <section
           aria-label="Audio widget"
-          className="sync-panel flex-1 rounded-xl p-3 sm:p-3.5 flex flex-col justify-between min-h-0"
+          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between min-h-0"
         >
           <div className="flex items-center justify-between gap-2">
             <button
@@ -333,11 +441,11 @@ export const HomeScreen: React.FC = () => {
               </div>
             </button>
           ) : (
-            <div className="my-1 flex items-center gap-3 min-w-0">
+            <div className="my-1 flex items-center gap-3.5 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setActiveTab('audio')}
-                className="w-[64px] h-[64px] rounded-lg overflow-hidden shrink-0 border"
+                className="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] rounded-xl overflow-hidden shrink-0 border shadow-sm"
                 style={{
                   borderColor: 'var(--sync-border)',
                   backgroundColor: 'var(--sync-surface-subtle)',
@@ -353,22 +461,22 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('audio')}
-                className="flex-1 min-w-0 text-left"
+                className="flex-1 min-w-0 text-left flex flex-col justify-center"
               >
                 <div
-                  className="font-display text-base sm:text-lg font-bold truncate"
+                  className="font-display text-sm sm:text-base font-bold leading-snug truncate"
                   style={{ color: 'var(--sync-ink)' }}
                 >
                   {currentTrack.title}
                 </div>
                 <div
-                  className="text-xs sm:text-sm font-medium truncate"
+                  className="text-xs font-medium mt-0.5 truncate"
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
                   {currentTrack.artist}
                 </div>
                 <div
-                  className="mt-2 h-1.5 w-full rounded-full overflow-hidden"
+                  className="mt-2 h-1 w-full rounded-full overflow-hidden"
                   style={{ backgroundColor: 'var(--sync-border)' }}
                 >
                   <div
@@ -389,7 +497,7 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={prevTrackOrStation}
               aria-label="Previous"
-              className="sync-press flex items-center justify-center min-h-[44px] rounded-lg border"
+              className="sync-press flex items-center justify-center min-h-[40px] rounded-lg border"
               style={{
                 backgroundColor: 'var(--sync-surface-subtle)',
                 borderColor: 'var(--sync-border)',
@@ -402,7 +510,7 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="sync-press flex items-center justify-center min-h-[44px] rounded-lg text-white"
+              className="sync-press flex items-center justify-center min-h-[40px] rounded-lg text-white"
               style={{ backgroundColor: 'var(--sync-accent)' }}
             >
               {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
@@ -411,7 +519,7 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={nextTrackOrStation}
               aria-label="Next"
-              className="sync-press flex items-center justify-center min-h-[44px] rounded-lg border"
+              className="sync-press flex items-center justify-center min-h-[40px] rounded-lg border"
               style={{
                 backgroundColor: 'var(--sync-surface-subtle)',
                 borderColor: 'var(--sync-border)',
@@ -546,31 +654,42 @@ export const HomeScreen: React.FC = () => {
               </button>
             </div>
             <div className="grid grid-cols-4 gap-1.5">
-              {pinnedApps.map((app) => (
-                <button
-                  key={app.id}
-                  type="button"
-                  onClick={() => launchAndroidApp(app)}
-                  className="sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[54px] rounded-lg border"
-                  style={{
-                    backgroundColor: 'var(--sync-surface-subtle)',
-                    borderColor: 'var(--sync-border)',
-                  }}
-                >
-                  <span
-                    className="flex items-center justify-center w-7 h-7 rounded-md text-white"
-                    style={{ backgroundColor: app.accentColor }}
+              {pinnedApps.map((app) => {
+                const nativeIcon = getAppIconUrl(app.packageName);
+                return (
+                  <button
+                    key={app.id}
+                    type="button"
+                    onClick={() => launchAndroidApp(app)}
+                    className="sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[54px] rounded-lg border"
+                    style={{
+                      backgroundColor: 'var(--sync-surface-subtle)',
+                      borderColor: 'var(--sync-border)',
+                    }}
                   >
-                    {renderShortcutIcon(app.iconKey)}
-                  </span>
-                  <span
-                    className="text-[10px] sm:text-[11px] font-semibold truncate max-w-full"
-                    style={{ color: 'var(--sync-ink)' }}
-                  >
-                    {app.name}
-                  </span>
-                </button>
-              ))}
+                    {nativeIcon ? (
+                      <img
+                        src={nativeIcon}
+                        alt={app.name}
+                        className="w-7 h-7 rounded-md object-contain"
+                      />
+                    ) : (
+                      <span
+                        className="flex items-center justify-center w-7 h-7 rounded-md text-white"
+                        style={{ backgroundColor: app.accentColor }}
+                      >
+                        {renderShortcutIcon(app.iconKey)}
+                      </span>
+                    )}
+                    <span
+                      className="text-[10px] sm:text-[11px] font-semibold truncate max-w-full"
+                      style={{ color: 'var(--sync-ink)' }}
+                    >
+                      {app.name}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>

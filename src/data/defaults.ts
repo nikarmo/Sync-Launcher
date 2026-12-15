@@ -349,13 +349,16 @@ export const DEFAULT_DEVICES: PairedDevice[] = [
   },
 ];
 
-export const DEFAULT_MAP_CENTER = { lat: 42.3223, lng: -83.1763 };
+export const DEFAULT_MAP_CENTER = { lat: 50.2649, lng: 19.0238 };
 
 export const DEFAULT_SETTINGS: LauncherSettings = {
   language: 'pl',
-  themeMode: 'day',
+  themeMode: 'auto',
   skin: 'sync34',
   brightness: 100,
+  brightnessMode: 'auto',
+  dayBrightness: 100,
+  nightBrightness: 0,
   clock24h: true,
   units: 'metric',
   touchBeep: false,
@@ -372,4 +375,10 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
     lng: 19.0238,
     useGps: true,
   },
+  savedPlaces: {
+    home: null,
+    work: null,
+  },
+  adaptiveTempLine: true,
+  showClimateTemps: true,
 };

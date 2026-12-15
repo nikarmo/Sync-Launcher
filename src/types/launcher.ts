@@ -3,6 +3,7 @@ export type TabId = 'home' | 'audio' | 'climate' | 'phone' | 'nav' | 'apps' | 's
 export type AudioSource = 'fm' | 'am' | 'bluetooth' | 'spotify' | 'usb';
 
 export type ThemeMode = 'day' | 'night' | 'auto';
+export type BrightnessMode = 'auto' | 'manual';
 export type SkinVariant = 'sync34' | 'performance' | 'lincoln';
 export type UnitSystem = 'imperial' | 'metric';
 export type BootLogo = 'oval' | 'st' | 'raptor' | 'mustang' | 'bronco' | 'minimal';
@@ -123,6 +124,11 @@ export interface NavState {
   routeSummary: RouteSummary | null;
   routeProgress: number; // 0 to 1
   gpsCoords: { lat: number; lon: number } | null;
+  speedLimit: {
+    limitKmh: number;
+    roadName: string;
+    isEstimated: boolean;
+  } | null;
 }
 
 export type BuiltinAppModule =
@@ -170,11 +176,27 @@ export interface WeatherLocationPreference {
   useGps: boolean;
 }
 
+export interface SavedPlaces {
+  home: MapDestination | null;
+  work: MapDestination | null;
+}
+
+export interface TripComputerState {
+  distanceMeters: number;
+  startedAt: number;
+  movingSeconds: number;
+  maxSpeedMph: number;
+  liveGpsActive: boolean;
+}
+
 export interface LauncherSettings {
   language: AppLanguage;
   themeMode: ThemeMode;
   skin: SkinVariant;
-  brightness: number; // 30 to 100
+  brightness: number; // 0 to 100 (manual)
+  brightnessMode: BrightnessMode;
+  dayBrightness: number; // 0 to 100 (auto daytime)
+  nightBrightness: number; // 0 to 100 (auto nighttime, default 0%)
   clock24h: boolean;
   units: UnitSystem;
   touchBeep: boolean;
@@ -186,4 +208,7 @@ export interface LauncherSettings {
   preview1024x600: boolean;
   homeLeftWidget: HomeLeftWidget;
   weatherLocation: WeatherLocationPreference;
+  savedPlaces: SavedPlaces;
+  adaptiveTempLine: boolean;
+  showClimateTemps: boolean;
 }

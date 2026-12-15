@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Search,
   Smartphone,
+  Snowflake,
   Video,
   Wind,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import {
   describeRainSummary,
   describeWmoCode,
   formatPrecipAmount,
+  formatSnowAmount,
   formatVisibility,
   formatWind,
   OpenMeteoCityResult,
@@ -301,9 +303,9 @@ export const AppModuleModal: React.FC = () => {
           const rainSummary = describeRainSummary(rainTimeline, settings.units, lang);
 
           return (
-            <div className="h-full flex flex-col justify-between gap-3">
+            <div className="flex flex-col gap-3 pb-1">
               {/* City Search + GPS + Refresh Bar */}
-              <div className="relative flex flex-wrap items-center gap-2">
+              <div className="relative flex flex-wrap items-center gap-2 shrink-0">
                 <div className="relative flex-1 min-w-[200px]">
                   <Search
                     className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
@@ -399,7 +401,7 @@ export const AppModuleModal: React.FC = () => {
 
               {/* Current Live Weather Banner */}
               <div
-                className="flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl border"
+                className="shrink-0 flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-xl border"
                 style={{
                   backgroundColor: 'var(--sync-surface-subtle)',
                   borderColor: 'var(--sync-border)',
@@ -432,10 +434,17 @@ export const AppModuleModal: React.FC = () => {
                 <div className="flex items-center gap-4 text-sm">
                   <div>
                     <div className="text-xs flex items-center gap-1" style={{ color: 'var(--sync-ink-muted)' }}>
-                      <CloudRain className="w-3.5 h-3.5" /> {t.home.rainNow}
+                      {(weather?.current.snowfallCmNow ?? 0) >= 0.05 ? (
+                        <Snowflake className="w-3.5 h-3.5" style={{ color: '#38bdf8' }} />
+                      ) : (
+                        <CloudRain className="w-3.5 h-3.5" />
+                      )}{' '}
+                      {t.home.rainNow}
                     </div>
                     <div className="font-semibold tabular-nums" style={{ color: 'var(--sync-ink)' }}>
-                      {formatPrecipAmount(weather?.current.precipMmNow ?? 0, settings.units, true)} · {weather?.current.precipProbNow ?? 0}%
+                      {(weather?.current.snowfallCmNow ?? 0) >= 0.05
+                        ? `${formatSnowAmount(weather?.current.snowfallCmNow ?? 0, settings.units, true)} · ${weather?.current.precipProbNow ?? 0}%`
+                        : `${formatPrecipAmount(weather?.current.precipMmNow ?? 0, settings.units, true)} · ${weather?.current.precipProbNow ?? 0}%`}
                     </div>
                   </div>
                   <div>
@@ -467,26 +476,32 @@ export const AppModuleModal: React.FC = () => {
                 </div>
               )}
 
-              {/* 8-Hour Rain Precipitation & Temperature Chart */}
+              {/* 8-Hour Rain/Snow Precipitation & Temperature Chart */}
               <div
-                className="flex-1 min-h-[148px] p-3 rounded-xl border flex flex-col gap-2"
+                className="shrink-0 h-[218px] p-3 rounded-xl border flex flex-col gap-2 overflow-hidden"
                 style={{
                   backgroundColor: 'var(--sync-surface-subtle)',
                   borderColor: 'var(--sync-border)',
                 }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
-                    <CloudRain className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {rainTimeline.some((s) => s.precipType === 'snow' || s.precipType === 'mixed') ? (
+                      <Snowflake className="w-4 h-4" style={{ color: '#38bdf8' }} />
+                    ) : (
+                      <CloudRain className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                    )}
                     <span>{t.modals.weather.rainAndTemp8h}</span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold ml-1" style={{ color: 'var(--sync-ink-muted)' }}>
-                      <span className="w-2 h-2 rounded-sm inline-block" style={{ backgroundColor: 'var(--sync-accent)' }} />
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold ml-1" style={{ color: 'var(--sync-ink-muted)' }}>
+                      <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ backgroundColor: 'var(--sync-accent)' }} />
                       {t.modals.weather.rainLegend}
-                      <span className="w-3 h-0.5 rounded-full inline-block ml-1.5" style={{ backgroundColor: 'var(--sync-ink)' }} />
+                      <span className="w-2.5 h-2.5 rounded-sm inline-block ml-1.5" style={{ backgroundColor: '#38bdf8' }} />
+                      {lang === 'pl' ? 'Śnieg' : 'Snow'}
+                      <span className="w-3 h-0.5 rounded-full inline-block ml-1.5" style={{ backgroundColor: 'var(--sync-temp-line)' }} />
                       {t.modals.weather.tempLegend}
                     </span>
                   </div>
-                  <span className="text-xs font-medium truncate" style={{ color: 'var(--sync-ink-muted)' }}>
+                  <span className="text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--sync-ink-muted)' }}>
                     {rainSummary}
                   </span>
                 </div>
@@ -496,13 +511,15 @@ export const AppModuleModal: React.FC = () => {
                   units={settings.units}
                   formatWeatherTemp={formatWeatherTemp}
                   loading={weatherLoading}
+                  adaptiveColor={settings.adaptiveTempLine}
                 />
               </div>
 
               {/* Real 5-Day Daily Forecast from Open-Meteo */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <div className="shrink-0 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 {daily.map((day) => {
                   const dayWmo = describeWmoCode(day.weatherCode, true, lang);
+                  const hasSnowDay = (day.snowfallSumCm ?? 0) >= 0.1;
                   return (
                     <div
                       key={day.dateIso}
@@ -512,24 +529,29 @@ export const AppModuleModal: React.FC = () => {
                         borderColor: 'var(--sync-border)',
                       }}
                     >
-                      <span className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      <span className="text-sm sm:text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                         {day.dayLabel}
                       </span>
                       <WeatherGlyph
                         iconKey={dayWmo.iconKey}
-                        className="w-6 h-6"
-                        style={{ color: 'var(--sync-accent)' }}
+                        className="w-7 h-7"
+                        style={{ color: hasSnowDay ? '#38bdf8' : 'var(--sync-accent)' }}
                       />
-                      <span className="text-[11px] truncate max-w-full" style={{ color: 'var(--sync-ink-muted)' }}>
+                      <span className="text-xs truncate max-w-full" style={{ color: 'var(--sync-ink-muted)' }}>
                         {dayWmo.label}
                       </span>
-                      <span className="text-sm font-semibold tabular-nums" style={{ color: 'var(--sync-ink)' }}>
+                      <span className="text-sm sm:text-base font-bold tabular-nums" style={{ color: 'var(--sync-ink)' }}>
                         {formatWeatherTemp(day.highF)} / {formatWeatherTemp(day.lowF)}
                       </span>
-                      <span className="text-[10px] font-semibold tabular-nums" style={{ color: 'var(--sync-accent)' }}>
-                        {day.precipSumMm >= 0.1
-                          ? `${formatPrecipAmount(day.precipSumMm, settings.units)} · ${day.precipProbMax}%`
-                          : `${day.precipProbMax}% ${t.home.rainWord}`}
+                      <span
+                        className="text-xs font-semibold tabular-nums"
+                        style={{ color: hasSnowDay ? '#38bdf8' : 'var(--sync-accent)' }}
+                      >
+                        {hasSnowDay
+                          ? `${formatSnowAmount(day.snowfallSumCm, settings.units)} · ${day.precipProbMax}%`
+                          : day.precipSumMm >= 0.1
+                            ? `${formatPrecipAmount(day.precipSumMm, settings.units)} · ${day.precipProbMax}%`
+                            : `${day.precipProbMax}% ${t.home.rainWord}`}
                       </span>
                     </div>
                   );

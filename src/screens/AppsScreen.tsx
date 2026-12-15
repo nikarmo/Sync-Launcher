@@ -70,6 +70,7 @@ export const AppsScreen: React.FC = () => {
     apps,
     isAndroidApk,
     installedNativeApps,
+    getAppIconUrl,
     refreshInstalledApps,
     launchAndroidApp,
     togglePinApp,
@@ -279,12 +280,23 @@ export const AppsScreen: React.FC = () => {
                   onClick={() => (editMode ? togglePinApp(app.id) : launchAndroidApp(app))}
                   className="sync-press w-full flex flex-col items-center justify-center gap-2 text-center"
                 >
-                  <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-sm"
-                    style={{ backgroundColor: app.accentColor }}
-                  >
-                    {renderAppIcon(app.iconKey)}
-                  </div>
+                  {(() => {
+                    const nativeIcon = getAppIconUrl(app.packageName);
+                    return nativeIcon ? (
+                      <img
+                        src={nativeIcon}
+                        alt={app.name}
+                        className="w-12 h-12 rounded-xl object-contain shadow-sm"
+                      />
+                    ) : (
+                      <div
+                        className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-sm"
+                        style={{ backgroundColor: app.accentColor }}
+                      >
+                        {renderAppIcon(app.iconKey)}
+                      </div>
+                    );
+                  })()}
                   <div className="min-w-0 w-full">
                     <div
                       className="font-display text-sm font-bold truncate"
@@ -434,12 +446,23 @@ export const AppsScreen: React.FC = () => {
                         }}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="w-10 h-10 rounded-lg flex items-center justify-center text-white shrink-0"
-                            style={{ backgroundColor: entry.accentColor }}
-                          >
-                            {renderAppIcon(entry.iconKey, 'w-5 h-5')}
-                          </div>
+                          {(() => {
+                            const nativeIcon = getAppIconUrl(entry.packageName);
+                            return nativeIcon ? (
+                              <img
+                                src={nativeIcon}
+                                alt={entry.name}
+                                className="w-10 h-10 rounded-lg object-contain shrink-0"
+                              />
+                            ) : (
+                              <div
+                                className="w-10 h-10 rounded-lg flex items-center justify-center text-white shrink-0"
+                                style={{ backgroundColor: entry.accentColor }}
+                              >
+                                {renderAppIcon(entry.iconKey, 'w-5 h-5')}
+                              </div>
+                            );
+                          })()}
                           <div className="min-w-0">
                             <div
                               className="font-display text-sm font-bold truncate"

@@ -27,7 +27,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
   quotaExceeded,
   onDismissQuota,
 }) => {
-  const { activeTab, settings, isAndroidApk } = useLauncher();
+  const { activeTab, settings, effectiveBrightness, isAndroidApk } = useLauncher();
   const usePreviewFrame = settings.preview1024x600 && !isAndroidApk;
 
   const [previewScale, setPreviewScale] = useState<number>(1);
@@ -68,8 +68,8 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
     }
   };
 
-  // Real head-unit backlight dimmer overlay based on brightness setting
-  const dimOpacity = Math.max(0, (100 - settings.brightness) / 100) * 0.72;
+  // Preview-only dimmer overlay (on real Android APK hardware backlight controls 0-100% directly)
+  const dimOpacity = isAndroidApk ? 0 : Math.max(0, (100 - effectiveBrightness) / 100) * 0.48;
 
   const shellContent = (
     <div

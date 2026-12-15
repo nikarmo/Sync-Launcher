@@ -19,6 +19,7 @@
     --sync-ink: #11243b;
     --sync-ink-muted: #455e7a;
     --sync-ink-subtle: #647c96;
+    --sync-temp-line: #8491a0;
 
     /* Iconic Ford Sync 3 Royal Cobalt Accent */
     --sync-accent: #105dab;
@@ -44,6 +45,7 @@
     --sync-ink: #f4f4f6;
     --sync-ink-muted: #a1a1aa;
     --sync-ink-subtle: #71717a;
+    --sync-temp-line: #7f8690;
 
     --sync-accent: #1c7ed6;
     --sync-accent-hover: #258ee9;

@@ -5,6 +5,7 @@ import {
   Droplets,
   Eye,
   RefreshCw,
+  Snowflake,
   Wind,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
@@ -12,11 +13,14 @@ import {
   describeRainSummary,
   describeWmoCode,
   formatPrecipAmount,
+  formatSnowAmount,
   formatVisibility,
   formatWind,
 } from '../services/openMeteo';
 import { WeatherGlyph } from './WeatherGlyph';
 import { RainTempChart } from './RainTempChart';
+import { SpeedLimitSign } from './SpeedLimitSign';
+import { isOverSpeedLimit } from '../services/speedLimit';
 
 interface HomeWeatherPanelProps {
   headerToggle?: React.ReactNode;
@@ -25,6 +29,7 @@ interface HomeWeatherPanelProps {
 export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle }) => {
   const {
     settings,
+    nav,
     weather,
     weatherLoading,
     weatherError,
@@ -37,6 +42,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
   } = useLauncher();
 
   const [stripMode, setStripMode] = useState<'rain' | 'hourly'>('rain');
+  const overspeed = isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
 
   const currentTempF = weather?.current.tempF ?? settings.outsideTempF;
   const feelsLikeF = weather?.current.feelsLikeF ?? currentTempF;
@@ -58,15 +64,19 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
   const humidityPct = weather?.current.humidityPct ?? 0;
   const precipProbNow = weather?.current.precipProbNow ?? 0;
   const precipMmNow = weather?.current.precipMmNow ?? 0;
+  const snowfallCmNow = weather?.current.snowfallCmNow ?? 0;
   const locationLabel = weather?.locationName ?? settings.weatherLocation.name;
 
   const hourlySlots = weather?.hourly ?? [];
   const rainTimeline = weather?.rainTimeline ?? [];
   const rainSummary = describeRainSummary(rainTimeline, settings.units, lang);
+  const hasSnowInTimeline = rainTimeline.some(
+    (s) => s.precipType === 'snow' || s.precipType === 'mixed'
+  );
 
   return (
     <div
-      className="h-full w-full p-3 sm:p-3.5 flex flex-col justify-between gap-2"
+      className="h-full w-full p-2.5 sm:p-3 flex flex-col justify-between gap-2"
       style={{ backgroundColor: 'var(--sync-surface)' }}
     >
       {/* Top Row: Location + GPS/Refresh Controls + Inline Navi/Weather Toggle */}
@@ -87,6 +97,16 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {nav.speedLimit && (
+            <SpeedLimitSign
+              limitKmh={nav.speedLimit.limitKmh}
+              units={settings.units}
+              overspeed={overspeed}
+              size="sm"
+              roadName={nav.speedLimit.roadName}
+              titlePrefix={t.nav.speedLimit}
+            />
+          )}
           <button
             type="button"
             onClick={useGpsForWeather}
@@ -119,7 +139,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
         </div>
       </div>
 
-      {/* Hero Temperature & Road Conditions Row */}
+      {/* Hero Temperature & Road Conditions Row (enlarged for 7" screen) */}
       <div
         className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border"
         style={{
@@ -139,22 +159,22 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             />
           </div>
           <div className="min-w-0">
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline gap-2.5 flex-wrap">
               <span
-                className="font-display text-3xl sm:text-4xl font-bold leading-none tabular-nums"
+                className="font-display text-4xl sm:text-[42px] font-bold leading-none tabular-nums"
                 style={{ color: 'var(--sync-ink)' }}
               >
                 {formatWeatherTemp(currentTempF)}
               </span>
               <span
-                className="text-xs font-semibold tabular-nums"
+                className="text-xs sm:text-sm font-semibold tabular-nums"
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
                 {t.home.feelsLike} {formatWeatherTemp(feelsLikeF)} · {t.home.rh} {humidityPct}%
               </span>
             </div>
             <div
-              className="text-xs font-semibold mt-0.5 truncate"
+              className="text-xs sm:text-sm font-semibold mt-0.5 truncate"
               style={{ color: 'var(--sync-ink-muted)' }}
             >
               {wmo.label} · {wmo.roadHint}
@@ -165,7 +185,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
         <button
           type="button"
           onClick={() => setActiveAppModal('weather')}
-          className="sync-press shrink-0 px-3 min-h-[38px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+          className="sync-press shrink-0 px-3 min-h-[40px] rounded-lg border text-xs sm:text-sm font-bold whitespace-nowrap"
           style={{
             backgroundColor: 'var(--sync-surface-raised)',
             borderColor: 'var(--sync-border)',
@@ -176,22 +196,31 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
         </button>
       </div>
 
-      {/* Driving Metrics Strip (Rain Now, Wind, Visibility) */}
+      {/* Driving Metrics Strip (Rain/Snow Now, Wind, Visibility — enlarged for 7" display) */}
       <div className="grid grid-cols-3 gap-2">
         <div
           className="px-2.5 py-1.5 rounded-lg border flex items-center gap-2 min-w-0"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
-            borderColor: precipMmNow >= 0.1 || precipProbNow >= 50 ? 'var(--sync-accent)' : 'var(--sync-border)',
+            borderColor:
+              snowfallCmNow >= 0.05 || precipMmNow >= 0.1 || precipProbNow >= 50
+                ? 'var(--sync-accent)'
+                : 'var(--sync-border)',
           }}
         >
-          <CloudRain className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+          {snowfallCmNow >= 0.05 ? (
+            <Snowflake className="w-5 h-5 shrink-0" style={{ color: '#38bdf8' }} />
+          ) : (
+            <CloudRain className="w-5 h-5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+          )}
           <div className="min-w-0">
-            <div className="text-[10px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+            <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.rainNow}
             </div>
-            <div className="text-xs font-bold truncate tabular-nums" style={{ color: 'var(--sync-ink)' }}>
-              {formatPrecipAmount(precipMmNow, settings.units, true)} · {precipProbNow}%
+            <div className="text-sm sm:text-[15px] font-bold truncate tabular-nums leading-snug" style={{ color: 'var(--sync-ink)' }}>
+              {snowfallCmNow >= 0.05
+                ? `${formatSnowAmount(snowfallCmNow, settings.units, true)} · ${precipProbNow}%`
+                : `${formatPrecipAmount(precipMmNow, settings.units, true)} · ${precipProbNow}%`}
             </div>
           </div>
         </div>
@@ -203,12 +232,12 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             borderColor: 'var(--sync-border)',
           }}
         >
-          <Wind className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+          <Wind className="w-5 h-5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
           <div className="min-w-0">
-            <div className="text-[10px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+            <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.wind}
             </div>
-            <div className="text-xs font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
+            <div className="text-sm sm:text-[15px] font-bold truncate leading-snug" style={{ color: 'var(--sync-ink)' }}>
               {windValue}
             </div>
           </div>
@@ -221,21 +250,21 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             borderColor: 'var(--sync-border)',
           }}
         >
-          <Eye className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+          <Eye className="w-5 h-5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
           <div className="min-w-0">
-            <div className="text-[10px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+            <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.visibility}
             </div>
-            <div className="text-xs font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
+            <div className="text-sm sm:text-[15px] font-bold truncate leading-snug" style={{ color: 'var(--sync-ink)' }}>
               {visibilityValue}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Forecast Card: Rain Precipitation 8h Chart OR Hourly Outlook */}
+      {/* Bottom Forecast Card: Rain/Snow Precipitation 8h Chart OR Hourly Outlook */}
       <div
-        className="flex-1 min-h-0 rounded-xl border p-2.5 flex flex-col gap-2"
+        className="flex-1 min-h-0 rounded-xl border p-2.5 flex flex-col gap-1.5"
         style={{
           backgroundColor: 'var(--sync-surface-subtle)',
           borderColor: 'var(--sync-border)',
@@ -243,8 +272,12 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
       >
         <div className="flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Droplets className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-            <span className="text-[11px] font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
+            {hasSnowInTimeline ? (
+              <Snowflake className="w-4 h-4 shrink-0" style={{ color: '#38bdf8' }} />
+            ) : (
+              <Droplets className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+            )}
+            <span className="text-xs sm:text-sm font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
               {stripMode === 'rain' ? rainSummary : t.home.upcoming2h}
             </span>
           </div>
@@ -259,7 +292,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             <button
               type="button"
               onClick={() => setStripMode('rain')}
-              className="sync-press px-2 py-1 rounded text-[10px] font-bold"
+              className="sync-press px-2.5 py-1 rounded text-xs font-bold"
               style={{
                 backgroundColor: stripMode === 'rain' ? 'var(--sync-accent)' : 'transparent',
                 color: stripMode === 'rain' ? '#ffffff' : 'var(--sync-ink-muted)',
@@ -270,7 +303,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             <button
               type="button"
               onClick={() => setStripMode('hourly')}
-              className="sync-press px-2 py-1 rounded text-[10px] font-bold"
+              className="sync-press px-2.5 py-1 rounded text-xs font-bold"
               style={{
                 backgroundColor: stripMode === 'hourly' ? 'var(--sync-accent)' : 'transparent',
                 color: stripMode === 'hourly' ? '#ffffff' : 'var(--sync-ink-muted)',
@@ -282,20 +315,22 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
         </div>
 
         {stripMode === 'rain' ? (
-          /* 8-Hour Visual Rain Precipitation Bars + Temperature Line Curve */
+          /* 8-Hour Visual Rain & Snow Precipitation Bars + Temperature Line Curve */
           <RainTempChart
             timeline={rainTimeline}
             units={settings.units}
             formatWeatherTemp={formatWeatherTemp}
             loading={weatherLoading}
             compact
+            adaptiveColor={settings.adaptiveTempLine}
           />
         ) : (
-          /* 2-Hour Temperature & Rain Outlook Cards */
+          /* 2-Hour Temperature & Precipitation Outlook Cards */
           <div className="grid grid-cols-5 gap-1.5 flex-1">
             {hourlySlots.length > 0
               ? hourlySlots.map((slot) => {
                   const slotWmo = describeWmoCode(slot.weatherCode, slot.isDay, lang);
+                  const hasSnow = (slot.snowfallCm ?? 0) >= 0.05;
                   return (
                     <div
                       key={slot.timeIso}
@@ -305,27 +340,35 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
                         borderColor: 'var(--sync-border)',
                       }}
                     >
-                      <span className="text-[10px] font-bold" style={{ color: 'var(--sync-ink-muted)' }}>
+                      <span className="text-xs font-bold" style={{ color: 'var(--sync-ink-muted)' }}>
                         {slot.label}
                       </span>
                       <WeatherGlyph
                         iconKey={slotWmo.iconKey}
-                        className="w-5 h-5"
-                        style={{ color: 'var(--sync-accent)' }}
+                        className="w-6 h-6"
+                        style={{ color: hasSnow ? '#38bdf8' : 'var(--sync-accent)' }}
                       />
                       <span
-                        className="text-xs sm:text-sm font-bold tabular-nums"
+                        className="text-base sm:text-lg font-bold tabular-nums leading-tight"
                         style={{ color: 'var(--sync-ink)' }}
                       >
                         {formatWeatherTemp(slot.tempF)}
                       </span>
                       <span
-                        className="text-[9px] font-semibold tabular-nums"
-                        style={{ color: slot.precipProb >= 30 ? 'var(--sync-accent)' : 'var(--sync-ink-muted)' }}
+                        className="text-[11px] font-semibold tabular-nums truncate max-w-full"
+                        style={{
+                          color: hasSnow
+                            ? '#0284c7'
+                            : slot.precipProb >= 30
+                              ? 'var(--sync-accent)'
+                              : 'var(--sync-ink-muted)',
+                        }}
                       >
-                        {slot.precipMm >= 0.1
-                          ? `${formatPrecipAmount(slot.precipMm, settings.units)} · ${slot.precipProb}%`
-                          : `${slot.precipProb}% ${t.home.rainWord}`}
+                        {hasSnow
+                          ? formatSnowAmount(slot.snowfallCm, settings.units)
+                          : slot.precipMm >= 0.1
+                            ? formatPrecipAmount(slot.precipMm, settings.units)
+                            : `${slot.precipProb}%`}
                       </span>
                     </div>
                   );

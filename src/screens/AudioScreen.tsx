@@ -544,10 +544,10 @@ export const AudioScreen: React.FC = () => {
 
             <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
             {/* Now Playing Column */}
-            <div className="md:col-span-7 flex flex-col justify-between h-full gap-3">
-              <div className="flex items-center gap-4">
+            <div className="md:col-span-7 flex flex-col justify-between h-full gap-3 min-h-0">
+              <div className="flex-1 min-h-0 flex items-center gap-4">
                 <div
-                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden border shrink-0 shadow-sm"
+                  className="h-full max-h-[240px] max-w-[52%] aspect-square rounded-2xl overflow-hidden border shrink-0 shadow-md"
                   style={{
                     borderColor: 'var(--sync-border)',
                     backgroundColor: 'var(--sync-surface-subtle)',
@@ -560,32 +560,43 @@ export const AudioScreen: React.FC = () => {
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold mb-1" style={{ color: 'var(--sync-accent)' }}>
-                    <Disc3 className="w-4 h-4 shrink-0" />
-                    <span className="capitalize">
+                <div className="min-w-0 flex-1 flex flex-col justify-center gap-1">
+                  <div
+                    className="flex items-center gap-1.5 text-xs font-semibold mb-0.5"
+                    style={{ color: 'var(--sync-accent)' }}
+                  >
+                    <Disc3 className="w-3.5 h-3.5 shrink-0" />
+                    <span className="capitalize truncate">
                       {nativeMedia?.active && nativeMedia.appName
                         ? `${nativeMedia.appName} · ${t.home.liveSuffix}`
                         : `${audioSource} ${t.audio.audioSuffix}`}
                     </span>
                   </div>
                   <h2
-                    className="font-display text-xl sm:text-2xl font-bold truncate"
+                    className="font-display text-lg sm:text-xl font-bold leading-snug line-clamp-2"
                     style={{ color: 'var(--sync-ink)' }}
                   >
                     {currentTrack.title}
                   </h2>
-                  <div className="text-sm sm:text-base font-medium truncate mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                  <div
+                    className="text-sm font-medium truncate"
+                    style={{ color: 'var(--sync-ink-muted)' }}
+                  >
                     {currentTrack.artist}
                   </div>
-                  <div className="text-xs sm:text-sm truncate mt-0.5" style={{ color: 'var(--sync-ink-subtle)' }}>
-                    {currentTrack.album}
-                  </div>
+                  {currentTrack.album && (
+                    <div
+                      className="text-xs truncate"
+                      style={{ color: 'var(--sync-ink-subtle)' }}
+                    >
+                      {currentTrack.album}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Scrubber */}
-              <div>
+              {/* Full-width Scrubber directly above transport bar */}
+              <div className="shrink-0">
                 <input
                   type="range"
                   min={0}
@@ -593,10 +604,10 @@ export const AudioScreen: React.FC = () => {
                   value={trackElapsedSec}
                   onChange={(e) => seekTrack(Number(e.target.value))}
                   aria-label="Track playback position"
-                  className="w-full accent-[#105dab]"
+                  className="w-full h-1.5 accent-[#105dab]"
                 />
                 <div
-                  className="flex justify-between text-xs font-mono-tabular mt-1"
+                  className="flex justify-between text-[11px] font-mono-tabular mt-0.5"
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
                   <span>{formatSec(trackElapsedSec)}</span>

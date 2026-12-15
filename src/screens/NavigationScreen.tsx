@@ -1,15 +1,20 @@
 import React, { useCallback, useState } from 'react';
 import {
+  Briefcase,
+  Check,
   Compass,
   CornerUpRight,
   Crosshair,
   ExternalLink,
+  Home,
   Loader2,
   MapPin,
   Minus,
   Navigation,
   Plus,
+  RotateCcw,
   Search,
+  ShieldAlert,
   Volume2,
   VolumeX,
   X,
@@ -17,12 +22,16 @@ import {
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { useLauncher } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY, SyncGoogleMap } from '../components/SyncGoogleMap';
+import { SpeedLimitSign } from '../components/SpeedLimitSign';
+import { isOverSpeedLimit } from '../services/speedLimit';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
 import {
   buildGoogleMapsUrl,
   buildWazeUrl,
+  buildYanosikUrl,
   isGmpQuotaError,
   notifyGmpQuotaExceeded,
+  tryLaunchYanosikNative,
 } from '../utils/navHandoff';
 
 interface PlacesSearchDrawerProps {
@@ -31,6 +40,8 @@ interface PlacesSearchDrawerProps {
   onClose: () => void;
   biasLat: number;
   biasLng: number;
+  assignSlot: 'home' | 'work' | null;
+  onAssignComplete: () => void;
 }
 
 const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
@@ -39,9 +50,11 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
   onClose,
   biasLat,
   biasLng,
+  assignSlot,
+  onAssignComplete,
 }) => {
   const placesLib = useMapsLibrary('places');
-  const { setMapDestination, t } = useLauncher();
+  const { setMapDestination, saveQuickPlace, t } = useLauncher();
   const [selectingId, setSelectingId] = useState<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
 
@@ -50,6 +63,20 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
     biasLat,
     biasLng
   );
+
+  const handleSaveCurrentGpsToSlot = () => {
+    if (!assignSlot) return;
+    const label = assignSlot === 'home' ? t.nav.homePlace : t.nav.workPlace;
+    saveQuickPlace(assignSlot, {
+      id: `gps-${assignSlot}-${Date.now()}`,
+      name: label,
+      address: `${biasLat.toFixed(4)}, ${biasLng.toFixed(4)}`,
+      lat: biasLat,
+      lng: biasLng,
+    });
+    onAssignComplete();
+    onClose();
+  };
 
   const handleSelectSuggestion = useCallback(
     async (suggestion: google.maps.places.AutocompleteSuggestion) => {
@@ -75,13 +102,19 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
         const lat = typeof loc.lat === 'function' ? loc.lat() : Number(loc.lat);
         const lng = typeof loc.lng === 'function' ? loc.lng() : Number(loc.lng);
 
-        setMapDestination({
+        const dest = {
           id: place.id || key,
           name: place.displayName || pred.mainText?.text || pred.text.text,
           address: place.formattedAddress || pred.secondaryText?.text || '',
           lat,
           lng,
-        });
+        };
+
+        if (assignSlot) {
+          saveQuickPlace(assignSlot, dest);
+          onAssignComplete();
+        }
+        setMapDestination(dest);
 
         resetSession();
         onQueryChange('');
@@ -96,7 +129,17 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
         setSelectingId(null);
       }
     },
-    [placesLib, setMapDestination, resetSession, onQueryChange, onClose, t]
+    [
+      placesLib,
+      assignSlot,
+      saveQuickPlace,
+      onAssignComplete,
+      setMapDestination,
+      resetSession,
+      onQueryChange,
+      onClose,
+      t,
+    ]
   );
 
   return (
@@ -107,6 +150,33 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
         borderColor: 'var(--sync-border-strong)',
       }}
     >
+      {assignSlot && (
+        <div
+          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-xs"
+          style={{
+            backgroundColor: 'var(--sync-accent-soft)',
+            borderColor: 'var(--sync-accent)',
+            color: 'var(--sync-ink)',
+          }}
+        >
+          <span className="font-bold flex items-center gap-1.5">
+            {assignSlot === 'home' ? (
+              <Home className="w-3.5 h-3.5" style={{ color: 'var(--sync-accent)' }} />
+            ) : (
+              <Briefcase className="w-3.5 h-3.5" style={{ color: 'var(--sync-accent)' }} />
+            )}
+            <span>{assignSlot === 'home' ? t.nav.saveAsHome : t.nav.saveAsWork}</span>
+          </span>
+          <button
+            type="button"
+            onClick={handleSaveCurrentGpsToSlot}
+            className="sync-press px-2 py-1 rounded-md text-[11px] font-bold text-white whitespace-nowrap"
+            style={{ backgroundColor: 'var(--sync-accent)' }}
+          >
+            {t.nav.useCurrentGps}
+          </button>
+        </div>
+      )}
       <div className="flex items-center gap-2">
         <input
           type="text"
@@ -228,9 +298,13 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 export const NavigationScreen: React.FC = () => {
   const {
     nav,
+    trip,
+    resetTrip,
     updateNav,
     cancelRoute,
     requestRealGps,
+    saveQuickPlace,
+    startQuickPlaceRoute,
     formatSpeed,
     formatDistance,
     now,
@@ -240,16 +314,43 @@ export const NavigationScreen: React.FC = () => {
   } = useLauncher();
 
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
+  const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);
   const [query, setQuery] = useState<string>('');
   const [routeError, setRouteError] = useState<string | null>(null);
 
   const speed = formatSpeed(nav.speedMph);
+  const overspeed = isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
   const originCenter = nav.gpsCoords
     ? { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon }
     : nav.mapCenter;
 
   const wazeUrl = buildWazeUrl(nav.activeMapDestination, originCenter);
   const googleMapsUrl = buildGoogleMapsUrl(nav.activeMapDestination, originCenter);
+  const yanosikUrl = buildYanosikUrl(nav.activeMapDestination, originCenter);
+
+  const tripMiles = trip.distanceMeters / 1609.344;
+  const avgSpeedMph =
+    trip.movingSeconds >= 10 ? (trip.distanceMeters / trip.movingSeconds) * 2.23694 : 0;
+  const avgSpeed = formatSpeed(avgSpeedMph);
+  const tripTotalMin = Math.floor(trip.movingSeconds / 60);
+  const tripTimeLabel =
+    tripTotalMin >= 60
+      ? `${Math.floor(tripTotalMin / 60)}h ${String(tripTotalMin % 60).padStart(2, '0')}m`
+      : `${tripTotalMin}m ${String(Math.floor(trip.movingSeconds % 60)).padStart(2, '0')}s`;
+
+  const isSavedAsHome =
+    Boolean(nav.activeMapDestination && settings.savedPlaces.home) &&
+    settings.savedPlaces.home?.id === nav.activeMapDestination?.id;
+  const isSavedAsWork =
+    Boolean(nav.activeMapDestination && settings.savedPlaces.work) &&
+    settings.savedPlaces.work?.id === nav.activeMapDestination?.id;
+
+  const handleQuickPlaceTap = (slot: 'home' | 'work') => {
+    if (!startQuickPlaceRoute(slot)) {
+      setAssignSlot(slot);
+      setSearchOpen(true);
+    }
+  };
 
   const cycleViewMode = () => {
     const order: Array<'2d-heading' | '2d-north' | '3d'> = ['2d-heading', '3d', '2d-north'];
@@ -344,56 +445,191 @@ export const NavigationScreen: React.FC = () => {
                 </button>
               </div>
 
+              {/* Save active destination as Home / Work */}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    nav.activeMapDestination && saveQuickPlace('home', nav.activeMapDestination)
+                  }
+                  className="sync-press flex-1 flex items-center justify-center gap-1 min-h-[32px] px-2 rounded-lg border text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: isSavedAsHome
+                      ? 'var(--sync-accent-soft)'
+                      : 'var(--sync-surface-subtle)',
+                    borderColor: isSavedAsHome ? 'var(--sync-accent)' : 'var(--sync-border)',
+                    color: isSavedAsHome ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
+                  }}
+                >
+                  {isSavedAsHome ? (
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <Home className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {isSavedAsHome ? t.nav.savedAsHome : t.nav.saveAsHome}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    nav.activeMapDestination && saveQuickPlace('work', nav.activeMapDestination)
+                  }
+                  className="sync-press flex-1 flex items-center justify-center gap-1 min-h-[32px] px-2 rounded-lg border text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: isSavedAsWork
+                      ? 'var(--sync-accent-soft)'
+                      : 'var(--sync-surface-subtle)',
+                    borderColor: isSavedAsWork ? 'var(--sync-accent)' : 'var(--sync-border)',
+                    color: isSavedAsWork ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
+                  }}
+                >
+                  {isSavedAsWork ? (
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <Briefcase className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {isSavedAsWork ? t.nav.savedAsWork : t.nav.saveAsWork}
+                  </span>
+                </button>
+              </div>
+
               {/* Direct Android App Handoff Row for Active Destination */}
-              <div className="grid grid-cols-2 gap-1.5 pt-1 border-t" style={{ borderColor: 'var(--sync-border)' }}>
+              <div className="grid grid-cols-3 gap-1.5 pt-1 border-t" style={{ borderColor: 'var(--sync-border)' }}>
                 <a
                   href={wazeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="sync-press flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 rounded-lg text-xs font-bold text-white"
+                  className="sync-press flex items-center justify-center gap-1 min-h-[38px] px-2 rounded-lg text-xs font-bold text-white"
                   style={{ backgroundColor: '#0284c7' }}
                 >
                   <Navigation className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.nav.openInWaze}</span>
-                  <ExternalLink className="w-3 h-3 opacity-80 shrink-0" />
+                  <span>Waze</span>
                 </a>
                 <a
                   href={googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="sync-press flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 rounded-lg text-xs font-bold text-white"
+                  className="sync-press flex items-center justify-center gap-1 min-h-[38px] px-2 rounded-lg text-xs font-bold text-white"
                   style={{ backgroundColor: '#15803d' }}
                 >
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
-                  <span>Google Maps</span>
-                  <ExternalLink className="w-3 h-3 opacity-80 shrink-0" />
+                  <span>Maps</span>
+                </a>
+                <a
+                  href={yanosikUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    if (tryLaunchYanosikNative(nav.activeMapDestination)) {
+                      e.preventDefault();
+                    }
+                  }}
+                  className="sync-press flex items-center justify-center gap-1 min-h-[38px] px-2 rounded-lg text-xs font-bold text-white"
+                  style={{ backgroundColor: '#dc2626' }}
+                >
+                  <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                  <span>Yanosik</span>
                 </a>
               </div>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setSearchOpen((s) => !s)}
-            className="sync-press flex items-center gap-2.5 px-3.5 min-h-[46px] rounded-xl border shadow-md text-left"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: 'var(--sync-border-strong)',
-              color: 'var(--sync-ink)',
-            }}
-          >
-            <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-            <span className="text-sm font-semibold truncate">{t.nav.searchDestination}</span>
-          </button>
+          <div className="flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setAssignSlot(null);
+                setSearchOpen((s) => !s);
+              }}
+              className="sync-press flex items-center gap-2.5 px-3.5 min-h-[46px] rounded-xl border shadow-md text-left"
+              style={{
+                backgroundColor: 'var(--sync-surface-raised)',
+                borderColor: 'var(--sync-border-strong)',
+                color: 'var(--sync-ink)',
+              }}
+            >
+              <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+              <span className="text-sm font-semibold truncate">{t.nav.searchDestination}</span>
+            </button>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleQuickPlaceTap('home')}
+                className="sync-press flex items-center gap-2 px-3 min-h-[40px] rounded-xl border shadow-sm text-left min-w-0"
+                style={{
+                  backgroundColor: 'var(--sync-surface-raised)',
+                  borderColor: settings.savedPlaces.home
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-border-strong)',
+                }}
+              >
+                <Home className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                <div className="min-w-0">
+                  <div
+                    className="text-xs font-bold truncate"
+                    style={{ color: 'var(--sync-ink)' }}
+                  >
+                    {settings.savedPlaces.home ? t.nav.homePlace : t.nav.setHome}
+                  </div>
+                  {settings.savedPlaces.home && (
+                    <div
+                      className="text-[10px] truncate"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      {settings.savedPlaces.home.name}
+                    </div>
+                  )}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleQuickPlaceTap('work')}
+                className="sync-press flex items-center gap-2 px-3 min-h-[40px] rounded-xl border shadow-sm text-left min-w-0"
+                style={{
+                  backgroundColor: 'var(--sync-surface-raised)',
+                  borderColor: settings.savedPlaces.work
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-border-strong)',
+                }}
+              >
+                <Briefcase className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                <div className="min-w-0">
+                  <div
+                    className="text-xs font-bold truncate"
+                    style={{ color: 'var(--sync-ink)' }}
+                  >
+                    {settings.savedPlaces.work ? t.nav.workPlace : t.nav.setWork}
+                  </div>
+                  {settings.savedPlaces.work && (
+                    <div
+                      className="text-[10px] truncate"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      {settings.savedPlaces.work.name}
+                    </div>
+                  )}
+                </div>
+              </button>
+            </div>
+          </div>
         )}
 
         {searchOpen && GOOGLE_MAPS_API_KEY && (
           <PlacesSearchDrawer
             query={query}
             onQueryChange={setQuery}
-            onClose={() => setSearchOpen(false)}
+            onClose={() => {
+              setSearchOpen(false);
+              setAssignSlot(null);
+            }}
             biasLat={originCenter.lat}
             biasLng={originCenter.lng}
+            assignSlot={assignSlot}
+            onAssignComplete={() => setAssignSlot(null)}
           />
         )}
       </div>
@@ -481,19 +717,29 @@ export const NavigationScreen: React.FC = () => {
         </button>
       </div>
 
-      {/* Bottom Bar: Speedometer, GPS/Status Strip, and One-Tap Waze & Google Maps Launchers */}
+      {/* Bottom Bar: Speedometer, GPS Trip Computer, and One-Tap Yanosik / Waze / Google Maps */}
       <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
-        <div className="flex items-center gap-2 pointer-events-auto">
+        <div className="flex items-center gap-2 pointer-events-auto min-w-0">
+          {nav.speedLimit && (
+            <SpeedLimitSign
+              limitKmh={nav.speedLimit.limitKmh}
+              units={settings.units}
+              overspeed={overspeed}
+              size="lg"
+              roadName={nav.speedLimit.roadName}
+              titlePrefix={t.nav.speedLimit}
+            />
+          )}
           <div
-            className="flex items-baseline gap-1.5 px-3.5 py-2 rounded-xl border shadow-md"
+            className="flex items-baseline gap-1.5 px-3 py-2 rounded-xl border shadow-md shrink-0"
             style={{
               backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: 'var(--sync-border-strong)',
+              borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
             }}
           >
             <span
               className="font-mono-tabular text-2xl font-bold leading-none"
-              style={{ color: 'var(--sync-ink)' }}
+              style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
             >
               {speed.value}
             </span>
@@ -502,44 +748,99 @@ export const NavigationScreen: React.FC = () => {
             </span>
           </div>
 
-          {nav.gpsCoords && (
-            <div
-              className="hidden sm:flex items-center px-3 min-h-[44px] rounded-xl border shadow-md text-xs font-mono-tabular"
+          <div
+            className="hidden sm:flex items-center gap-2.5 px-3 min-h-[44px] rounded-xl border shadow-md"
+            style={{
+              backgroundColor: 'var(--sync-surface-raised)',
+              borderColor: 'var(--sync-border-strong)',
+            }}
+          >
+            <div className="flex items-center gap-2.5 text-xs">
+              <div>
+                <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--sync-ink-subtle)' }}>
+                  {t.nav.tripDistance}
+                </div>
+                <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {formatDistance(tripMiles)}
+                </div>
+              </div>
+              <div className="h-5 w-px" style={{ backgroundColor: 'var(--sync-border)' }} />
+              <div>
+                <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--sync-ink-subtle)' }}>
+                  {t.nav.tripTime}
+                </div>
+                <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {tripTimeLabel}
+                </div>
+              </div>
+              <div className="h-5 w-px hidden md:block" style={{ backgroundColor: 'var(--sync-border)' }} />
+              <div className="hidden md:block">
+                <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--sync-ink-subtle)' }}>
+                  {t.nav.tripAvg}
+                </div>
+                <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {avgSpeed.value} {avgSpeed.unit}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={resetTrip}
+              title={t.nav.resetTrip}
+              aria-label={t.nav.resetTrip}
+              className="sync-press flex items-center justify-center w-8 h-8 rounded-lg border shrink-0"
               style={{
-                backgroundColor: 'var(--sync-surface-raised)',
-                borderColor: 'var(--sync-border-strong)',
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: 'var(--sync-border)',
                 color: 'var(--sync-ink-muted)',
               }}
             >
-              GPS {nav.gpsCoords.lat.toFixed(4)}, {nav.gpsCoords.lon.toFixed(4)}
-            </div>
-          )}
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Native Android Head Unit Navigation App Handoff Buttons */}
-        <div className="flex items-center gap-2 pointer-events-auto">
+        <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
+          <a
+            href={yanosikUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => {
+              if (tryLaunchYanosikNative(nav.activeMapDestination)) {
+                e.preventDefault();
+              }
+            }}
+            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
+            style={{ backgroundColor: '#dc2626', borderColor: '#b91c1c' }}
+          >
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+            <span>Yanosik</span>
+          </a>
+
           <a
             href={wazeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
+            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
             style={{ backgroundColor: '#0284c7', borderColor: '#0369a1' }}
           >
             <Navigation className="w-4 h-4 shrink-0" />
             <span>Waze</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0" />
+            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0 hidden md:inline" />
           </a>
 
           <a
             href={googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
+            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
             style={{ backgroundColor: '#15803d', borderColor: '#166534' }}
           >
             <MapPin className="w-4 h-4 shrink-0" />
             <span>Google Maps</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0" />
+            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0 hidden md:inline" />
           </a>
         </div>
       </div>

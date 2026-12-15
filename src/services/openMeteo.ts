@@ -17,12 +17,15 @@ export interface WmoDescription {
   iconKey: WeatherIconKey;
 }
 
+export type PrecipType = 'none' | 'rain' | 'snow' | 'mixed';
+
 export interface HourlyWeatherPoint {
   timeIso: string;
   label: string;
   tempF: number;
   precipProb: number;
   precipMm: number;
+  snowfallCm: number;
   weatherCode: number;
   isDay: boolean;
 }
@@ -32,7 +35,9 @@ export interface RainTimelinePoint {
   label: string;
   tempF: number;
   precipMm: number;
+  snowfallCm: number;
   precipProb: number;
+  precipType: PrecipType;
   intensity: 'none' | 'light' | 'moderate' | 'heavy';
 }
 
@@ -43,6 +48,7 @@ export interface DailyWeatherPoint {
   lowF: number;
   precipProbMax: number;
   precipSumMm: number;
+  snowfallSumCm: number;
   weatherCode: number;
 }
 
@@ -63,10 +69,13 @@ export interface LiveWeatherData {
     visibilityMeters: number | null;
     precipProbNow: number;
     precipMmNow: number;
+    snowfallCmNow: number;
   };
   hourly: HourlyWeatherPoint[];
   rainTimeline: RainTimelinePoint[];
   daily: DailyWeatherPoint[];
+  sunriseIso: string | null;
+  sunsetIso: string | null;
 }
 
 export interface OpenMeteoCityResult {
@@ -103,6 +112,18 @@ export function formatPrecipAmount(mm: number, units: UnitSystem, includePerHour
   return `${inches.toFixed(2)} in${suffix}`;
 }
 
+export function formatSnowAmount(cm: number, units: UnitSystem, includePerHour = false): string {
+  const safeCm = Math.max(0, Number.isFinite(cm) ? cm : 0);
+  const suffix = includePerHour ? '/h' : '';
+  if (units === 'metric') {
+    if (safeCm === 0) return `0 cm${suffix}`;
+    return `${safeCm < 10 ? safeCm.toFixed(1) : Math.round(safeCm)} cm${suffix}`;
+  }
+  const inches = safeCm / 2.54;
+  if (inches < 0.05) return `0.0 in${suffix}`;
+  return `${inches.toFixed(1)} in${suffix}`;
+}
+
 export function describeRainSummary(
   timeline: RainTimelinePoint[],
   units: UnitSystem,
@@ -112,7 +133,9 @@ export function describeRainSummary(
   if (!timeline || timeline.length === 0) {
     return isPl ? 'Prognoza opadów niedostępna' : 'Precipitation forecast unavailable';
   }
-  const wetSlots = timeline.filter((s) => s.precipMm >= 0.1 || s.precipProb >= 40);
+  const wetSlots = timeline.filter(
+    (s) => s.precipMm >= 0.1 || s.snowfallCm >= 0.05 || s.precipProb >= 40
+  );
   if (wetSlots.length === 0) {
     const maxProb = Math.max(...timeline.map((s) => s.precipProb));
     if (isPl) {
@@ -122,38 +145,79 @@ export function describeRainSummary(
     }
     return maxProb > 0
       ? `Dry for the next ${timeline.length}h · max ${maxProb}% chance`
-      : `No rain expected for the next ${timeline.length} hours`;
+      : `No precipitation expected for the next ${timeline.length} hours`;
   }
 
-  const peak = timeline.reduce((best, cur) =>
-    cur.precipMm > best.precipMm || (cur.precipMm === best.precipMm && cur.precipProb > best.precipProb)
-      ? cur
-      : best
-  );
+  const hasSnow = timeline.some((s) => s.precipType === 'snow');
+  const hasMixed = timeline.some((s) => s.precipType === 'mixed');
+  const isSnowDominant = hasSnow || hasMixed;
 
-  const nowWet = timeline[0].precipMm >= 0.1;
+  const peak = timeline.reduce((best, cur) => {
+    const curScore = Math.max(cur.precipMm, cur.snowfallCm * 1.4);
+    const bestScore = Math.max(best.precipMm, best.snowfallCm * 1.4);
+    return curScore > bestScore || (curScore === bestScore && cur.precipProb > best.precipProb)
+      ? cur
+      : best;
+  });
+
+  const peakStr =
+    peak.snowfallCm >= 0.05
+      ? formatSnowAmount(peak.snowfallCm, units, true)
+      : formatPrecipAmount(peak.precipMm, units, true);
+
+  const nowWet = timeline[0].precipMm >= 0.1 || timeline[0].snowfallCm >= 0.05;
   if (nowWet) {
-    const clearing = timeline.slice(1).find((s) => s.precipMm < 0.1 && s.precipProb < 35);
-    const rateStr = formatPrecipAmount(timeline[0].precipMm, units, true);
+    const clearing = timeline
+      .slice(1)
+      .find((s) => s.precipMm < 0.1 && s.snowfallCm < 0.05 && s.precipProb < 35);
+    const nowIsSnow = timeline[0].precipType === 'snow';
+    const nowIsMixed = timeline[0].precipType === 'mixed';
+    const rateStr =
+      timeline[0].snowfallCm >= 0.05
+        ? formatSnowAmount(timeline[0].snowfallCm, units, true)
+        : formatPrecipAmount(timeline[0].precipMm, units, true);
+    const nowWord = isPl
+      ? nowIsMixed
+        ? 'Deszcz ze śniegiem teraz'
+        : nowIsSnow
+          ? 'Śnieg teraz'
+          : 'Opady teraz'
+      : nowIsMixed
+        ? 'Sleet / mix now'
+        : nowIsSnow
+          ? 'Snow now'
+          : 'Rain now';
     if (clearing) {
       return isPl
-        ? `Opady teraz (${rateStr}) · słabną ok. ${clearing.label}`
-        : `Rain now (${rateStr}) · easing near ${clearing.label}`;
+        ? `${nowWord} (${rateStr}) · słabnie ok. ${clearing.label}`
+        : `${nowWord} (${rateStr}) · easing near ${clearing.label}`;
     }
     return isPl
-      ? `Opady utrzymują się · maks. ${formatPrecipAmount(peak.precipMm, units, true)} o ${peak.label}`
-      : `Rain continuing · peak ${formatPrecipAmount(peak.precipMm, units, true)} at ${peak.label}`;
+      ? `${nowIsSnow ? 'Śnieg utrzymuje się' : 'Opady utrzymują się'} · maks. ${peakStr} o ${peak.label}`
+      : `${nowIsSnow ? 'Snow continuing' : 'Precipitation continuing'} · peak ${peakStr} at ${peak.label}`;
   }
 
   const firstWet = wetSlots[0];
-  if (peak.precipMm >= 0.1) {
+  const noun = isPl
+    ? hasMixed
+      ? 'Deszcz ze śniegiem'
+      : hasSnow
+        ? 'Śnieg'
+        : 'Deszcz'
+    : hasMixed
+      ? 'Sleet / mix'
+      : hasSnow
+        ? 'Snow'
+        : 'Rain';
+
+  if (peak.precipMm >= 0.1 || peak.snowfallCm >= 0.05) {
     return isPl
-      ? `Deszcz ok. ${firstWet.label} · maks. ${formatPrecipAmount(peak.precipMm, units, true)} (${peak.precipProb}%)`
-      : `Rain around ${firstWet.label} · peak ${formatPrecipAmount(peak.precipMm, units, true)} (${peak.precipProb}%)`;
+      ? `${noun} ok. ${firstWet.label} · maks. ${peakStr} (${peak.precipProb}%)`
+      : `${noun} around ${firstWet.label} · peak ${peakStr} (${peak.precipProb}%)`;
   }
   return isPl
-    ? `Możliwy deszcz ok. ${firstWet.label} · do ${peak.precipProb}%`
-    : `Chance of rain near ${firstWet.label} · up to ${peak.precipProb}%`;
+    ? `${isSnowDominant ? 'Możliwy śnieg' : 'Możliwy deszcz'} ok. ${firstWet.label} · do ${peak.precipProb}%`
+    : `${isSnowDominant ? 'Chance of snow' : 'Chance of rain'} near ${firstWet.label} · up to ${peak.precipProb}%`;
 }
 
 export function describeWmoCode(code: number, isDay = true, lang: AppLanguage = 'pl'): WmoDescription {
@@ -311,8 +375,8 @@ function formatDayLabel(isoDate: string, index: number, lang: AppLanguage): stri
   if (index === 0) return lang === 'pl' ? 'Dziś' : 'Today';
   const dt = new Date(`${isoDate}T12:00:00`);
   if (Number.isNaN(dt.getTime())) return isoDate;
-  const raw = dt.toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-US', { weekday: 'short' });
-  return raw.charAt(0).toUpperCase() + raw.slice(1).replace(/\.$/, '');
+  const raw = dt.toLocaleDateString(lang === 'pl' ? 'pl-PL' : 'en-US', { weekday: 'long' });
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
 /**
@@ -329,11 +393,11 @@ export async function fetchOpenMeteoWeather(
     latitude: lat.toFixed(4),
     longitude: lng.toFixed(4),
     current:
-      'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,is_day',
+      'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,snowfall,weather_code,wind_speed_10m,wind_direction_10m,is_day',
     hourly:
-      'temperature_2m,precipitation_probability,precipitation,rain,weather_code,visibility,is_day',
+      'temperature_2m,precipitation_probability,precipitation,rain,snowfall,weather_code,visibility,is_day',
     daily:
-      'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum',
+      'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,sunrise,sunset',
     temperature_unit: 'fahrenheit',
     wind_speed_unit: 'mph',
     timezone: 'auto',
@@ -370,6 +434,10 @@ export async function fetchOpenMeteoWeather(
     Number(cur.rain ?? 0),
     Number(hourlyRaw?.precipitation?.[startIdx] ?? 0)
   );
+  const snowfallCmNow = Math.max(
+    Number(cur.snowfall ?? 0),
+    Number(hourlyRaw?.snowfall?.[startIdx] ?? 0)
+  );
 
   // Build 5 upcoming slots spaced every 2 hours starting from current hour
   const hourly: HourlyWeatherPoint[] = [];
@@ -380,34 +448,49 @@ export async function fetchOpenMeteoWeather(
       Number(hourlyRaw?.precipitation?.[idx] ?? 0),
       Number(hourlyRaw?.rain?.[idx] ?? 0)
     );
+    const snowfallCm = Number(hourlyRaw?.snowfall?.[idx] ?? 0);
     hourly.push({
       timeIso: hourlyTimes[idx],
       label: step === 0 ? (lang === 'pl' ? 'Teraz' : 'Now') : formatHourLabel(hourlyTimes[idx], clock24h, lang),
       tempF: Math.round(Number(hourlyRaw?.temperature_2m?.[idx] ?? cur.temperature_2m)),
       precipProb: Math.round(Number(hourlyRaw?.precipitation_probability?.[idx] ?? 0)),
       precipMm: Number(precipMm.toFixed(2)),
+      snowfallCm: Number(snowfallCm.toFixed(2)),
       weatherCode: Number(hourlyRaw?.weather_code?.[idx] ?? cur.weather_code ?? 0),
       isDay: Number(hourlyRaw?.is_day?.[idx] ?? cur.is_day ?? 1) === 1,
     });
   }
 
-  // Build 8 consecutive hourly rain precipitation bars starting from current hour
+  // Build 8 consecutive hourly rain/snow precipitation bars starting from current hour
   const rainTimeline: RainTimelinePoint[] = [];
   for (let step = 0; step < 8; step++) {
     const idx = startIdx + step;
     if (idx >= hourlyTimes.length) break;
-    const precipMm = Math.max(
-      Number(hourlyRaw?.precipitation?.[idx] ?? 0),
-      Number(hourlyRaw?.rain?.[idx] ?? 0)
-    );
+    const rainMm = Number(hourlyRaw?.rain?.[idx] ?? 0);
+    const precipMm = Math.max(Number(hourlyRaw?.precipitation?.[idx] ?? 0), rainMm);
+    const snowfallCm = Number(hourlyRaw?.snowfall?.[idx] ?? 0);
+    const wmoCode = Number(hourlyRaw?.weather_code?.[idx] ?? cur.weather_code ?? 0);
+    const isSnowCode = (wmoCode >= 71 && wmoCode <= 77) || wmoCode === 85 || wmoCode === 86;
     const precipProb = Math.round(Number(hourlyRaw?.precipitation_probability?.[idx] ?? 0));
+
+    let precipType: PrecipType = 'none';
+    if (snowfallCm >= 0.05 && rainMm >= 0.1) {
+      precipType = 'mixed';
+    } else if (snowfallCm >= 0.05 || (isSnowCode && precipMm >= 0.05)) {
+      precipType = 'snow';
+    } else if (precipMm >= 0.05) {
+      precipType = 'rain';
+    }
+
     rainTimeline.push({
       timeIso: hourlyTimes[idx],
       label: step === 0 ? (lang === 'pl' ? 'Teraz' : 'Now') : formatHourLabel(hourlyTimes[idx], clock24h, lang),
       tempF: Math.round(Number(hourlyRaw?.temperature_2m?.[idx] ?? cur.temperature_2m)),
       precipMm: Number(precipMm.toFixed(2)),
+      snowfallCm: Number(snowfallCm.toFixed(2)),
       precipProb,
-      intensity: classifyRainIntensity(precipMm),
+      precipType,
+      intensity: classifyRainIntensity(Math.max(precipMm, snowfallCm * 1.4)),
     });
   }
 
@@ -419,6 +502,7 @@ export async function fetchOpenMeteoWeather(
     lowF: Math.round(Number(dailyRaw?.temperature_2m_min?.[i] ?? cur.temperature_2m)),
     precipProbMax: Math.round(Number(dailyRaw?.precipitation_probability_max?.[i] ?? 0)),
     precipSumMm: Number(Number(dailyRaw?.precipitation_sum?.[i] ?? 0).toFixed(1)),
+    snowfallSumCm: Number(Number(dailyRaw?.snowfall_sum?.[i] ?? 0).toFixed(1)),
     weatherCode: Number(dailyRaw?.weather_code?.[i] ?? cur.weather_code ?? 0),
   }));
 
@@ -441,10 +525,13 @@ export async function fetchOpenMeteoWeather(
       visibilityMeters,
       precipProbNow,
       precipMmNow: Number(precipMmNow.toFixed(2)),
+      snowfallCmNow: Number(snowfallCmNow.toFixed(2)),
     },
     hourly,
     rainTimeline,
     daily,
+    sunriseIso: typeof dailyRaw?.sunrise?.[0] === 'string' ? dailyRaw.sunrise[0] : null,
+    sunsetIso: typeof dailyRaw?.sunset?.[0] === 'string' ? dailyRaw.sunset[0] : null,
   };
 }
 
