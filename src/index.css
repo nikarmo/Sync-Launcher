@@ -455,11 +455,12 @@
 /* Optional Sync 3.4 sliding highlight for bottom dock */
 .sync-dock-slider {
   will-change: transform, opacity;
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  transition: transform var(--sync-dock-slide-duration, 280ms) cubic-bezier(0.22, 1, 0.36, 1),
+              opacity var(--sync-dock-fade-duration, 180ms) ease;
 }
 .sync-dock-slider-instant {
   will-change: opacity;
-  transition: opacity 180ms ease;
+  transition: opacity var(--sync-dock-fade-duration, 180ms) ease;
 }
 
 /* Sync 3 subtle brushed surface highlight */

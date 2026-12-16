@@ -30,6 +30,8 @@ export const BottomDock: React.FC = () => {
   }, [activeIndex]);
 
   const useSlider = settings.dockSlideAnimation;
+  const slideDurationMs = Math.max(140, Math.min(700, Math.round(settings.dockSlideDurationMs || 280)));
+  const fadeDurationMs = Math.max(100, Math.round(slideDurationMs * 0.64));
   const isMy20Icons = settings.iconStyle === 'sync34-my20';
 
   return (
@@ -49,12 +51,16 @@ export const BottomDock: React.FC = () => {
           className={`pointer-events-none absolute inset-y-0 left-0 z-[5] ${
             shouldSlide ? 'sync-dock-slider' : 'sync-dock-slider-instant'
           }`}
-          style={{
-            width: `${100 / DOCK_ITEMS.length}%`,
-            transform: `translate3d(${displayIndex * 100}%, 0, 0)`,
-            opacity: activeIndex >= 0 ? 1 : 0,
-            background: 'var(--sync-dock-active-bg, var(--sync-accent))',
-          }}
+          style={
+            {
+              width: `${100 / DOCK_ITEMS.length}%`,
+              transform: `translate3d(${displayIndex * 100}%, 0, 0)`,
+              opacity: activeIndex >= 0 ? 1 : 0,
+              background: 'var(--sync-dock-active-bg, var(--sync-accent))',
+              '--sync-dock-slide-duration': `${slideDurationMs}ms`,
+              '--sync-dock-fade-duration': `${fadeDurationMs}ms`,
+            } as React.CSSProperties
+          }
         >
           {/* Soft dark vertical side shadows cast onto adjacent dock tabs */}
           <span

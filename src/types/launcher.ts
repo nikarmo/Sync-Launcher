@@ -226,6 +226,7 @@ export interface LauncherSettings {
   speedLimitMode: SpeedLimitMode;
   iconStyle: IconStyle;
   dockSlideAnimation: boolean;
+  dockSlideDurationMs: number;
   homeContactsCollapsed: boolean;
   mapProvider: MapProvider;
   volumeControlMode: VolumeControlMode;

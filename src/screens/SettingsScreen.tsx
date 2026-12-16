@@ -819,35 +819,138 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div
-              className="flex items-center justify-between gap-3 pt-4 border-t"
+              className="flex flex-col gap-3.5 pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
-              <div>
-                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  {t.settings.dockSlideTitle}
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.dockSlideTitle}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.dockSlideDesc}
+                  </div>
                 </div>
-                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  {t.settings.dockSlideDesc}
-                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSettings({ dockSlideAnimation: !settings.dockSlideAnimation })
+                  }
+                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                  style={{
+                    backgroundColor: settings.dockSlideAnimation
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface-subtle)',
+                    borderColor: settings.dockSlideAnimation
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border)',
+                    color: settings.dockSlideAnimation ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  {settings.dockSlideAnimation ? t.common.enabled : t.common.disabled}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  updateSettings({ dockSlideAnimation: !settings.dockSlideAnimation })
-                }
-                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                style={{
-                  backgroundColor: settings.dockSlideAnimation
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: settings.dockSlideAnimation
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-border)',
-                  color: settings.dockSlideAnimation ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                {settings.dockSlideAnimation ? t.common.enabled : t.common.disabled}
-              </button>
+
+              {settings.dockSlideAnimation && (
+                <div
+                  className="flex flex-col gap-3 p-3.5 rounded-xl border"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                        {t.settings.dockSlideSpeedTitle}
+                      </div>
+                      <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {t.settings.dockSlideSpeedDesc}
+                      </div>
+                    </div>
+                    <span
+                      className="text-sm font-bold tabular-nums shrink-0 px-2.5 py-1 rounded-md border"
+                      style={{
+                        backgroundColor: 'var(--sync-surface)',
+                        borderColor: 'var(--sync-border)',
+                        color: 'var(--sync-accent)',
+                      }}
+                    >
+                      {settings.dockSlideDurationMs} ms
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { ms: 180, label: t.settings.dockSlideSpeedFast },
+                      { ms: 280, label: t.settings.dockSlideSpeedDefault },
+                      { ms: 420, label: t.settings.dockSlideSpeedSlower },
+                      { ms: 600, label: t.settings.dockSlideSpeedSlow },
+                    ].map((preset) => {
+                      const active = settings.dockSlideDurationMs === preset.ms;
+                      return (
+                        <button
+                          key={preset.ms}
+                          type="button"
+                          onClick={() => updateSettings({ dockSlideDurationMs: preset.ms })}
+                          className="sync-press flex flex-col items-center justify-center px-2 py-2 min-h-[46px] rounded-lg border text-center"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--sync-accent)'
+                              : 'var(--sync-surface)',
+                            borderColor: active
+                              ? 'var(--sync-accent)'
+                              : 'var(--sync-border)',
+                            color: active ? '#ffffff' : 'var(--sync-ink)',
+                          }}
+                        >
+                          <span className="text-xs font-bold leading-tight whitespace-nowrap">
+                            {preset.label}
+                          </span>
+                          <span
+                            className="text-[11px] tabular-nums leading-tight mt-0.5"
+                            style={{
+                              color: active
+                                ? 'rgba(255, 255, 255, 0.85)'
+                                : 'var(--sync-ink-muted)',
+                            }}
+                          >
+                            {preset.ms} ms
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-3 pt-0.5">
+                    <span
+                      className="text-[11px] font-semibold tabular-nums shrink-0"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      140 ms
+                    </span>
+                    <input
+                      type="range"
+                      min={140}
+                      max={700}
+                      step={20}
+                      value={settings.dockSlideDurationMs}
+                      aria-label={t.settings.dockSlideSpeedTitle}
+                      onChange={(e) =>
+                        updateSettings({ dockSlideDurationMs: Number(e.target.value) })
+                      }
+                      className="flex-1 h-2 rounded-full appearance-none cursor-pointer accent-[var(--sync-accent)]"
+                      style={{ backgroundColor: 'var(--sync-border-strong)' }}
+                    />
+                    <span
+                      className="text-[11px] font-semibold tabular-nums shrink-0"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      700 ms
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div

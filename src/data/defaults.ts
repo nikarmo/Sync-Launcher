@@ -385,6 +385,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   speedLimitMode: 'topbar',
   iconStyle: 'modern',
   dockSlideAnimation: false,
+  dockSlideDurationMs: 280,
   homeContactsCollapsed: false,
   mapProvider: 'osm',
   volumeControlMode: 'internal',

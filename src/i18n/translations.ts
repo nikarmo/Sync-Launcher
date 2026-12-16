@@ -357,6 +357,12 @@ export interface TranslationBundle {
     iconStyleSync34My20Desc: string;
     dockSlideTitle: string;
     dockSlideDesc: string;
+    dockSlideSpeedTitle: string;
+    dockSlideSpeedDesc: string;
+    dockSlideSpeedFast: string;
+    dockSlideSpeedDefault: string;
+    dockSlideSpeedSlower: string;
+    dockSlideSpeedSlow: string;
     mapProviderTitle: string;
     mapProviderDesc: string;
     mapProviderOsm: string;
@@ -777,6 +783,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       iconStyleSync34My20Desc: 'Termometr, nawigacja w kółku, 2 koła zębate',
       dockSlideTitle: 'Animacja podświetlenia dolnego paska',
       dockSlideDesc: 'Płynne przesuwanie podświetlenia między zakładkami jak w Sync 3.4',
+      dockSlideSpeedTitle: 'Szybkość animacji paska',
+      dockSlideSpeedDesc: 'Dostosuj czas przesuwania podświetlenia między zakładkami (domyślnie 280 ms)',
+      dockSlideSpeedFast: 'Szybka',
+      dockSlideSpeedDefault: 'Domyślna',
+      dockSlideSpeedSlower: 'Wolniejsza',
+      dockSlideSpeedSlow: 'Bardzo wolna',
       mapProviderTitle: 'Dostawca map w nawigacji',
       mapProviderDesc: 'Wybierz OpenStreetMap (bez limitów i klucza API) lub Google Maps',
       mapProviderOsm: 'OpenStreetMap',
@@ -1207,6 +1219,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       iconStyleSync34My20Desc: 'Thermometer, circled nav, 3×2 apps & dual gears',
       dockSlideTitle: 'Sliding Bottom Bar Highlight',
       dockSlideDesc: 'Smoothly glide the active highlight bar across tabs like Sync 3.4',
+      dockSlideSpeedTitle: 'Bar Animation Speed',
+      dockSlideSpeedDesc: 'Adjust how fast the active tab highlight glides across the dock (280 ms default)',
+      dockSlideSpeedFast: 'Fast',
+      dockSlideSpeedDefault: 'Default',
+      dockSlideSpeedSlower: 'Slower',
+      dockSlideSpeedSlow: 'Very Slow',
       mapProviderTitle: 'Navigation Map Provider',
       mapProviderDesc: 'Choose OpenStreetMap (no API key or daily quota) or Google Maps',
       mapProviderOsm: 'OpenStreetMap',

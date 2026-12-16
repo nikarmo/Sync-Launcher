@@ -288,6 +288,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       iconStyle: persisted.settings?.iconStyle ?? DEFAULT_SETTINGS.iconStyle,
       dockSlideAnimation:
         persisted.settings?.dockSlideAnimation ?? DEFAULT_SETTINGS.dockSlideAnimation,
+      dockSlideDurationMs:
+        typeof persisted.settings?.dockSlideDurationMs === 'number' &&
+        Number.isFinite(persisted.settings.dockSlideDurationMs)
+          ? Math.max(140, Math.min(700, Math.round(persisted.settings.dockSlideDurationMs)))
+          : DEFAULT_SETTINGS.dockSlideDurationMs,
       homeContactsCollapsed:
         persisted.settings?.homeContactsCollapsed ?? DEFAULT_SETTINGS.homeContactsCollapsed,
       mapProvider: persisted.settings?.mapProvider ?? DEFAULT_SETTINGS.mapProvider,
