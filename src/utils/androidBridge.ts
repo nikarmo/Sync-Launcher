@@ -72,6 +72,8 @@ export interface Sync3AndroidBridge {
   getSystemBrightnessJson?: () => string;
   openWriteSettingsPermission?: () => boolean;
   setScreenBrightness?: (percent: number) => void;
+  setScreenBrightnessWithOverride?: (percent: number, overrideWindow: boolean) => void;
+  clearWindowBrightnessOverride?: () => void;
   adjustSystemVolume?: (delta: number) => void;
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
   showSystemVolumeBar?: () => void;
@@ -335,9 +337,22 @@ export function openNativeWriteSettingsPermission(): boolean {
   }
 }
 
-export function setNativeAndroidBrightness(percent: number): void {
+export function setNativeAndroidBrightness(percent: number, overrideWindow = true): void {
   try {
-    window.Sync3Android?.setScreenBrightness?.(Math.max(0, Math.min(100, Math.round(percent))));
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    if (window.Sync3Android?.setScreenBrightnessWithOverride) {
+      window.Sync3Android.setScreenBrightnessWithOverride(clamped, overrideWindow);
+    } else if (overrideWindow) {
+      window.Sync3Android?.setScreenBrightness?.(clamped);
+    }
+  } catch {
+    // Ignore when not running inside Android WebView
+  }
+}
+
+export function clearNativeAndroidBrightnessOverride(): void {
+  try {
+    window.Sync3Android?.clearWindowBrightnessOverride?.();
   } catch {
     // Ignore when not running inside Android WebView
   }

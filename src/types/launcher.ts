@@ -4,6 +4,7 @@ export type AudioSource = 'fm' | 'am' | 'bluetooth' | 'spotify' | 'usb';
 
 export type ThemeMode = 'day' | 'night' | 'auto';
 export type BrightnessMode = 'auto' | 'manual';
+export type BrightnessController = 'app' | 'system';
 export type SpeedLimitMode = 'off' | 'widgets' | 'topbar';
 export type SkinVariant =
   | 'sync34'
@@ -205,6 +206,7 @@ export interface LauncherSettings {
   skin: SkinVariant;
   brightness: number; // 0 to 100 (manual)
   brightnessMode: BrightnessMode;
+  brightnessController: BrightnessController;
   dayBrightness: number; // 0 to 100 (auto daytime)
   nightBrightness: number; // 0 to 100 (auto nighttime, default 0%)
   clock24h: boolean;

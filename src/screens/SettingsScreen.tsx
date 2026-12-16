@@ -287,6 +287,50 @@ export const SettingsScreen: React.FC = () => {
                 </div>
               </div>
 
+              <div className="flex flex-col gap-2">
+                <div>
+                  <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.brightnessControllerTitle}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.brightnessControllerDesc}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {(['app', 'system'] as const).map((ctrl) => {
+                    const active = settings.brightnessController === ctrl;
+                    return (
+                      <button
+                        key={ctrl}
+                        type="button"
+                        onClick={() => updateSettings({ brightnessController: ctrl })}
+                        className="sync-press flex flex-col items-start gap-1 p-3 rounded-xl border text-left"
+                        style={{
+                          backgroundColor: active
+                            ? 'var(--sync-accent-soft)'
+                            : 'var(--sync-surface-subtle)',
+                          borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                        }}
+                      >
+                        <div
+                          className="text-xs sm:text-sm font-bold"
+                          style={{ color: active ? 'var(--sync-accent)' : 'var(--sync-ink)' }}
+                        >
+                          {ctrl === 'app'
+                            ? t.settings.brightnessControllerApp
+                            : t.settings.brightnessControllerSystem}
+                        </div>
+                        <div className="text-[11px] sm:text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                          {ctrl === 'app'
+                            ? t.settings.brightnessControllerAppDesc
+                            : t.settings.brightnessControllerSystemDesc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {settings.brightnessMode === 'auto' ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
@@ -450,7 +494,7 @@ export const SettingsScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => updateSettings({ preview1024x600: !settings.preview1024x600 })}
-                className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                className="sync-press w-[144px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                 style={{
                   backgroundColor: settings.preview1024x600
                     ? 'var(--sync-accent)'
@@ -482,7 +526,7 @@ export const SettingsScreen: React.FC = () => {
                 onClick={() =>
                   updateSettings({ adaptiveTempLine: !settings.adaptiveTempLine })
                 }
-                className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                 style={{
                   backgroundColor: settings.adaptiveTempLine
                     ? 'var(--sync-accent)'
@@ -514,7 +558,7 @@ export const SettingsScreen: React.FC = () => {
                 onClick={() =>
                   updateSettings({ showClimateTemps: !settings.showClimateTemps })
                 }
-                className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                 style={{
                   backgroundColor: settings.showClimateTemps
                     ? 'var(--sync-accent)'
@@ -791,7 +835,7 @@ export const SettingsScreen: React.FC = () => {
                 onClick={() =>
                   updateSettings({ dockSlideAnimation: !settings.dockSlideAnimation })
                 }
-                className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                 style={{
                   backgroundColor: settings.dockSlideAnimation
                     ? 'var(--sync-accent)'
@@ -965,7 +1009,7 @@ export const SettingsScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => updateSettings({ touchBeep: !settings.touchBeep })}
-                className="sync-press px-5 min-h-[44px] rounded-lg border text-sm font-semibold"
+                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                 style={{
                   backgroundColor: settings.touchBeep
                     ? 'var(--sync-accent)'
@@ -1119,7 +1163,7 @@ export const SettingsScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => updateSettings({ wifiConnected: !settings.wifiConnected })}
-                className="sync-press px-5 min-h-[44px] rounded-lg border text-sm font-semibold"
+                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                 style={{
                   backgroundColor: settings.wifiConnected
                     ? 'var(--sync-accent)'
@@ -1158,7 +1202,7 @@ export const SettingsScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => connectDevice(d.id)}
-                    className="sync-press px-4 min-h-[42px] rounded-lg text-xs font-semibold text-white"
+                    className="sync-press w-[112px] shrink-0 px-3 min-h-[42px] rounded-lg text-xs font-semibold text-white whitespace-nowrap text-center"
                     style={{
                       backgroundColor: d.connected ? 'var(--sync-danger)' : 'var(--sync-accent)',
                     }}
@@ -1265,7 +1309,7 @@ export const SettingsScreen: React.FC = () => {
                   onClick={() =>
                     updateSettings({ nativeDialerHandoff: !settings.nativeDialerHandoff })
                   }
-                  className="sync-press px-5 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                   style={{
                     backgroundColor: settings.nativeDialerHandoff
                       ? 'var(--sync-accent)'

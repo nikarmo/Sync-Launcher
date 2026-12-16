@@ -325,6 +325,12 @@ export interface TranslationBundle {
     clear: string;
     brightnessMode: string;
     brightnessModeDesc: string;
+    brightnessControllerTitle: string;
+    brightnessControllerDesc: string;
+    brightnessControllerApp: string;
+    brightnessControllerAppDesc: string;
+    brightnessControllerSystem: string;
+    brightnessControllerSystemDesc: string;
     brightnessAuto: string;
     brightnessManual: string;
     dayBrightness: string;
@@ -739,6 +745,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       clear: 'Wyczyść',
       brightnessMode: 'Sterowanie podświetleniem',
       brightnessModeDesc: 'Automatyczne ściemnianie po zmroku (GPS) lub ręczny suwak',
+      brightnessControllerTitle: 'Źródło sterowania jasnością',
+      brightnessControllerDesc: 'Wybierz, czy aplikacja nadpisuje jasność ekranu (override), czy steruje nią system Android',
+      brightnessControllerApp: 'Aplikacja (Override)',
+      brightnessControllerAppDesc: 'Launcher nadpisuje i utrzymuje własny poziom jasności ekranu',
+      brightnessControllerSystem: 'System Android',
+      brightnessControllerSystemDesc: 'System steruje jasnością, a suwaki w aplikacji nadal mogą ją zmieniać',
       brightnessAuto: 'Auto (GPS)',
       brightnessManual: 'Ręczny',
       dayBrightness: 'Jasność w dzień',
@@ -1163,6 +1175,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       clear: 'Clear',
       brightnessMode: 'Backlight Control',
       brightnessModeDesc: 'Auto-dim after sunset (GPS) or manual brightness slider',
+      brightnessControllerTitle: 'Brightness Priority',
+      brightnessControllerDesc: 'Choose whether the app overrides display brightness or lets Android control it',
+      brightnessControllerApp: 'App (Override)',
+      brightnessControllerAppDesc: 'Launcher overrides and holds its own screen brightness level',
+      brightnessControllerSystem: 'Android System',
+      brightnessControllerSystemDesc: 'System manages brightness while app sliders can still adjust it',
       brightnessAuto: 'Auto (GPS)',
       brightnessManual: 'Manual',
       dayBrightness: 'Daytime Brightness',

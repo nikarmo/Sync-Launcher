@@ -35,6 +35,7 @@ import android.provider.Settings
 import android.telephony.TelephonyManager
 import android.util.Base64
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -66,8 +67,9 @@ class MainActivity : AppCompatActivity() {
     private var cachedArtDataUrl: String = ""
     private val appIconCache = HashMap<String, String>()
     private var brightnessObserver: ContentObserver? = null
-    @Volatile private var lastAppBrightnessWriteMs: Long = 0L
+    @Volatile internal var lastAppBrightnessWriteMs: Long = 0L
     @Volatile internal var useSystemVolumeUi: Boolean = false
+        private set
 
     companion object {
         private const val LAUNCHER_HOST = "appassets.androidplatform.net"
@@ -77,7 +79,7 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_USE_SYSTEM_VOLUME_UI = "use_system_volume_ui"
     }
 
-    internal fun setUseSystemVolumeUi(useSystem: Boolean) {
+    internal fun updateUseSystemVolumeUi(useSystem: Boolean) {
         useSystemVolumeUi = useSystem
         try {
             getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -1250,9 +1252,19 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun setScreenBrightness(percent: Int) {
+            setScreenBrightnessWithOverride(percent, true)
+        }
+
+        @JavascriptInterface
+        fun setScreenBrightnessWithOverride(percent: Int, overrideWindow: Boolean) {
             val clampedPct = percent.coerceIn(0, 100)
-            // Keep window floor at 0.01f (1%) so 0% enters minimum safe LCD night backlight without turning the panel off
-            val windowVal = if (clampedPct <= 0) 0.01f else clampedPct / 100f
+            // Keep window floor at 0.01f (1%) when overriding so 0% enters minimum safe LCD night backlight without turning the panel off.
+            // In system mode (overrideWindow == false), clear the per-window override so Android system / headlights remain in control.
+            val windowVal = if (overrideWindow) {
+                if (clampedPct <= 0) 0.01f else clampedPct / 100f
+            } else {
+                WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            }
             activity.runOnUiThread {
                 val params = activity.window.attributes
                 params.screenBrightness = windowVal
@@ -1275,6 +1287,15 @@ class MainActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     // Window-level brightness already applied above
                 }
+            }
+        }
+
+        @JavascriptInterface
+        fun clearWindowBrightnessOverride() {
+            activity.runOnUiThread {
+                val params = activity.window.attributes
+                params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                activity.window.attributes = params
             }
         }
 
@@ -1338,7 +1359,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun setVolumeUiMode(mode: String) {
-            activity.setUseSystemVolumeUi(mode == "system")
+            activity.updateUseSystemVolumeUi(mode == "system")
         }
 
         @JavascriptInterface

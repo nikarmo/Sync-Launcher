@@ -77,12 +77,12 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
 
   return (
     <div
-      className="h-full w-full p-2.5 sm:p-3 flex flex-col justify-between gap-2"
+      className="h-full w-full p-2.5 flex flex-col justify-between gap-2"
       style={{ backgroundColor: 'var(--sync-surface)' }}
     >
       {/* Top Row: Speed Limit Sign + Location on Left, GPS/Refresh & Navi/Weather Controls on Right */}
-      <div className="flex items-center justify-between gap-3 min-h-[40px]">
-        <div className="flex items-center gap-4 pl-0.5 min-w-0">
+      <div className="flex items-start justify-between gap-3 min-h-[40px]">
+        <div className="flex items-center gap-4 pl-0.5 min-h-[40px] min-w-0">
           {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
             <SpeedLimitSign
               limitKmh={nav.speedLimit.limitKmh}

@@ -38,6 +38,7 @@ import {
 } from '../data/defaults';
 import {
   adjustNativeAndroidVolume,
+  clearNativeAndroidBrightnessOverride,
   dialViaNativeAndroid,
   getInstalledNativeAndroidApps,
   getNativeAppIcon,
@@ -278,6 +279,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       showClimateTemps: persisted.settings?.showClimateTemps ?? DEFAULT_SETTINGS.showClimateTemps,
       speedLimitMode: persisted.settings?.speedLimitMode ?? DEFAULT_SETTINGS.speedLimitMode,
       brightnessMode: persisted.settings?.brightnessMode ?? DEFAULT_SETTINGS.brightnessMode,
+      brightnessController:
+        persisted.settings?.brightnessController === 'system'
+          ? 'system'
+          : DEFAULT_SETTINGS.brightnessController,
       dayBrightness: persisted.settings?.dayBrightness ?? DEFAULT_SETTINGS.dayBrightness,
       nightBrightness: persisted.settings?.nightBrightness ?? DEFAULT_SETTINGS.nightBrightness,
       iconStyle: persisted.settings?.iconStyle ?? DEFAULT_SETTINGS.iconStyle,
@@ -473,15 +478,54 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return Math.max(0, Math.min(100, settings.brightness));
   }, [settings.brightnessMode, settings.dayBrightness, settings.nightBrightness, settings.brightness, isDark]);
 
+  const userBrightnessEditRef = useRef<boolean>(false);
+  const brightnessControllerRef = useRef(settings.brightnessController);
+  brightnessControllerRef.current = settings.brightnessController;
+  const prevBrightnessDarkRef = useRef<boolean>(isDark);
+
   // Sync hardware brightness & observe external Android system brightness changes (headlights / status bar)
   useEffect(() => {
-    setNativeAndroidBrightness(effectiveBrightness);
-    if (isAndroidApk) {
-      setSystemBrightness((prev) =>
-        prev ? { ...prev, percent: effectiveBrightness } : prev
-      );
+    const isUserEdit = userBrightnessEditRef.current;
+    userBrightnessEditRef.current = false;
+    const themeFlipped = prevBrightnessDarkRef.current !== isDark;
+    prevBrightnessDarkRef.current = isDark;
+
+    if (settings.brightnessController === 'app') {
+      setNativeAndroidBrightness(effectiveBrightness, true);
+      if (isAndroidApk) {
+        setSystemBrightness((prev) =>
+          prev ? { ...prev, percent: effectiveBrightness } : prev
+        );
+      }
+      return;
     }
-  }, [effectiveBrightness, isAndroidApk]);
+
+    // System brightness mode: release any per-window override so Android controls brightness freely,
+    // while still letting explicit app slider moves (or auto day/night flips) write to system brightness.
+    if (isUserEdit || (themeFlipped && settings.brightnessMode === 'auto')) {
+      setNativeAndroidBrightness(effectiveBrightness, false);
+      if (isAndroidApk) {
+        setSystemBrightness((prev) =>
+          prev ? { ...prev, percent: effectiveBrightness } : prev
+        );
+      }
+    } else if (isAndroidApk) {
+      clearNativeAndroidBrightnessOverride();
+      const live = getNativeSystemBrightness();
+      if (live) {
+        setSystemBrightness(live);
+        setSettings((prev) =>
+          prev.brightness !== live.percent ? { ...prev, brightness: live.percent } : prev
+        );
+      }
+    }
+  }, [
+    effectiveBrightness,
+    settings.brightnessController,
+    settings.brightnessMode,
+    isDark,
+    isAndroidApk,
+  ]);
 
   useEffect(() => {
     if (!isAndroidApk) return;
@@ -497,11 +541,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         percent: pct,
         canWriteSettings: Boolean(detail.canWriteSettings),
       });
-      setSettings((prev) =>
-        prev.brightnessMode === 'manual' && prev.brightness !== pct
-          ? { ...prev, brightness: pct }
-          : prev
-      );
+      if (brightnessControllerRef.current === 'system') {
+        setSettings((prev) => (prev.brightness !== pct ? { ...prev, brightness: pct } : prev));
+      }
     };
     window.addEventListener('sync3-android-brightness', handleNativeBrightness);
     return () => window.removeEventListener('sync3-android-brightness', handleNativeBrightness);
@@ -1639,6 +1681,14 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const updateSettings = useCallback(
     (patch: Partial<LauncherSettings>) => {
+      if (
+        'brightness' in patch ||
+        'dayBrightness' in patch ||
+        'nightBrightness' in patch ||
+        'brightnessMode' in patch
+      ) {
+        userBrightnessEditRef.current = true;
+      }
       playClickTone();
       setSettings((prev) => ({ ...prev, ...patch }));
     },

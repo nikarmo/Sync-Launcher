@@ -357,6 +357,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   skin: 'sync34',
   brightness: 100,
   brightnessMode: 'auto',
+  brightnessController: 'app',
   dayBrightness: 100,
   nightBrightness: 0,
   clock24h: true,
