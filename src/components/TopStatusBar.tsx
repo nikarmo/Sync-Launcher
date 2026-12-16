@@ -70,7 +70,7 @@ export const TopStatusBar: React.FC = () => {
     activeCall,
     volume,
     muted,
-    adjustVolume,
+    toggleMute,
     formatTemp,
     formatWeatherTemp,
     setCalmScreen,
@@ -335,8 +335,9 @@ export const TopStatusBar: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => adjustVolume(0)}
-          aria-label="Volume control"
+          onClick={toggleMute}
+          aria-label={muted ? t.overlays.unmute : t.overlays.mute}
+          title={muted ? t.overlays.unmute : t.overlays.mute}
           className="sync-press flex items-center gap-1.5 min-w-[42px] min-h-[40px] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
           style={{ color: muted ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
         >

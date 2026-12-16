@@ -73,6 +73,8 @@ export interface Sync3AndroidBridge {
   openWriteSettingsPermission?: () => boolean;
   setScreenBrightness?: (percent: number) => void;
   adjustSystemVolume?: (delta: number) => void;
+  setVolumeUiMode?: (mode: 'internal' | 'system') => void;
+  showSystemVolumeBar?: () => void;
 }
 
 declare global {
@@ -386,6 +388,22 @@ export function toggleNativeAndroidMute(): boolean | null {
     return Boolean(window.Sync3Android.toggleSystemMute());
   } catch {
     return null;
+  }
+}
+
+export function setNativeAndroidVolumeUiMode(mode: 'internal' | 'system'): void {
+  try {
+    window.Sync3Android?.setVolumeUiMode?.(mode);
+  } catch {
+    // Ignore when not running inside Android WebView
+  }
+}
+
+export function showNativeAndroidVolumeBar(): void {
+  try {
+    window.Sync3Android?.showSystemVolumeBar?.();
+  } catch {
+    // Ignore when not running inside Android WebView
   }
 }
 

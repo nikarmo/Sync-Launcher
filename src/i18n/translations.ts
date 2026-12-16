@@ -276,6 +276,12 @@ export interface TranslationBundle {
     touchToneDesc: string;
     speedCompVolume: string;
     speedCompVolumeDesc: string;
+    volumeControlUi: string;
+    volumeControlUiDesc: string;
+    volumeInternalKnob: string;
+    volumeInternalKnobDesc: string;
+    volumeSystemBar: string;
+    volumeSystemBarDesc: string;
     liveNowPlaying: string;
     liveNowPlayingGranted: string;
     liveNowPlayingPrompt: string;
@@ -684,6 +690,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       touchToneDesc: 'Delikatny sygnał Sync 3 przy naciskaniu przycisków',
       speedCompVolume: 'Głośność zależna od prędkości',
       speedCompVolumeDesc: 'Automatycznie podnosi głośność podczas szybszej jazdy',
+      volumeControlUi: 'Wskaźnik regulacji głośności',
+      volumeControlUiDesc: 'Wybierz wbudowane pokrętło Sync 3 lub systemowy pasek głośności Androida',
+      volumeInternalKnob: 'Wewnętrzne pokrętło Sync 3',
+      volumeInternalKnobDesc: 'Okrągły wskaźnik głośności w launcherze (ukrywa pasek systemowy)',
+      volumeSystemBar: 'Systemowy pasek głośności',
+      volumeSystemBarDesc: 'Wyświetla natywny pasek głośności systemu Android',
       liveNowPlaying: 'Odtwarzane na żywo (Spotify / YouTube Music)',
       liveNowPlayingGranted: 'Dostęp do powiadomień aktywny — wyświetla okładki i sterowanie',
       liveNowPlayingPrompt: 'Zezwól na dostęp do powiadomień, aby wyświetlać muzykę i okładki na żywo',
@@ -1102,6 +1114,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       touchToneDesc: 'Subtle Sync 3 chime when tapping buttons',
       speedCompVolume: 'Speed Compensated Volume',
       speedCompVolumeDesc: 'Automatically raises audio level at highway speed',
+      volumeControlUi: 'Volume Control Overlay',
+      volumeControlUiDesc: 'Choose between the built-in Sync 3 volume knob or the Android system bar',
+      volumeInternalKnob: 'Internal Volume Knob',
+      volumeInternalKnobDesc: 'Built-in Sync 3 rotary volume dial (hides Android system bar)',
+      volumeSystemBar: 'System Volume Bar',
+      volumeSystemBarDesc: 'Let the native Android system volume bar appear',
       liveNowPlaying: 'Live Now Playing (Spotify / YouTube Music)',
       liveNowPlayingGranted: 'Notification Access granted — showing live track info & controls',
       liveNowPlayingPrompt: 'Allow Notification Access so Sync 3 can show live music artwork & controls',

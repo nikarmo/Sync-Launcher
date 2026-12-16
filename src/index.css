@@ -473,7 +473,9 @@
    Ford Sync 3.4 MY20 Authentic Top-Lit Glass Buttons (Day, Night & OLED)
    Scoped strictly to MY20 skins so Classic/Performance/Lincoln stay intact.
    ========================================================================= */
-html[data-skin^="sync34-my20"] main .sync-press:not(.rounded-full) {
+html[data-skin^="sync34-my20"] .sync-panel,
+html[data-skin^="sync34-my20"] .sync-press:not(.rounded-full),
+html[data-skin^="sync34-my20"] :is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl):not(.rounded-full) {
   border-radius: 0 !important;
 }
 

@@ -4,11 +4,85 @@ import { useLauncher } from '../context/LauncherContext';
 import { REAR_CAMERA_IMAGE } from '../data/defaults';
 
 export const VolumeRingOverlay: React.FC = () => {
-  const { volume, muted, volumeOverlayVisible, adjustVolume, toggleMute, t } = useLauncher();
+  const {
+    volume,
+    muted,
+    volumeOverlayVisible,
+    adjustVolume,
+    setVolumeDirect,
+    toggleMute,
+    settings,
+    isAndroidApk,
+    t,
+  } = useLauncher();
 
   if (!volumeOverlayVisible) return null;
+  if (isAndroidApk && settings.volumeControlMode === 'system') return null;
 
   const pct = muted ? 0 : (volume / 30) * 100;
+
+  // Web preview representation of the horizontal Android system volume bar
+  if (settings.volumeControlMode === 'system') {
+    return (
+      <div
+        role="dialog"
+        aria-label="System audio volume"
+        className="absolute top-14 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl min-w-[270px] sm:min-w-[310px]"
+        style={{
+          backgroundColor: 'var(--sync-surface-raised)',
+          borderColor: 'var(--sync-border-strong)',
+        }}
+      >
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-label={muted ? t.overlays.unmute : t.overlays.mute}
+          className="sync-press flex items-center justify-center w-9 h-9 rounded-lg border shrink-0"
+          style={{
+            backgroundColor: muted ? 'var(--sync-danger)' : 'var(--sync-surface-subtle)',
+            borderColor: muted ? 'var(--sync-danger)' : 'var(--sync-border)',
+            color: muted ? '#ffffff' : 'var(--sync-accent)',
+          }}
+        >
+          {muted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+        </button>
+
+        <div className="flex-1 flex flex-col gap-1 min-w-0">
+          <div className="flex items-center justify-between text-[11px] font-semibold">
+            <span style={{ color: 'var(--sync-ink-muted)' }}>
+              {muted ? t.overlays.muted : t.overlays.audio}
+            </span>
+            <span className="font-mono-tabular" style={{ color: 'var(--sync-ink)' }}>
+              {muted ? '0' : volume} / 30
+            </span>
+          </div>
+          <div className="relative flex items-center h-5 select-none">
+            <div
+              className="w-full h-[3px] rounded-full"
+              style={{ backgroundColor: 'var(--sync-progress-track)' }}
+            />
+            <div
+              className="pointer-events-none absolute left-0 h-[6px] rounded-full transition-[width] duration-100"
+              style={{
+                width: `${pct}%`,
+                backgroundColor: muted ? 'var(--sync-danger)' : 'var(--sync-progress-fill)',
+              }}
+            />
+            <input
+              type="range"
+              min={0}
+              max={30}
+              value={muted ? 0 : volume}
+              onChange={(e) => setVolumeDirect(Number(e.target.value))}
+              aria-label="System audio volume"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const radius = 58;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (pct / 100) * circumference;
@@ -46,7 +120,12 @@ export const VolumeRingOverlay: React.FC = () => {
             style={{ transition: 'stroke-dashoffset 140ms ease' }}
           />
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-label={muted ? t.overlays.unmute : t.overlays.mute}
+          className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer"
+        >
           {muted ? (
             <VolumeX className="w-6 h-6 mb-0.5" style={{ color: 'var(--sync-danger)' }} />
           ) : (
@@ -61,7 +140,7 @@ export const VolumeRingOverlay: React.FC = () => {
           <span className="text-[11px] font-medium mt-1" style={{ color: 'var(--sync-ink-muted)' }}>
             {muted ? t.overlays.muted : t.overlays.audio}
           </span>
-        </div>
+        </button>
       </div>
 
       <div className="flex items-center gap-2">

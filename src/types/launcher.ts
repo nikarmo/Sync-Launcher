@@ -14,6 +14,7 @@ export type SkinVariant =
   | 'lincoln';
 export type IconStyle = 'modern' | 'sync34' | 'sync34-my20';
 export type MapProvider = 'google' | 'osm';
+export type VolumeControlMode = 'internal' | 'system';
 export type UnitSystem = 'imperial' | 'metric';
 export type BootLogo = 'oval' | 'st' | 'raptor' | 'mustang' | 'bronco' | 'minimal';
 
@@ -225,4 +226,5 @@ export interface LauncherSettings {
   dockSlideAnimation: boolean;
   homeContactsCollapsed: boolean;
   mapProvider: MapProvider;
+  volumeControlMode: VolumeControlMode;
 }

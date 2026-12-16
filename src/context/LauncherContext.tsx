@@ -67,6 +67,8 @@ import {
   sendNativeMediaAction,
   setNativeAndroidBrightness,
   setNativeAndroidVolume,
+  setNativeAndroidVolumeUiMode,
+  showNativeAndroidVolumeBar,
   toggleNativeAndroidMute,
 } from '../utils/androidBridge';
 import { CatalogAppEntry } from '../data/appCatalog';
@@ -284,6 +286,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       homeContactsCollapsed:
         persisted.settings?.homeContactsCollapsed ?? DEFAULT_SETTINGS.homeContactsCollapsed,
       mapProvider: persisted.settings?.mapProvider ?? DEFAULT_SETTINGS.mapProvider,
+      volumeControlMode:
+        persisted.settings?.volumeControlMode === 'system'
+          ? 'system'
+          : DEFAULT_SETTINGS.volumeControlMode,
     };
   });
   const [climate, setClimate] = useState<ClimateState>({
@@ -974,8 +980,22 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => window.clearInterval(id);
   }, [nav.drivingSim]);
 
+  // Sync volume UI preference (internal Sync 3 knob vs Android system volume bar) to native APK
+  useEffect(() => {
+    if (isAndroidApk) {
+      setNativeAndroidVolumeUiMode(settings.volumeControlMode);
+      if (settings.volumeControlMode === 'system') {
+        setVolumeOverlayVisible(false);
+      }
+    }
+  }, [isAndroidApk, settings.volumeControlMode]);
+
   // Volume controls + keyboard shortcuts (steering wheel buttons simulation)
   const showVolumeRing = useCallback(() => {
+    if (isAndroidApk && settings.volumeControlMode === 'system') {
+      setVolumeOverlayVisible(false);
+      return;
+    }
     setVolumeOverlayVisible(true);
     if (volumeTimerRef.current) {
       window.clearTimeout(volumeTimerRef.current);
@@ -983,16 +1003,24 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     volumeTimerRef.current = window.setTimeout(() => {
       setVolumeOverlayVisible(false);
     }, 2200);
-  }, []);
+  }, [isAndroidApk, settings.volumeControlMode]);
 
   const adjustVolume = useCallback(
     (delta: number) => {
+      if (delta === 0) {
+        if (isAndroidApk && settings.volumeControlMode === 'system') {
+          showNativeAndroidVolumeBar();
+        } else {
+          showVolumeRing();
+        }
+        return;
+      }
       setMuted(false);
       setVolume((v) => Math.max(0, Math.min(30, v + delta)));
       adjustNativeAndroidVolume(delta);
       showVolumeRing();
     },
-    [showVolumeRing]
+    [isAndroidApk, settings.volumeControlMode, showVolumeRing]
   );
 
   const setVolumeDirect = useCallback(
@@ -1027,7 +1055,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setMuted(initial.muted);
     }
     const handleNativeVolume = (e: Event) => {
-      const detail = (e as CustomEvent<{ level?: number; muted?: boolean }>).detail;
+      const detail = (
+        e as CustomEvent<{ level?: number; muted?: boolean; showOverlay?: boolean }>
+      ).detail;
       if (!detail) return;
       if (typeof detail.level === 'number') {
         setVolume(Math.max(0, Math.min(30, Math.round(detail.level))));
@@ -1035,7 +1065,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (typeof detail.muted === 'boolean') {
         setMuted(detail.muted);
       }
-      showVolumeRing();
+      if (detail.showOverlay !== false) {
+        showVolumeRing();
+      }
     };
     window.addEventListener('sync3-android-volume', handleNativeVolume);
     return () => window.removeEventListener('sync3-android-volume', handleNativeVolume);

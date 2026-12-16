@@ -386,4 +386,5 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   dockSlideAnimation: false,
   homeContactsCollapsed: false,
   mapProvider: 'osm',
+  volumeControlMode: 'internal',
 };

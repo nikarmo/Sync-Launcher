@@ -67,16 +67,38 @@ class MainActivity : AppCompatActivity() {
     private val appIconCache = HashMap<String, String>()
     private var brightnessObserver: ContentObserver? = null
     @Volatile private var lastAppBrightnessWriteMs: Long = 0L
+    @Volatile internal var useSystemVolumeUi: Boolean = false
 
     companion object {
         private const val LAUNCHER_HOST = "appassets.androidplatform.net"
         private const val LAUNCHER_URL = "https://$LAUNCHER_HOST/index.html"
         private const val PERMISSIONS_REQUEST_CODE = 1001
+        private const val PREFS_NAME = "sync3_launcher_prefs"
+        private const val KEY_USE_SYSTEM_VOLUME_UI = "use_system_volume_ui"
+    }
+
+    internal fun setUseSystemVolumeUi(useSystem: Boolean) {
+        useSystemVolumeUi = useSystem
+        try {
+            getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_USE_SYSTEM_VOLUME_UI, useSystem)
+                .apply()
+        } catch (e: Exception) {
+            // Ignore preference write issues
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        useSystemVolumeUi = try {
+            getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_USE_SYSTEM_VOLUME_UI, false)
+        } catch (e: Exception) {
+            false
+        }
 
         enableFullscreenImmersiveMode()
         requestStartupPermissionsIfNeeded()
@@ -231,12 +253,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun notifyWebVolumeChanged(level: Int, muted: Boolean) {
+    internal fun notifyWebVolumeChanged(level: Int, muted: Boolean, showOverlay: Boolean = true) {
         if (!::webView.isInitialized) return
         runOnUiThread {
             try {
                 webView.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('sync3-android-volume', { detail: { level: $level, muted: $muted } }));",
+                    "window.dispatchEvent(new CustomEvent('sync3-android-volume', { detail: { level: $level, muted: $muted, showOverlay: $showOverlay } }));",
                     null
                 )
             } catch (e: Exception) {
@@ -325,26 +347,47 @@ class MainActivity : AppCompatActivity() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_VOLUME_UP -> {
+                    if (useSystemVolumeUi) {
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            val (lvl, muted) = readSystemVolumeState()
+                            notifyWebVolumeChanged(lvl, muted, showOverlay = false)
+                        }, 60L)
+                        return super.dispatchKeyEvent(event)
+                    }
                     val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
                     val (lvl, muted) = readSystemVolumeState()
-                    notifyWebVolumeChanged(lvl, muted)
+                    notifyWebVolumeChanged(lvl, muted, showOverlay = true)
                     return true
                 }
                 KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    if (useSystemVolumeUi) {
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            val (lvl, muted) = readSystemVolumeState()
+                            notifyWebVolumeChanged(lvl, muted, showOverlay = false)
+                        }, 60L)
+                        return super.dispatchKeyEvent(event)
+                    }
                     val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
                     val (lvl, muted) = readSystemVolumeState()
-                    notifyWebVolumeChanged(lvl, muted)
+                    notifyWebVolumeChanged(lvl, muted, showOverlay = true)
                     return true
                 }
                 KeyEvent.KEYCODE_VOLUME_MUTE -> {
+                    if (useSystemVolumeUi) {
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            val (lvl, muted) = readSystemVolumeState()
+                            notifyWebVolumeChanged(lvl, muted, showOverlay = false)
+                        }, 60L)
+                        return super.dispatchKeyEvent(event)
+                    }
                     val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                         audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
                     }
                     val (lvl, muted) = readSystemVolumeState()
-                    notifyWebVolumeChanged(lvl, muted)
+                    notifyWebVolumeChanged(lvl, muted, showOverlay = true)
                     return true
                 }
                 KeyEvent.KEYCODE_MEDIA_NEXT -> {
@@ -1256,7 +1299,8 @@ class MainActivity : AppCompatActivity() {
                     ?: return
                 val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                 val target = Math.round((level0To30.coerceIn(0, 30) / 30f) * maxVol).coerceIn(0, maxVol)
-                audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, flags)
             } catch (e: Exception) {
                 // Ignore if device restricts volume
             }
@@ -1267,8 +1311,9 @@ class MainActivity : AppCompatActivity() {
             return try {
                 val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     ?: return false
+                val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
+                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, flags)
                 }
                 activity.readSystemVolumeState().second
             } catch (e: Exception) {
@@ -1284,9 +1329,30 @@ class MainActivity : AppCompatActivity() {
                     ?: return
                 val direction =
                     if (delta > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
-                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
+                val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, flags)
             } catch (e: Exception) {
                 // Ignore if device restricts stream volume adjustment
+            }
+        }
+
+        @JavascriptInterface
+        fun setVolumeUiMode(mode: String) {
+            activity.setUseSystemVolumeUi(mode == "system")
+        }
+
+        @JavascriptInterface
+        fun showSystemVolumeBar() {
+            try {
+                val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    ?: return
+                audio.adjustStreamVolume(
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.ADJUST_SAME,
+                    AudioManager.FLAG_SHOW_UI
+                )
+            } catch (e: Exception) {
+                // Ignore if device restricts volume UI
             }
         }
     }

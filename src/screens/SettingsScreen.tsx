@@ -1010,6 +1010,53 @@ export const SettingsScreen: React.FC = () => {
               </div>
             </div>
 
+            <div
+              className="flex flex-col gap-2.5 pt-3 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.volumeControlUi}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.volumeControlUiDesc}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {(['internal', 'system'] as const).map((mode) => {
+                  const active = settings.volumeControlMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => updateSettings({ volumeControlMode: mode })}
+                      className="sync-press flex flex-col items-start gap-1 p-3.5 rounded-xl border text-left"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--sync-accent-soft)'
+                          : 'var(--sync-surface-subtle)',
+                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      }}
+                    >
+                      <div
+                        className="text-sm font-bold"
+                        style={{ color: active ? 'var(--sync-accent)' : 'var(--sync-ink)' }}
+                      >
+                        {mode === 'internal'
+                          ? t.settings.volumeInternalKnob
+                          : t.settings.volumeSystemBar}
+                      </div>
+                      <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {mode === 'internal'
+                          ? t.settings.volumeInternalKnobDesc
+                          : t.settings.volumeSystemBarDesc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {isAndroidApk && (
               <div
                 className="flex items-center justify-between gap-3 pt-3 border-t"
