@@ -7,6 +7,7 @@ import {
   Crosshair,
   ExternalLink,
   Home,
+  Layers,
   Loader2,
   MapPin,
   Minus,
@@ -21,15 +22,19 @@ import {
 } from 'lucide-react';
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { useLauncher } from '../context/LauncherContext';
-import { GOOGLE_MAPS_API_KEY, SyncGoogleMap } from '../components/SyncGoogleMap';
+import { GOOGLE_MAPS_API_KEY } from '../components/SyncGoogleMap';
+import { SyncMapView } from '../components/SyncMapView';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
+import { useOsmSearch } from '../hooks/useOsmSearch';
+import { MapDestination } from '../types/launcher';
 import {
   buildGoogleMapsUrl,
   buildWazeUrl,
   buildYanosikUrl,
   isGmpQuotaError,
+  isGmpQuotaExceeded,
   notifyGmpQuotaExceeded,
   tryLaunchYanosikNative,
 } from '../utils/navHandoff';
@@ -295,6 +300,180 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
   );
 };
 
+const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
+  query,
+  onQueryChange,
+  onClose,
+  biasLat,
+  biasLng,
+  assignSlot,
+  onAssignComplete,
+}) => {
+  const { setMapDestination, saveQuickPlace, lang, t } = useLauncher();
+  const { results, isLoading, error, retry, clear } = useOsmSearch(query, biasLat, biasLng, lang);
+
+  const handleSaveCurrentGpsToSlot = () => {
+    if (!assignSlot) return;
+    const label = assignSlot === 'home' ? t.nav.homePlace : t.nav.workPlace;
+    saveQuickPlace(assignSlot, {
+      id: `gps-${assignSlot}-${Date.now()}`,
+      name: label,
+      address: `${biasLat.toFixed(4)}, ${biasLng.toFixed(4)}`,
+      lat: biasLat,
+      lng: biasLng,
+    });
+    onAssignComplete();
+    onClose();
+  };
+
+  const handleSelectResult = (dest: MapDestination) => {
+    if (assignSlot) {
+      saveQuickPlace(assignSlot, dest);
+      onAssignComplete();
+    }
+    setMapDestination(dest);
+    clear();
+    onQueryChange('');
+    onClose();
+  };
+
+  return (
+    <div
+      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] overflow-y-auto"
+      style={{
+        backgroundColor: 'var(--sync-surface-raised)',
+        borderColor: 'var(--sync-border-strong)',
+      }}
+    >
+      {assignSlot && (
+        <div
+          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-xs"
+          style={{
+            backgroundColor: 'var(--sync-accent-soft)',
+            borderColor: 'var(--sync-accent)',
+            color: 'var(--sync-ink)',
+          }}
+        >
+          <span className="font-bold flex items-center gap-1.5">
+            {assignSlot === 'home' ? (
+              <Home className="w-3.5 h-3.5" style={{ color: 'var(--sync-accent)' }} />
+            ) : (
+              <Briefcase className="w-3.5 h-3.5" style={{ color: 'var(--sync-accent)' }} />
+            )}
+            <span>{assignSlot === 'home' ? t.nav.saveAsHome : t.nav.saveAsWork}</span>
+          </span>
+          <button
+            type="button"
+            onClick={handleSaveCurrentGpsToSlot}
+            className="sync-press px-2 py-1 rounded-md text-[11px] font-bold text-white whitespace-nowrap"
+            style={{ backgroundColor: 'var(--sync-accent)' }}
+          >
+            {t.nav.useCurrentGps}
+          </button>
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          placeholder={t.nav.searchPlaceholder}
+          autoFocus
+          className="flex-1 min-h-[42px] px-3 rounded-lg border text-sm focus:outline-none"
+          style={{
+            backgroundColor: 'var(--sync-surface-subtle)',
+            borderColor: 'var(--sync-border)',
+            color: 'var(--sync-ink)',
+          }}
+        />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t.common.close}
+          className="sync-press flex items-center justify-center w-10 h-10 rounded-lg border shrink-0"
+          style={{
+            backgroundColor: 'var(--sync-surface-subtle)',
+            borderColor: 'var(--sync-border)',
+            color: 'var(--sync-ink)',
+          }}
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {isLoading && (
+        <div
+          className="flex items-center gap-2 px-2 py-2 text-xs font-medium"
+          style={{ color: 'var(--sync-ink-muted)' }}
+        >
+          <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--sync-accent)' }} />
+          <span>{t.nav.searchingPlaces}</span>
+        </div>
+      )}
+
+      {error && (
+        <div
+          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border text-xs"
+          style={{
+            backgroundColor: 'var(--sync-surface-subtle)',
+            borderColor: 'var(--sync-border)',
+            color: 'var(--sync-ink)',
+          }}
+        >
+          <span className="truncate">{t.nav.searchUnavailable}</span>
+          <button
+            type="button"
+            onClick={retry}
+            className="font-bold underline shrink-0"
+            style={{ color: 'var(--sync-accent)' }}
+          >
+            {t.common.retry}
+          </button>
+        </div>
+      )}
+
+      {!isLoading && query.trim().length < 2 && (
+        <div className="px-2 py-1.5 text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+          {t.nav.typeDestinationHint}
+        </div>
+      )}
+
+      {results.length > 0 && (
+        <div className="flex flex-col divide-y" style={{ borderColor: 'var(--sync-border)' }}>
+          {results.map((dest) => (
+            <button
+              key={dest.id}
+              type="button"
+              onClick={() => handleSelectResult(dest)}
+              className="sync-press flex items-center gap-2.5 py-2.5 px-2 text-left hover:opacity-85"
+            >
+              <span
+                className="flex items-center justify-center w-8 h-8 rounded-lg text-white shrink-0"
+                style={{ backgroundColor: 'var(--sync-accent)' }}
+              >
+                <MapPin className="w-4 h-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div
+                  className="text-sm font-semibold truncate"
+                  style={{ color: 'var(--sync-ink)' }}
+                >
+                  {dest.name}
+                </div>
+                {dest.address && (
+                  <div className="text-xs truncate" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {dest.address}
+                  </div>
+                )}
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const NavigationScreen: React.FC = () => {
   const {
     nav,
@@ -309,6 +488,7 @@ export const NavigationScreen: React.FC = () => {
     formatDistance,
     now,
     settings,
+    updateSettings,
     lang,
     t,
   } = useLauncher();
@@ -377,7 +557,7 @@ export const NavigationScreen: React.FC = () => {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <SyncGoogleMap onRouteError={setRouteError} />
+      <SyncMapView onRouteError={setRouteError} />
 
       {/* Top-Left Destination Search / Active Route Card */}
       <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[360px] flex flex-col gap-2 z-10">
@@ -619,7 +799,22 @@ export const NavigationScreen: React.FC = () => {
           </div>
         )}
 
-        {searchOpen && GOOGLE_MAPS_API_KEY && (
+        {searchOpen && settings.mapProvider === 'osm' && (
+          <OsmSearchDrawer
+            query={query}
+            onQueryChange={setQuery}
+            onClose={() => {
+              setSearchOpen(false);
+              setAssignSlot(null);
+            }}
+            biasLat={originCenter.lat}
+            biasLng={originCenter.lng}
+            assignSlot={assignSlot}
+            onAssignComplete={() => setAssignSlot(null)}
+          />
+        )}
+
+        {searchOpen && settings.mapProvider === 'google' && GOOGLE_MAPS_API_KEY && !isGmpQuotaExceeded() && (
           <PlacesSearchDrawer
             query={query}
             onQueryChange={setQuery}
@@ -637,6 +832,27 @@ export const NavigationScreen: React.FC = () => {
 
       {/* Right-Side Sync 3 Map Controls Stack */}
       <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10">
+        <button
+          type="button"
+          onClick={() =>
+            updateSettings({
+              mapProvider: settings.mapProvider === 'osm' ? 'google' : 'osm',
+            })
+          }
+          title={t.settings.mapProviderTitle}
+          className="sync-press flex flex-col items-center justify-center w-12 h-12 rounded-xl border shadow-md"
+          style={{
+            backgroundColor: 'var(--sync-surface-raised)',
+            borderColor: 'var(--sync-border-strong)',
+            color: 'var(--sync-ink)',
+          }}
+        >
+          <Layers className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+          <span className="text-[9px] font-bold mt-0.5 whitespace-nowrap">
+            {settings.mapProvider === 'osm' ? 'OSM' : 'Google'}
+          </span>
+        </button>
+
         <button
           type="button"
           onClick={cycleViewMode}

@@ -48,6 +48,8 @@ export function tryLaunchYanosikNative(destination: MapDestination | null): bool
   return launchNativeAndroidPackage(YANOSIK_PACKAGE);
 }
 
+let gmpQuotaExceededLatched = false;
+
 /**
  * Checks whether an SDK or REST error indicates Google Maps Platform quota exhaustion
  * (used to trigger the Demo Key quota notice without false positives).
@@ -65,10 +67,21 @@ export function isGmpQuotaError(err: unknown): boolean {
     upper.includes('RESOURCE_EXHAUSTED') ||
     upper.includes('OVERQUOTAMAPERROR') ||
     upper.includes('QUOTAEXCEEDEDERROR') ||
+    upper.includes('MAPS DEMO KEY LIMIT REACHED') ||
+    upper.includes('DAILY QUOTA FOR MAPS') ||
     upper.includes('429')
   );
 }
 
+export function isGmpQuotaExceeded(): boolean {
+  return (
+    gmpQuotaExceededLatched ||
+    Boolean((window as unknown as { __gmpQuotaExceeded?: boolean }).__gmpQuotaExceeded)
+  );
+}
+
 export function notifyGmpQuotaExceeded(): void {
+  gmpQuotaExceededLatched = true;
+  (window as unknown as { __gmpQuotaExceeded?: boolean }).__gmpQuotaExceeded = true;
   window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
 }

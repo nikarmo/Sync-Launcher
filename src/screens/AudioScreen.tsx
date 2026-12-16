@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { AudioSource } from '../types/launcher';
+import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
 
 function formatSec(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -66,9 +67,15 @@ export const AudioScreen: React.FC = () => {
     isAndroidApk,
     nativeMedia,
     openAndroidMediaAccessSettings,
+    settings,
     t,
   } = useLauncher();
 
+  const isMy20Skin = settings.skin.startsWith('sync34-my20');
+  const progressPct = Math.min(
+    100,
+    Math.max(0, (trackElapsedSec / Math.max(1, currentTrack.durationSec)) * 100)
+  );
   const [storeMode, setStoreMode] = useState<boolean>(false);
   const [directTuneOpen, setDirectTuneOpen] = useState<boolean>(false);
   const [directInput, setDirectInput] = useState<string>('');
@@ -407,7 +414,7 @@ export const AudioScreen: React.FC = () => {
             </div>
 
             {/* Frequency Tuning Controls */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="sync-my20-joined grid grid-cols-4 gap-2">
               <button
                 type="button"
                 onClick={prevTrackOrStation}
@@ -595,28 +602,44 @@ export const AudioScreen: React.FC = () => {
                 </div>
               </div>
 
-              {/* Full-width Scrubber directly above transport bar */}
+              {/* Full-width Scrubber directly above transport bar (dot-free OEM Sync 3.4 style) */}
               <div className="shrink-0">
-                <input
-                  type="range"
-                  min={0}
-                  max={currentTrack.durationSec}
-                  value={trackElapsedSec}
-                  onChange={(e) => seekTrack(Number(e.target.value))}
-                  aria-label="Track playback position"
-                  className="w-full h-1.5 accent-[#105dab]"
-                />
+                <div className="relative flex items-center h-5 select-none">
+                  <div
+                    className="w-full h-[3px] rounded-full"
+                    style={{ backgroundColor: 'var(--sync-progress-track)' }}
+                  />
+                  <div
+                    className="pointer-events-none absolute left-0 h-[6px] rounded-full transition-[width] duration-150"
+                    style={{
+                      width: `${progressPct}%`,
+                      backgroundColor: 'var(--sync-progress-fill)',
+                    }}
+                  />
+                  <input
+                    type="range"
+                    min={0}
+                    max={currentTrack.durationSec}
+                    value={trackElapsedSec}
+                    onChange={(e) => seekTrack(Number(e.target.value))}
+                    aria-label="Track playback position"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                </div>
                 <div
-                  className="flex justify-between text-[11px] font-mono-tabular mt-0.5"
+                  className="flex items-center justify-between text-xs font-mono-tabular mt-0.5"
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
                   <span>{formatSec(trackElapsedSec)}</span>
+                  <span style={{ color: 'var(--sync-ink)' }}>
+                    {nativeMedia?.active ? '1/1' : `${currentTrackIndex + 1}/${tracks.length}`}
+                  </span>
                   <span>{formatSec(currentTrack.durationSec)}</span>
                 </div>
               </div>
 
-              {/* Sync 3 Transport Bar */}
-              <div className="grid grid-cols-5 gap-2">
+              {/* Sync 3 Transport Bar (joined flush glass strip in MY20 skins) */}
+              <div className="sync-my20-joined grid grid-cols-5 gap-2">
                 <button
                   type="button"
                   onClick={() => setShuffle(!shuffle)}
@@ -641,16 +664,36 @@ export const AudioScreen: React.FC = () => {
                     color: 'var(--sync-ink)',
                   }}
                 >
-                  <SkipBack className="w-5 h-5" />
+                  {isMy20Skin ? <My20PrevIcon className="w-7 h-5" /> : <SkipBack className="w-5 h-5" />}
                 </button>
                 <button
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className="sync-press flex items-center justify-center min-h-[48px] rounded-xl text-white"
-                  style={{ backgroundColor: 'var(--sync-accent)' }}
+                  className={`sync-press flex items-center justify-center min-h-[48px] rounded-xl ${
+                    isMy20Skin ? 'border' : 'text-white'
+                  }`}
+                  style={
+                    isMy20Skin
+                      ? {
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-ink)',
+                        }
+                      : { backgroundColor: 'var(--sync-accent)' }
+                  }
                 >
-                  {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+                  {isMy20Skin ? (
+                    isPlaying ? (
+                      <My20PauseIcon className="w-5 h-5" />
+                    ) : (
+                      <My20PlayIcon className="w-5 h-5" />
+                    )
+                  ) : isPlaying ? (
+                    <Pause className="w-5 h-5" />
+                  ) : (
+                    <Play className="w-5 h-5 ml-0.5" />
+                  )}
                 </button>
                 <button
                   type="button"
@@ -663,7 +706,7 @@ export const AudioScreen: React.FC = () => {
                     color: 'var(--sync-ink)',
                   }}
                 >
-                  <SkipForward className="w-5 h-5" />
+                  {isMy20Skin ? <My20NextIcon className="w-7 h-5" /> : <SkipForward className="w-5 h-5" />}
                 </button>
                 <button
                   type="button"

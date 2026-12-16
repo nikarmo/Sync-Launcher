@@ -10,10 +10,43 @@ import {
 } from '@vis.gl/react-google-maps';
 import { useLauncher } from '../context/LauncherContext';
 import { SyncMapCanvas } from './SyncMapCanvas';
-import { isGmpQuotaError, notifyGmpQuotaExceeded } from '../utils/navHandoff';
+import { isGmpQuotaError, isGmpQuotaExceeded, notifyGmpQuotaExceeded } from '../utils/navHandoff';
 import { RouteSummary } from '../types/launcher';
 
 export const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || '';
+
+interface GoogleMapErrorBoundaryProps {
+  fallback: React.ReactNode;
+  children: React.ReactNode;
+}
+
+interface GoogleMapErrorBoundaryState {
+  hasError: boolean;
+}
+
+class GoogleMapErrorBoundary extends React.Component<
+  GoogleMapErrorBoundaryProps,
+  GoogleMapErrorBoundaryState
+> {
+  state: GoogleMapErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): GoogleMapErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error): void {
+    if (isGmpQuotaError(error)) {
+      notifyGmpQuotaExceeded();
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
 
 interface RouteOverlayProps {
   originLat: number;
@@ -192,10 +225,11 @@ interface SyncGoogleMapProps {
   onRouteError?: (msg: string | null) => void;
 }
 
-export const SyncGoogleMap: React.FC<SyncGoogleMapProps> = ({
+const SyncGoogleMapInner: React.FC<SyncGoogleMapProps & { quotaExceeded: boolean }> = ({
   compact = false,
   onMapClick,
   onRouteError,
+  quotaExceeded,
 }) => {
   const { nav, isDark, updateNav, setRouteSummary } = useLauncher();
   const loadingStatus = useApiLoadingStatus();
@@ -212,92 +246,125 @@ export const SyncGoogleMap: React.FC<SyncGoogleMapProps> = ({
     [compact, nav.mapZoom, updateNav]
   );
 
-  // Graceful fallback to local Sync 3 map canvas if no key or auth failure
+  const fallbackCanvas = <SyncMapCanvas compact={compact} onMapClick={onMapClick} />;
+
   if (
-    !GOOGLE_MAPS_API_KEY ||
+    quotaExceeded ||
     loadingStatus === APILoadingStatus.AUTH_FAILURE ||
     loadingStatus === APILoadingStatus.FAILED
   ) {
-    return <SyncMapCanvas compact={compact} onMapClick={onMapClick} />;
+    return fallbackCanvas;
   }
 
   const originLat = nav.gpsCoords?.lat ?? nav.mapCenter.lat;
   const originLng = nav.gpsCoords?.lon ?? nav.mapCenter.lng;
   const tilt = nav.viewMode === '3d' ? 45 : 0;
+  const canRenderMarkers = loadingStatus === APILoadingStatus.LOADED && !quotaExceeded;
 
   return (
-    <div
-      className="relative w-full h-full"
-      onClick={compact && onMapClick ? onMapClick : undefined}
-    >
-      <GoogleMap
-        mapId="DEMO_MAP_ID"
-        colorScheme={isDark ? 'DARK' : 'LIGHT'}
-        defaultCenter={{ lat: originLat, lng: originLng }}
-        defaultZoom={compact ? Math.max(12, nav.mapZoom - 1) : nav.mapZoom}
-        gestureHandling={compact ? 'none' : 'greedy'}
-        disableDefaultUI
-        clickableIcons={!compact}
-        onDragstart={() => setHasDragged(true)}
-        onCameraChanged={handleCameraChanged}
-        internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-        style={{ width: '100%', height: '100%' }}
+    <GoogleMapErrorBoundary fallback={fallbackCanvas}>
+      <div
+        className="relative w-full h-full"
+        onClick={compact && onMapClick ? onMapClick : undefined}
       >
-        {/* Sync camera zoom/tilt/recenter when not actively dragging */}
-        {!hasDragged && (
-          <MapCameraSync
-            centerLat={originLat}
-            centerLng={originLng}
-            zoom={compact ? Math.max(12, nav.mapZoom - 1) : nav.mapZoom}
-            tilt={tilt}
-          />
-        )}
-
-        {/* Vehicle GPS Marker */}
-        <AdvancedMarker position={{ lat: originLat, lng: originLng }} title="Vehicle Position">
-          <div className="relative flex items-center justify-center w-9 h-9">
-            <span
-              className="absolute inset-0 rounded-full opacity-30"
-              style={{ backgroundColor: 'var(--sync-accent)' }}
+        <GoogleMap
+          mapId="DEMO_MAP_ID"
+          colorScheme={isDark ? 'DARK' : 'LIGHT'}
+          defaultCenter={{ lat: originLat, lng: originLng }}
+          defaultZoom={compact ? Math.max(12, nav.mapZoom - 1) : nav.mapZoom}
+          gestureHandling={compact ? 'none' : 'greedy'}
+          disableDefaultUI
+          clickableIcons={!compact}
+          onDragstart={() => setHasDragged(true)}
+          onCameraChanged={handleCameraChanged}
+          internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+          style={{ width: '100%', height: '100%' }}
+        >
+          {/* Sync camera zoom/tilt/recenter when not actively dragging */}
+          {!hasDragged && (
+            <MapCameraSync
+              centerLat={originLat}
+              centerLng={originLng}
+              zoom={compact ? Math.max(12, nav.mapZoom - 1) : nav.mapZoom}
+              tilt={tilt}
             />
-            <span
-              className="relative flex items-center justify-center w-5 h-5 rounded-full border-2 border-white shadow-md"
-              style={{ backgroundColor: 'var(--sync-accent)' }}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-white" />
-            </span>
-          </div>
-        </AdvancedMarker>
+          )}
 
-        {/* Active Destination Marker & Live Route Polyline */}
-        {nav.activeMapDestination && (
-          <>
-            <AdvancedMarker
-              position={{
-                lat: nav.activeMapDestination.lat,
-                lng: nav.activeMapDestination.lng,
-              }}
-              title={nav.activeMapDestination.name}
-            >
-              <div className="flex flex-col items-center">
-                <div className="px-2 py-0.5 mb-1 rounded-md bg-black/85 text-white text-[11px] font-semibold shadow-md whitespace-nowrap max-w-[160px] truncate border border-white/20">
-                  {nav.activeMapDestination.name}
-                </div>
-                <div className="w-4 h-4 rounded-full bg-red-600 border-2 border-white shadow-lg" />
+          {/* Vehicle GPS Marker */}
+          {canRenderMarkers && (
+            <AdvancedMarker position={{ lat: originLat, lng: originLng }} title="Vehicle Position">
+              <div className="relative flex items-center justify-center w-9 h-9">
+                <span
+                  className="absolute inset-0 rounded-full opacity-30"
+                  style={{ backgroundColor: 'var(--sync-accent)' }}
+                />
+                <span
+                  className="relative flex items-center justify-center w-5 h-5 rounded-full border-2 border-white shadow-md"
+                  style={{ backgroundColor: 'var(--sync-accent)' }}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                </span>
               </div>
             </AdvancedMarker>
+          )}
 
-            <LiveRouteOverlay
-              originLat={originLat}
-              originLng={originLng}
-              destLat={nav.activeMapDestination.lat}
-              destLng={nav.activeMapDestination.lng}
-              onSummary={setRouteSummary}
-              onError={onRouteError}
-            />
-          </>
-        )}
-      </GoogleMap>
-    </div>
+          {/* Active Destination Marker & Live Route Polyline */}
+          {canRenderMarkers && nav.activeMapDestination && (
+            <>
+              <AdvancedMarker
+                position={{
+                  lat: nav.activeMapDestination.lat,
+                  lng: nav.activeMapDestination.lng,
+                }}
+                title={nav.activeMapDestination.name}
+              >
+                <div className="flex flex-col items-center">
+                  <div className="px-2 py-0.5 mb-1 rounded-md bg-black/85 text-white text-[11px] font-semibold shadow-md whitespace-nowrap max-w-[160px] truncate border border-white/20">
+                    {nav.activeMapDestination.name}
+                  </div>
+                  <div className="w-4 h-4 rounded-full bg-red-600 border-2 border-white shadow-lg" />
+                </div>
+              </AdvancedMarker>
+
+              <LiveRouteOverlay
+                originLat={originLat}
+                originLng={originLng}
+                destLat={nav.activeMapDestination.lat}
+                destLng={nav.activeMapDestination.lng}
+                onSummary={setRouteSummary}
+                onError={onRouteError}
+              />
+            </>
+          )}
+        </GoogleMap>
+      </div>
+    </GoogleMapErrorBoundary>
+  );
+};
+
+export const SyncGoogleMap: React.FC<SyncGoogleMapProps> = ({
+  compact = false,
+  onMapClick,
+  onRouteError,
+}) => {
+  const [quotaExceeded, setQuotaExceeded] = useState<boolean>(() => isGmpQuotaExceeded());
+
+  useEffect(() => {
+    const onQuota = () => setQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuota);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuota);
+  }, []);
+
+  if (!GOOGLE_MAPS_API_KEY || quotaExceeded) {
+    return <SyncMapCanvas compact={compact} onMapClick={onMapClick} />;
+  }
+
+  return (
+    <SyncGoogleMapInner
+      compact={compact}
+      onMapClick={onMapClick}
+      onRouteError={onRouteError}
+      quotaExceeded={quotaExceeded}
+    />
   );
 };

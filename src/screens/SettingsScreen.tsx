@@ -19,10 +19,14 @@ import {
   AppLanguage,
   BootLogo,
   BrightnessMode,
+  IconStyle,
+  MapProvider,
   SkinVariant,
   SpeedLimitMode,
+  TabId,
   ThemeMode,
 } from '../types/launcher';
+import { SyncTabIcon } from '../components/SyncIcons';
 
 type SettingsSection =
   | null
@@ -597,13 +601,52 @@ export const SettingsScreen: React.FC = () => {
               <div className="text-base font-bold mb-2.5" style={{ color: 'var(--sync-ink)' }}>
                 {t.settings.oemColorSkin}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {(
                   [
-                    { id: 'sync34', swatch: '#105dab' },
-                    { id: 'performance', swatch: '#c8252b' },
-                    { id: 'lincoln', swatch: '#8e6132' },
-                  ] as Array<{ id: SkinVariant; swatch: string }>
+                    {
+                      id: 'sync34',
+                      swatchBg: '#105dab',
+                      dockPreview: '#eef4fb',
+                      showDockStrip: false,
+                    },
+                    {
+                      id: 'sync34-my20',
+                      swatchBg: 'linear-gradient(135deg, #42a0ff 0%, #1058b0 60%, #072c61 100%)',
+                      dockPreview: 'linear-gradient(90deg, #1b6dc9 0%, #0a3c7d 100%)',
+                      showDockStrip: true,
+                    },
+                    {
+                      id: 'sync34-my20-oled',
+                      swatchBg: 'linear-gradient(180deg, #000000 0%, #090b10 100%)',
+                      dockPreview: 'linear-gradient(90deg, #186bd1 0%, #092654 100%)',
+                      showDockStrip: true,
+                    },
+                    {
+                      id: 'sync34-my20-navy-oled',
+                      swatchBg: 'linear-gradient(180deg, #e7f1fc 0%, #c8dcf3 100%)',
+                      dockPreview:
+                        'linear-gradient(90deg, #ffffff 0%, #ffffff 34%, #0d234d 34%, #071533 100%)',
+                      showDockStrip: true,
+                    },
+                    {
+                      id: 'performance',
+                      swatchBg: '#c8252b',
+                      dockPreview: '#18181b',
+                      showDockStrip: false,
+                    },
+                    {
+                      id: 'lincoln',
+                      swatchBg: '#8e6132',
+                      dockPreview: '#1a1816',
+                      showDockStrip: false,
+                    },
+                  ] as Array<{
+                    id: SkinVariant;
+                    swatchBg: string;
+                    dockPreview: string;
+                    showDockStrip: boolean;
+                  }>
                 ).map((sk) => {
                   const active = settings.skin === sk.id;
                   const meta = t.settings.skins[sk.id];
@@ -620,12 +663,26 @@ export const SettingsScreen: React.FC = () => {
                         borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
                       }}
                     >
-                      <span className="w-8 h-8 rounded-lg" style={{ backgroundColor: sk.swatch }} />
-                      <div className="font-display text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
-                        {meta.label}
-                      </div>
-                      <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                        {meta.desc}
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="w-9 h-9 rounded-lg shrink-0 border border-white/20 overflow-hidden flex flex-col justify-end"
+                          style={{ background: sk.swatchBg }}
+                        >
+                          {sk.showDockStrip && (
+                            <span
+                              className="w-full h-2.5 border-t border-cyan-300/80"
+                              style={{ background: sk.dockPreview }}
+                            />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-display text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                            {meta.label}
+                          </div>
+                          <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                            {meta.desc}
+                          </div>
+                        </div>
                       </div>
                     </button>
                   );
@@ -633,7 +690,126 @@ export const SettingsScreen: React.FC = () => {
               </div>
             </div>
 
-            <div>
+            <div
+              className="pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                {t.settings.iconStyleTitle}
+              </div>
+              <div className="text-xs mb-3" style={{ color: 'var(--sync-ink-muted)' }}>
+                {t.settings.iconStyleDesc}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {(
+                  [
+                    {
+                      id: 'modern' as IconStyle,
+                      label: t.settings.iconStyleModern,
+                      desc: t.settings.iconStyleModernDesc,
+                    },
+                    {
+                      id: 'sync34' as IconStyle,
+                      label: t.settings.iconStyleSync34,
+                      desc: t.settings.iconStyleSync34Desc,
+                    },
+                    {
+                      id: 'sync34-my20' as IconStyle,
+                      label: t.settings.iconStyleSync34My20,
+                      desc: t.settings.iconStyleSync34My20Desc,
+                    },
+                  ]
+                ).map((opt) => {
+                  const active = settings.iconStyle === opt.id;
+                  const previewTabs: TabId[] = [
+                    'audio',
+                    'climate',
+                    'phone',
+                    'nav',
+                    'apps',
+                    'settings',
+                  ];
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => updateSettings({ iconStyle: opt.id })}
+                      className="sync-press p-3 rounded-xl border text-left flex flex-col justify-between gap-2.5"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--sync-accent-soft)'
+                          : 'var(--sync-surface-subtle)',
+                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      }}
+                    >
+                      <div>
+                        <div className="font-display text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                          {opt.label}
+                        </div>
+                        <div className="text-[11px] leading-snug mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                          {opt.desc}
+                        </div>
+                      </div>
+                      <div
+                        className="flex items-center justify-between gap-1 px-2 py-2 rounded-lg border"
+                        style={{
+                          backgroundColor: 'var(--sync-surface)',
+                          borderColor: 'var(--sync-border)',
+                          color: active ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
+                        }}
+                      >
+                        {previewTabs.map((tabName) => (
+                          <SyncTabIcon
+                            key={tabName}
+                            name={tabName}
+                            iconStyle={opt.id}
+                            className="w-[17px] h-[17px]"
+                            active={active && tabName === 'nav'}
+                          />
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              className="flex items-center justify-between gap-3 pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.dockSlideTitle}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.dockSlideDesc}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({ dockSlideAnimation: !settings.dockSlideAnimation })
+                }
+                className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                style={{
+                  backgroundColor: settings.dockSlideAnimation
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: settings.dockSlideAnimation
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-border)',
+                  color: settings.dockSlideAnimation ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                {settings.dockSlideAnimation ? t.common.enabled : t.common.disabled}
+              </button>
+            </div>
+
+            <div
+              className="pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
               <div className="text-base font-bold mb-2.5" style={{ color: 'var(--sync-ink)' }}>
                 {t.settings.bootLogo}
               </div>
@@ -950,6 +1126,69 @@ export const SettingsScreen: React.FC = () => {
 
         {section === 'vehicle' && (
           <div className="max-w-2xl mx-auto flex flex-col gap-5">
+            {/* Map Provider Selector (OpenStreetMap vs Google Maps) */}
+            <div
+              className="p-4 rounded-xl border flex flex-col gap-3"
+              style={{
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: 'var(--sync-border)',
+              }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.mapProviderTitle}
+                </div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.mapProviderDesc}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {(
+                  [
+                    {
+                      id: 'osm' as MapProvider,
+                      label: t.settings.mapProviderOsm,
+                      desc: t.settings.mapProviderOsmDesc,
+                    },
+                    {
+                      id: 'google' as MapProvider,
+                      label: t.settings.mapProviderGoogle,
+                      desc: t.settings.mapProviderGoogleDesc,
+                    },
+                  ]
+                ).map(({ id, label, desc }) => {
+                  const active = settings.mapProvider === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => updateSettings({ mapProvider: id })}
+                      className="sync-press flex flex-col items-start text-left px-3.5 py-3 rounded-xl border transition-colors"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--sync-accent-soft)'
+                          : 'var(--sync-surface)',
+                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      }}
+                    >
+                      <span
+                        className="text-sm font-bold"
+                        style={{ color: active ? 'var(--sync-accent)' : 'var(--sync-ink)' }}
+                      >
+                        {label}
+                      </span>
+                      <span
+                        className="text-[11px] mt-0.5 leading-snug"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>

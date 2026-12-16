@@ -15,6 +15,7 @@ import {
 } from './components/Overlays';
 import { AppModuleModal } from './components/AppModuleModal';
 import { GOOGLE_MAPS_API_KEY } from './components/SyncGoogleMap';
+import { isGmpQuotaExceeded } from './utils/navHandoff';
 import { HomeScreen } from './screens/HomeScreen';
 import { AudioScreen } from './screens/AudioScreen';
 import { ClimateScreen } from './screens/ClimateScreen';
@@ -27,7 +28,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
   quotaExceeded,
   onDismissQuota,
 }) => {
-  const { activeTab, settings, effectiveBrightness, isAndroidApk } = useLauncher();
+  const { activeTab, settings, updateSettings, effectiveBrightness, isAndroidApk, t } = useLauncher();
   const usePreviewFrame = settings.preview1024x600 && !isAndroidApk;
 
   const [previewScale, setPreviewScale] = useState<number>(1);
@@ -70,6 +71,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
 
   // Preview-only dimmer overlay (on real Android APK hardware backlight controls 0-100% directly)
   const dimOpacity = isAndroidApk ? 0 : Math.max(0, (100 - effectiveBrightness) / 100) * 0.48;
+  const showQuotaBanner = quotaExceeded && settings.mapProvider === 'google';
 
   const shellContent = (
     <div
@@ -79,13 +81,13 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
           : 'h-screen w-screen'
       }`}
       style={{
-        backgroundColor: 'var(--sync-canvas)',
+        background: 'var(--sync-canvas-bg, var(--sync-canvas))',
         transform: usePreviewFrame && previewScale < 1 ? `scale(${previewScale})` : undefined,
         transformOrigin: 'center center',
       }}
     >
-      {quotaExceeded && (
-        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm flex items-center justify-center gap-3">
+      {showQuotaBanner && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-3 py-2 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm flex flex-wrap items-center justify-center gap-2.5">
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
             <a
@@ -100,8 +102,18 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
           </span>
           <button
             type="button"
+            onClick={() => {
+              updateSettings({ mapProvider: 'osm' });
+              onDismissQuota();
+            }}
+            className="text-xs font-bold px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+          >
+            {t.settings.switchToOsm}
+          </button>
+          <button
+            type="button"
             onClick={onDismissQuota}
-            className="text-xs font-bold px-2 py-0.5 rounded bg-amber-200/80 hover:bg-amber-300/80 text-amber-950 shrink-0"
+            className="text-xs font-bold px-2 py-1 rounded bg-amber-200/80 hover:bg-amber-300/80 text-amber-950 shrink-0"
           >
             Dismiss
           </button>
@@ -143,8 +155,30 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
   return shellContent;
 };
 
+const MapProviderGate: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => void }> = ({
+  quotaExceeded,
+  onDismissQuota,
+}) => {
+  const { settings, lang } = useLauncher();
+  const shell = <HeadUnitShell quotaExceeded={quotaExceeded} onDismissQuota={onDismissQuota} />;
+
+  if (settings.mapProvider === 'google' && GOOGLE_MAPS_API_KEY && !quotaExceeded) {
+    return (
+      <APIProvider
+        apiKey={GOOGLE_MAPS_API_KEY}
+        language={lang === 'pl' ? 'pl' : 'en'}
+        region={lang === 'pl' ? 'PL' : 'US'}
+      >
+        {shell}
+      </APIProvider>
+    );
+  }
+
+  return shell;
+};
+
 export default function App() {
-  const [quotaExceeded, setQuotaExceeded] = useState(false);
+  const [quotaExceeded, setQuotaExceeded] = useState<boolean>(() => isGmpQuotaExceeded());
 
   useEffect(() => {
     const onQuota = () => setQuotaExceeded(true);
@@ -152,22 +186,12 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', onQuota);
   }, []);
 
-  const appTree = (
+  return (
     <LauncherProvider>
-      <HeadUnitShell
+      <MapProviderGate
         quotaExceeded={quotaExceeded}
         onDismissQuota={() => setQuotaExceeded(false)}
       />
     </LauncherProvider>
   );
-
-  if (GOOGLE_MAPS_API_KEY) {
-    return (
-      <APIProvider apiKey={GOOGLE_MAPS_API_KEY} language="en" region="US">
-        {appTree}
-      </APIProvider>
-    );
-  }
-
-  return appTree;
 }

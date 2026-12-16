@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Battery,
   Bluetooth,
-  Home,
   Moon,
   PhoneCall,
   Snowflake,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { SpeedLimitSign } from './SpeedLimitSign';
+import { SyncTabIcon } from './SyncIcons';
 import { isOverSpeedLimit } from '../services/speedLimit';
 
 const WifiSignalIcon: React.FC<{ level: number; className?: string }> = ({ level, className }) => {
@@ -87,37 +87,88 @@ export const TopStatusBar: React.FC = () => {
     updateSettings({ themeMode: isDark ? 'day' : 'night' });
   };
 
+  const isMy20Skin =
+    settings.skin === 'sync34-my20' ||
+    settings.skin === 'sync34-my20-oled' ||
+    settings.skin === 'sync34-my20-navy-oled';
+
   return (
     <header
       className="relative z-30 flex items-center justify-between h-[52px] px-2.5 sm:px-3.5 shrink-0 border-b"
       style={{
-        backgroundColor: 'var(--sync-bar)',
+        background: 'var(--sync-bar-bg, var(--sync-bar))',
         borderColor: 'var(--sync-border)',
       }}
     >
       {/* Left Half: Home + Driver Temp + Outside Temp + Centered Speed Limit Sign */}
       <div
-        className={`flex-1 flex items-center min-w-0 ${
+        className={`flex-1 h-full flex items-center min-w-0 ${
           activeCall ? 'pr-[112px]' : 'pr-[46px]'
         }`}
       >
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 h-full shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('home')}
             aria-label="Home screen"
-            className={`sync-press flex items-center justify-center min-w-[46px] min-h-[40px] rounded-lg border ${
-              activeTab === 'home'
-                ? 'text-white border-transparent'
-                : 'hover:opacity-90'
-            }`}
-            style={{
-              backgroundColor: activeTab === 'home' ? 'var(--sync-accent)' : 'var(--sync-surface)',
-              borderColor: activeTab === 'home' ? 'var(--sync-accent)' : 'var(--sync-border)',
-              color: activeTab === 'home' ? 'var(--sync-accent-ink)' : 'var(--sync-accent)',
-            }}
+            className={
+              isMy20Skin
+                ? 'sync-press relative -ml-2.5 sm:-ml-3.5 h-full w-[82px] sm:w-[90px] flex items-center justify-center border-r hover:bg-black/5 dark:hover:bg-white/5'
+                : `sync-press flex items-center justify-center min-w-[46px] min-h-[40px] rounded-lg border ${
+                    activeTab === 'home'
+                      ? 'text-white border-transparent'
+                      : 'hover:opacity-90'
+                  }`
+            }
+            style={
+              isMy20Skin
+                ? {
+                    background:
+                      activeTab === 'home'
+                        ? isDark
+                          ? 'linear-gradient(180deg, rgba(24, 98, 198, 0.14) 0%, rgba(36, 132, 240, 0.28) 100%)'
+                          : 'linear-gradient(180deg, rgba(20, 108, 212, 0.04) 0%, rgba(20, 108, 212, 0.13) 100%)'
+                        : 'transparent',
+                    borderColor: 'var(--sync-border)',
+                    color:
+                      activeTab === 'home'
+                        ? isDark
+                          ? '#ffffff'
+                          : 'var(--sync-accent)'
+                        : isDark
+                          ? '#d5e4f7'
+                          : 'var(--sync-ink-muted)',
+                  }
+                : {
+                    background:
+                      activeTab === 'home'
+                        ? 'var(--sync-accent-bg, var(--sync-accent))'
+                        : 'var(--sync-surface)',
+                    borderColor: activeTab === 'home' ? 'var(--sync-accent)' : 'var(--sync-border)',
+                    color: activeTab === 'home' ? 'var(--sync-accent-ink)' : 'var(--sync-accent)',
+                  }
+            }
           >
-            <Home className="w-[22px] h-[22px]" strokeWidth={2.2} />
+            <SyncTabIcon
+              name="home"
+              iconStyle={settings.iconStyle}
+              className={isMy20Skin ? 'w-[26px] h-[26px]' : 'w-[22px] h-[22px]'}
+              active={activeTab === 'home'}
+            />
+            {isMy20Skin && activeTab === 'home' && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 right-0 h-[3px]"
+                style={{
+                  background: isDark
+                    ? 'var(--sync-dock-glow, #52bfff)'
+                    : 'var(--sync-accent)',
+                  boxShadow: isDark
+                    ? '0 -2px 10px rgba(72, 184, 255, 0.72)'
+                    : 'none',
+                }}
+              />
+            )}
           </button>
 
           {settings.showClimateTemps && (
@@ -175,7 +226,7 @@ export const TopStatusBar: React.FC = () => {
 
         {/* Mathematically centered in the gap between Outside Temp and Centered Clock */}
         {settings.speedLimitMode === 'topbar' && nav.speedLimit && (
-          <div className="flex-1 flex items-center justify-center px-1 min-w-0">
+          <div className="flex-1 h-full flex items-center justify-center px-1 min-w-0">
             <SpeedLimitSign
               limitKmh={nav.speedLimit.limitKmh}
               units={settings.units}
@@ -220,7 +271,7 @@ export const TopStatusBar: React.FC = () => {
 
       {/* Right Half: Real Bluetooth Name/Battery + Real Wi-Fi Signal + Volume + Day/Night + Passenger Temp */}
       <div
-        className={`flex-1 flex items-center justify-end gap-1 sm:gap-1.5 min-w-0 ${
+        className={`flex-1 h-full flex items-center justify-end gap-1 sm:gap-1.5 min-w-0 ${
           activeCall ? 'pl-[112px]' : 'pl-[46px]'
         }`}
       >

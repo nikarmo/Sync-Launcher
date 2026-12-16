@@ -30,6 +30,27 @@
     --sync-cool: #0e76c4;
     --sync-danger: #c9332b;
     --sync-success: #167c4c;
+
+    /* Surface & Dock composition tokens (flat by default; gradient-enhanced in MY20 skin) */
+    --sync-canvas-bg: var(--sync-canvas);
+    --sync-bar-bg: var(--sync-bar);
+    --sync-panel-bg: var(--sync-surface);
+    --sync-panel-shadow: 0 2px 6px rgba(10, 28, 52, 0.06);
+    --sync-accent-bg: var(--sync-accent);
+    --sync-dock-bg: var(--sync-bar);
+    --sync-dock-active-bg: var(--sync-accent);
+    --sync-dock-ink: var(--sync-ink);
+    --sync-dock-active-ink: var(--sync-accent-ink);
+    --sync-dock-border: var(--sync-border);
+    --sync-dock-top-border: var(--sync-border);
+    --sync-dock-glow: rgba(255, 255, 255, 0.78);
+    --sync-dock-glow-shadow: none;
+    --sync-dock-upward-glow: none;
+    --sync-dock-side-shadow-left: none;
+    --sync-dock-side-shadow-right: none;
+    --sync-dock-inset: none;
+    --sync-progress-track: var(--sync-border);
+    --sync-progress-fill: var(--sync-accent);
   }
 
   .dark {
@@ -55,6 +76,289 @@
     --sync-cool: #30a4f4;
     --sync-danger: #dc423a;
     --sync-success: #229a60;
+    --sync-panel-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  }
+
+  /* Optional Ford Sync 3.4 MY20 Gradient Skins (selectable in Settings → Sync Theme) */
+  [data-skin="sync34-my20"],
+  [data-skin="sync34-my20-oled"],
+  [data-skin="sync34-my20-navy-oled"] {
+    --sync-canvas: #cddff2;
+    --sync-canvas-deep: #bdd3ec;
+    --sync-canvas-bg: radial-gradient(
+      ellipse 115% 82% at 50% 0%,
+      #edf5fe 0%,
+      #d4e5f7 48%,
+      #bdd4ee 100%
+    );
+    --sync-surface: #f4f9ff;
+    --sync-surface-raised: #ffffff;
+    --sync-surface-subtle: #e2eef9;
+    --sync-panel-bg: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(236, 245, 254, 0.90) 100%
+    );
+    --sync-panel-shadow:
+      0 3px 10px rgba(10, 42, 86, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --sync-bar: #e5effa;
+    --sync-bar-bg: linear-gradient(180deg, #f5faff 0%, #ddebf9 100%);
+    --sync-border: #acc6e2;
+    --sync-border-strong: #87abd1;
+
+    --sync-accent: #1162ba;
+    --sync-accent-hover: #0d509b;
+    --sync-accent-soft: #d2e7fc;
+    --sync-accent-bg: linear-gradient(180deg, #2484e8 0%, #105bb0 100%);
+    --sync-progress-track: #b4c4d8;
+    --sync-progress-fill: #35a8eb;
+
+    /* Signature Sync 3.4 MY20 Royal Cobalt Gradient Bottom Dock */
+    --sync-dock-bg: linear-gradient(180deg, #1b6dc9 0%, #0f4e9c 54%, #083775 100%);
+    --sync-dock-active-bg: #1f7ae0;
+    --sync-dock-ink: rgba(232, 244, 255, 0.88);
+    --sync-dock-active-ink: #ffffff;
+    --sync-dock-border: rgba(255, 255, 255, 0.16);
+    --sync-dock-top-border: #2076d9;
+    --sync-dock-glow: linear-gradient(
+      90deg,
+      rgba(124, 224, 255, 0.65) 0%,
+      #a1eeff 50%,
+      rgba(124, 224, 255, 0.65) 100%
+    );
+    --sync-dock-glow-shadow: 0 2px 10px rgba(108, 220, 255, 0.68);
+    --sync-dock-upward-glow: radial-gradient(
+      ellipse 64% 100% at 50% 100%,
+      rgba(64, 158, 248, 0.28) 0%,
+      rgba(44, 132, 232, 0.12) 48%,
+      rgba(44, 132, 232, 0) 100%
+    );
+    --sync-dock-side-shadow-left: linear-gradient(
+      270deg,
+      rgba(2, 16, 46, 0.56) 0%,
+      rgba(2, 16, 46, 0.26) 42%,
+      rgba(2, 16, 46, 0) 100%
+    );
+    --sync-dock-side-shadow-right: linear-gradient(
+      90deg,
+      rgba(2, 16, 46, 0.56) 0%,
+      rgba(2, 16, 46, 0.26) 42%,
+      rgba(2, 16, 46, 0) 100%
+    );
+    --sync-dock-inset: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+
+  .dark[data-skin="sync34-my20"] {
+    --sync-canvas: #061326;
+    --sync-canvas-deep: #030a16;
+    --sync-canvas-bg: radial-gradient(
+      ellipse 120% 85% at 50% 0%,
+      #123263 0%,
+      #081b38 52%,
+      #030b19 100%
+    );
+    --sync-surface: #0d1e38;
+    --sync-surface-raised: #142c50;
+    --sync-surface-subtle: #112545;
+    --sync-panel-bg: linear-gradient(
+      180deg,
+      rgba(20, 44, 80, 0.92) 0%,
+      rgba(10, 24, 46, 0.95) 100%
+    );
+    --sync-panel-shadow:
+      0 4px 14px rgba(0, 8, 22, 0.45),
+      inset 0 1px 0 rgba(126, 186, 255, 0.12);
+    --sync-bar: #091933;
+    --sync-bar-bg: linear-gradient(180deg, #0f264a 0%, #07162e 100%);
+    --sync-border: #1e4070;
+    --sync-border-strong: #2d5a98;
+    --sync-ink: #f1f6fd;
+    --sync-ink-muted: #9eb9dc;
+    --sync-ink-subtle: #6e8fb9;
+
+    --sync-accent: #2185ed;
+    --sync-accent-hover: #3596fa;
+    --sync-accent-soft: #12305c;
+    --sync-progress-track: rgba(132, 146, 168, 0.56);
+    --sync-progress-fill: #52c4f6;
+    --sync-accent-bg:
+      linear-gradient(
+        152deg,
+        rgba(74, 176, 255, 0.44) 0%,
+        rgba(48, 148, 246, 0.32) 44%,
+        rgba(8, 36, 86, 0.08) 45%,
+        rgba(6, 26, 68, 0.22) 100%
+      ),
+      linear-gradient(180deg, #1b6bc4 0%, #114998 54%, #0b3575 100%);
+
+    /* Signature Sync 3.4 MY20 Night Cobalt Gradient Bottom Dock */
+    --sync-dock-bg: linear-gradient(180deg, #102e5c 0%, #091c3a 58%, #051126 100%);
+    --sync-dock-active-bg:
+      linear-gradient(
+        166deg,
+        rgba(74, 176, 255, 0.44) 0%,
+        rgba(48, 148, 246, 0.32) 39.6%,
+        rgba(8, 36, 86, 0.08) 40.4%,
+        rgba(6, 26, 68, 0.22) 100%
+      ),
+      linear-gradient(180deg, #1b6bc4 0%, #114998 54%, #0b3575 100%);
+    --sync-dock-ink: #b8d3f6;
+    --sync-dock-active-ink: #ffffff;
+    --sync-dock-border: rgba(114, 178, 255, 0.18);
+    --sync-dock-top-border: #204982;
+    --sync-dock-glow: linear-gradient(
+      90deg,
+      #42abff 0%,
+      #78d2ff 50%,
+      #42abff 100%
+    );
+    --sync-dock-glow-shadow:
+      0 -2px 10px rgba(72, 184, 255, 0.72),
+      0 1px 8px rgba(72, 184, 255, 0.5);
+    --sync-dock-upward-glow: radial-gradient(
+      ellipse 64% 100% at 50% 100%,
+      rgba(56, 156, 255, 0.36) 0%,
+      rgba(28, 102, 212, 0.18) 44%,
+      rgba(14, 58, 138, 0.05) 76%,
+      rgba(10, 40, 100, 0) 100%
+    );
+    --sync-dock-side-shadow-left: linear-gradient(
+      270deg,
+      rgba(0, 0, 0, 0.78) 0%,
+      rgba(0, 3, 12, 0.42) 38%,
+      rgba(0, 3, 12, 0.12) 72%,
+      rgba(0, 3, 12, 0) 100%
+    );
+    --sync-dock-side-shadow-right: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.78) 0%,
+      rgba(0, 3, 12, 0.42) 38%,
+      rgba(0, 3, 12, 0.12) 72%,
+      rgba(0, 3, 12, 0) 100%
+    );
+    --sync-dock-inset: inset 0 1px 0 rgba(120, 184, 255, 0.22);
+  }
+
+  /* Sync 3.4 MY20 Dark Navy Day Dock (clean white active tab with sky glow & side shadow) */
+  [data-skin="sync34-my20-navy-oled"] {
+    --sync-dock-bg: linear-gradient(180deg, #122d5e 0%, #0b1f45 55%, #071533 100%);
+    --sync-dock-active-bg: #f6f9fd;
+    --sync-dock-ink: #edf4fc;
+    --sync-dock-active-ink: #3879d8;
+    --sync-dock-border: rgba(255, 255, 255, 0.16);
+    --sync-dock-top-border: #173770;
+    --sync-dock-glow: linear-gradient(
+      90deg,
+      rgba(122, 180, 248, 0.72) 0%,
+      #9bc9ff 50%,
+      rgba(122, 180, 248, 0.72) 100%
+    );
+    --sync-dock-glow-shadow: 0 -1px 7px rgba(96, 166, 248, 0.42);
+    --sync-dock-upward-glow: radial-gradient(
+      ellipse 68% 100% at 50% 100%,
+      rgba(104, 170, 246, 0.30) 0%,
+      rgba(126, 186, 250, 0.14) 46%,
+      rgba(148, 200, 255, 0.04) 76%,
+      rgba(148, 200, 255, 0) 100%
+    );
+    --sync-dock-side-shadow-left: linear-gradient(
+      270deg,
+      rgba(0, 4, 16, 0.72) 0%,
+      rgba(0, 6, 22, 0.36) 40%,
+      rgba(0, 6, 22, 0) 100%
+    );
+    --sync-dock-side-shadow-right: linear-gradient(
+      90deg,
+      rgba(0, 4, 16, 0.72) 0%,
+      rgba(0, 6, 22, 0.36) 40%,
+      rgba(0, 6, 22, 0) 100%
+    );
+    --sync-dock-inset: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  /* Sync 3.4 MY20 with True OLED Black Night Canvas */
+  .dark[data-skin="sync34-my20-oled"],
+  .dark[data-skin="sync34-my20-navy-oled"] {
+    --sync-canvas: #000000;
+    --sync-canvas-deep: #000000;
+    --sync-canvas-bg: #000000;
+    --sync-surface: #0b0c10;
+    --sync-surface-raised: #14161c;
+    --sync-surface-subtle: #111318;
+    --sync-panel-bg: linear-gradient(180deg, #13151b 0%, #090a0d 100%);
+    --sync-panel-shadow:
+      0 3px 12px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --sync-bar: #050608;
+    --sync-bar-bg: linear-gradient(180deg, #0b0d12 0%, #040507 100%);
+    --sync-border: #222630;
+    --sync-border-strong: #323847;
+    --sync-ink: #f4f6fa;
+    --sync-ink-muted: #9ca4b4;
+    --sync-ink-subtle: #6b7382;
+
+    --sync-accent: #1f82eb;
+    --sync-accent-hover: #3394fa;
+    --sync-accent-soft: #102440;
+    --sync-progress-track: rgba(132, 146, 168, 0.56);
+    --sync-progress-fill: #52c4f6;
+    --sync-accent-bg:
+      linear-gradient(
+        152deg,
+        rgba(74, 176, 255, 0.44) 0%,
+        rgba(48, 148, 246, 0.32) 44%,
+        rgba(8, 36, 86, 0.08) 45%,
+        rgba(6, 26, 68, 0.22) 100%
+      ),
+      linear-gradient(180deg, #1a69c0 0%, #104692 54%, #0a326f 100%);
+
+    /* MY20 Deep Cobalt Gradient Dock on Pure Black Night Screen */
+    --sync-dock-bg: linear-gradient(180deg, #0d2347 0%, #061329 58%, #020812 100%);
+    --sync-dock-active-bg:
+      linear-gradient(
+        166deg,
+        rgba(74, 176, 255, 0.44) 0%,
+        rgba(48, 148, 246, 0.32) 39.6%,
+        rgba(8, 36, 86, 0.08) 40.4%,
+        rgba(6, 26, 68, 0.22) 100%
+      ),
+      linear-gradient(180deg, #1a69c0 0%, #104692 54%, #0a326f 100%);
+    --sync-dock-ink: #b2ccf0;
+    --sync-dock-active-ink: #ffffff;
+    --sync-dock-border: rgba(114, 178, 255, 0.16);
+    --sync-dock-top-border: #193a6b;
+    --sync-dock-glow: linear-gradient(
+      90deg,
+      #42abff 0%,
+      #78d2ff 50%,
+      #42abff 100%
+    );
+    --sync-dock-glow-shadow:
+      0 -2px 10px rgba(72, 184, 255, 0.72),
+      0 1px 8px rgba(72, 184, 255, 0.5);
+    --sync-dock-upward-glow: radial-gradient(
+      ellipse 64% 100% at 50% 100%,
+      rgba(56, 156, 255, 0.36) 0%,
+      rgba(28, 102, 212, 0.18) 44%,
+      rgba(14, 58, 138, 0.05) 76%,
+      rgba(10, 40, 100, 0) 100%
+    );
+    --sync-dock-side-shadow-left: linear-gradient(
+      270deg,
+      rgba(0, 0, 0, 0.78) 0%,
+      rgba(0, 3, 12, 0.42) 38%,
+      rgba(0, 3, 12, 0.12) 72%,
+      rgba(0, 3, 12, 0) 100%
+    );
+    --sync-dock-side-shadow-right: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.78) 0%,
+      rgba(0, 3, 12, 0.42) 38%,
+      rgba(0, 3, 12, 0.12) 72%,
+      rgba(0, 3, 12, 0) 100%
+    );
+    --sync-dock-inset: inset 0 1px 0 rgba(120, 184, 255, 0.18);
   }
 
   /* Optional Sync 3 Skin Variants (selectable in Settings) */
@@ -104,7 +408,7 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-body);
-    background-color: var(--sync-canvas);
+    background: var(--sync-canvas-bg, var(--sync-canvas));
     color: var(--sync-ink);
     -webkit-tap-highlight-color: transparent;
   }
@@ -148,21 +452,238 @@
   transform: scale(0.975);
 }
 
+/* Optional Sync 3.4 sliding highlight for bottom dock */
+.sync-dock-slider {
+  will-change: transform, opacity;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+.sync-dock-slider-instant {
+  will-change: opacity;
+  transition: opacity 180ms ease;
+}
+
 /* Sync 3 subtle brushed surface highlight */
 .sync-panel {
-  background-color: var(--sync-surface);
+  background: var(--sync-panel-bg, var(--sync-surface));
   border: 1px solid var(--sync-border);
-  box-shadow: 0 2px 6px rgba(10, 28, 52, 0.06);
+  box-shadow: var(--sync-panel-shadow, 0 2px 6px rgba(10, 28, 52, 0.06));
 }
-.dark .sync-panel {
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+
+/* =========================================================================
+   Ford Sync 3.4 MY20 Authentic Top-Lit Glass Buttons (Day, Night & OLED)
+   Scoped strictly to MY20 skins so Classic/Performance/Lincoln stay intact.
+   ========================================================================= */
+html[data-skin^="sync34-my20"] main .sync-press:not(.rounded-full) {
+  border-radius: 0 !important;
+}
+
+/* MY20 Day: Frosted top-lit ice-glass surface buttons */
+html[data-skin^="sync34-my20"]:not(.dark) main .sync-press[style*="var(--sync-surface-subtle)"],
+html[data-skin^="sync34-my20"]:not(.dark) main .sync-press[style*="var(--sync-surface);"],
+html[data-skin^="sync34-my20"]:not(.dark) main .sync-panel.sync-press {
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(232, 243, 254, 0.72) 58%,
+    rgba(214, 230, 248, 0.36) 100%
+  ) !important;
+  border-top-color: rgba(255, 255, 255, 0.98) !important;
+  border-left-color: rgba(146, 178, 214, 0.44) !important;
+  border-right-color: rgba(146, 178, 214, 0.44) !important;
+  border-bottom-color: rgba(146, 178, 214, 0.24) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 1px 3px rgba(16, 48, 92, 0.06) !important;
+}
+
+/* MY20 Day: Floating map & overlay controls (high legibility over maps) */
+html[data-skin^="sync34-my20"]:not(.dark) main .sync-press[style*="var(--sync-surface-raised)"] {
+  background-color: rgba(244, 249, 255, 0.94) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(226, 238, 252, 0.9) 100%
+  ) !important;
+  border-top-color: rgba(255, 255, 255, 0.98) !important;
+  border-left-color: rgba(138, 172, 210, 0.56) !important;
+  border-right-color: rgba(138, 172, 210, 0.56) !important;
+  border-bottom-color: rgba(138, 172, 210, 0.36) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 8px rgba(14, 42, 82, 0.12) !important;
+}
+
+/* MY20 Day: Clean Ford Cobalt active buttons (no diagonal sheen) */
+html[data-skin^="sync34-my20"]:not(.dark) main .sync-press[style*="background-color: var(--sync-accent);"],
+html[data-skin^="sync34-my20"]:not(.dark) main .sync-press[style$="background-color: var(--sync-accent)"] {
+  background-image: linear-gradient(180deg, #217de0 0%, #145eb8 100%) !important;
+  border-top-color: #70c6ff !important;
+  border-left-color: rgba(30, 118, 216, 0.72) !important;
+  border-right-color: rgba(30, 118, 216, 0.72) !important;
+  border-bottom-color: rgba(12, 62, 132, 0.75) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(164, 224, 255, 0.65),
+    0 2px 6px rgba(16, 86, 178, 0.2) !important;
+}
+
+/* MY20 Day: Soft selected cards (Settings skins, icons, providers) */
+html[data-skin^="sync34-my20"]:not(.dark) main .sync-press[style*="var(--sync-accent-soft)"] {
+  background-image: linear-gradient(
+    180deg,
+    rgba(218, 237, 255, 0.92) 0%,
+    rgba(196, 224, 252, 0.72) 100%
+  ) !important;
+  border-top-color: #3b96f5 !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+/* MY20 Night: Iconic top-lit translucent glass buttons fading downward */
+html.dark[data-skin^="sync34-my20"] main .sync-press[style*="var(--sync-surface-subtle)"],
+html.dark[data-skin^="sync34-my20"] main .sync-press[style*="var(--sync-surface);"],
+html.dark[data-skin^="sync34-my20"] main .sync-panel.sync-press {
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(58, 120, 210, 0.26) 0%,
+    rgba(24, 58, 120, 0.14) 55%,
+    rgba(8, 22, 52, 0.03) 100%
+  ) !important;
+  border-top-color: rgba(126, 188, 255, 0.44) !important;
+  border-left-color: rgba(94, 154, 234, 0.22) !important;
+  border-right-color: rgba(94, 154, 234, 0.22) !important;
+  border-bottom-color: rgba(34, 74, 138, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(168, 218, 255, 0.22) !important;
+}
+
+/* MY20 Night OLED: Sleeker obsidian-cobalt glass fade over pure black canvas */
+html.dark[data-skin="sync34-my20-oled"] main .sync-press[style*="var(--sync-surface-subtle)"],
+html.dark[data-skin="sync34-my20-oled"] main .sync-press[style*="var(--sync-surface);"],
+html.dark[data-skin="sync34-my20-oled"] main .sync-panel.sync-press,
+html.dark[data-skin="sync34-my20-navy-oled"] main .sync-press[style*="var(--sync-surface-subtle)"],
+html.dark[data-skin="sync34-my20-navy-oled"] main .sync-press[style*="var(--sync-surface);"],
+html.dark[data-skin="sync34-my20-navy-oled"] main .sync-panel.sync-press {
+  background-image: linear-gradient(
+    180deg,
+    rgba(52, 108, 196, 0.21) 0%,
+    rgba(18, 40, 82, 0.11) 55%,
+    rgba(4, 8, 18, 0.03) 100%
+  ) !important;
+  border-top-color: rgba(114, 174, 248, 0.38) !important;
+  border-left-color: rgba(82, 136, 212, 0.19) !important;
+  border-right-color: rgba(82, 136, 212, 0.19) !important;
+  border-bottom-color: rgba(30, 58, 104, 0.11) !important;
+  box-shadow: inset 0 1px 0 rgba(154, 206, 255, 0.18) !important;
+}
+
+/* MY20 Night: Floating map controls (translucent navy glass, high legibility over map) */
+html.dark[data-skin^="sync34-my20"] main .sync-press[style*="var(--sync-surface-raised)"] {
+  background-color: rgba(9, 22, 46, 0.88) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(56, 118, 208, 0.24) 0%,
+    rgba(12, 30, 64, 0.12) 100%
+  ) !important;
+  border-top-color: rgba(126, 188, 255, 0.44) !important;
+  border-left-color: rgba(88, 148, 228, 0.28) !important;
+  border-right-color: rgba(88, 148, 228, 0.28) !important;
+  border-bottom-color: rgba(38, 82, 148, 0.22) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(164, 214, 255, 0.22),
+    0 3px 10px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* MY20 Night: Clean Ford Cobalt active buttons (no diagonal sheen; dock keeps diagonal sheen) */
+html.dark[data-skin^="sync34-my20"] main .sync-press[style*="background-color: var(--sync-accent);"],
+html.dark[data-skin^="sync34-my20"] main .sync-press[style$="background-color: var(--sync-accent)"] {
+  background-image: linear-gradient(180deg, #1d72cf 0%, #104a96 100%) !important;
+  border-top-color: #6bc8ff !important;
+  border-left-color: rgba(74, 158, 246, 0.42) !important;
+  border-right-color: rgba(74, 158, 246, 0.42) !important;
+  border-bottom-color: rgba(14, 60, 128, 0.5) !important;
+  box-shadow: inset 0 1px 0 rgba(128, 218, 255, 0.65) !important;
+}
+
+/* MY20 Night: Soft selected cards (Settings tiles, options) */
+html.dark[data-skin^="sync34-my20"] main .sync-press[style*="var(--sync-accent-soft)"] {
+  background-color: transparent !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(38, 124, 232, 0.3) 0%,
+    rgba(16, 60, 134, 0.16) 62%,
+    rgba(8, 28, 68, 0.08) 100%
+  ) !important;
+  border-top-color: rgba(108, 198, 255, 0.76) !important;
+  border-left-color: rgba(68, 148, 240, 0.38) !important;
+  border-right-color: rgba(68, 148, 240, 0.38) !important;
+  border-bottom-color: rgba(34, 92, 178, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(140, 216, 255, 0.36) !important;
+}
+
+/* MY20 Night: Tactile press illumination */
+html.dark[data-skin^="sync34-my20"] main .sync-press[style*="var(--sync-surface"]:active,
+html.dark[data-skin^="sync34-my20"] main .sync-panel.sync-press:active {
+  background-image: linear-gradient(
+    180deg,
+    rgba(48, 148, 252, 0.42) 0%,
+    rgba(18, 78, 168, 0.28) 100%
+  ) !important;
+  border-top-color: #70caff !important;
+  box-shadow: inset 0 1.5px 0 rgba(154, 224, 255, 0.6) !important;
+}
+
+/* MY20 Joined Segmented Transport & Tuning Strips (no gaps, shared 1px dividers) */
+html[data-skin^="sync34-my20"] main .sync-my20-joined {
+  gap: 0 !important;
+}
+html[data-skin^="sync34-my20"] main .sync-my20-joined > .sync-press:not(:first-child) {
+  border-left-width: 0 !important;
+}
+html.dark[data-skin^="sync34-my20"] main .sync-my20-joined > .sync-press {
+  border-bottom-color: transparent !important;
+}
+html.dark[data-skin^="sync34-my20"] main .sync-my20-joined > .sync-press:first-child {
+  border-left-color: rgba(84, 142, 220, 0.14) !important;
+}
+html.dark[data-skin^="sync34-my20"] main .sync-my20-joined > .sync-press:last-child {
+  border-right-color: rgba(84, 142, 220, 0.14) !important;
+}
+html.dark[data-skin^="sync34-my20"] main .sync-my20-joined > .sync-press:not(:last-child) {
+  border-right-color: rgba(114, 174, 248, 0.28) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sync-press {
+  .sync-press,
+  .sync-dock-slider,
+  .sync-dock-slider-instant {
     transition: none;
   }
   .sync-press:active {
     transform: none;
   }
+}
+
+/* Clean Leaflet / OpenStreetMap automotive presentation */
+.sync-osm-vehicle-icon,
+.sync-osm-dest-icon {
+  background: transparent;
+  border: none;
+}
+
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+  padding: 1px 5px !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: #334155 !important;
+  border-radius: 4px 0 0 0;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(10, 14, 22, 0.72) !important;
+  color: #94a3b8 !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #60a5fa !important;
 }

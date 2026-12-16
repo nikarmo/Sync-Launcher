@@ -278,6 +278,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       brightnessMode: persisted.settings?.brightnessMode ?? DEFAULT_SETTINGS.brightnessMode,
       dayBrightness: persisted.settings?.dayBrightness ?? DEFAULT_SETTINGS.dayBrightness,
       nightBrightness: persisted.settings?.nightBrightness ?? DEFAULT_SETTINGS.nightBrightness,
+      iconStyle: persisted.settings?.iconStyle ?? DEFAULT_SETTINGS.iconStyle,
+      dockSlideAnimation:
+        persisted.settings?.dockSlideAnimation ?? DEFAULT_SETTINGS.dockSlideAnimation,
+      homeContactsCollapsed:
+        persisted.settings?.homeContactsCollapsed ?? DEFAULT_SETTINGS.homeContactsCollapsed,
+      mapProvider: persisted.settings?.mapProvider ?? DEFAULT_SETTINGS.mapProvider,
     };
   });
   const [climate, setClimate] = useState<ClimateState>({

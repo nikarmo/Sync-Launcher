@@ -1,43 +1,95 @@
-import React from 'react';
-import {
-  Fan,
-  LayoutGrid,
-  Music2,
-  Navigation,
-  Phone,
-  Settings,
-} from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
 import { useLauncher } from '../context/LauncherContext';
 import { TabId } from '../types/launcher';
+import { SyncTabIcon } from './SyncIcons';
 
-interface DockItem {
-  id: Exclude<TabId, 'home'>;
-  Icon: React.FC<{ className?: string; strokeWidth?: number }>;
-}
-
-const DOCK_ITEMS: DockItem[] = [
-  { id: 'audio', Icon: Music2 },
-  { id: 'climate', Icon: Fan },
-  { id: 'phone', Icon: Phone },
-  { id: 'nav', Icon: Navigation },
-  { id: 'apps', Icon: LayoutGrid },
-  { id: 'settings', Icon: Settings },
+const DOCK_ITEMS: Array<Exclude<TabId, 'home'>> = [
+  'audio',
+  'climate',
+  'phone',
+  'nav',
+  'apps',
+  'settings',
 ];
 
 export const BottomDock: React.FC = () => {
-  const { activeTab, setActiveTab, t } = useLauncher();
+  const { activeTab, setActiveTab, settings, t } = useLauncher();
+
+  const activeIndex = DOCK_ITEMS.indexOf(activeTab as Exclude<TabId, 'home'>);
+  const prevVisibleRef = useRef<boolean>(activeIndex >= 0);
+  const lastIndexRef = useRef<number>(activeIndex >= 0 ? activeIndex : 0);
+
+  const displayIndex = activeIndex >= 0 ? activeIndex : lastIndexRef.current;
+  const shouldSlide = activeIndex >= 0 && prevVisibleRef.current;
+
+  useEffect(() => {
+    if (activeIndex >= 0) {
+      lastIndexRef.current = activeIndex;
+    }
+    prevVisibleRef.current = activeIndex >= 0;
+  }, [activeIndex]);
+
+  const useSlider = settings.dockSlideAnimation;
+  const isMy20Icons = settings.iconStyle === 'sync34-my20';
 
   return (
     <nav
       aria-label="Primary head unit navigation"
-      className="relative z-30 grid grid-cols-6 h-[64px] shrink-0 border-t"
+      className="relative z-30 grid grid-cols-6 shrink-0 border-t overflow-visible h-[68px]"
       style={{
-        backgroundColor: 'var(--sync-bar)',
-        borderColor: 'var(--sync-border)',
+        background: 'var(--sync-dock-bg, var(--sync-bar))',
+        borderColor: 'var(--sync-dock-top-border, var(--sync-border))',
+        boxShadow: 'var(--sync-dock-inset, none)',
       }}
     >
-      {DOCK_ITEMS.map(({ id, Icon }, idx) => {
+      {/* Optional Ford Sync 3.4 smoothly sliding active highlight bar */}
+      {useSlider && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 left-0 z-[5] ${
+            shouldSlide ? 'sync-dock-slider' : 'sync-dock-slider-instant'
+          }`}
+          style={{
+            width: `${100 / DOCK_ITEMS.length}%`,
+            transform: `translate3d(${displayIndex * 100}%, 0, 0)`,
+            opacity: activeIndex >= 0 ? 1 : 0,
+            background: 'var(--sync-dock-active-bg, var(--sync-accent))',
+          }}
+        >
+          {/* Soft dark vertical side shadows cast onto adjacent dock tabs */}
+          <span
+            className="pointer-events-none absolute inset-y-0 right-full w-[22px]"
+            style={{
+              background: 'var(--sync-dock-side-shadow-left, none)',
+            }}
+          />
+          <span
+            className="pointer-events-none absolute inset-y-0 left-full w-[22px]"
+            style={{
+              background: 'var(--sync-dock-side-shadow-right, none)',
+            }}
+          />
+          {/* Soft upward ambient light bloom above the active MY20 tab */}
+          <span
+            className="pointer-events-none absolute bottom-full -left-3 -right-3 h-[30px]"
+            style={{
+              background: 'var(--sync-dock-upward-glow, none)',
+            }}
+          />
+          <span
+            className="absolute top-0 left-0 right-0 h-[2px]"
+            style={{
+              background: 'var(--sync-dock-glow, rgba(255, 255, 255, 0.78))',
+              boxShadow: 'var(--sync-dock-glow-shadow, none)',
+            }}
+          />
+        </div>
+      )}
+
+      {DOCK_ITEMS.map((id, idx) => {
         const isActive = activeTab === id;
+        const hideLeftSeam =
+          activeIndex >= 0 && (idx === activeIndex || idx === activeIndex + 1);
         const label = t.dock[id];
         return (
           <button
@@ -45,25 +97,70 @@ export const BottomDock: React.FC = () => {
             type="button"
             onClick={() => setActiveTab(id)}
             aria-current={isActive ? 'page' : undefined}
-            className="sync-press relative flex flex-col items-center justify-center gap-0.5 min-h-[56px] px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+            className={`sync-press relative ${
+              !useSlider && isActive ? 'z-20' : 'z-10'
+            } flex flex-col items-center justify-center min-h-[56px] gap-1 px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
             style={{
-              backgroundColor: isActive ? 'var(--sync-accent)' : 'transparent',
-              color: isActive ? 'var(--sync-accent-ink)' : 'var(--sync-ink)',
-              borderLeft: idx > 0 ? '1px solid var(--sync-border)' : undefined,
+              background:
+                !useSlider && isActive
+                  ? 'var(--sync-dock-active-bg, var(--sync-accent))'
+                  : 'transparent',
+              color: isActive
+                ? 'var(--sync-dock-active-ink, var(--sync-accent-ink))'
+                : 'var(--sync-dock-ink, var(--sync-ink))',
+              borderLeft:
+                idx > 0
+                  ? `1px solid ${
+                      hideLeftSeam
+                        ? 'transparent'
+                        : 'var(--sync-dock-border, var(--sync-border))'
+                    }`
+                  : undefined,
             }}
           >
-            {/* Classic Sync 3 top highlight strip on active dock tab */}
-            {isActive && (
-              <span
-                aria-hidden="true"
-                className="absolute top-0 left-0 right-0 h-[3px] bg-white/75"
-              />
+            {/* Static Sync 3 top highlight strip, upward ambient bloom & side cast shadows when sliding is turned off */}
+            {!useSlider && isActive && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-full w-[22px]"
+                  style={{
+                    background: 'var(--sync-dock-side-shadow-left, none)',
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-full w-[22px]"
+                  style={{
+                    background: 'var(--sync-dock-side-shadow-right, none)',
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-full -left-3 -right-3 h-[30px]"
+                  style={{
+                    background: 'var(--sync-dock-upward-glow, none)',
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 left-0 right-0 h-[2px]"
+                  style={{
+                    background: 'var(--sync-dock-glow, rgba(255, 255, 255, 0.78))',
+                    boxShadow: 'var(--sync-dock-glow-shadow, none)',
+                  }}
+                />
+              </>
             )}
-            <Icon
-              className="w-[22px] h-[22px] shrink-0"
-              strokeWidth={isActive ? 2.2 : 1.85}
-            />
-            <span className="text-[11px] sm:text-[12px] font-semibold tracking-tight whitespace-nowrap truncate max-w-full">
+            <span className="flex items-center justify-center h-[28px] shrink-0">
+              <SyncTabIcon
+                name={id}
+                iconStyle={settings.iconStyle}
+                className={isMy20Icons ? 'w-[28px] h-[28px] shrink-0' : 'w-[22px] h-[22px] shrink-0'}
+                active={isActive}
+              />
+            </span>
+            <span className="text-[11px] sm:text-[12px] font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-none">
               {label}
             </span>
           </button>

@@ -67,56 +67,57 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
     );
   }
 
-  // Authentic European / Polish B-33 circular speed limit sign
-  const circleCls =
-    size === 'xs'
-      ? 'w-[32px] h-[32px] border-[3px]'
-      : size === 'sm'
-        ? 'w-[38px] h-[38px] border-[3.5px]'
-        : size === 'lg'
-          ? 'w-[50px] h-[50px] border-[4.5px]'
-          : 'w-[44px] h-[44px] border-[4px]';
-
-  const textCls =
-    size === 'xs'
-      ? isThreeDigits
-        ? 'text-[10px]'
-        : 'text-[12px]'
-      : size === 'sm'
-        ? isThreeDigits
-          ? 'text-[11px]'
-          : 'text-[14px]'
-        : size === 'lg'
-          ? isThreeDigits
-            ? 'text-[15px]'
-            : 'text-[19px]'
-          : isThreeDigits
-            ? 'text-[13px]'
-            : 'text-[17px]';
+  // Authentic European / Polish B-33 circular speed limit sign (SVG for exact optical centering)
+  const pxSize = size === 'xs' ? 32 : size === 'sm' ? 38 : size === 'lg' ? 50 : 44;
+  const fontSize = isThreeDigits ? 31 : 40;
 
   return (
     <div
       title={title}
       aria-label={title}
-      className={`flex items-center justify-center rounded-full shrink-0 select-none shadow-md transition-all ${circleCls} ${
+      className={`inline-flex items-center justify-center rounded-full shrink-0 select-none transition-all ${
         overspeed ? 'ring-2 ring-red-500/80 scale-105' : ''
       }`}
       style={{
-        backgroundColor: '#ffffff',
-        borderColor: '#dc2626',
-        color: '#111827',
+        width: `${pxSize}px`,
+        height: `${pxSize}px`,
         boxShadow: overspeed
           ? '0 0 12px rgba(220, 38, 38, 0.7)'
-          : '0 2px 6px rgba(0, 0, 0, 0.28)',
+          : '0 2px 5px rgba(0, 0, 0, 0.26)',
       }}
     >
-      <span
-        className={`font-display ${textCls} font-extrabold tabular-nums leading-none ${
-          isThreeDigits ? 'tracking-tighter' : 'tracking-normal'
-        }`}
+      <svg
+        viewBox="0 0 100 100"
+        width={pxSize}
+        height={pxSize}
+        className="block"
+        aria-hidden="true"
       >
-        {displayVal}
-      </span>
+        <circle
+          cx="50"
+          cy="50"
+          r="44.5"
+          fill="#ffffff"
+          stroke="#dc2626"
+          strokeWidth="11"
+        />
+        <text
+          x="50"
+          y="51"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="#111827"
+          fontSize={fontSize}
+          fontWeight="800"
+          letterSpacing={isThreeDigits ? '-2' : '-0.5'}
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {displayVal}
+        </text>
+      </svg>
     </div>
   );
 };

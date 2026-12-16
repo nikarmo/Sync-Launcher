@@ -5,7 +5,15 @@ export type AudioSource = 'fm' | 'am' | 'bluetooth' | 'spotify' | 'usb';
 export type ThemeMode = 'day' | 'night' | 'auto';
 export type BrightnessMode = 'auto' | 'manual';
 export type SpeedLimitMode = 'off' | 'widgets' | 'topbar';
-export type SkinVariant = 'sync34' | 'performance' | 'lincoln';
+export type SkinVariant =
+  | 'sync34'
+  | 'sync34-my20'
+  | 'sync34-my20-oled'
+  | 'sync34-my20-navy-oled'
+  | 'performance'
+  | 'lincoln';
+export type IconStyle = 'modern' | 'sync34' | 'sync34-my20';
+export type MapProvider = 'google' | 'osm';
 export type UnitSystem = 'imperial' | 'metric';
 export type BootLogo = 'oval' | 'st' | 'raptor' | 'mustang' | 'bronco' | 'minimal';
 
@@ -213,4 +221,8 @@ export interface LauncherSettings {
   adaptiveTempLine: boolean;
   showClimateTemps: boolean;
   speedLimitMode: SpeedLimitMode;
+  iconStyle: IconStyle;
+  dockSlideAnimation: boolean;
+  homeContactsCollapsed: boolean;
+  mapProvider: MapProvider;
 }

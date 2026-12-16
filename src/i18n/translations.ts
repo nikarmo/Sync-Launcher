@@ -91,6 +91,8 @@ export interface TranslationBundle {
     homePlace: string;
     workPlace: string;
     trip: string;
+    collapseContacts: string;
+    expandContacts: string;
   };
   // Audio Screen
   audio: {
@@ -241,6 +243,9 @@ export interface TranslationBundle {
     themeModes: Record<'day' | 'night' | 'auto', string>;
     skins: {
       sync34: { label: string; desc: string };
+      'sync34-my20': { label: string; desc: string };
+      'sync34-my20-oled': { label: string; desc: string };
+      'sync34-my20-navy-oled': { label: string; desc: string };
       performance: { label: string; desc: string };
       lincoln: { label: string; desc: string };
     };
@@ -330,6 +335,23 @@ export interface TranslationBundle {
     speedLimitOff: string;
     speedLimitWidgets: string;
     speedLimitTopBar: string;
+    iconStyleTitle: string;
+    iconStyleDesc: string;
+    iconStyleModern: string;
+    iconStyleModernDesc: string;
+    iconStyleSync34: string;
+    iconStyleSync34Desc: string;
+    iconStyleSync34My20: string;
+    iconStyleSync34My20Desc: string;
+    dockSlideTitle: string;
+    dockSlideDesc: string;
+    mapProviderTitle: string;
+    mapProviderDesc: string;
+    mapProviderOsm: string;
+    mapProviderOsmDesc: string;
+    mapProviderGoogle: string;
+    mapProviderGoogleDesc: string;
+    switchToOsm: string;
   };
   // App Modals
   modals: {
@@ -468,6 +490,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       homePlace: 'Dom',
       workPlace: 'Praca',
       trip: 'Trasa',
+      collapseContacts: 'Zwiń kontakty',
+      expandContacts: 'Rozwiń kontakty',
     },
     audio: {
       sound: 'Dźwięk',
@@ -621,7 +645,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         auto: 'Auto',
       },
       skins: {
-        sync34: { label: 'Sync 3.4 Niebieski', desc: 'Klasyczny błękit Ford Sync' },
+        sync34: { label: 'Sync 3.4 Klasyczny', desc: 'Domyślny styl i czarny OLED w nocy' },
+        'sync34-my20': { label: 'Sync 3.4 MY20 (Gradienty)', desc: 'Gradienty tła i niebieski dolny pasek' },
+        'sync34-my20-oled': { label: 'Sync 3.4 MY20 (OLED Noc)', desc: 'Styl MY20 w dzień, pure black OLED nocą' },
+        'sync34-my20-navy-oled': { label: 'Sync 3.4 MY20 (Granat + OLED)', desc: 'Ciemnogranatowy pasek w dzień + czarny OLED w nocy' },
         performance: { label: 'ST Performance', desc: 'Karbon i sportowa czerwień' },
         lincoln: { label: 'Lincoln Brąz', desc: 'Ciepłe espresso i miedź' },
       },
@@ -716,6 +743,23 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       speedLimitOff: 'Wyłączony',
       speedLimitWidgets: 'Na kafelkach',
       speedLimitTopBar: 'Górny pasek',
+      iconStyleTitle: 'Styl ikon paska nawigacji',
+      iconStyleDesc: 'Przełączaj między domyślnymi ikonami a zestawem wzorowanym na Ford Sync 3.4 OEM',
+      iconStyleModern: 'Domyślne',
+      iconStyleModernDesc: 'Cienkie ikony nowoczesne',
+      iconStyleSync34: 'Sync 3.4',
+      iconStyleSync34Desc: 'Wariant z wiatrakiem i 4 kafelkami',
+      iconStyleSync34My20: 'Sync 3.4 MY20',
+      iconStyleSync34My20Desc: 'Termometr, nawigacja w kółku, 2 koła zębate',
+      dockSlideTitle: 'Animacja podświetlenia dolnego paska',
+      dockSlideDesc: 'Płynne przesuwanie podświetlenia między zakładkami jak w Sync 3.4',
+      mapProviderTitle: 'Dostawca map w nawigacji',
+      mapProviderDesc: 'Wybierz OpenStreetMap (bez limitów i klucza API) lub Google Maps',
+      mapProviderOsm: 'OpenStreetMap',
+      mapProviderOsmDesc: 'Darmowe mapy OSM, wyszukiwanie Nominatim i trasy OSRM',
+      mapProviderGoogle: 'Google Maps',
+      mapProviderGoogleDesc: 'Mapy Google, Places i Routes API',
+      switchToOsm: 'Przełącz na OpenStreetMap',
     },
     modals: {
       titles: {
@@ -864,6 +908,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       homePlace: 'Home',
       workPlace: 'Work',
       trip: 'Trip',
+      collapseContacts: 'Collapse contacts',
+      expandContacts: 'Expand contacts',
     },
     audio: {
       sound: 'Sound',
@@ -1017,7 +1063,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         auto: 'Auto',
       },
       skins: {
-        sync34: { label: 'Sync 3.4 Blue', desc: 'Classic Ford Royal Cobalt' },
+        sync34: { label: 'Sync 3.4 Classic', desc: 'Default flat theme & pure OLED night' },
+        'sync34-my20': { label: 'Sync 3.4 MY20 (Gradients)', desc: 'MY20 gradients & cobalt blue dock bar' },
+        'sync34-my20-oled': { label: 'Sync 3.4 MY20 (OLED Night)', desc: 'MY20 style by day, pure OLED black at night' },
+        'sync34-my20-navy-oled': { label: 'Sync 3.4 MY20 (Dark Navy + OLED)', desc: 'Dark navy day dock with white active tab + OLED night' },
         performance: { label: 'ST Performance', desc: 'Carbon Slate & Track Red' },
         lincoln: { label: 'Lincoln Bronze', desc: 'Warm Espresso & Copper' },
       },
@@ -1112,6 +1161,23 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       speedLimitOff: 'Off',
       speedLimitWidgets: 'On Widgets',
       speedLimitTopBar: 'Top Bar',
+      iconStyleTitle: 'Navigation Icon Set',
+      iconStyleDesc: 'Switch between default icons and authentic Ford Sync 3.4 OEM-styled icons',
+      iconStyleModern: 'Default',
+      iconStyleModernDesc: 'Clean modern outline icons',
+      iconStyleSync34: 'Sync 3.4',
+      iconStyleSync34Desc: 'Blower fan & 4-tile variant',
+      iconStyleSync34My20: 'Sync 3.4 MY20',
+      iconStyleSync34My20Desc: 'Thermometer, circled nav, 3×2 apps & dual gears',
+      dockSlideTitle: 'Sliding Bottom Bar Highlight',
+      dockSlideDesc: 'Smoothly glide the active highlight bar across tabs like Sync 3.4',
+      mapProviderTitle: 'Navigation Map Provider',
+      mapProviderDesc: 'Choose OpenStreetMap (no API key or daily quota) or Google Maps',
+      mapProviderOsm: 'OpenStreetMap',
+      mapProviderOsmDesc: 'Free OSM tiles, Nominatim search & OSRM driving routes',
+      mapProviderGoogle: 'Google Maps',
+      mapProviderGoogleDesc: 'Google Maps JS, Places & Routes API',
+      switchToOsm: 'Switch to OpenStreetMap',
     },
     modals: {
       titles: {
