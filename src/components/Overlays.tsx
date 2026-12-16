@@ -27,7 +27,7 @@ export const VolumeRingOverlay: React.FC = () => {
       <div
         role="dialog"
         aria-label="System audio volume"
-        className="absolute top-14 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl min-w-[270px] sm:min-w-[310px]"
+        className="absolute top-14 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl w-[288px] sm:w-[308px]"
         style={{
           backgroundColor: 'var(--sync-surface-raised)',
           borderColor: 'var(--sync-border-strong)',
@@ -91,7 +91,7 @@ export const VolumeRingOverlay: React.FC = () => {
     <div
       role="dialog"
       aria-label="Audio volume"
-      className="absolute top-14 right-4 z-50 flex flex-col items-center gap-3 p-4 rounded-2xl border shadow-xl"
+      className="absolute top-14 right-4 z-50 w-[224px] flex flex-col items-center gap-3 p-4 rounded-2xl border shadow-xl"
       style={{
         backgroundColor: 'var(--sync-surface-raised)',
         borderColor: 'var(--sync-border-strong)',
@@ -127,9 +127,9 @@ export const VolumeRingOverlay: React.FC = () => {
           className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer"
         >
           {muted ? (
-            <VolumeX className="w-6 h-6 mb-0.5" style={{ color: 'var(--sync-danger)' }} />
+            <VolumeX className="w-5 h-5 mb-0.5 shrink-0" style={{ color: 'var(--sync-danger)' }} />
           ) : (
-            <Volume2 className="w-5 h-5 mb-0.5" style={{ color: 'var(--sync-accent)' }} />
+            <Volume2 className="w-5 h-5 mb-0.5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
           )}
           <span
             className="font-display text-3xl font-bold tabular-nums leading-none"
@@ -143,12 +143,12 @@ export const VolumeRingOverlay: React.FC = () => {
         </button>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="w-full flex items-center gap-2">
         <button
           type="button"
           onClick={() => adjustVolume(-2)}
           aria-label="Decrease volume"
-          className="sync-press flex items-center justify-center w-11 h-11 rounded-lg border"
+          className="sync-press flex items-center justify-center w-11 h-11 shrink-0 rounded-lg border"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
             borderColor: 'var(--sync-border)',
@@ -160,7 +160,7 @@ export const VolumeRingOverlay: React.FC = () => {
         <button
           type="button"
           onClick={toggleMute}
-          className="sync-press px-3 h-11 rounded-lg border text-xs font-semibold whitespace-nowrap"
+          className="sync-press flex-1 min-w-0 px-2 h-11 rounded-lg border text-xs font-semibold whitespace-nowrap truncate"
           style={{
             backgroundColor: muted ? 'var(--sync-danger)' : 'var(--sync-surface-subtle)',
             borderColor: muted ? 'var(--sync-danger)' : 'var(--sync-border)',
@@ -173,7 +173,7 @@ export const VolumeRingOverlay: React.FC = () => {
           type="button"
           onClick={() => adjustVolume(2)}
           aria-label="Increase volume"
-          className="sync-press flex items-center justify-center w-11 h-11 rounded-lg border"
+          className="sync-press flex items-center justify-center w-11 h-11 shrink-0 rounded-lg border"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
             borderColor: 'var(--sync-border)',

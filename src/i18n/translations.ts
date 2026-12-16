@@ -412,7 +412,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
   pl: {
     dock: {
       audio: 'Audio',
-      climate: 'Klimat',
+      climate: 'Klimatyzacja',
       phone: 'Telefon',
       nav: 'Nawigacja',
       apps: 'Aplikacje',

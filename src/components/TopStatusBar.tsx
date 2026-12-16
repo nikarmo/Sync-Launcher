@@ -113,7 +113,7 @@ export const TopStatusBar: React.FC = () => {
             aria-label="Home screen"
             className={
               isMy20Skin
-                ? 'sync-press relative -ml-2.5 sm:-ml-3.5 h-full w-[82px] sm:w-[90px] flex items-center justify-center border-r hover:bg-black/5 dark:hover:bg-white/5'
+                ? 'sync-press relative -ml-2.5 sm:-ml-3.5 h-full w-[68px] sm:w-[74px] flex items-center justify-center border-r hover:bg-black/5 dark:hover:bg-white/5'
                 : `sync-press flex items-center justify-center min-w-[46px] min-h-[40px] rounded-lg border ${
                     activeTab === 'home'
                       ? 'text-white border-transparent'
