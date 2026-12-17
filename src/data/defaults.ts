@@ -1,5 +1,6 @@
 import {
   AndroidAppItem,
+  AudioSource,
   CallRecord,
   ClimateState,
   Contact,
@@ -13,6 +14,15 @@ import {
 
 export const REAR_CAMERA_IMAGE =
   '/src/assets/images/rear_camera_parking_1796399046120.jpg';
+
+export const AUDIO_SOURCE_ORDER: AudioSource[] = [
+  'fm',
+  'am',
+  'netradio',
+  'spotify',
+  'bluetooth',
+  'usb',
+];
 
 export const DEFAULT_TRACKS: MediaTrack[] = [
   {
@@ -389,4 +399,12 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   homeContactsCollapsed: false,
   mapProvider: 'osm',
   volumeControlMode: 'internal',
+  enabledAudioSources: {
+    fm: true,
+    am: true,
+    netradio: true,
+    spotify: true,
+    bluetooth: true,
+    usb: true,
+  },
 };

@@ -31,6 +31,7 @@ import {
 import { useLauncher } from '../context/LauncherContext';
 import { SyncMapView } from '../components/SyncMapView';
 import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
+import { PolishRadioLogo } from '../components/PolishRadioLogo';
 import { HomeWeatherPanel } from '../components/HomeWeatherPanel';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
@@ -90,6 +91,10 @@ export const HomeScreen: React.FC = () => {
     fmFreq,
     amFreq,
     stationInfo,
+    activeNetRadioStation,
+    activeNetRadioStream,
+    netRadioStatus,
+    netRadioNowPlaying,
     connectedDevice,
     contacts,
     recents,
@@ -119,6 +124,7 @@ export const HomeScreen: React.FC = () => {
       ? recents.slice(0, 2)
       : contacts.slice(0, 2);
   const isRadio = audioSource === 'fm' || audioSource === 'am';
+  const isNetRadio = audioSource === 'netradio';
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const showWeather = settings.homeLeftWidget === 'weather';
   const contactsCollapsed = settings.homeContactsCollapsed && !activeCall;
@@ -142,13 +148,15 @@ export const HomeScreen: React.FC = () => {
       ? t.home.fmRadio
       : audioSource === 'am'
         ? t.home.amRadio
-        : nativeMedia?.active && nativeMedia.appName
-          ? `${nativeMedia.appName} · ${t.home.liveSuffix}`
-          : audioSource === 'spotify'
-            ? 'Spotify'
-            : audioSource === 'bluetooth'
-              ? t.home.btAudio
-              : t.home.usbMedia;
+        : audioSource === 'netradio'
+          ? t.audio.netRadioSource
+          : nativeMedia?.active && nativeMedia.appName
+            ? `${nativeMedia.appName} · ${t.home.liveSuffix}`
+            : audioSource === 'spotify'
+              ? 'Spotify'
+              : audioSource === 'bluetooth'
+                ? t.home.btAudio
+                : t.home.usbMedia;
 
   const progressPct = Math.min(100, (trackElapsedSec / Math.max(1, currentTrack.durationSec)) * 100);
 
@@ -399,7 +407,11 @@ export const HomeScreen: React.FC = () => {
               onClick={() => setActiveTab('audio')}
               className="flex items-center gap-1.5 text-left min-w-0 hover:opacity-80"
             >
-              <Music2 className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+              {isRadio || isNetRadio ? (
+                <Radio className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+              ) : (
+                <Music2 className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+              )}
               <span
                 className="text-xs font-semibold tracking-wide truncate"
                 style={{ color: 'var(--sync-ink-muted)' }}
@@ -446,6 +458,70 @@ export const HomeScreen: React.FC = () => {
                 </div>
               </div>
             </button>
+          ) : isNetRadio ? (
+            <div className="my-1 flex items-center gap-3.5 min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab('audio')}
+                className={`rounded-xl overflow-hidden shrink-0 border shadow-sm transition-all duration-200 ${
+                  contactsCollapsed
+                    ? 'w-[104px] h-[104px] sm:w-[116px] sm:h-[116px]'
+                    : 'w-[88px] h-[88px] sm:w-[96px] sm:h-[96px]'
+                }`}
+                style={{
+                  borderColor: 'var(--sync-border)',
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                }}
+              >
+                <PolishRadioLogo
+                  stationId={activeNetRadioStation.id}
+                  className="w-full h-full"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('audio')}
+                className="flex-1 min-w-0 text-left flex flex-col justify-center"
+              >
+                <div
+                  className="h-6 leading-6 font-display text-base sm:text-lg font-bold truncate"
+                  style={{ color: 'var(--sync-ink)' }}
+                >
+                  {activeNetRadioStation.name}
+                </div>
+                <div
+                  className="h-5 leading-5 text-xs sm:text-sm font-semibold mt-0.5 truncate"
+                  style={{
+                    color: netRadioNowPlaying ? 'var(--sync-ink)' : 'var(--sync-ink-muted)',
+                  }}
+                >
+                  {netRadioNowPlaying
+                    ? netRadioNowPlaying.artist
+                      ? `${netRadioNowPlaying.artist} – ${netRadioNowPlaying.title}`
+                      : netRadioNowPlaying.title
+                    : `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
+                </div>
+                <div
+                  className="h-4 leading-4 text-xs font-semibold mt-1.5 truncate tabular-nums"
+                  style={{
+                    color:
+                      netRadioStatus === 'error'
+                        ? '#ef4444'
+                        : netRadioStatus === 'playing' || netRadioStatus === 'connecting'
+                          ? 'var(--sync-accent)'
+                          : 'var(--sync-ink-muted)',
+                  }}
+                >
+                  {netRadioStatus === 'connecting'
+                    ? t.audio.netRadioConnecting
+                    : netRadioStatus === 'playing'
+                      ? `${t.audio.netRadioLive} · ${activeNetRadioStream.bitrateKbps} kbps ${activeNetRadioStream.codec}`
+                      : netRadioStatus === 'error'
+                        ? t.audio.netRadioError
+                        : `${t.audio.netRadioPaused} · ${activeNetRadioStream.bitrateKbps} kbps ${activeNetRadioStream.codec}`}
+                </div>
+              </button>
+            </div>
           ) : (
             <div className="my-1 flex items-center gap-3.5 min-w-0 flex-1">
               <button

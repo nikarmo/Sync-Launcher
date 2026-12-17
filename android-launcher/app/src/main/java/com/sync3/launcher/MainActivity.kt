@@ -62,7 +62,7 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var webView: WebView
+    internal lateinit var webView: WebView
     private var cachedArtTrackKey: String = ""
     private var cachedArtDataUrl: String = ""
     private val appIconCache = HashMap<String, String>()
@@ -1375,6 +1375,111 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 // Ignore if device restricts volume UI
             }
+        }
+
+        @JavascriptInterface
+        fun requestRadioMetadataAsync(requestId: String, streamUrl: String, apiUrl: String) {
+            Thread {
+                var apiBody = ""
+                var icyTitle = ""
+
+                if (apiUrl.startsWith("https://")) {
+                    try {
+                        val conn = (java.net.URL(apiUrl).openConnection() as java.net.HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 3500
+                            readTimeout = 3500
+                            instanceFollowRedirects = true
+                            setRequestProperty("User-Agent", "Sync3Launcher/1.0")
+                        }
+                        try {
+                            if (conn.responseCode in 200..299) {
+                                val buf = ByteArray(4096)
+                                val out = ByteArrayOutputStream()
+                                var total = 0
+                                conn.inputStream.use { input ->
+                                    while (total < 65536) {
+                                        val n = input.read(buf)
+                                        if (n <= 0) break
+                                        out.write(buf, 0, n)
+                                        total += n
+                                    }
+                                }
+                                apiBody = out.toString("UTF-8")
+                            }
+                        } finally {
+                            conn.disconnect()
+                        }
+                    } catch (e: Exception) {
+                        // Ignore API error and fall back to ICY stream title
+                    }
+                }
+
+                if (apiBody.isBlank() && streamUrl.startsWith("https://")) {
+                    try {
+                        val conn = (java.net.URL(streamUrl).openConnection() as java.net.HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 3500
+                            readTimeout = 3500
+                            instanceFollowRedirects = true
+                            setRequestProperty("Icy-MetaData", "1")
+                            setRequestProperty("User-Agent", "Sync3Launcher/1.0")
+                        }
+                        try {
+                            val metaInt = conn.getHeaderFieldInt("icy-metaint", 0)
+                            if (metaInt in 1..262144) {
+                                conn.inputStream.use { input ->
+                                    var skipped = 0
+                                    val skipBuf = ByteArray(4096)
+                                    while (skipped < metaInt) {
+                                        val toRead = minOf(skipBuf.size, metaInt - skipped)
+                                        val n = input.read(skipBuf, 0, toRead)
+                                        if (n <= 0) break
+                                        skipped += n
+                                    }
+                                    if (skipped == metaInt) {
+                                        val lenByte = input.read()
+                                        if (lenByte > 0) {
+                                            val metaLen = lenByte * 16
+                                            val metaBuf = ByteArray(metaLen)
+                                            var readMeta = 0
+                                            while (readMeta < metaLen) {
+                                                val n = input.read(metaBuf, readMeta, metaLen - readMeta)
+                                                if (n <= 0) break
+                                                readMeta += n
+                                            }
+                                            val rawMeta = String(metaBuf, 0, readMeta, Charsets.UTF_8)
+                                            val match = Regex("StreamTitle='(.*?)';").find(rawMeta)
+                                            icyTitle = match?.groupValues?.getOrNull(1)?.trim().orEmpty()
+                                        }
+                                    }
+                                }
+                            }
+                        } finally {
+                            conn.disconnect()
+                        }
+                    } catch (e: Exception) {
+                        // Ignore ICY probe failures
+                    }
+                }
+
+                val payload = JSONObject().apply {
+                    put("requestId", requestId)
+                    put("apiBody", apiBody)
+                    put("icyTitle", icyTitle)
+                }.toString()
+                val jsSafe = JSONObject.quote(payload)
+                activity.runOnUiThread {
+                    try {
+                        activity.webView.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent('sync3-radio-meta', { detail: JSON.parse($jsSafe) }));",
+                            null
+                        )
+                    } catch (e: Exception) {
+                        // Ignore if WebView is not ready
+                    }
+                }
+            }.start()
         }
     }
 }

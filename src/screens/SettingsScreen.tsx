@@ -5,18 +5,23 @@ import {
   Briefcase,
   Camera,
   Clock,
+  Globe,
   Home,
   Moon,
+  Music2,
   Palette,
+  Radio,
   RotateCcw,
   Sliders,
   Sun,
+  Usb,
   Volume2,
   Wifi,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import {
   AppLanguage,
+  AudioSource,
   BootLogo,
   BrightnessMode,
   IconStyle,
@@ -26,6 +31,7 @@ import {
   TabId,
   ThemeMode,
 } from '../types/launcher';
+import { AUDIO_SOURCE_ORDER } from '../data/defaults';
 import { SyncTabIcon } from '../components/SyncIcons';
 
 type SettingsSection =
@@ -53,6 +59,7 @@ export const SettingsScreen: React.FC = () => {
     connectDevice,
     sound,
     updateSound,
+    toggleAudioSourceEnabled,
     isAndroidApk,
     phonePermissions,
     cellularStatus,
@@ -105,7 +112,7 @@ export const SettingsScreen: React.FC = () => {
     {
       id: 'audio',
       title: t.settings.tiles.audio,
-      subtitle: `${t.settings.speedCompShort}: ${t.settings.speedCompLevels[sound.speedComp]} · ${t.settings.beepShort}: ${settings.touchBeep ? t.common.on : t.common.off}`,
+      subtitle: `${AUDIO_SOURCE_ORDER.filter((src) => settings.enabledAudioSources[src] !== false).length}/${AUDIO_SOURCE_ORDER.length} ${t.settings.audioSourcesShort} · ${t.settings.beepShort}: ${settings.touchBeep ? t.common.on : t.common.off}`,
       Icon: Volume2,
     },
     {
@@ -932,7 +939,7 @@ export const SettingsScreen: React.FC = () => {
                     <input
                       type="range"
                       min={140}
-                      max={700}
+                      max={1000}
                       step={20}
                       value={settings.dockSlideDurationMs}
                       aria-label={t.settings.dockSlideSpeedTitle}
@@ -946,7 +953,7 @@ export const SettingsScreen: React.FC = () => {
                       className="text-[11px] font-semibold tabular-nums shrink-0"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
-                      700 ms
+                      1000 ms
                     </span>
                   </div>
                 </div>
@@ -1100,7 +1107,105 @@ export const SettingsScreen: React.FC = () => {
 
         {section === 'audio' && (
           <div className="max-w-2xl mx-auto flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-3">
+            {/* Enable / Disable Audio & Music Sources */}
+            {(() => {
+              const sourceMeta: Record<
+                AudioSource,
+                { label: string; Icon: React.FC<{ className?: string; style?: React.CSSProperties }> }
+              > = {
+                fm: { label: 'FM', Icon: Radio },
+                am: { label: 'AM', Icon: Radio },
+                netradio: { label: t.audio.netRadioSource, Icon: Globe },
+                spotify: { label: 'Spotify', Icon: Music2 },
+                bluetooth: { label: 'Bluetooth', Icon: Bluetooth },
+                usb: { label: 'USB', Icon: Usb },
+              };
+              const enabledCount = AUDIO_SOURCE_ORDER.filter(
+                (src) => settings.enabledAudioSources[src] !== false
+              ).length;
+              return (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div>
+                      <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                        {t.settings.audioSourcesTitle}
+                      </div>
+                      <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {t.settings.audioSourcesDesc}
+                      </div>
+                    </div>
+                    <span
+                      className="text-xs font-semibold tabular-nums shrink-0"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      {enabledCount}/{AUDIO_SOURCE_ORDER.length}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {AUDIO_SOURCE_ORDER.map((srcId) => {
+                      const { label, Icon } = sourceMeta[srcId];
+                      const enabled = settings.enabledAudioSources[srcId] !== false;
+                      const isLastEnabled = enabled && enabledCount <= 1;
+                      return (
+                        <div
+                          key={srcId}
+                          className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border"
+                          style={{
+                            backgroundColor: 'var(--sync-surface-subtle)',
+                            borderColor: enabled ? 'var(--sync-border-strong)' : 'var(--sync-border)',
+                          }}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Icon
+                              className="w-4 h-4 shrink-0"
+                              style={{
+                                color: enabled ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
+                              }}
+                            />
+                            <span
+                              className="text-sm font-semibold truncate"
+                              style={{
+                                color: enabled ? 'var(--sync-ink)' : 'var(--sync-ink-muted)',
+                              }}
+                            >
+                              {label}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isLastEnabled}
+                            onClick={() => toggleAudioSourceEnabled(srcId)}
+                            title={isLastEnabled ? t.settings.audioSourcesMinHint : undefined}
+                            className={`sync-press w-[116px] shrink-0 px-3 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap text-center ${
+                              isLastEnabled ? 'opacity-60 cursor-not-allowed' : ''
+                            }`}
+                            style={{
+                              backgroundColor: enabled
+                                ? 'var(--sync-accent)'
+                                : 'var(--sync-surface)',
+                              borderColor: enabled ? 'var(--sync-accent)' : 'var(--sync-border)',
+                              color: enabled ? '#ffffff' : 'var(--sync-ink)',
+                            }}
+                          >
+                            {enabled ? t.common.enabled : t.common.disabled}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {enabledCount <= 1 && (
+                    <div className="text-xs font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.audioSourcesMinHint}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            <div
+              className="flex items-center justify-between gap-3 pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                   {t.settings.touchTone}

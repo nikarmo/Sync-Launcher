@@ -123,6 +123,30 @@ export interface TranslationBundle {
     fmStereo: string;
     amClear: string;
     audioSuffix: string;
+    netRadioSource: string;
+    netRadioTitle: string;
+    netRadioStationsBtn: string;
+    netRadioBackToTuner: string;
+    netRadioLive: string;
+    netRadioConnecting: string;
+    netRadioPaused: string;
+    netRadioError: string;
+    netRadioRetry: string;
+    netRadioSearchPlaceholder: string;
+    netRadioCatAll: string;
+    netRadioCatPop: string;
+    netRadioCatRock: string;
+    netRadioCatTalk: string;
+    netRadioCatChill: string;
+    netRadioPrevStation: string;
+    netRadioNextStation: string;
+    netRadioNoResults: string;
+    netRadioNowPlaying: string;
+    netRadioUpNext: string;
+    netRadioStreamBtn: string;
+    netRadioStreamModalTitle: string;
+    netRadioStreamAuto: string;
+    netRadioStreamAutoDesc: string;
   };
   // Climate Screen
   climate: {
@@ -287,6 +311,10 @@ export interface TranslationBundle {
     liveNowPlayingPrompt: string;
     enableAccess: string;
     openAudioTone: string;
+    audioSourcesTitle: string;
+    audioSourcesDesc: string;
+    audioSourcesMinHint: string;
+    audioSourcesShort: string;
     inVehicleWifi: string;
     connectedTo: string;
     disconnected: string;
@@ -539,6 +567,30 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       fmStereo: 'FM Stereo · RDS',
       amClear: 'AM Długie / Średnie',
       audioSuffix: 'Audio',
+      netRadioSource: 'Radio Net',
+      netRadioTitle: 'Radio internetowe · Polska',
+      netRadioStationsBtn: 'Stacje',
+      netRadioBackToTuner: 'Powrót do radia',
+      netRadioLive: 'Na żywo',
+      netRadioConnecting: 'Łączenie ze strumieniem...',
+      netRadioPaused: 'Wstrzymano',
+      netRadioError: 'Brak połączenia ze stacją',
+      netRadioRetry: 'Ponów',
+      netRadioSearchPlaceholder: 'Szukaj stacji lub gatunku...',
+      netRadioCatAll: 'Wszystkie',
+      netRadioCatPop: 'Pop / Hity',
+      netRadioCatRock: 'Rock',
+      netRadioCatTalk: 'Info / Kultura',
+      netRadioCatChill: 'Dance / Chill',
+      netRadioPrevStation: 'Poprzednia',
+      netRadioNextStation: 'Następna',
+      netRadioNoResults: 'Brak stacji pasujących do wyszukiwania',
+      netRadioNowPlaying: 'Teraz gra',
+      netRadioUpNext: 'Następnie',
+      netRadioStreamBtn: 'Strumień',
+      netRadioStreamModalTitle: 'Wybierz jakość strumienia',
+      netRadioStreamAuto: 'Automatycznie (najlepszy)',
+      netRadioStreamAutoDesc: 'Zawsze wybiera najwyższą dostępną jakość',
     },
     climate: {
       driverZone: 'Strefa kierowcy',
@@ -713,6 +765,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       liveNowPlayingPrompt: 'Zezwól na dostęp do powiadomień, aby wyświetlać muzykę i okładki na żywo',
       enableAccess: 'Włącz dostęp',
       openAudioTone: 'Otwórz korektor barwy i balansu',
+      audioSourcesTitle: 'Źródła muzyki i radia',
+      audioSourcesDesc: 'Włącz lub ukryj źródła widoczne w zakładce Audio',
+      audioSourcesMinHint: 'Co najmniej jedno źródło musi pozostać aktywne',
+      audioSourcesShort: 'źródeł',
       inVehicleWifi: 'Wi-Fi w pojeździe',
       connectedTo: 'Połączono z',
       disconnected: 'Rozłączono',
@@ -975,6 +1031,30 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       fmStereo: 'FM Stereo · HD1',
       amClear: 'AM Clear Channel',
       audioSuffix: 'Audio',
+      netRadioSource: 'Net Radio',
+      netRadioTitle: 'Internet Radio · Poland',
+      netRadioStationsBtn: 'Stations',
+      netRadioBackToTuner: 'Back to Tuner',
+      netRadioLive: 'Live',
+      netRadioConnecting: 'Connecting to stream...',
+      netRadioPaused: 'Paused',
+      netRadioError: 'Stream unavailable',
+      netRadioRetry: 'Retry',
+      netRadioSearchPlaceholder: 'Search station or genre...',
+      netRadioCatAll: 'All',
+      netRadioCatPop: 'Pop / Hits',
+      netRadioCatRock: 'Rock',
+      netRadioCatTalk: 'News / Talk',
+      netRadioCatChill: 'Dance / Chill',
+      netRadioPrevStation: 'Previous',
+      netRadioNextStation: 'Next',
+      netRadioNoResults: 'No matching stations found',
+      netRadioNowPlaying: 'Now Playing',
+      netRadioUpNext: 'Up Next',
+      netRadioStreamBtn: 'Stream',
+      netRadioStreamModalTitle: 'Select Stream Quality',
+      netRadioStreamAuto: 'Auto (Best Available)',
+      netRadioStreamAutoDesc: 'Always picks the highest quality stream',
     },
     climate: {
       driverZone: 'Driver Zone',
@@ -1149,6 +1229,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       liveNowPlayingPrompt: 'Allow Notification Access so Sync 3 can show live music artwork & controls',
       enableAccess: 'Enable Access',
       openAudioTone: 'Open Audio Tone & Balance',
+      audioSourcesTitle: 'Audio & Music Sources',
+      audioSourcesDesc: 'Enable or hide sources shown in the Audio tab',
+      audioSourcesMinHint: 'At least one audio source must stay enabled',
+      audioSourcesShort: 'sources',
       inVehicleWifi: 'In-Vehicle Wi-Fi Hotspot',
       connectedTo: 'Connected to',
       disconnected: 'Disconnected',

@@ -1,16 +1,23 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Bluetooth,
   BookmarkPlus,
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Disc3,
+  Globe,
   Hash,
+  ListMusic,
+  Loader2,
   Music2,
   Pause,
   Play,
   Radio,
+  RefreshCw,
   Repeat,
+  Search,
   ShieldCheck,
   Shuffle,
   SkipBack,
@@ -20,22 +27,16 @@ import {
   X,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
-import { AudioSource } from '../types/launcher';
+import { AudioSource, InternetRadioCategory } from '../types/launcher';
 import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
+import { PolishRadioLogo } from '../components/PolishRadioLogo';
+import { getPolishStationById } from '../data/polishRadioStations';
 
 function formatSec(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
-
-const SOURCES: Array<{ id: AudioSource; label: string; Icon: React.FC<{ className?: string }> }> = [
-  { id: 'fm', label: 'FM', Icon: Radio },
-  { id: 'am', label: 'AM', Icon: Radio },
-  { id: 'spotify', label: 'Spotify', Icon: Music2 },
-  { id: 'bluetooth', label: 'Bluetooth', Icon: Bluetooth },
-  { id: 'usb', label: 'USB', Icon: Usb },
-];
 
 export const AudioScreen: React.FC = () => {
   const {
@@ -58,6 +59,16 @@ export const AudioScreen: React.FC = () => {
     presets,
     saveCurrentToPreset,
     stationInfo,
+    netRadioStations,
+    activeNetRadioStation,
+    activeNetRadioStream,
+    netRadioPreferredStreams,
+    netRadioPresetIds,
+    netRadioStatus,
+    netRadioNowPlaying,
+    tuneNetRadio,
+    selectNetRadioStream,
+    saveCurrentNetRadioPreset,
     shuffle,
     setShuffle,
     repeat,
@@ -71,6 +82,17 @@ export const AudioScreen: React.FC = () => {
     t,
   } = useLauncher();
 
+  const allSources: Array<{ id: AudioSource; label: string; Icon: React.FC<{ className?: string }> }> = [
+    { id: 'fm', label: 'FM', Icon: Radio },
+    { id: 'am', label: 'AM', Icon: Radio },
+    { id: 'netradio', label: t.audio.netRadioSource, Icon: Globe },
+    { id: 'spotify', label: 'Spotify', Icon: Music2 },
+    { id: 'bluetooth', label: 'Bluetooth', Icon: Bluetooth },
+    { id: 'usb', label: 'USB', Icon: Usb },
+  ];
+  const visibleSources = allSources.filter((s) => settings.enabledAudioSources[s.id] !== false);
+  const sources = visibleSources.length > 0 ? visibleSources : [allSources[0]];
+
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const progressPct = Math.min(
     100,
@@ -80,9 +102,41 @@ export const AudioScreen: React.FC = () => {
   const [directTuneOpen, setDirectTuneOpen] = useState<boolean>(false);
   const [directInput, setDirectInput] = useState<string>('');
   const [soundDrawerOpen, setSoundDrawerOpen] = useState<boolean>(false);
+  const [netDirectoryOpen, setNetDirectoryOpen] = useState<boolean>(false);
+  const [streamModalOpen, setStreamModalOpen] = useState<boolean>(false);
+  const [netCategory, setNetCategory] = useState<'all' | InternetRadioCategory>('all');
+  const [netSearch, setNetSearch] = useState<string>('');
 
   const isRadio = audioSource === 'fm' || audioSource === 'am';
+  const isNetRadio = audioSource === 'netradio';
   const bandPresets = presets.filter((p) => p.band === (audioSource === 'am' ? 'am' : 'fm'));
+
+  const sortedActiveStreams = useMemo(
+    () => [...activeNetRadioStation.streams].sort((a, b) => b.bitrateKbps - a.bitrateKbps),
+    [activeNetRadioStation]
+  );
+  const bestStreamForActive = sortedActiveStreams[0] ?? activeNetRadioStream;
+  const hasMultipleStreams = sortedActiveStreams.length > 1;
+  const preferredStreamId = netRadioPreferredStreams[activeNetRadioStation.id] ?? null;
+  const nowPlayingLine = netRadioNowPlaying
+    ? netRadioNowPlaying.artist
+      ? `${netRadioNowPlaying.artist} – ${netRadioNowPlaying.title}`
+      : netRadioNowPlaying.title
+    : null;
+
+  const filteredNetStations = useMemo(() => {
+    const q = netSearch.trim().toLowerCase();
+    return netRadioStations.filter((st) => {
+      if (netCategory !== 'all' && st.category !== netCategory) return false;
+      if (!q) return true;
+      return (
+        st.name.toLowerCase().includes(q) ||
+        st.genre.toLowerCase().includes(q) ||
+        st.city.toLowerCase().includes(q) ||
+        st.tagline.toLowerCase().includes(q)
+      );
+    });
+  }, [netRadioStations, netCategory, netSearch]);
 
   const handleDirectTuneSubmit = () => {
     const val = parseFloat(directInput);
@@ -99,9 +153,9 @@ export const AudioScreen: React.FC = () => {
       {/* Left Column: Sync 3 Audio Source Rail */}
       <aside
         aria-label="Audio sources"
-        className="sync-panel sm:w-[138px] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto"
+        className="sync-panel sm:w-[144px] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto"
       >
-        {SOURCES.map(({ id, label, Icon }) => {
+        {sources.map(({ id, label, Icon }) => {
           const active = audioSource === id;
           return (
             <button
@@ -111,8 +165,12 @@ export const AudioScreen: React.FC = () => {
                 setAudioSource(id);
                 setSoundDrawerOpen(false);
                 setStoreMode(false);
+                if (id !== 'netradio') {
+                  setNetDirectoryOpen(false);
+                  setStreamModalOpen(false);
+                }
               }}
-              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[44px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
               style={{
                 backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                 borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -521,6 +579,455 @@ export const AudioScreen: React.FC = () => {
               })}
             </div>
           </div>
+        ) : isNetRadio ? (
+          /* POLISH INTERNET RADIO VIEW (TUNER + PRESETS OR STATION DIRECTORY) */
+          netDirectoryOpen ? (
+            <div className="h-full flex flex-col gap-2.5 min-h-0">
+              {/* Directory Header & Search */}
+              <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setNetDirectoryOpen(false)}
+                  className="sync-press flex items-center gap-1.5 px-3 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  <ChevronLeft className="w-4 h-4 shrink-0" />
+                  <span>{t.audio.netRadioBackToTuner}</span>
+                </button>
+
+                <div className="relative flex-1 min-w-[180px] max-w-xs">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+                    style={{ color: 'var(--sync-ink-muted)' }}
+                  />
+                  <input
+                    type="text"
+                    value={netSearch}
+                    onChange={(e) => setNetSearch(e.target.value)}
+                    placeholder={t.audio.netRadioSearchPlaceholder}
+                    className="w-full h-[42px] pl-9 pr-8 rounded-lg border text-xs sm:text-sm outline-none"
+                    style={{
+                      backgroundColor: 'var(--sync-surface-subtle)',
+                      borderColor: 'var(--sync-border)',
+                      color: 'var(--sync-ink)',
+                    }}
+                  />
+                  {netSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setNetSearch('')}
+                      aria-label={t.common.close}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Category Filter Tabs */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 shrink-0">
+                {(
+                  [
+                    { id: 'all', label: t.audio.netRadioCatAll },
+                    { id: 'pop', label: t.audio.netRadioCatPop },
+                    { id: 'rock', label: t.audio.netRadioCatRock },
+                    { id: 'talk', label: t.audio.netRadioCatTalk },
+                    { id: 'chill', label: t.audio.netRadioCatChill },
+                  ] as const
+                ).map((cat) => {
+                  const active = netCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setNetCategory(cat.id)}
+                      className="sync-press px-3 min-h-[38px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--sync-accent)'
+                          : 'var(--sync-surface-subtle)',
+                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                        color: active ? '#ffffff' : 'var(--sync-ink)',
+                      }}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Scrollable Polish Stations Grid */}
+              <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+                {filteredNetStations.length === 0 ? (
+                  <div
+                    className="h-full flex items-center justify-center text-sm font-medium"
+                    style={{ color: 'var(--sync-ink-muted)' }}
+                  >
+                    {t.audio.netRadioNoResults}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                    {filteredNetStations.map((st) => {
+                      const isCurrent = st.id === activeNetRadioStation.id;
+                      const bestStStream = [...st.streams].sort(
+                        (a, b) => b.bitrateKbps - a.bitrateKbps
+                      )[0];
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => {
+                            tuneNetRadio(st.id);
+                            setNetDirectoryOpen(false);
+                          }}
+                          className="sync-press flex items-center gap-2.5 p-2 min-h-[64px] rounded-xl border text-left"
+                          style={{
+                            backgroundColor: isCurrent
+                              ? 'var(--sync-accent)'
+                              : 'var(--sync-surface-subtle)',
+                            borderColor: isCurrent ? 'var(--sync-accent)' : 'var(--sync-border)',
+                            color: isCurrent ? '#ffffff' : 'var(--sync-ink)',
+                          }}
+                        >
+                          <div
+                            className="w-11 h-11 rounded-lg overflow-hidden border shrink-0 shadow-sm"
+                            style={{
+                              borderColor: isCurrent
+                                ? 'rgba(255,255,255,0.35)'
+                                : 'var(--sync-border)',
+                            }}
+                          >
+                            <PolishRadioLogo stationId={st.id} className="w-full h-full" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="font-display text-sm font-bold truncate leading-tight">
+                              {st.name}
+                            </div>
+                            <div className="text-[11px] opacity-80 truncate mt-0.5">
+                              {st.genre}
+                            </div>
+                            <div className="text-[10px] opacity-70 truncate tabular-nums">
+                              {st.city}
+                              {bestStStream
+                                ? ` · ${bestStStream.bitrateKbps} kbps ${bestStStream.codec}`
+                                : ''}
+                              {st.streams.length > 1 ? ` · ${st.streams.length}×` : ''}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="h-full flex flex-col justify-between gap-3 min-h-0">
+              {/* Hero Station Stage — Full-Height Official Logo (up to 188px) + Enlarged Metadata */}
+              <div className="flex-1 min-h-0 flex items-center gap-4 sm:gap-5">
+                <div
+                  className="h-full max-h-[188px] min-h-[132px] aspect-square rounded-2xl overflow-hidden border shrink-0 shadow-md"
+                  style={{
+                    borderColor: 'var(--sync-border-strong)',
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                  }}
+                >
+                  <PolishRadioLogo
+                    stationId={activeNetRadioStation.id}
+                    className="w-full h-full"
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1 h-full max-h-[188px] min-h-[132px] flex flex-col justify-between py-0.5">
+                  {/* Top: Full-Width Enlarged Station & Live Now Playing Info */}
+                  <div className="min-w-0">
+                    <div
+                      className="h-5 leading-5 text-xs sm:text-sm font-semibold truncate tabular-nums"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      {t.audio.netRadioTitle} · {activeNetRadioStream.bitrateKbps} kbps{' '}
+                      {activeNetRadioStream.codec}
+                      {hasMultipleStreams && !preferredStreamId ? ' · Auto' : ''}
+                    </div>
+                    <h2
+                      className="h-10 sm:h-12 leading-10 sm:leading-[48px] font-display text-3xl sm:text-4xl font-bold tracking-tight truncate mt-0.5"
+                      style={{ color: 'var(--sync-ink)' }}
+                    >
+                      {activeNetRadioStation.name}
+                    </h2>
+                    <div
+                      className="h-6 sm:h-7 leading-6 sm:leading-7 text-sm sm:text-base font-bold truncate mt-1"
+                      style={{ color: 'var(--sync-ink)' }}
+                    >
+                      {nowPlayingLine ??
+                        `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
+                    </div>
+                    <div
+                      className="h-5 leading-5 text-xs sm:text-sm font-medium truncate mt-0.5"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      {netRadioNowPlaying?.nextTrack
+                        ? `${t.audio.netRadioUpNext}: ${netRadioNowPlaying.nextTrack}`
+                        : nowPlayingLine
+                          ? `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`
+                          : activeNetRadioStation.tagline}
+                    </div>
+                  </div>
+
+                  {/* Bottom: Live Status + Fixed-Width Action Controls Aligned with Logo Base */}
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="h-[44px] flex items-center gap-2 text-xs sm:text-sm font-semibold min-w-0 flex-1 overflow-hidden">
+                      {netRadioStatus === 'connecting' ? (
+                        <span
+                          className="inline-flex items-center gap-1.5 truncate"
+                          style={{ color: 'var(--sync-accent)' }}
+                        >
+                          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                          <span className="truncate">{t.audio.netRadioConnecting}</span>
+                        </span>
+                      ) : netRadioStatus === 'playing' ? (
+                        <span
+                          className="inline-flex items-center gap-1.5 truncate"
+                          style={{ color: 'var(--sync-accent)' }}
+                        >
+                          <Radio className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{t.audio.netRadioLive}</span>
+                        </span>
+                      ) : netRadioStatus === 'error' ? (
+                        <span className="inline-flex items-center gap-2 text-red-500 truncate">
+                          <span className="truncate">{t.audio.netRadioError}</span>
+                          <button
+                            type="button"
+                            onClick={() => tuneNetRadio(activeNetRadioStation.id)}
+                            className="inline-flex items-center gap-1 underline font-bold shrink-0"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                            <span>{t.audio.netRadioRetry}</span>
+                          </button>
+                        </span>
+                      ) : (
+                        <span className="truncate" style={{ color: 'var(--sync-ink-muted)' }}>
+                          {t.audio.netRadioPaused}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={!hasMultipleStreams}
+                        onClick={() => {
+                          if (!hasMultipleStreams) return;
+                          setStoreMode(false);
+                          setStreamModalOpen(true);
+                        }}
+                        title={
+                          hasMultipleStreams
+                            ? t.audio.netRadioStreamModalTitle
+                            : `${activeNetRadioStream.bitrateKbps} kbps ${activeNetRadioStream.codec}`
+                        }
+                        className={`w-[120px] h-[44px] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap tabular-nums flex items-center justify-center gap-1 shrink-0 ${
+                          hasMultipleStreams ? 'sync-press' : 'opacity-70 cursor-default'
+                        }`}
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-ink)',
+                        }}
+                      >
+                        <Radio
+                          className="w-3.5 h-3.5 shrink-0"
+                          style={{ color: 'var(--sync-accent)' }}
+                        />
+                        <span className="truncate">
+                          {activeNetRadioStream.bitrateKbps} {activeNetRadioStream.codec}
+                        </span>
+                        {hasMultipleStreams && (
+                          <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStoreMode(false);
+                          setNetDirectoryOpen(true);
+                        }}
+                        className="sync-press w-[110px] h-[44px] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-ink)',
+                        }}
+                      >
+                        <ListMusic
+                          className="w-4 h-4 shrink-0"
+                          style={{ color: 'var(--sync-accent)' }}
+                        />
+                        <span className="tabular-nums">
+                          {t.audio.netRadioStationsBtn} ({netRadioStations.length})
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStoreMode((s) => !s)}
+                        className="sync-press w-[134px] h-[44px] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        style={{
+                          backgroundColor: storeMode
+                            ? 'var(--sync-accent)'
+                            : 'var(--sync-surface-subtle)',
+                          borderColor: storeMode ? 'var(--sync-accent)' : 'var(--sync-border)',
+                          color: storeMode ? '#ffffff' : 'var(--sync-ink)',
+                        }}
+                      >
+                        <BookmarkPlus className="w-4 h-4 shrink-0" />
+                        <span className="truncate">
+                          {storeMode ? t.audio.tapPresetToSave : t.audio.savePreset}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Lower Control Deck — Separated Transport Controls Slightly Raised Above 6-Slot Presets */}
+              <div className="flex flex-col gap-4 shrink-0">
+                {/* Separated Transport & Station Step Strip (matches 3-column preset grid below) */}
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={prevTrackOrStation}
+                    aria-label={t.audio.netRadioPrevStation}
+                    className="sync-press flex items-center justify-center gap-2 h-[46px] rounded-lg border text-sm font-semibold"
+                    style={{
+                      backgroundColor: 'var(--sync-surface-subtle)',
+                      borderColor: 'var(--sync-border)',
+                      color: 'var(--sync-ink)',
+                    }}
+                  >
+                    {isMy20Skin ? (
+                      <My20PrevIcon className="w-6 h-4" />
+                    ) : (
+                      <SkipBack className="w-4 h-4" />
+                    )}
+                    <span>{t.audio.netRadioPrevStation}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                    className={`sync-press flex items-center justify-center gap-2 h-[46px] rounded-lg text-sm font-semibold ${
+                      isMy20Skin ? 'border' : 'text-white'
+                    }`}
+                    style={
+                      isMy20Skin
+                        ? {
+                            backgroundColor: 'var(--sync-surface-subtle)',
+                            borderColor: 'var(--sync-border)',
+                            color: 'var(--sync-ink)',
+                          }
+                        : { backgroundColor: 'var(--sync-accent)' }
+                    }
+                  >
+                    {netRadioStatus === 'connecting' ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : isMy20Skin ? (
+                      isPlaying ? (
+                        <My20PauseIcon className="w-5 h-5" />
+                      ) : (
+                        <My20PlayIcon className="w-5 h-5" />
+                      )
+                    ) : isPlaying ? (
+                      <Pause className="w-5 h-5" />
+                    ) : (
+                      <Play className="w-5 h-5 ml-0.5" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextTrackOrStation}
+                    aria-label={t.audio.netRadioNextStation}
+                    className="sync-press flex items-center justify-center gap-2 h-[46px] rounded-lg border text-sm font-semibold"
+                    style={{
+                      backgroundColor: 'var(--sync-surface-subtle)',
+                      borderColor: 'var(--sync-border)',
+                      color: 'var(--sync-ink)',
+                    }}
+                  >
+                    <span>{t.audio.netRadioNextStation}</span>
+                    {isMy20Skin ? (
+                      <My20NextIcon className="w-6 h-4" />
+                    ) : (
+                      <SkipForward className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Iconic 6-Slot Sync 3 Preset Grid with Polish Station Logos */}
+                <div className="grid grid-cols-3 gap-2">
+                  {netRadioPresetIds.map((stationId, idx) => {
+                    const presetStation = getPolishStationById(stationId);
+                    const isTuned = presetStation.id === activeNetRadioStation.id;
+                    return (
+                      <button
+                        key={`net-preset-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          if (storeMode) {
+                            saveCurrentNetRadioPreset(idx);
+                            setStoreMode(false);
+                          } else {
+                            tuneNetRadio(presetStation.id);
+                          }
+                        }}
+                        className="sync-press flex items-center gap-2.5 px-2.5 py-2 h-[64px] rounded-xl border text-left"
+                        style={{
+                          backgroundColor: isTuned
+                            ? 'var(--sync-accent)'
+                            : 'var(--sync-surface-subtle)',
+                          borderColor: storeMode
+                            ? 'var(--sync-accent)'
+                            : isTuned
+                              ? 'var(--sync-accent)'
+                              : 'var(--sync-border)',
+                          color: isTuned ? '#ffffff' : 'var(--sync-ink)',
+                        }}
+                      >
+                        <div
+                          className="w-11 h-11 rounded-lg overflow-hidden border shrink-0 shadow-sm"
+                          style={{
+                            borderColor: isTuned
+                              ? 'rgba(255,255,255,0.35)'
+                              : 'var(--sync-border)',
+                          }}
+                        >
+                          <PolishRadioLogo stationId={presetStation.id} className="w-full h-full" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-1">
+                            <span className="font-display text-sm sm:text-base font-bold truncate leading-tight">
+                              {presetStation.shortName}
+                            </span>
+                            <span className="text-[11px] font-semibold opacity-75 tabular-nums shrink-0">
+                              P{idx + 1}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-medium opacity-85 truncate mt-0.5">
+                            {storeMode ? t.audio.tapToOverwrite : presetStation.genre}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )
         ) : (
           /* STREAMING / BLUETOOTH / USB MEDIA VIEW */
           <div className="h-full flex flex-col gap-2.5 min-h-0">
@@ -837,6 +1344,111 @@ export const AudioScreen: React.FC = () => {
             >
               {t.audio.enterFrequency}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Stream Quality Picker Modal (shown when station offers multiple streams) */}
+      {streamModalOpen && isNetRadio && hasMultipleStreams && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={() => setStreamModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border p-4 shadow-2xl"
+            style={{
+              backgroundColor: 'var(--sync-surface-raised)',
+              borderColor: 'var(--sync-border-strong)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="min-w-0">
+                <div
+                  className="font-display text-base font-bold truncate"
+                  style={{ color: 'var(--sync-ink)' }}
+                >
+                  {t.audio.netRadioStreamModalTitle}
+                </div>
+                <div className="text-xs truncate" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {activeNetRadioStation.name}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStreamModalOpen(false)}
+                aria-label={t.common.close}
+                className="w-10 h-10 flex items-center justify-center rounded-lg shrink-0"
+                style={{ color: 'var(--sync-ink-muted)' }}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              {/* Auto (Best Available) Option */}
+              <button
+                type="button"
+                onClick={() => {
+                  selectNetRadioStream(activeNetRadioStation.id, null);
+                  setStreamModalOpen(false);
+                }}
+                className="sync-press flex items-center justify-between gap-3 px-3.5 py-2.5 min-h-[54px] rounded-xl border text-left"
+                style={{
+                  backgroundColor:
+                    preferredStreamId === null
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface-subtle)',
+                  borderColor:
+                    preferredStreamId === null ? 'var(--sync-accent)' : 'var(--sync-border)',
+                  color: preferredStreamId === null ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-bold leading-tight">
+                    {t.audio.netRadioStreamAuto}
+                  </div>
+                  <div className="text-xs opacity-80 truncate mt-0.5 tabular-nums">
+                    {t.audio.netRadioStreamAutoDesc} · {bestStreamForActive.bitrateKbps} kbps{' '}
+                    {bestStreamForActive.codec}
+                  </div>
+                </div>
+                {preferredStreamId === null && <Check className="w-5 h-5 shrink-0" />}
+              </button>
+
+              {/* Individual Available Streams */}
+              {sortedActiveStreams.map((stream) => {
+                const isSelected = preferredStreamId === stream.id;
+                return (
+                  <button
+                    key={stream.id}
+                    type="button"
+                    onClick={() => {
+                      selectNetRadioStream(activeNetRadioStation.id, stream.id);
+                      setStreamModalOpen(false);
+                    }}
+                    className="sync-press flex items-center justify-between gap-3 px-3.5 py-2.5 min-h-[54px] rounded-xl border text-left"
+                    style={{
+                      backgroundColor: isSelected
+                        ? 'var(--sync-accent)'
+                        : 'var(--sync-surface-subtle)',
+                      borderColor: isSelected ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: isSelected ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold leading-tight truncate">
+                        {stream.label}
+                      </div>
+                      <div className="text-xs opacity-80 tabular-nums mt-0.5">
+                        {stream.bitrateKbps} kbps · {stream.codec}
+                      </div>
+                    </div>
+                    {isSelected && <Check className="w-5 h-5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

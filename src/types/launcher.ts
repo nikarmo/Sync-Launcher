@@ -1,6 +1,47 @@
 export type TabId = 'home' | 'audio' | 'climate' | 'phone' | 'nav' | 'apps' | 'settings';
 
-export type AudioSource = 'fm' | 'am' | 'bluetooth' | 'spotify' | 'usb';
+export type AudioSource = 'fm' | 'am' | 'netradio' | 'bluetooth' | 'spotify' | 'usb';
+
+export type InternetRadioCategory = 'pop' | 'rock' | 'talk' | 'chill';
+export type InternetRadioStatus = 'idle' | 'connecting' | 'playing' | 'error';
+
+export interface InternetRadioStream {
+  id: string;
+  label: string;
+  codec: string;
+  bitrateKbps: number;
+  url: string;
+}
+
+export interface InternetRadioMetadataConfig {
+  provider: 'rmfon' | 'eurozet' | 'smcloud' | 'icy';
+  url?: string;
+}
+
+export interface InternetRadioNowPlaying {
+  stationId: string;
+  title: string;
+  artist?: string;
+  showName?: string;
+  album?: string;
+  coverUrl?: string;
+  nextTrack?: string;
+  updatedAt: number;
+}
+
+export interface InternetRadioStation {
+  id: string;
+  name: string;
+  shortName: string;
+  tagline: string;
+  genre: string;
+  city: string;
+  category: InternetRadioCategory;
+  logoUrl: string;
+  streams: InternetRadioStream[];
+  metadataApi: InternetRadioMetadataConfig;
+  accentColor: string;
+}
 
 export type ThemeMode = 'day' | 'night' | 'auto';
 export type BrightnessMode = 'auto' | 'manual';
@@ -230,4 +271,5 @@ export interface LauncherSettings {
   homeContactsCollapsed: boolean;
   mapProvider: MapProvider;
   volumeControlMode: VolumeControlMode;
+  enabledAudioSources: Record<AudioSource, boolean>;
 }

@@ -30,7 +30,7 @@ export const BottomDock: React.FC = () => {
   }, [activeIndex]);
 
   const useSlider = settings.dockSlideAnimation;
-  const slideDurationMs = Math.max(140, Math.min(700, Math.round(settings.dockSlideDurationMs || 280)));
+  const slideDurationMs = Math.max(140, Math.min(1000, Math.round(settings.dockSlideDurationMs || 280)));
   const fadeDurationMs = Math.max(100, Math.round(slideDurationMs * 0.64));
   const isMy20Icons = settings.iconStyle === 'sync34-my20';
 

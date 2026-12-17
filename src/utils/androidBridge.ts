@@ -77,6 +77,7 @@ export interface Sync3AndroidBridge {
   adjustSystemVolume?: (delta: number) => void;
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
   showSystemVolumeBar?: () => void;
+  requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
 }
 
 declare global {
@@ -435,4 +436,53 @@ export function getInstalledNativeAndroidApps(): NativeAndroidAppInfo[] {
   } catch {
     return [];
   }
+}
+
+export interface NativeRadioMetadataResult {
+  apiBody?: string;
+  icyTitle?: string;
+}
+
+let radioMetaReqSeq = 0;
+
+export function fetchNativeRadioMetadata(
+  streamUrl: string,
+  apiUrl: string
+): Promise<NativeRadioMetadataResult | null> {
+  return new Promise((resolve) => {
+    try {
+      const fn = window.Sync3Android?.requestRadioMetadataAsync;
+      if (!fn) {
+        resolve(null);
+        return;
+      }
+      const reqId = `rm_${Date.now()}_${++radioMetaReqSeq}`;
+      let settled = false;
+
+      const onEvent = (evt: Event) => {
+        const detail = (evt as CustomEvent<{ requestId?: string; apiBody?: string; icyTitle?: string }>)
+          .detail;
+        if (!detail || detail.requestId !== reqId) return;
+        settled = true;
+        window.clearTimeout(timer);
+        window.removeEventListener('sync3-radio-meta', onEvent);
+        resolve({
+          apiBody: typeof detail.apiBody === 'string' ? detail.apiBody : undefined,
+          icyTitle: typeof detail.icyTitle === 'string' ? detail.icyTitle : undefined,
+        });
+      };
+
+      const timer = window.setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener('sync3-radio-meta', onEvent);
+        resolve(null);
+      }, 5500);
+
+      window.addEventListener('sync3-radio-meta', onEvent);
+      fn(reqId, streamUrl, apiUrl);
+    } catch {
+      resolve(null);
+    }
+  });
 }
