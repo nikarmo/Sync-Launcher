@@ -23,6 +23,7 @@ import { PhoneScreen } from './screens/PhoneScreen';
 import { NavigationScreen } from './screens/NavigationScreen';
 import { AppsScreen } from './screens/AppsScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { DiagnosticsPanel } from './components/DiagnosticsPanel';
 
 const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => void }> = ({
   quotaExceeded,
@@ -66,6 +67,14 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
         return <AppsScreen />;
       case 'settings':
         return <SettingsScreen />;
+      case 'diagnostics':
+        return (
+          <div className="h-full w-full p-3 sm:p-4 overflow-hidden">
+            <section className="sync-panel h-full rounded-xl p-4 sm:p-6 overflow-y-auto">
+              <DiagnosticsPanel />
+            </section>
+          </div>
+        );
     }
   };
 

@@ -1,4 +1,4 @@
-export type TabId = 'home' | 'audio' | 'climate' | 'phone' | 'nav' | 'apps' | 'settings';
+export type TabId = 'home' | 'audio' | 'climate' | 'phone' | 'nav' | 'apps' | 'settings' | 'diagnostics';
 export type DockTabId = Exclude<TabId, 'home'>;
 
 export type AudioSource = 'fm' | 'am' | 'netradio' | 'bluetooth' | 'spotify' | 'usb';

@@ -9,6 +9,7 @@ export interface TranslationBundle {
     nav: string;
     apps: string;
     settings: string;
+    diagnostics: string;
   };
   // Top Status Bar & Common
   common: {
@@ -286,6 +287,7 @@ export interface TranslationBundle {
       audio: string;
       connectivity: string;
       vehicle: string;
+      diagnostics: string;
     };
     themeModes: Record<'day' | 'night' | 'auto', string>;
     skins: {
@@ -373,6 +375,7 @@ export interface TranslationBundle {
     canTapClock: string;
     canProtocol: string;
     diagTitle: string;
+    diagTileSubtitle: string;
     diagDesc: string;
     diagOpenBtn: string;
     diagScanBtn: string;
@@ -388,6 +391,8 @@ export interface TranslationBundle {
     diagNoEventsYet: string;
     diagHint: string;
     diagBrowserNotice: string;
+    diagPinDock: string;
+    diagUnpinDock: string;
     masterReset: string;
     masterResetDesc: string;
     confirmReset: string;
@@ -507,6 +512,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       nav: 'Nawigacja',
       apps: 'Aplikacje',
       settings: 'Ustawienia',
+      diagnostics: 'Diagnostyka',
     },
     common: {
       off: 'WYŁ.',
@@ -781,6 +787,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         audio: 'Dźwięk i Dotyk',
         connectivity: 'Bluetooth i Wi-Fi',
         vehicle: 'Radio i Kamera',
+        diagnostics: 'Diagnostyka CAN/BT',
       },
       themeModes: {
         day: 'Dzień',
@@ -877,6 +884,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       canTapClock: 'Dotknij zegara: Ekran Spokojny',
       canProtocol: 'Protokół CAN: Ford MS-CAN Sync 3',
       diagTitle: 'Diagnostyka CAN-Bus i Bluetooth',
+      diagTileSubtitle: 'CAN-Bus, BT i Logi',
       diagDesc: 'Skan pakietów radia (QF/FYT/CAN/BT) i przechwytywanie zdarzeń na żywo do wklejenia',
       diagOpenBtn: 'Otwórz diagnostykę',
       diagScanBtn: 'Skanuj radio',
@@ -892,6 +900,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagNoEventsYet: 'Brak zdarzeń — włącz nasłuch i przekręć pokrętło klimatyzacji albo połącz telefon.',
       diagHint: 'Kliknij „Skanuj radio”, opcjonalnie włącz nasłuch i pokręć temperaturą klimatyzacji, a potem kliknij „Kopiuj raport” i wklej mi wynik.',
       diagBrowserNotice: 'Podgląd w przeglądarce — pełny skaner CAN-Bus i Bluetooth działa w aplikacji APK na radiu Hizpo S8.',
+      diagPinDock: 'Przypnij do paska',
+      diagUnpinDock: 'Odepnij z paska',
       masterReset: 'Reset fabryczny launchera',
       masterResetDesc: 'Przywróć domyślne stacje, motyw, klimatyzację i skróty Androida',
       confirmReset: 'Potwierdź reset',
@@ -1021,6 +1031,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       nav: 'Navigation',
       apps: 'Apps',
       settings: 'Settings',
+      diagnostics: 'Diagnostics',
     },
     common: {
       off: 'OFF',
@@ -1295,6 +1306,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         audio: 'Sound & Touch',
         connectivity: 'Bluetooth & Wi-Fi',
         vehicle: 'Head Unit & Camera',
+        diagnostics: 'CAN/BT Diagnostics',
       },
       themeModes: {
         day: 'Day',
@@ -1391,6 +1403,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       canTapClock: 'Tap Top Clock: Calm Screen',
       canProtocol: 'CAN Protocol: Ford MS-CAN Sync 3',
       diagTitle: 'CAN-Bus & Bluetooth Diagnostics',
+      diagTileSubtitle: 'CAN-Bus, BT & Logs',
       diagDesc: 'Scan head-unit packages (QF/FYT/CAN/BT) and capture live events to copy & share',
       diagOpenBtn: 'Open Diagnostics',
       diagScanBtn: 'Scan Head Unit',
@@ -1406,6 +1419,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagNoEventsYet: 'No events yet — start the sniffer and turn the climate dial or connect your phone.',
       diagHint: 'Tap "Scan Head Unit", optionally enable live sniffer and turn the A/C dial, then tap "Copy Report" and paste the output.',
       diagBrowserNotice: 'Browser preview mode — full CAN-Bus & Bluetooth scanning runs inside the Android APK on your head unit.',
+      diagPinDock: 'Pin to Dock',
+      diagUnpinDock: 'Unpin from Dock',
       masterReset: 'Master Reset Launcher',
       masterResetDesc: 'Restore default presets, theme, climate, and Android shortcuts',
       confirmReset: 'Confirm Reset',

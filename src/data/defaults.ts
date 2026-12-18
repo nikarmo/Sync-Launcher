@@ -32,6 +32,7 @@ export const DOCK_TAB_ORDER: DockTabId[] = [
   'nav',
   'apps',
   'settings',
+  'diagnostics',
 ];
 
 export const DEFAULT_TRACKS: MediaTrack[] = [
@@ -425,6 +426,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
     nav: true,
     apps: true,
     settings: true,
+    diagnostics: false,
   },
   homeHidePhoneCard: false,
   autoResumeNetRadio: false,

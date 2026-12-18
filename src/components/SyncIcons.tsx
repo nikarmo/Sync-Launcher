@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Activity,
   Fan,
   Home,
   LayoutGrid,
@@ -390,6 +391,56 @@ const Sync34My20SettingsSvg: React.FC<{ className?: string; active?: boolean }> 
   );
 };
 
+const Sync34DiagnosticsSvg: React.FC<{ className?: string; active?: boolean }> = ({
+  className,
+  active,
+}) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <rect
+      x="3"
+      y="4.5"
+      width="18"
+      height="15"
+      rx="2.6"
+      stroke="currentColor"
+      strokeWidth={active ? 2.0 : 1.8}
+    />
+    <path
+      d="M5.6 12.2h3.1l1.7-4.3 2.7 7.8 2-4.7 1.3 1.2h2"
+      stroke="currentColor"
+      strokeWidth={active ? 2.0 : 1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+const Sync34My20DiagnosticsSvg: React.FC<{ className?: string; active?: boolean }> = ({
+  className,
+  active,
+}) => {
+  const sw = active ? 1.45 : 1.35;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      {/* MY20 thin open diagnostic brackets + crisp pulse waveform */}
+      <path
+        d="M3.2 8.2V6.1A2.1 2.1 0 0 1 5.3 4h2.5M16.2 4h2.5a2.1 2.1 0 0 1 2.1 2.1v2.1M20.8 15.8v2.1a2.1 2.1 0 0 1-2.1 2.1h-2.5M7.8 20H5.3a2.1 2.1 0 0 1-2.1-2.1v-2.1"
+        stroke="currentColor"
+        strokeWidth={sw}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M5.2 12.3h3.2l1.8-4.8 3.1 9.1 2.2-5.6 1.4 1.3h1.9"
+        stroke="currentColor"
+        strokeWidth={sw}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+};
+
 export const SyncTabIcon: React.FC<SyncIconProps> = ({
   name,
   iconStyle,
@@ -412,6 +463,8 @@ export const SyncTabIcon: React.FC<SyncIconProps> = ({
         return <Sync34My20AppsSvg className={className} active={active} />;
       case 'settings':
         return <Sync34My20SettingsSvg className={className} active={active} />;
+      case 'diagnostics':
+        return <Sync34My20DiagnosticsSvg className={className} active={active} />;
     }
   }
 
@@ -431,6 +484,8 @@ export const SyncTabIcon: React.FC<SyncIconProps> = ({
         return <Sync34AppsSvg className={className} active={active} />;
       case 'settings':
         return <Sync34SettingsSvg className={className} active={active} />;
+      case 'diagnostics':
+        return <Sync34DiagnosticsSvg className={className} active={active} />;
     }
   }
 
@@ -450,6 +505,230 @@ export const SyncTabIcon: React.FC<SyncIconProps> = ({
       return <LayoutGrid className={className} strokeWidth={strokeWidth} />;
     case 'settings':
       return <Settings className={className} strokeWidth={strokeWidth} />;
+    case 'diagnostics':
+      return <Activity className={className} strokeWidth={strokeWidth} />;
+  }
+};
+
+export type SettingsTileIconId =
+  | 'display'
+  | 'appearance'
+  | 'clock'
+  | 'audio'
+  | 'connectivity'
+  | 'vehicle'
+  | 'diagnostics';
+
+/**
+ * Authentic Ford Sync 3.4 MY20 thin-outline vector icons for every Settings tile.
+ */
+export const SyncMy20SettingsTileIcon: React.FC<{
+  id: SettingsTileIconId;
+  className?: string;
+}> = ({ id, className = 'w-12 h-12' }) => {
+  const sw = 1.3;
+  switch (id) {
+    case 'display':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          {/* Sleek Sync 3.4 MY20 head-unit display bezel + sun brightness glyph */}
+          <rect
+            x="3.5"
+            y="5.5"
+            width="25"
+            height="17"
+            rx="2.2"
+            stroke="currentColor"
+            strokeWidth={sw}
+          />
+          <path
+            d="M11.5 26.5h9M16 22.5v4"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+          <circle cx="16" cy="14" r="3" stroke="currentColor" strokeWidth={sw} />
+          <path
+            d="M16 8.4v1.3M16 18.3v1.3M10.4 14h1.3M20.3 14h1.3M12.05 10.05l.9.9M19.05 17.05l.9.9M19.95 10.05l-.9.9M12.95 17.05l-.9.9"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'appearance':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          {/* MY20 thin-outline theme & layout cards with crisp contrast swatches */}
+          <rect
+            x="4"
+            y="5.5"
+            width="24"
+            height="21"
+            rx="2.4"
+            stroke="currentColor"
+            strokeWidth={sw}
+          />
+          <path d="M4 10.5h24" stroke="currentColor" strokeWidth={sw} />
+          <path d="M4 21.5h24" stroke="currentColor" strokeWidth={sw} />
+          {/* Left tile + right stacked tiles inside MY20 preview */}
+          <rect x="7" y="13" width="8.5" height="6" rx="1" stroke="currentColor" strokeWidth={sw} />
+          <rect
+            x="18"
+            y="13"
+            width="7"
+            height="2.4"
+            rx="0.7"
+            fill="currentColor"
+            opacity="0.85"
+          />
+          <rect
+            x="18"
+            y="16.6"
+            width="7"
+            height="2.4"
+            rx="0.7"
+            stroke="currentColor"
+            strokeWidth={1.1}
+          />
+          {/* Minimal MY20 dock ticks */}
+          <path
+            d="M9.5 24h2M15 24h2M20.5 24h2"
+            stroke="currentColor"
+            strokeWidth={1.35}
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'clock':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          {/* Authentic Ford Sync 3.4 MY20 minimal analog clock */}
+          <circle cx="16" cy="16" r="11.5" stroke="currentColor" strokeWidth={sw} />
+          <path
+            d="M16 6.8v1.6M16 23.6v1.6M6.8 16h1.6M23.6 16h1.6"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+          <path
+            d="M16 16V10.4M16 16l4.6 2.6"
+            stroke="currentColor"
+            strokeWidth={1.45}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="16" cy="16" r="1.25" fill="currentColor" />
+        </svg>
+      );
+    case 'audio':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          {/* Authentic Ford Sync 3.4 MY20 thin speaker + concentric sound arcs */}
+          <path
+            d="M5 12.6h4.6l6.2-5.1v17l-6.2-5.1H5a1 1 0 0 1-1-1v-4.8a1 1 0 0 1 1-1Z"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinejoin="round"
+          />
+          <path
+            d="M19.5 12.3a5.2 5.2 0 0 1 0 7.4"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+          <path
+            d="M22.4 9.5a9.2 9.2 0 0 1 0 13"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+          <path
+            d="M25.3 6.8a13 13 0 0 1 0 18.4"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'connectivity':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          {/* Authentic Ford Sync 3.4 MY20 Bluetooth rune + wireless signal waves */}
+          <path
+            d="M8.5 11.2l9 9-4.5 4.3V7.5l4.5 4.3-9 9"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M21 12.3a5.2 5.2 0 0 1 0 7.4"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+          <path
+            d="M24.2 9.2a9.5 9.5 0 0 1 0 13.6"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'vehicle':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          {/* Authentic Ford Sync 3.4 MY20 front car silhouette */}
+          <path
+            d="M6.5 15.2l2.1-5.6A2.6 2.6 0 0 1 11 7.9h10a2.6 2.6 0 0 1 2.4 1.7l2.1 5.6"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M4.8 17.3a2.2 2.2 0 0 1 2.2-2.1h18a2.2 2.2 0 0 1 2.2 2.1v4.4a1.3 1.3 0 0 1-1.3 1.3H6.1a1.3 1.3 0 0 1-1.3-1.3v-4.4Z"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinejoin="round"
+          />
+          <path
+            d="M7.2 23v2.2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V23M20.8 23v2.2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V23"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+          <circle cx="9.2" cy="19.1" r="1.25" stroke="currentColor" strokeWidth={1.2} />
+          <circle cx="22.8" cy="19.1" r="1.25" stroke="currentColor" strokeWidth={1.2} />
+          <path
+            d="M13 19.6h6"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'diagnostics':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          {/* MY20 thin diagnostic frame + crisp CAN-Bus signal waveform */}
+          <path
+            d="M4.5 11.2V7.8A2.8 2.8 0 0 1 7.3 5h3.5M21.2 5h3.5a2.8 2.8 0 0 1 2.8 2.8v3.4M27.5 20.8v3.4a2.8 2.8 0 0 1-2.8 2.8h-3.5M10.8 27H7.3a2.8 2.8 0 0 1-2.8-2.8v-3.4"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M7.2 16.4h4.1l2.3-6.4 4.1 12 2.9-7.4 1.8 1.8h2.4"
+            stroke="currentColor"
+            strokeWidth={1.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
   }
 };
 
