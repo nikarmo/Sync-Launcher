@@ -92,7 +92,7 @@ export const SettingsScreen: React.FC = () => {
     id: Exclude<SettingsSection, null>;
     title: string;
     subtitle: string;
-    Icon: React.FC<{ className?: string }>;
+    Icon: React.FC<{ className?: string; strokeWidth?: number }>;
   }> = [
     {
       id: 'display',
@@ -141,13 +141,13 @@ export const SettingsScreen: React.FC = () => {
               key={id}
               type="button"
               onClick={() => setSection(id)}
-              className="sync-panel sync-press rounded-xl p-3.5 sm:p-4 flex flex-col items-center justify-center gap-2.5 text-center min-h-[128px]"
+              className="sync-panel sync-press rounded-xl p-3.5 sm:p-4 flex flex-col items-center justify-center gap-3 text-center min-h-[8rem]"
             >
               <div
-                className="w-12 h-12 rounded-2xl flex items-center justify-center text-white"
-                style={{ backgroundColor: 'var(--sync-accent)' }}
+                className="flex items-center justify-center"
+                style={{ color: isDark ? 'var(--sync-ink)' : 'var(--sync-accent)' }}
               >
-                <Icon className="w-6 h-6" />
+                <Icon className="w-11 h-11" strokeWidth={1.6} />
               </div>
               <div>
                 <div
@@ -179,7 +179,7 @@ export const SettingsScreen: React.FC = () => {
             setSection(null);
             setConfirmReset(false);
           }}
-          className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-xl border text-sm font-semibold"
+          className="sync-press flex items-center gap-2 px-4 min-h-[2.75rem] rounded-xl border text-sm font-semibold"
           style={{
             backgroundColor: 'var(--sync-surface)',
             borderColor: 'var(--sync-border)',
