@@ -6,9 +6,14 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.graphics.Bitmap
@@ -19,6 +24,7 @@ import android.graphics.drawable.Drawable
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.net.ConnectivityManager
@@ -29,6 +35,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.Settings
@@ -54,19 +61,42 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
+import java.io.InputStreamReader
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 class MainActivity : AppCompatActivity() {
 
     internal lateinit var webView: WebView
     private var cachedArtTrackKey: String = ""
     private var cachedArtDataUrl: String = ""
+    private val queueThumbCache = object : LinkedHashMap<String, String>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean {
+            return size > 64
+        }
+    }
     private val appIconCache = HashMap<String, String>()
     private var brightnessObserver: ContentObserver? = null
+    @Volatile private var hfpClientProxy: BluetoothProfile? = null
+    @Volatile private var a2dpSinkProxy: BluetoothProfile? = null
+    private var btProfileListener: BluetoothProfile.ServiceListener? = null
+    private var btAndCanbusReceiver: BroadcastReceiver? = null
+    private val btDeviceBatteryMap = ConcurrentHashMap<String, Int>()
+    private val btDeviceSignalMap = ConcurrentHashMap<String, Int>()
+    private val btConnectedMacs = ConcurrentHashMap.newKeySet<String>()
+    @Volatile internal var latestCanbusClimateJson: String = ""
+    private val diagnosticEventLog = ArrayDeque<String>()
+    @Volatile private var diagnosticSnifferActive: Boolean = false
+    private var diagnosticReceiver: BroadcastReceiver? = null
+    private val customDiagnosticActions = linkedSetOf<String>()
+    private var settingsPollHandler: Handler? = null
+    private var settingsPollRunnable: Runnable? = null
+    private var lastWatchedSettingsSnapshot: Map<String, String> = emptyMap()
     @Volatile internal var lastAppBrightnessWriteMs: Long = 0L
     @Volatile internal var useSystemVolumeUi: Boolean = false
         private set
@@ -77,6 +107,100 @@ class MainActivity : AppCompatActivity() {
         private const val PERMISSIONS_REQUEST_CODE = 1001
         private const val PREFS_NAME = "sync3_launcher_prefs"
         private const val KEY_USE_SYSTEM_VOLUME_UI = "use_system_volume_ui"
+
+        // Android hidden head-unit Bluetooth profiles (Sink / HFP Client)
+        private const val PROFILE_A2DP_SINK = 11
+        private const val PROFILE_HEADSET_CLIENT = 16
+
+        private const val ACTION_HFP_CLIENT_AG_EVENT =
+            "android.bluetooth.headsetclient.profile.action.AG_EVENT"
+        private const val ACTION_HFP_CLIENT_CONN_CHANGED =
+            "android.bluetooth.headsetclient.profile.action.CONNECTION_STATE_CHANGED"
+        private const val ACTION_A2DP_SINK_CONN_CHANGED =
+            "android.bluetooth.a2dp-sink.profile.action.CONNECTION_STATE_CHANGED"
+        private const val ACTION_BT_BATTERY_CHANGED =
+            "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
+        private const val EXTRA_BT_BATTERY_LEVEL =
+            "android.bluetooth.device.extra.BATTERY_LEVEL"
+        private const val EXTRA_AG_BATTERY_LEVEL =
+            "android.bluetooth.headsetclient.extra.BATTERY_LEVEL"
+        private const val EXTRA_AG_NETWORK_SIGNAL =
+            "android.bluetooth.headsetclient.extra.NETWORK_SIGNAL_STRENGTH"
+        private const val EXTRA_AG_NETWORK_STATUS =
+            "android.bluetooth.headsetclient.extra.NETWORK_STATUS"
+
+        // Common aftermarket Android head unit (Hizpo / QF001 / FYT / Topway / MTC) CANBUS climate actions
+        private const val CANBUS_ACTION_TEMPERATURE = "com.canbus.temperature"
+        private const val CANBUS_ACTION_QF_AIR = "com.qf.canbus.air"
+        private const val CANBUS_ACTION_QF_AIR_INFO = "com.qf.action.AIR_INFO"
+        private const val CANBUS_ACTION_SYU_AIR = "com.syu.canbus.air"
+        private const val CANBUS_ACTION_TW_AIR = "com.tw.canbus.air"
+        private const val CANBUS_ACTION_MTC_AIR = "com.microntek.canbus.air"
+
+        private const val MAX_DIAG_LOG_ENTRIES = 160
+
+        private val DIAGNOSTIC_BROADCAST_ACTIONS = listOf(
+            // Standard & hidden Android Bluetooth Head-Unit (Sink / HFP Client) actions
+            ACTION_HFP_CLIENT_AG_EVENT,
+            ACTION_HFP_CLIENT_CONN_CHANGED,
+            "android.bluetooth.headsetclient.profile.action.AUDIO_STATE_CHANGED",
+            ACTION_A2DP_SINK_CONN_CHANGED,
+            "android.bluetooth.pbapclient.profile.action.CONNECTION_STATE_CHANGED",
+            ACTION_BT_BATTERY_CHANGED,
+            BluetoothDevice.ACTION_ACL_CONNECTED,
+            BluetoothDevice.ACTION_ACL_DISCONNECTED,
+            BluetoothAdapter.ACTION_CONNECTION_STATE_CHANGED,
+            // Vendor Head-Unit Bluetooth actions (QF001 / ROCO K706 / GocSdk / FYT / SYU / Topway / MTC)
+            "com.qf.bt.status",
+            "com.qf.bt.info",
+            "com.qf.action.BT_STATE",
+            "com.qf.action.BT_INFO",
+            "com.qf.bt.battery",
+            "com.qf.bt.signal",
+            "com.goodocom.gocsdk.status",
+            "com.goc.bt.status",
+            "com.syu.bt.state",
+            "com.syu.bt.info",
+            "com.tw.bt.state",
+            "com.microntek.bt.report",
+            // CANBUS & Climate actions (Hizpo / QF001 / FYT / SYU / Topway / MTC / TS10 / XYAuto)
+            CANBUS_ACTION_TEMPERATURE,
+            "com.canbus.action.AIR",
+            "com.canbus.air",
+            CANBUS_ACTION_QF_AIR,
+            CANBUS_ACTION_QF_AIR_INFO,
+            "com.qf.action.CANBUS_DATA",
+            "com.qf.canbus.data",
+            "com.qf.car.air",
+            "com.qf.car.info",
+            "com.qf.mcu.data",
+            "com.qf.broadcast.canbus",
+            CANBUS_ACTION_SYU_AIR,
+            "com.syu.canbus.data",
+            "com.syu.ms.canbus",
+            "com.syu.car.air",
+            "com.syu.car.info",
+            "com.syu.canbus.show",
+            "com.fyt.canbus",
+            "com.fyt.air",
+            CANBUS_ACTION_TW_AIR,
+            "com.tw.canbus.data",
+            "com.tw.car.air",
+            "com.tw.action.air",
+            CANBUS_ACTION_MTC_AIR,
+            "com.microntek.canbusdisplay",
+            "com.microntek.canbus.data",
+            "com.hct.canbus.air",
+            "com.ts.can.air",
+            "com.ts.canbus.air",
+            "com.xyauto.canbus.air",
+            "com.xyauto.air",
+            "com.car.air",
+            "com.car.canbus",
+            "android.intent.action.CANBUS_DATA",
+            "android.intent.action.AIR_INFO",
+            "android.intent.action.AIR_CONDITION"
+        )
     }
 
     internal fun updateUseSystemVolumeUi(useSystem: Boolean) {
@@ -184,6 +308,8 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl(LAUNCHER_URL)
 
         registerSystemBrightnessObserver()
+        initBluetoothProxies()
+        registerBtAndCanbusReceiver()
 
         // Prevent the Back key from exiting the Home Launcher
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -194,6 +320,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        stopDiagnosticSniffer()
+        unregisterBtAndCanbusReceiver()
+        releaseBluetoothProxies()
         unregisterSystemBrightnessObserver()
         super.onDestroy()
     }
@@ -201,6 +330,9 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         enableFullscreenImmersiveMode()
+        if (hfpClientProxy == null || a2dpSinkProxy == null) {
+            initBluetoothProxies()
+        }
         notifyWebPhoneDataUpdated()
         notifyWebBrightnessChanged(readSystemBrightnessPercent(), canWriteSystemSettings())
     }
@@ -219,6 +351,7 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == PERMISSIONS_REQUEST_CODE) {
+            initBluetoothProxies()
             notifyWebPhoneDataUpdated()
         }
     }
@@ -229,6 +362,20 @@ class MainActivity : AppCompatActivity() {
             try {
                 webView.evaluateJavascript(
                     "window.dispatchEvent(new CustomEvent('sync3-android-phone-updated'));",
+                    null
+                )
+            } catch (e: Exception) {
+                // Ignore if WebView is not ready
+            }
+        }
+    }
+
+    internal fun notifyWebClimateUpdated() {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            try {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sync3-android-climate-updated'));",
                     null
                 )
             } catch (e: Exception) {
@@ -649,6 +796,34 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal fun encodeQueueThumbCached(cacheKey: String, bitmap: Bitmap?): String {
+        if (bitmap == null || cacheKey.isBlank()) return ""
+        synchronized(queueThumbCache) {
+            queueThumbCache[cacheKey]?.let { return it }
+        }
+        return try {
+            val maxDim = 96
+            val width = bitmap.width.coerceAtLeast(1)
+            val height = bitmap.height.coerceAtLeast(1)
+            val scale = minOf(maxDim.toFloat() / width.toFloat(), maxDim.toFloat() / height.toFloat(), 1f)
+            val scaledW = (width * scale).toInt().coerceAtLeast(1)
+            val scaledH = (height * scale).toInt().coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(bitmap, scaledW, scaledH, true)
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 78, out)
+            if (scaled != bitmap) {
+                scaled.recycle()
+            }
+            val dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            synchronized(queueThumbCache) {
+                queueThumbCache[cacheKey] = dataUrl
+            }
+            dataUrl
+        } catch (e: Exception) {
+            ""
+        }
+    }
+
     internal fun encodeAppIconCached(pkg: String): String {
         if (pkg.isBlank()) return ""
         synchronized(appIconCache) {
@@ -696,32 +871,838 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("MissingPermission")
-    internal fun isDeviceConnectedCompat(device: BluetoothDevice, adapter: BluetoothAdapter): Boolean {
+    private fun initBluetoothProxies() {
+        if (!hasBluetoothConnectPermission()) return
+        try {
+            val manager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager ?: return
+            val adapter = manager.adapter ?: return
+            if (btProfileListener == null) {
+                btProfileListener = object : BluetoothProfile.ServiceListener {
+                    override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                        when (profile) {
+                            PROFILE_HEADSET_CLIENT -> {
+                                hfpClientProxy = proxy
+                                refreshConnectedDevicesFromProxy(proxy)
+                            }
+                            PROFILE_A2DP_SINK -> {
+                                a2dpSinkProxy = proxy
+                                refreshConnectedDevicesFromProxy(proxy)
+                            }
+                        }
+                        notifyWebPhoneDataUpdated()
+                    }
+
+                    override fun onServiceDisconnected(profile: Int) {
+                        when (profile) {
+                            PROFILE_HEADSET_CLIENT -> hfpClientProxy = null
+                            PROFILE_A2DP_SINK -> a2dpSinkProxy = null
+                        }
+                    }
+                }
+            }
+            val listener = btProfileListener ?: return
+            if (hfpClientProxy == null) {
+                try {
+                    adapter.getProfileProxy(applicationContext, listener, PROFILE_HEADSET_CLIENT)
+                } catch (_: Exception) {
+                    // Profile may not be exposed on all ROMs
+                }
+            }
+            if (a2dpSinkProxy == null) {
+                try {
+                    adapter.getProfileProxy(applicationContext, listener, PROFILE_A2DP_SINK)
+                } catch (_: Exception) {
+                    // Profile may not be exposed on all ROMs
+                }
+            }
+        } catch (_: Exception) {
+            // Ignore Bluetooth proxy setup errors
+        }
+    }
+
+    private fun releaseBluetoothProxies() {
+        try {
+            val manager = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+            val adapter = manager?.adapter
+            hfpClientProxy?.let { proxy ->
+                try {
+                    adapter?.closeProfileProxy(PROFILE_HEADSET_CLIENT, proxy)
+                } catch (_: Exception) {}
+            }
+            a2dpSinkProxy?.let { proxy ->
+                try {
+                    adapter?.closeProfileProxy(PROFILE_A2DP_SINK, proxy)
+                } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {
+            // Ignore cleanup errors
+        } finally {
+            hfpClientProxy = null
+            a2dpSinkProxy = null
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun refreshConnectedDevicesFromProxy(proxy: BluetoothProfile) {
+        try {
+            val connected = proxy.connectedDevices ?: return
+            for (dev in connected) {
+                val addr = dev.address ?: continue
+                btConnectedMacs.add(addr)
+                if (proxy === hfpClientProxy) {
+                    readHfpClientAgEvents(dev)
+                }
+            }
+        } catch (_: Exception) {
+            // Ignore proxy query failures
+        }
+    }
+
+    private fun registerBtAndCanbusReceiver() {
+        if (btAndCanbusReceiver != null) return
+        val filter = IntentFilter().apply {
+            addAction(ACTION_HFP_CLIENT_AG_EVENT)
+            addAction(ACTION_HFP_CLIENT_CONN_CHANGED)
+            addAction(ACTION_A2DP_SINK_CONN_CHANGED)
+            addAction(ACTION_BT_BATTERY_CHANGED)
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(CANBUS_ACTION_TEMPERATURE)
+            addAction(CANBUS_ACTION_QF_AIR)
+            addAction(CANBUS_ACTION_QF_AIR_INFO)
+            addAction(CANBUS_ACTION_SYU_AIR)
+            addAction(CANBUS_ACTION_TW_AIR)
+            addAction(CANBUS_ACTION_MTC_AIR)
+        }
+
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                val action = intent?.action ?: return
+                if (!diagnosticSnifferActive) {
+                    recordDiagnosticIntent("CORE", intent)
+                }
+                when (action) {
+                    ACTION_HFP_CLIENT_AG_EVENT -> {
+                        val dev = getParcelableDevice(intent)
+                        val mac = dev?.address
+                        val extras = intent.extras
+                        if (!mac.isNullOrBlank() && extras != null) {
+                            btConnectedMacs.add(mac)
+                            extractAgEventsFromBundle(mac, extras)
+                            notifyWebPhoneDataUpdated()
+                        }
+                    }
+                    ACTION_HFP_CLIENT_CONN_CHANGED,
+                    ACTION_A2DP_SINK_CONN_CHANGED -> {
+                        val dev = getParcelableDevice(intent)
+                        val mac = dev?.address
+                        val state = intent.getIntExtra(
+                            BluetoothProfile.EXTRA_STATE,
+                            BluetoothProfile.STATE_DISCONNECTED
+                        )
+                        if (!mac.isNullOrBlank()) {
+                            if (state == BluetoothProfile.STATE_CONNECTED) {
+                                btConnectedMacs.add(mac)
+                                if (dev != null) readHfpClientAgEvents(dev)
+                            } else if (state == BluetoothProfile.STATE_DISCONNECTED) {
+                                btConnectedMacs.remove(mac)
+                                btDeviceSignalMap.remove(mac)
+                            }
+                            notifyWebPhoneDataUpdated()
+                        }
+                    }
+                    ACTION_BT_BATTERY_CHANGED -> {
+                        val dev = getParcelableDevice(intent)
+                        val mac = dev?.address
+                        val level = intent.getIntExtra(EXTRA_BT_BATTERY_LEVEL, -1)
+                        if (!mac.isNullOrBlank() && level in 0..100) {
+                            btDeviceBatteryMap[mac] = level
+                            notifyWebPhoneDataUpdated()
+                        }
+                    }
+                    BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                        val dev = getParcelableDevice(intent)
+                        val mac = dev?.address
+                        if (!mac.isNullOrBlank()) {
+                            btConnectedMacs.add(mac)
+                            if (dev != null) readHfpClientAgEvents(dev)
+                            notifyWebPhoneDataUpdated()
+                        }
+                    }
+                    BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                        val dev = getParcelableDevice(intent)
+                        val mac = dev?.address
+                        if (!mac.isNullOrBlank()) {
+                            btConnectedMacs.remove(mac)
+                            btDeviceSignalMap.remove(mac)
+                            btDeviceBatteryMap.remove(mac)
+                            notifyWebPhoneDataUpdated()
+                        }
+                    }
+                    CANBUS_ACTION_TEMPERATURE,
+                    CANBUS_ACTION_QF_AIR,
+                    CANBUS_ACTION_QF_AIR_INFO,
+                    CANBUS_ACTION_SYU_AIR,
+                    CANBUS_ACTION_TW_AIR,
+                    CANBUS_ACTION_MTC_AIR -> {
+                        handleCanbusClimateIntent(intent)
+                    }
+                }
+            }
+        }
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(receiver, filter)
+            }
+            btAndCanbusReceiver = receiver
+        } catch (_: Exception) {
+            btAndCanbusReceiver = null
+        }
+    }
+
+    private fun unregisterBtAndCanbusReceiver() {
+        val receiver = btAndCanbusReceiver ?: return
+        try {
+            unregisterReceiver(receiver)
+        } catch (_: Exception) {
+            // Ignore if already unregistered
+        } finally {
+            btAndCanbusReceiver = null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getParcelableDevice(intent: Intent): BluetoothDevice? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+            } else {
+                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun normalizeHfpBattery(raw: Int): Int {
+        return when {
+            raw in 0..5 -> (raw * 20).coerceIn(0, 100)
+            raw in 6..100 -> raw
+            else -> -1
+        }
+    }
+
+    private fun normalizeHfpSignal(raw: Int): Int {
+        return when {
+            raw < 0 -> -1
+            raw == 0 -> 0
+            raw == 1 -> 1
+            raw == 2 -> 2
+            raw == 3 -> 3
+            else -> 4
+        }
+    }
+
+    private fun extractAgEventsFromBundle(mac: String, bundle: Bundle) {
+        try {
+            if (bundle.containsKey(EXTRA_AG_BATTERY_LEVEL)) {
+                val rawBatt = bundle.getInt(EXTRA_AG_BATTERY_LEVEL, -1)
+                val pct = normalizeHfpBattery(rawBatt)
+                if (pct in 0..100) {
+                    btDeviceBatteryMap[mac] = pct
+                }
+            }
+            if (bundle.containsKey(EXTRA_AG_NETWORK_STATUS)) {
+                val netStatus = bundle.getInt(EXTRA_AG_NETWORK_STATUS, -1)
+                if (netStatus == 0) {
+                    btDeviceSignalMap[mac] = 0
+                }
+            }
+            if (bundle.containsKey(EXTRA_AG_NETWORK_SIGNAL)) {
+                val rawSig = bundle.getInt(EXTRA_AG_NETWORK_SIGNAL, -1)
+                val bars = normalizeHfpSignal(rawSig)
+                if (bars in 0..4) {
+                    btDeviceSignalMap[mac] = bars
+                }
+            }
+        } catch (_: Exception) {
+            // Ignore malformed AG event bundle
+        }
+    }
+
+    private fun readHfpClientAgEvents(device: BluetoothDevice) {
+        val proxy = hfpClientProxy ?: return
+        val mac = device.address ?: return
+        try {
+            val method = proxy.javaClass.getMethod("getCurrentAgEvents", BluetoothDevice::class.java)
+            val bundle = method.invoke(proxy, device) as? Bundle
+            if (bundle != null) {
+                extractAgEventsFromBundle(mac, bundle)
+            }
+        } catch (_: Exception) {
+            // getCurrentAgEvents may not exist on all Android builds
+        }
+    }
+
+    private fun parseTempToCelsius(raw: Any?): Double? {
+        if (raw == null) return null
+        if (raw is String) {
+            val trimmed = raw.trim().uppercase(Locale.ROOT)
+            if (trimmed == "LO" || trimmed == "LOW") return 15.5
+            if (trimmed == "HI" || trimmed == "HIGH") return 29.5
+            val num = Regex("-?\\d+(?:[.,]\\d+)?").find(trimmed)?.value?.replace(',', '.')?.toDoubleOrNull()
+                ?: return null
+            if (trimmed.contains("F") && !trimmed.contains("C")) {
+                return (num - 32.0) * 5.0 / 9.0
+            }
+            return normalizeNumericTempToCelsius(num)
+        }
+        val num = when (raw) {
+            is Number -> raw.toDouble()
+            else -> return null
+        }
+        return normalizeNumericTempToCelsius(num)
+    }
+
+    private fun normalizeNumericTempToCelsius(num: Double): Double? {
+        if (!num.isFinite()) return null
+        // Common CANBUS encodings: direct °C (-45..55), tenths of °C (140..330), or °F (56..95)
+        return when {
+            num in -45.0..55.0 -> num
+            num in 140.0..330.0 -> num / 10.0
+            num in 56.0..95.0 -> (num - 32.0) * 5.0 / 9.0
+            else -> null
+        }
+    }
+
+    private fun extractFirstExtra(extras: Bundle, keys: Array<String>): Any? {
+        for (key in keys) {
+            if (extras.containsKey(key)) {
+                @Suppress("DEPRECATION")
+                val value = extras.get(key)
+                if (value != null) return value
+            }
+        }
+        return null
+    }
+
+    private fun handleCanbusClimateIntent(intent: Intent) {
+        val extras = intent.extras ?: return
+        try {
+            val driverRaw = extractFirstExtra(
+                extras,
+                arrayOf("driverTemp", "leftTemp", "left_temp", "temp_left", "air_left_temp", "frontLeftTemp", "ltemp")
+            )
+            val passengerRaw = extractFirstExtra(
+                extras,
+                arrayOf("passengerTemp", "rightTemp", "right_temp", "temp_right", "air_right_temp", "frontRightTemp", "rtemp")
+            )
+            val outsideRaw = extractFirstExtra(
+                extras,
+                arrayOf("temperature", "outsideTemp", "outside_temp", "out_temp", "ambientTemp", "env_temp")
+            )
+            val fanRaw = extractFirstExtra(
+                extras,
+                arrayOf("fanSpeed", "windLevel", "wind_level", "air_wind", "blower")
+            )
+            val acRaw = extractFirstExtra(extras, arrayOf("ac", "acState", "ac_on", "air_ac"))
+            val powerRaw = extractFirstExtra(extras, arrayOf("power", "airPower", "air_on", "hvac_on"))
+            val dualRaw = extractFirstExtra(extras, arrayOf("dual", "dualState", "sync"))
+
+            val driverC = parseTempToCelsius(driverRaw)
+            val passengerC = parseTempToCelsius(passengerRaw)
+            val outsideC = parseTempToCelsius(outsideRaw)
+            val fanSpeed = (fanRaw as? Number)?.toInt()
+
+            if (driverC == null && passengerC == null && outsideC == null && fanSpeed == null && acRaw == null && powerRaw == null) {
+                return
+            }
+
+            val json = JSONObject().apply {
+                put("sourceAction", intent.action ?: "")
+                put("updatedAt", System.currentTimeMillis())
+                if (driverC != null && driverC in 14.0..33.0) put("driverTempC", driverC)
+                if (passengerC != null && passengerC in 14.0..33.0) put("passengerTempC", passengerC)
+                if (outsideC != null && outsideC in -45.0..55.0) put("outsideTempC", outsideC)
+                if (fanSpeed != null && fanSpeed in 0..8) put("fanSpeed", fanSpeed)
+                if (acRaw is Boolean) put("ac", acRaw) else if (acRaw is Number) put("ac", acRaw.toInt() != 0)
+                if (powerRaw is Boolean) put("power", powerRaw) else if (powerRaw is Number) put("power", powerRaw.toInt() != 0)
+                if (dualRaw is Boolean) put("dual", dualRaw) else if (dualRaw is Number) put("dual", dualRaw.toInt() != 0)
+            }
+            latestCanbusClimateJson = json.toString()
+            notifyWebClimateUpdated()
+        } catch (_: Exception) {
+            // Ignore malformed CANBUS climate intents
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun isDeviceConnectedViaProxy(proxy: BluetoothProfile?, device: BluetoothDevice): Boolean {
+        if (proxy == null) return false
+        return try {
+            proxy.getConnectionState(device) == BluetoothProfile.STATE_CONNECTED
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    internal fun isDeviceConnectedCompat(device: BluetoothDevice, @Suppress("UNUSED_PARAMETER") adapter: BluetoothAdapter): Boolean {
+        if (isDeviceConnectedViaProxy(hfpClientProxy, device) || isDeviceConnectedViaProxy(a2dpSinkProxy, device)) {
+            device.address?.let { btConnectedMacs.add(it) }
+            return true
+        }
+        val mac = device.address
+        if (!mac.isNullOrBlank() && btConnectedMacs.contains(mac)) {
+            return true
+        }
         try {
             val method = device.javaClass.getMethod("isConnected")
             val result = method.invoke(device)
             if (result is Boolean) {
                 return result
             }
-        } catch (e: Exception) {
-            // Fall back to adapter profile connection state below
+        } catch (_: Exception) {
+            // isConnected hidden API may be restricted
         }
-        return try {
-            val hfp = adapter.getProfileConnectionState(BluetoothProfile.HEADSET)
-            val a2dp = adapter.getProfileConnectionState(BluetoothProfile.A2DP)
-            hfp == BluetoothProfile.STATE_CONNECTED || a2dp == BluetoothProfile.STATE_CONNECTED
-        } catch (e: Exception) {
-            false
-        }
+        return false
     }
 
-    internal fun getDeviceBatteryCompat(device: BluetoothDevice): Int {
+    internal fun getDeviceBatteryCompat(device: BluetoothDevice, connected: Boolean): Int {
+        if (connected) {
+            readHfpClientAgEvents(device)
+        }
+        val mac = device.address
+        if (!mac.isNullOrBlank()) {
+            val cached = btDeviceBatteryMap[mac]
+            if (cached != null && cached in 0..100) {
+                return cached
+            }
+        }
         return try {
             val method = device.javaClass.getMethod("getBatteryLevel")
             val level = method.invoke(device) as? Int ?: -1
-            if (level in 0..100) level else -1
-        } catch (e: Exception) {
+            if (level in 0..100) {
+                if (!mac.isNullOrBlank()) btDeviceBatteryMap[mac] = level
+                level
+            } else {
+                -1
+            }
+        } catch (_: Exception) {
             -1
+        }
+    }
+
+    internal fun getDeviceSignalCompat(device: BluetoothDevice, connected: Boolean): Int {
+        if (!connected) return -1
+        readHfpClientAgEvents(device)
+        val mac = device.address ?: return -1
+        val cached = btDeviceSignalMap[mac]
+        return if (cached != null && cached in 0..4) cached else -1
+    }
+
+    internal fun notifyWebDiagnosticsUpdated() {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            try {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sync3-android-diag-updated'));",
+                    null
+                )
+            } catch (_: Exception) {
+                // Ignore if WebView is not ready
+            }
+        }
+    }
+
+    private fun appendDiagnosticLine(line: String) {
+        synchronized(diagnosticEventLog) {
+            diagnosticEventLog.addFirst(line)
+            while (diagnosticEventLog.size > MAX_DIAG_LOG_ENTRIES) {
+                diagnosticEventLog.removeLast()
+            }
+        }
+        notifyWebDiagnosticsUpdated()
+    }
+
+    private fun formatExtraValue(value: Any?): String {
+        return when (value) {
+            null -> "null"
+            is ByteArray -> {
+                val hex = value.take(32).joinToString(" ") { b ->
+                    String.format(Locale.ROOT, "%02X", b.toInt() and 0xFF)
+                }
+                if (value.size > 32) "bytes[${value.size}]:[$hex ...]" else "bytes[${value.size}]:[$hex]"
+            }
+            is IntArray -> {
+                val items = value.take(24).joinToString(",")
+                if (value.size > 24) "ints[${value.size}]:[$items,...]" else "ints[${value.size}]:[$items]"
+            }
+            is ShortArray -> "shorts[${value.size}]:[${value.take(24).joinToString(",")}]"
+            is FloatArray -> "floats[${value.size}]:[${value.take(16).joinToString(",")}]"
+            is Array<*> -> "arr[${value.size}]:[${value.take(12).joinToString(",")}]"
+            is BluetoothDevice -> {
+                val name = try {
+                    @SuppressLint("MissingPermission")
+                    value.name
+                } catch (_: Exception) {
+                    null
+                }
+                "${name ?: "?"}(${value.address ?: "?"})"
+            }
+            is Bundle -> formatBundleSummary(value)
+            else -> value.toString().take(120)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun formatBundleSummary(bundle: Bundle?): String {
+        if (bundle == null || bundle.isEmpty) return "(no extras)"
+        val keys = try {
+            bundle.keySet()
+        } catch (_: Exception) {
+            return "(unreadable extras)"
+        }
+        if (keys.isEmpty()) return "(no extras)"
+        return keys.sorted().joinToString(", ") { key ->
+            val v = try {
+                bundle.get(key)
+            } catch (_: Exception) {
+                "<err>"
+            }
+            "$key=${formatExtraValue(v)}"
+        }
+    }
+
+    private fun recordDiagnosticIntent(source: String, intent: Intent) {
+        val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+        val action = intent.action ?: "(null-action)"
+        val extrasStr = formatBundleSummary(intent.extras)
+        appendDiagnosticLine("[$ts] [$source] $action | $extrasStr")
+    }
+
+    private fun queryFilteredSettingsMap(): Map<String, String> {
+        val out = linkedMapOf<String, String>()
+        val keyRegex = Regex(
+            "(can|car|air|temp|hvac|climate|fan|wind|ac_|_ac|bt|bluetooth|qf|syu|fyt|tw_|mcu|goc|ford|focus|sync)",
+            RegexOption.IGNORE_CASE
+        )
+        val tables = listOf(
+            "sys" to Settings.System.CONTENT_URI,
+            "glb" to Settings.Global.CONTENT_URI
+        )
+        for ((prefix, uri) in tables) {
+            try {
+                contentResolver.query(uri, arrayOf("name", "value"), null, null, null)?.use { cursor ->
+                    val nameIdx = cursor.getColumnIndex("name")
+                    val valIdx = cursor.getColumnIndex("value")
+                    if (nameIdx >= 0 && valIdx >= 0) {
+                        while (cursor.moveToNext()) {
+                            val key = cursor.getString(nameIdx) ?: continue
+                            if (keyRegex.containsMatchIn(key)) {
+                                val value = cursor.getString(valIdx) ?: ""
+                                out["$prefix.$key"] = value.take(120)
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Ignore restricted settings tables
+            }
+        }
+        return out
+    }
+
+    private fun registerDiagnosticReceiverLocked() {
+        unregisterDiagnosticReceiverLocked()
+        val filter = IntentFilter()
+        val allActions = linkedSetOf<String>()
+        allActions.addAll(DIAGNOSTIC_BROADCAST_ACTIONS)
+        allActions.addAll(customDiagnosticActions)
+        for (act in allActions) {
+            if (act.isNotBlank()) filter.addAction(act)
+        }
+
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent == null) return
+                recordDiagnosticIntent("LIVE", intent)
+            }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(receiver, filter)
+            }
+            diagnosticReceiver = receiver
+        } catch (_: Exception) {
+            diagnosticReceiver = null
+        }
+    }
+
+    private fun unregisterDiagnosticReceiverLocked() {
+        val rx = diagnosticReceiver ?: return
+        try {
+            unregisterReceiver(rx)
+        } catch (_: Exception) {
+            // Ignore
+        } finally {
+            diagnosticReceiver = null
+        }
+    }
+
+    internal fun startDiagnosticSniffer(): Boolean {
+        diagnosticSnifferActive = true
+        registerDiagnosticReceiverLocked()
+        lastWatchedSettingsSnapshot = queryFilteredSettingsMap()
+
+        if (settingsPollHandler == null) {
+            settingsPollHandler = Handler(Looper.getMainLooper())
+        }
+        settingsPollRunnable?.let { settingsPollHandler?.removeCallbacks(it) }
+        val runnable = object : Runnable {
+            override fun run() {
+                if (!diagnosticSnifferActive) return
+                try {
+                    val current = queryFilteredSettingsMap()
+                    val prev = lastWatchedSettingsSnapshot
+                    val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+                    for ((k, v) in current) {
+                        val old = prev[k]
+                        if (old != v) {
+                            appendDiagnosticLine("[$ts] [SETTINGS_DIFF] $k: ${old ?: "<new>"} -> $v")
+                        }
+                    }
+                    lastWatchedSettingsSnapshot = current
+                } catch (_: Exception) {
+                    // Ignore diff poll error
+                }
+                if (diagnosticSnifferActive) {
+                    settingsPollHandler?.postDelayed(this, 1500L)
+                }
+            }
+        }
+        settingsPollRunnable = runnable
+        settingsPollHandler?.postDelayed(runnable, 1500L)
+
+        val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+        val count = DIAGNOSTIC_BROADCAST_ACTIONS.size + customDiagnosticActions.size
+        appendDiagnosticLine("[$ts] [SNIFFER] Started listening ($count Intent actions + Settings.System/Global diff)")
+        return true
+    }
+
+    internal fun stopDiagnosticSniffer(): Boolean {
+        val wasActive = diagnosticSnifferActive
+        diagnosticSnifferActive = false
+        unregisterDiagnosticReceiverLocked()
+        settingsPollRunnable?.let { settingsPollHandler?.removeCallbacks(it) }
+        settingsPollRunnable = null
+        if (wasActive) {
+            val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+            appendDiagnosticLine("[$ts] [SNIFFER] Stopped")
+        }
+        return true
+    }
+
+    internal fun addCustomDiagnosticAction(action: String): Boolean {
+        val cleaned = action.trim()
+        if (cleaned.isBlank()) return false
+        customDiagnosticActions.add(cleaned)
+        if (diagnosticSnifferActive) {
+            registerDiagnosticReceiverLocked()
+        }
+        val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+        appendDiagnosticLine("[$ts] [SNIFFER] Added custom action: $cleaned")
+        return true
+    }
+
+    internal fun clearDiagnosticLog(): Boolean {
+        synchronized(diagnosticEventLog) {
+            diagnosticEventLog.clear()
+        }
+        notifyWebDiagnosticsUpdated()
+        return true
+    }
+
+    internal fun getDiagnosticsStateJson(): String {
+        val eventsArr = JSONArray()
+        synchronized(diagnosticEventLog) {
+            for (line in diagnosticEventLog) {
+                eventsArr.put(line)
+            }
+        }
+        val customArr = JSONArray()
+        for (act in customDiagnosticActions) {
+            customArr.put(act)
+        }
+        return JSONObject().apply {
+            put("active", diagnosticSnifferActive)
+            put("watchedActionCount", DIAGNOSTIC_BROADCAST_ACTIONS.size + customDiagnosticActions.size)
+            put("customActions", customArr)
+            put("events", eventsArr)
+        }.toString()
+    }
+
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    internal fun scanVehicleDiagnosticsText(): String {
+        val sb = StringBuilder()
+        val nowStr = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date())
+        sb.appendLine("=== SYNC3 HEAD-UNIT DIAGNOSTICS ($nowStr) ===")
+        sb.appendLine("Model: ${Build.MANUFACTURER} ${Build.MODEL} | Brand: ${Build.BRAND}")
+        sb.appendLine("Device: ${Build.DEVICE} | Board: ${Build.BOARD} | Hardware: ${Build.HARDWARE}")
+        sb.appendLine("Display: ${Build.DISPLAY}")
+        sb.appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+        sb.appendLine()
+
+        // 1. Bluetooth Raw State
+        sb.appendLine("=== BLUETOOTH STATE ===")
+        sb.appendLine("Perm BLUETOOTH_CONNECT: ${hasBluetoothConnectPermission()}")
+        sb.appendLine("HFP Client Proxy (16): ${if (hfpClientProxy != null) hfpClientProxy!!.javaClass.name else "NULL"}")
+        sb.appendLine("A2DP Sink Proxy (11): ${if (a2dpSinkProxy != null) a2dpSinkProxy!!.javaClass.name else "NULL"}")
+        try {
+            val btMgr = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+            val adapter = btMgr?.adapter
+            sb.appendLine("Adapter: enabled=${adapter?.isEnabled}, name=${adapter?.name ?: "?"}")
+            if (adapter != null && hasBluetoothConnectPermission()) {
+                val bonded = adapter.bondedDevices ?: emptySet()
+                sb.appendLine("Bonded count: ${bonded.size}")
+                for (dev in bonded) {
+                    val mac = dev.address ?: "?"
+                    val name = dev.name ?: "?"
+                    val rawIsConn = try {
+                        dev.javaClass.getMethod("isConnected").invoke(dev)?.toString() ?: "null"
+                    } catch (e: Exception) {
+                        "err:${e.javaClass.simpleName}"
+                    }
+                    val rawBatt = try {
+                        dev.javaClass.getMethod("getBatteryLevel").invoke(dev)?.toString() ?: "null"
+                    } catch (e: Exception) {
+                        "err:${e.javaClass.simpleName}"
+                    }
+                    val hfpState = try {
+                        hfpClientProxy?.getConnectionState(dev)?.toString() ?: "no-proxy"
+                    } catch (e: Exception) {
+                        "err"
+                    }
+                    val a2dpState = try {
+                        a2dpSinkProxy?.getConnectionState(dev)?.toString() ?: "no-proxy"
+                    } catch (e: Exception) {
+                        "err"
+                    }
+                    val agEventsStr = try {
+                        val proxy = hfpClientProxy
+                        if (proxy != null) {
+                            val b = proxy.javaClass.getMethod("getCurrentAgEvents", BluetoothDevice::class.java)
+                                .invoke(proxy, dev) as? Bundle
+                            formatBundleSummary(b)
+                        } else {
+                            "no-proxy"
+                        }
+                    } catch (e: Exception) {
+                        "err:${e.javaClass.simpleName}"
+                    }
+                    sb.appendLine("  DEV: $name [$mac]")
+                    sb.appendLine("    compatConn=${isDeviceConnectedCompat(dev, adapter)}, rawIsConn=$rawIsConn, hfp16=$hfpState, a2dp11=$a2dpState")
+                    sb.appendLine("    rawBatt=$rawBatt, mapBatt=${btDeviceBatteryMap[mac] ?: -1}, mapSig=${btDeviceSignalMap[mac] ?: -1}")
+                    sb.appendLine("    agEvents=$agEventsStr")
+                }
+            }
+        } catch (e: Exception) {
+            sb.appendLine("BT scan error: ${e.message}")
+        }
+        sb.appendLine()
+
+        // 2. Filtered getprop
+        sb.appendLine("=== GETPROP (CAN / BT / MCU / PLATFORM) ===")
+        try {
+            val proc = Runtime.getRuntime().exec(arrayOf("getprop"))
+            val propRegex = Regex(
+                "(qf|syu|fyt|tw|topway|canbus|can\\.|car\\.|air|hvac|mcu|goc|roco|xyauto|ts\\.|bluetooth|persist\\.sys|ro\\.build\\.display|ro\\.product\\.model)",
+                RegexOption.IGNORE_CASE
+            )
+            var count = 0
+            BufferedReader(InputStreamReader(proc.inputStream)).use { br ->
+                var line = br.readLine()
+                while (line != null && count < 85) {
+                    if (propRegex.containsMatchIn(line)) {
+                        sb.appendLine("  $line")
+                        count++
+                    }
+                    line = br.readLine()
+                }
+            }
+            if (count == 0) sb.appendLine("  (none matched)")
+        } catch (e: Exception) {
+            sb.appendLine("  getprop unavailable: ${e.message}")
+        }
+        sb.appendLine()
+
+        // 3. Matched Settings.System / Global
+        sb.appendLine("=== SETTINGS (SYSTEM & GLOBAL MATCHED) ===")
+        val settingsMap = queryFilteredSettingsMap()
+        if (settingsMap.isEmpty()) {
+            sb.appendLine("  (none matched)")
+        } else {
+            settingsMap.entries.take(80).forEach { (k, v) ->
+                sb.appendLine("  $k = $v")
+            }
+        }
+        sb.appendLine()
+
+        // 4. Matched CANBUS / Car / MCU / BT Packages & Exported Components
+        sb.appendLine("=== PACKAGES (CAN / CAR / MCU / BT) ===")
+        try {
+            val flags = PackageManager.GET_RECEIVERS or
+                PackageManager.GET_SERVICES or
+                PackageManager.GET_PROVIDERS
+            val pkgs: List<PackageInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(flags.toLong()))
+            } else {
+                packageManager.getInstalledPackages(flags)
+            }
+            val pkgRegex = Regex(
+                "(canbus|can\\.|car|mcu|qf|syu|fyt|tw\\.|topway|xyauto|ts\\.|goc|goodocom|hvac|air|ford|focus|roco|bluetooth|bt\\.|dialer|zlink|carlink)",
+                RegexOption.IGNORE_CASE
+            )
+            val skipRegex = Regex("^(com\\.google\\.android\\.(gms|gsf|webview|youtube|apps\\.maps|inputmethod)|com\\.android\\.(chrome|vending|providers\\.media))")
+            val matched = pkgs
+                .filter { pkgRegex.containsMatchIn(it.packageName) && !skipRegex.containsMatchIn(it.packageName) }
+                .sortedBy { it.packageName }
+
+            sb.appendLine("Matched packages: ${matched.size}")
+            for (pkg in matched.take(45)) {
+                sb.appendLine("PKG: ${pkg.packageName} (v${pkg.versionName ?: "?"})")
+                pkg.services?.take(8)?.forEach { svc ->
+                    sb.appendLine("  SVC: ${svc.name} [exp=${svc.exported}]")
+                }
+                pkg.receivers?.take(8)?.forEach { rcv ->
+                    sb.appendLine("  RCV: ${rcv.name} [exp=${rcv.exported}]")
+                }
+                pkg.providers?.take(6)?.forEach { prv ->
+                    sb.appendLine("  PRV: ${prv.authority} (${prv.name}) [exp=${prv.exported}]")
+                }
+            }
+        } catch (e: Exception) {
+            sb.appendLine("Package scan error: ${e.message}")
+        }
+
+        return sb.toString()
+    }
+
+    internal fun copyTextToClipboardCompat(text: String): Boolean {
+        return try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+            cm.setPrimaryClip(ClipData.newPlainText("Sync3 Diagnostics", text))
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -818,13 +1799,14 @@ class MainActivity : AppCompatActivity() {
                     val name = dev.name?.trim().orEmpty()
                     val addr = dev.address ?: continue
                     val connected = activity.isDeviceConnectedCompat(dev, adapter)
-                    val battery = activity.getDeviceBatteryCompat(dev)
+                    val battery = activity.getDeviceBatteryCompat(dev, connected)
+                    val signal = activity.getDeviceSignalCompat(dev, connected)
                     arr.put(
                         JSONObject().apply {
                             put("id", "bt-$addr")
                             put("name", if (name.isNotEmpty()) name else addr)
                             put("battery", battery)
-                            put("signal", if (connected) 4 else 0)
+                            put("signal", signal)
                             put("connected", connected)
                             put("audioProfile", true)
                             put("phoneProfile", true)
@@ -990,8 +1972,16 @@ class MainActivity : AppCompatActivity() {
                     ).trim()
                 val album = meta?.getString(MediaMetadata.METADATA_KEY_ALBUM)?.trim().orEmpty()
                 val durationMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-                val posMs = state?.position ?: 0L
                 val isPlaying = state?.state == PlaybackState.STATE_PLAYING
+                val basePosMs = state?.position ?: 0L
+                val posMs = if (isPlaying && state != null && state.lastPositionUpdateTime > 0L) {
+                    val elapsed = (SystemClock.elapsedRealtime() - state.lastPositionUpdateTime).coerceAtLeast(0L)
+                    val speed = if (state.playbackSpeed > 0f) state.playbackSpeed else 1f
+                    val extrapolated = basePosMs + (elapsed * speed).toLong()
+                    if (durationMs > 0L) extrapolated.coerceIn(0L, durationMs) else extrapolated.coerceAtLeast(0L)
+                } else {
+                    basePosMs.coerceAtLeast(0L)
+                }
 
                 if (title.isEmpty() && artist.isEmpty()) {
                     return JSONObject().apply {
@@ -1005,6 +1995,46 @@ class MainActivity : AppCompatActivity() {
                 val trackKey = "$pkg|$title|$artist|$album"
                 val artworkUrl = activity.encodeArtworkCached(trackKey, artBitmap)
 
+                val activeQueueIdRaw = state?.activeQueueItemId ?: MediaSession.QueueItem.UNKNOWN_ID
+                val activeQueueIdStr =
+                    if (activeQueueIdRaw != MediaSession.QueueItem.UNKNOWN_ID) activeQueueIdRaw.toString() else ""
+                val queueTitleStr = controller.queueTitle?.toString()?.trim().orEmpty()
+                val queueArr = JSONArray()
+                val rawQueue = try {
+                    controller.queue
+                } catch (e: Exception) {
+                    null
+                }
+                if (rawQueue != null && rawQueue.isNotEmpty()) {
+                    val limit = minOf(rawQueue.size, 40)
+                    for (i in 0 until limit) {
+                        val qItem = rawQueue[i] ?: continue
+                        val desc = qItem.description ?: continue
+                        val qTitle = desc.title?.toString()?.trim().orEmpty()
+                        val qArtist = desc.subtitle?.toString()?.trim().orEmpty()
+                        val qAlbum = desc.description?.toString()?.trim().orEmpty()
+                        if (qTitle.isEmpty() && qArtist.isEmpty()) continue
+                        val uriStr = desc.iconUri?.toString()?.trim().orEmpty()
+                        val qArt = when {
+                            uriStr.startsWith("https://") || uriStr.startsWith("http://") -> uriStr
+                            desc.iconBitmap != null -> activity.encodeQueueThumbCached(
+                                "$pkg|${qItem.queueId}|$qTitle",
+                                desc.iconBitmap
+                            )
+                            else -> ""
+                        }
+                        queueArr.put(
+                            JSONObject().apply {
+                                put("queueId", qItem.queueId.toString())
+                                put("title", qTitle.ifEmpty { "Track ${i + 1}" })
+                                put("artist", qArtist)
+                                put("album", qAlbum)
+                                put("artworkUrl", qArt)
+                            }
+                        )
+                    }
+                }
+
                 JSONObject().apply {
                     put("hasPermission", true)
                     put("active", true)
@@ -1017,6 +2047,9 @@ class MainActivity : AppCompatActivity() {
                     put("durationSec", (durationMs / 1000L).coerceAtLeast(0L))
                     put("positionSec", (posMs / 1000L).coerceAtLeast(0L))
                     put("artworkDataUrl", artworkUrl)
+                    put("queueTitle", queueTitleStr)
+                    put("activeQueueId", activeQueueIdStr)
+                    put("queue", queueArr)
                 }.toString()
             } catch (e: Exception) {
                 JSONObject().apply {
@@ -1062,6 +2095,18 @@ class MainActivity : AppCompatActivity() {
             return try {
                 val controller = activity.getPrimaryMediaController() ?: return false
                 controller.transportControls.seekTo(seconds.coerceAtLeast(0L) * 1000L)
+                true
+            } catch (e: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun skipToQueueItem(queueIdStr: String): Boolean {
+            return try {
+                val qid = queueIdStr.toLongOrNull() ?: return false
+                val controller = activity.getPrimaryMediaController() ?: return false
+                controller.transportControls.skipToQueueItem(qid)
                 true
             } catch (e: Exception) {
                 false
@@ -1481,5 +2526,28 @@ class MainActivity : AppCompatActivity() {
                 }
             }.start()
         }
+
+        @JavascriptInterface
+        fun getCanbusClimateJson(): String = activity.latestCanbusClimateJson
+
+        @JavascriptInterface
+        fun getDiagnosticsStateJson(): String = activity.getDiagnosticsStateJson()
+
+        @JavascriptInterface
+        fun setDiagnosticSnifferActive(active: Boolean): Boolean {
+            return if (active) activity.startDiagnosticSniffer() else activity.stopDiagnosticSniffer()
+        }
+
+        @JavascriptInterface
+        fun addDiagnosticAction(action: String): Boolean = activity.addCustomDiagnosticAction(action)
+
+        @JavascriptInterface
+        fun clearDiagnosticLog(): Boolean = activity.clearDiagnosticLog()
+
+        @JavascriptInterface
+        fun scanVehicleDiagnostics(): String = activity.scanVehicleDiagnosticsText()
+
+        @JavascriptInterface
+        fun copyTextToClipboard(text: String): Boolean = activity.copyTextToClipboardCompat(text)
     }
 }

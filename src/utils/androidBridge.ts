@@ -27,6 +27,14 @@ export interface NativeCellularStatus {
   networkType: string; // '5G' | '4G' | '3G' | '2G' | ''
 }
 
+export interface NativeMediaQueueItem {
+  queueId: string;
+  title: string;
+  artist: string;
+  album: string;
+  artworkUrl: string;
+}
+
 export interface NativeMediaSession {
   hasPermission: boolean;
   active: boolean;
@@ -39,11 +47,33 @@ export interface NativeMediaSession {
   durationSec: number;
   positionSec: number;
   artworkDataUrl: string;
+  queueTitle: string;
+  activeQueueId: string;
+  queue: NativeMediaQueueItem[];
 }
 
 export interface NativeBrightnessStatus {
   percent: number;
   canWriteSettings: boolean;
+}
+
+export interface NativeCanbusClimate {
+  sourceAction: string;
+  updatedAt: number;
+  driverTempC?: number;
+  passengerTempC?: number;
+  outsideTempC?: number;
+  fanSpeed?: number;
+  ac?: boolean;
+  power?: boolean;
+  dual?: boolean;
+}
+
+export interface NativeDiagnosticsState {
+  active: boolean;
+  watchedActionCount: number;
+  customActions: string[];
+  events: string[];
 }
 
 export interface Sync3AndroidBridge {
@@ -62,6 +92,7 @@ export interface Sync3AndroidBridge {
   getActiveMediaJson?: () => string;
   sendMediaAction?: (action: 'toggle' | 'play' | 'pause' | 'next' | 'previous') => boolean;
   seekMediaTo?: (seconds: number) => boolean;
+  skipToQueueItem?: (queueId: string) => boolean;
   getContactsJson?: () => string;
   getCallLogJson?: () => string;
   getInstalledAppsJson?: () => string;
@@ -78,6 +109,13 @@ export interface Sync3AndroidBridge {
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
   showSystemVolumeBar?: () => void;
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
+  getCanbusClimateJson?: () => string;
+  getDiagnosticsStateJson?: () => string;
+  setDiagnosticSnifferActive?: (active: boolean) => boolean;
+  addDiagnosticAction?: (action: string) => boolean;
+  clearDiagnosticLog?: () => boolean;
+  scanVehicleDiagnostics?: () => string;
+  copyTextToClipboard?: (text: string) => boolean;
 }
 
 declare global {
@@ -188,7 +226,7 @@ export function getNativeBluetoothDevices(): PairedDevice[] {
         id: String(d.id),
         name: String(d.name),
         battery: typeof d.battery === 'number' ? d.battery : -1,
-        signal: typeof d.signal === 'number' ? d.signal : 0,
+        signal: typeof d.signal === 'number' ? d.signal : -1,
         connected: Boolean(d.connected),
         audioProfile: Boolean(d.audioProfile ?? true),
         phoneProfile: Boolean(d.phoneProfile ?? true),
@@ -236,6 +274,17 @@ export function getNativeMediaSession(): NativeMediaSession | null {
     const raw = window.Sync3Android?.getActiveMediaJson?.();
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    const rawQueue = Array.isArray(parsed?.queue) ? parsed.queue : [];
+    const queue: NativeMediaQueueItem[] = rawQueue
+      .filter((item: unknown) => item && typeof (item as { title?: unknown }).title === 'string')
+      .map((item: Record<string, unknown>) => ({
+        queueId: String(item.queueId ?? ''),
+        title: String(item.title ?? ''),
+        artist: typeof item.artist === 'string' ? item.artist : '',
+        album: typeof item.album === 'string' ? item.album : '',
+        artworkUrl: typeof item.artworkUrl === 'string' ? item.artworkUrl : '',
+      }));
+
     return {
       hasPermission: Boolean(parsed?.hasPermission),
       active: Boolean(parsed?.active),
@@ -248,6 +297,9 @@ export function getNativeMediaSession(): NativeMediaSession | null {
       durationSec: typeof parsed?.durationSec === 'number' ? Math.max(0, parsed.durationSec) : 0,
       positionSec: typeof parsed?.positionSec === 'number' ? Math.max(0, parsed.positionSec) : 0,
       artworkDataUrl: typeof parsed?.artworkDataUrl === 'string' ? parsed.artworkDataUrl : '',
+      queueTitle: typeof parsed?.queueTitle === 'string' ? parsed.queueTitle : '',
+      activeQueueId: typeof parsed?.activeQueueId === 'string' ? parsed.activeQueueId : '',
+      queue,
     };
   } catch {
     return null;
@@ -267,6 +319,15 @@ export function sendNativeMediaAction(
 export function seekNativeMediaTo(seconds: number): boolean {
   try {
     return Boolean(window.Sync3Android?.seekMediaTo?.(Math.max(0, Math.round(seconds))));
+  } catch {
+    return false;
+  }
+}
+
+export function skipNativeMediaQueueItem(queueId: string): boolean {
+  try {
+    if (!queueId) return false;
+    return Boolean(window.Sync3Android?.skipToQueueItem?.(queueId));
   } catch {
     return false;
   }
@@ -485,4 +546,104 @@ export function fetchNativeRadioMetadata(
       resolve(null);
     }
   });
+}
+
+export function getNativeCanbusClimate(): NativeCanbusClimate | null {
+  try {
+    const raw = window.Sync3Android?.getCanbusClimateJson?.();
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      sourceAction: typeof parsed.sourceAction === 'string' ? parsed.sourceAction : '',
+      updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
+      driverTempC: typeof parsed.driverTempC === 'number' ? parsed.driverTempC : undefined,
+      passengerTempC: typeof parsed.passengerTempC === 'number' ? parsed.passengerTempC : undefined,
+      outsideTempC: typeof parsed.outsideTempC === 'number' ? parsed.outsideTempC : undefined,
+      fanSpeed: typeof parsed.fanSpeed === 'number' ? parsed.fanSpeed : undefined,
+      ac: typeof parsed.ac === 'boolean' ? parsed.ac : undefined,
+      power: typeof parsed.power === 'boolean' ? parsed.power : undefined,
+      dual: typeof parsed.dual === 'boolean' ? parsed.dual : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function getNativeDiagnosticsState(): NativeDiagnosticsState {
+  try {
+    const raw = window.Sync3Android?.getDiagnosticsStateJson?.();
+    if (!raw) {
+      return { active: false, watchedActionCount: 0, customActions: [], events: [] };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      active: Boolean(parsed?.active),
+      watchedActionCount:
+        typeof parsed?.watchedActionCount === 'number' ? parsed.watchedActionCount : 0,
+      customActions: Array.isArray(parsed?.customActions)
+        ? parsed.customActions.map((x: unknown) => String(x))
+        : [],
+      events: Array.isArray(parsed?.events)
+        ? parsed.events.map((x: unknown) => String(x))
+        : [],
+    };
+  } catch {
+    return { active: false, watchedActionCount: 0, customActions: [], events: [] };
+  }
+}
+
+export function setNativeDiagnosticSnifferActive(active: boolean): boolean {
+  try {
+    return Boolean(window.Sync3Android?.setDiagnosticSnifferActive?.(active));
+  } catch {
+    return false;
+  }
+}
+
+export function addNativeDiagnosticAction(action: string): boolean {
+  try {
+    return Boolean(window.Sync3Android?.addDiagnosticAction?.(action));
+  } catch {
+    return false;
+  }
+}
+
+export function clearNativeDiagnosticLog(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.clearDiagnosticLog?.());
+  } catch {
+    return false;
+  }
+}
+
+export function scanNativeVehicleDiagnostics(): string {
+  try {
+    return window.Sync3Android?.scanVehicleDiagnostics?.() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export async function copyNativeClipboardText(text: string): Promise<boolean> {
+  try {
+    if (window.Sync3Android?.copyTextToClipboard) {
+      return Boolean(window.Sync3Android.copyTextToClipboard(text));
+    }
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
 }

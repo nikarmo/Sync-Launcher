@@ -119,6 +119,11 @@ export interface TranslationBundle {
     tunePlus: string;
     enableNotifBanner: string;
     playlistQueue: string;
+    openAppQueue: string;
+    openSpotify: string;
+    queueUnavailable: string;
+    recentTracks: string;
+    waitingForApp: string;
     enterFrequency: string;
     fmStereo: string;
     amClear: string;
@@ -147,6 +152,24 @@ export interface TranslationBundle {
     netRadioStreamModalTitle: string;
     netRadioStreamAuto: string;
     netRadioStreamAutoDesc: string;
+    netRadioTabCatalog: string;
+    netRadioTabOnline: string;
+    netRadioTabCustom: string;
+    netRadioOnlinePlaceholder: string;
+    netRadioOnlineSearchBtn: string;
+    netRadioOnlineSearching: string;
+    netRadioOnlineEmpty: string;
+    netRadioOnlineHint: string;
+    netRadioAddToList: string;
+    netRadioAdded: string;
+    netRadioRemoveCustom: string;
+    netRadioCustomName: string;
+    netRadioCustomUrl: string;
+    netRadioCustomLogo: string;
+    netRadioCustomGenre: string;
+    netRadioCustomSave: string;
+    netRadioCustomUrlError: string;
+    netRadioCustomBadge: string;
   };
   // Climate Screen
   climate: {
@@ -319,6 +342,13 @@ export interface TranslationBundle {
     audioSourcesDesc: string;
     audioSourcesMinHint: string;
     audioSourcesShort: string;
+    autoResumeRadioTitle: string;
+    autoResumeRadioDesc: string;
+    dockTabsTitle: string;
+    dockTabsDesc: string;
+    dockTabsLockedHint: string;
+    homeHidePhoneTitle: string;
+    homeHidePhoneDesc: string;
     inVehicleWifi: string;
     connectedTo: string;
     disconnected: string;
@@ -342,6 +372,22 @@ export interface TranslationBundle {
     canVolDown: string;
     canTapClock: string;
     canProtocol: string;
+    diagTitle: string;
+    diagDesc: string;
+    diagOpenBtn: string;
+    diagScanBtn: string;
+    diagSnifferStart: string;
+    diagSnifferStop: string;
+    diagCopyAll: string;
+    diagCopied: string;
+    diagClearLog: string;
+    diagCustomActionPlaceholder: string;
+    diagAddAction: string;
+    diagLiveEventsTitle: string;
+    diagSystemScanTitle: string;
+    diagNoEventsYet: string;
+    diagHint: string;
+    diagBrowserNotice: string;
     masterReset: string;
     masterResetDesc: string;
     confirmReset: string;
@@ -567,6 +613,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       tunePlus: 'Strój +',
       enableNotifBanner: 'Włącz dostęp do powiadomień, aby wyświetlać Spotify / YouTube Music na żywo.',
       playlistQueue: 'Kolejka odtwarzania',
+      openAppQueue: 'Otwórz w aplikacji',
+      openSpotify: 'Otwórz Spotify',
+      queueUnavailable: 'Ta aplikacja nie udostępnia kolejki przez Android MediaSession.',
+      recentTracks: 'Ostatnio grane w tej sesji',
+      waitingForApp: 'Uruchom muzykę w Spotify lub innej aplikacji, aby zobaczyć odtwarzacz.',
       enterFrequency: 'Zatwierdź częstotliwość',
       fmStereo: 'FM Stereo · RDS',
       amClear: 'AM Długie / Średnie',
@@ -595,6 +646,24 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       netRadioStreamModalTitle: 'Wybierz jakość strumienia',
       netRadioStreamAuto: 'Automatycznie (najlepszy)',
       netRadioStreamAutoDesc: 'Zawsze wybiera najwyższą dostępną jakość',
+      netRadioTabCatalog: 'Katalog PL',
+      netRadioTabOnline: 'Szukaj online',
+      netRadioTabCustom: 'Dodaj URL',
+      netRadioOnlinePlaceholder: 'Wpisz nazwę stacji, kraj lub gatunek (np. Jazz, BBC, Rock)...',
+      netRadioOnlineSearchBtn: 'Szukaj',
+      netRadioOnlineSearching: 'Szukanie w Radio Browser...',
+      netRadioOnlineEmpty: 'Brak stacji HTTPS dla tego zapytania',
+      netRadioOnlineHint: 'Wyszukuj spośród tysięcy stacji z całego świata (Radio Browser)',
+      netRadioAddToList: 'Dodaj',
+      netRadioAdded: 'Dodano',
+      netRadioRemoveCustom: 'Usuń własną stację',
+      netRadioCustomName: 'Nazwa stacji',
+      netRadioCustomUrl: 'Adres strumienia (HTTPS)',
+      netRadioCustomLogo: 'Link do logo (opcjonalnie)',
+      netRadioCustomGenre: 'Gatunek / opis (opcjonalnie)',
+      netRadioCustomSave: 'Zapisz i uruchom stację',
+      netRadioCustomUrlError: 'Podaj nazwę oraz poprawny adres strumienia (https://...)',
+      netRadioCustomBadge: 'Własna',
     },
     climate: {
       driverZone: 'Strefa kierowcy',
@@ -777,6 +846,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       audioSourcesDesc: 'Włącz lub ukryj źródła widoczne w zakładce Audio',
       audioSourcesMinHint: 'Co najmniej jedno źródło musi pozostać aktywne',
       audioSourcesShort: 'źródeł',
+      autoResumeRadioTitle: 'Wznawiaj radio po starcie',
+      autoResumeRadioDesc: 'Automatycznie uruchamia ostatnio słuchaną stację internetową po włączeniu launchera',
+      dockTabsTitle: 'Zakładki dolnego paska',
+      dockTabsDesc: 'Ukryj nieużywane zakładki (np. Klimatyzację), aby powiększyć pozostałe przyciski',
+      dockTabsLockedHint: 'Ustawienia zawsze pozostają widoczne',
+      homeHidePhoneTitle: 'Ekran główny: tylko Audio i Aplikacje',
+      homeHidePhoneDesc: 'Ukrywa sekcję telefonu po prawej stronie i powiększa kafelek Audio (aktywne połączenia nadal się pokażą)',
       inVehicleWifi: 'Wi-Fi w pojeździe',
       connectedTo: 'Połączono z',
       disconnected: 'Rozłączono',
@@ -800,6 +876,22 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       canVolDown: 'Ctrl / Alt + Dół: Ciszej',
       canTapClock: 'Dotknij zegara: Ekran Spokojny',
       canProtocol: 'Protokół CAN: Ford MS-CAN Sync 3',
+      diagTitle: 'Diagnostyka CAN-Bus i Bluetooth',
+      diagDesc: 'Skan pakietów radia (QF/FYT/CAN/BT) i przechwytywanie zdarzeń na żywo do wklejenia',
+      diagOpenBtn: 'Otwórz diagnostykę',
+      diagScanBtn: 'Skanuj radio',
+      diagSnifferStart: 'Start nasłuchu',
+      diagSnifferStop: 'Stop nasłuchu',
+      diagCopyAll: 'Kopiuj raport',
+      diagCopied: 'Skopiowano!',
+      diagClearLog: 'Wyczyść log',
+      diagCustomActionPlaceholder: 'Własna akcja Intent (np. com.qf.canbus.air)',
+      diagAddAction: 'Dodaj',
+      diagLiveEventsTitle: 'Przechwycone zdarzenia na żywo',
+      diagSystemScanTitle: 'Raport systemu (Bluetooth, pakiety CAN, getprop, Settings)',
+      diagNoEventsYet: 'Brak zdarzeń — włącz nasłuch i przekręć pokrętło klimatyzacji albo połącz telefon.',
+      diagHint: 'Kliknij „Skanuj radio”, opcjonalnie włącz nasłuch i pokręć temperaturą klimatyzacji, a potem kliknij „Kopiuj raport” i wklej mi wynik.',
+      diagBrowserNotice: 'Podgląd w przeglądarce — pełny skaner CAN-Bus i Bluetooth działa w aplikacji APK na radiu Hizpo S8.',
       masterReset: 'Reset fabryczny launchera',
       masterResetDesc: 'Przywróć domyślne stacje, motyw, klimatyzację i skróty Androida',
       confirmReset: 'Potwierdź reset',
@@ -1035,6 +1127,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       tunePlus: 'Tune +',
       enableNotifBanner: 'Enable Notification Access to display live Spotify / YouTube Music Now Playing.',
       playlistQueue: 'Playlist Queue',
+      openAppQueue: 'Open in app',
+      openSpotify: 'Open Spotify',
+      queueUnavailable: 'This app does not expose its Up Next queue via Android MediaSession.',
+      recentTracks: 'Recently played this session',
+      waitingForApp: 'Start playback in Spotify or another media app to view live controls.',
       enterFrequency: 'Enter Frequency',
       fmStereo: 'FM Stereo · HD1',
       amClear: 'AM Clear Channel',
@@ -1063,6 +1160,24 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       netRadioStreamModalTitle: 'Select Stream Quality',
       netRadioStreamAuto: 'Auto (Best Available)',
       netRadioStreamAutoDesc: 'Always picks the highest quality stream',
+      netRadioTabCatalog: 'PL Catalog',
+      netRadioTabOnline: 'Online Search',
+      netRadioTabCustom: 'Add URL',
+      netRadioOnlinePlaceholder: 'Search station name, country, or genre (e.g. Jazz, BBC, Rock)...',
+      netRadioOnlineSearchBtn: 'Search',
+      netRadioOnlineSearching: 'Searching Radio Browser...',
+      netRadioOnlineEmpty: 'No HTTPS stations found for this query',
+      netRadioOnlineHint: 'Search thousands of global radio stations via Radio Browser',
+      netRadioAddToList: 'Add',
+      netRadioAdded: 'Added',
+      netRadioRemoveCustom: 'Remove custom station',
+      netRadioCustomName: 'Station name',
+      netRadioCustomUrl: 'Stream URL (HTTPS)',
+      netRadioCustomLogo: 'Logo URL (optional)',
+      netRadioCustomGenre: 'Genre / description (optional)',
+      netRadioCustomSave: 'Save & Play Station',
+      netRadioCustomUrlError: 'Enter a station name and a valid https:// stream URL',
+      netRadioCustomBadge: 'Custom',
     },
     climate: {
       driverZone: 'Driver Zone',
@@ -1245,6 +1360,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       audioSourcesDesc: 'Enable or hide sources shown in the Audio tab',
       audioSourcesMinHint: 'At least one audio source must stay enabled',
       audioSourcesShort: 'sources',
+      autoResumeRadioTitle: 'Auto-Resume Internet Radio',
+      autoResumeRadioDesc: 'Automatically start playing your last station when the launcher opens',
+      dockTabsTitle: 'Bottom Dock Tabs',
+      dockTabsDesc: 'Hide unused tabs (such as Climate) to make remaining buttons wider',
+      dockTabsLockedHint: 'Settings always remains visible',
+      homeHidePhoneTitle: 'Home Screen: Audio & Apps Only',
+      homeHidePhoneDesc: 'Hides the Phone panel on the right to maximize the Audio tile (active calls still appear)',
       inVehicleWifi: 'In-Vehicle Wi-Fi Hotspot',
       connectedTo: 'Connected to',
       disconnected: 'Disconnected',
@@ -1268,6 +1390,22 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       canVolDown: 'Ctrl / Alt + Down: Volume Down',
       canTapClock: 'Tap Top Clock: Calm Screen',
       canProtocol: 'CAN Protocol: Ford MS-CAN Sync 3',
+      diagTitle: 'CAN-Bus & Bluetooth Diagnostics',
+      diagDesc: 'Scan head-unit packages (QF/FYT/CAN/BT) and capture live events to copy & share',
+      diagOpenBtn: 'Open Diagnostics',
+      diagScanBtn: 'Scan Head Unit',
+      diagSnifferStart: 'Start Sniffer',
+      diagSnifferStop: 'Stop Sniffer',
+      diagCopyAll: 'Copy Report',
+      diagCopied: 'Copied!',
+      diagClearLog: 'Clear Log',
+      diagCustomActionPlaceholder: 'Custom Intent action (e.g. com.qf.canbus.air)',
+      diagAddAction: 'Add',
+      diagLiveEventsTitle: 'Captured Live Events',
+      diagSystemScanTitle: 'System Scan (Bluetooth, CAN Packages, getprop, Settings)',
+      diagNoEventsYet: 'No events yet — start the sniffer and turn the climate dial or connect your phone.',
+      diagHint: 'Tap "Scan Head Unit", optionally enable live sniffer and turn the A/C dial, then tap "Copy Report" and paste the output.',
+      diagBrowserNotice: 'Browser preview mode — full CAN-Bus & Bluetooth scanning runs inside the Android APK on your head unit.',
       masterReset: 'Master Reset Launcher',
       masterResetDesc: 'Restore default presets, theme, climate, and Android shortcuts',
       confirmReset: 'Confirm Reset',

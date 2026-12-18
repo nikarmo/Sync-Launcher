@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Bluetooth,
   BookmarkPlus,
@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Disc3,
+  ExternalLink,
   Globe,
   Hash,
   ListMusic,
@@ -14,6 +15,7 @@ import {
   Music2,
   Pause,
   Play,
+  Plus,
   Radio,
   RefreshCw,
   Repeat,
@@ -23,14 +25,15 @@ import {
   SkipBack,
   SkipForward,
   Sliders,
+  Trash2,
   Usb,
   X,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
-import { AudioSource, InternetRadioCategory } from '../types/launcher';
+import { AudioSource, InternetRadioCategory, InternetRadioStation } from '../types/launcher';
 import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
 import { PolishRadioLogo } from '../components/PolishRadioLogo';
-import { getPolishStationById } from '../data/polishRadioStations';
+import { searchRadioBrowserStations } from '../services/radioBrowser';
 
 function formatSec(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -66,7 +69,10 @@ export const AudioScreen: React.FC = () => {
     netRadioPresetIds,
     netRadioStatus,
     netRadioNowPlaying,
+    getNetRadioStationById,
     tuneNetRadio,
+    addCustomNetRadioStation,
+    removeCustomNetRadioStation,
     selectNetRadioStream,
     saveCurrentNetRadioPreset,
     shuffle,
@@ -77,6 +83,9 @@ export const AudioScreen: React.FC = () => {
     updateSound,
     isAndroidApk,
     nativeMedia,
+    nativeMediaHistory,
+    skipNativeQueueItem,
+    openActiveMediaApp,
     openAndroidMediaAccessSettings,
     settings,
     t,
@@ -103,9 +112,104 @@ export const AudioScreen: React.FC = () => {
   const [directInput, setDirectInput] = useState<string>('');
   const [soundDrawerOpen, setSoundDrawerOpen] = useState<boolean>(false);
   const [netDirectoryOpen, setNetDirectoryOpen] = useState<boolean>(false);
+  const [netDirTab, setNetDirTab] = useState<'catalog' | 'online' | 'custom'>('catalog');
   const [streamModalOpen, setStreamModalOpen] = useState<boolean>(false);
   const [netCategory, setNetCategory] = useState<'all' | InternetRadioCategory>('all');
   const [netSearch, setNetSearch] = useState<string>('');
+
+  // Radio Browser live online search state
+  const [onlineQuery, setOnlineQuery] = useState<string>('');
+  const [onlineResults, setOnlineResults] = useState<InternetRadioStation[]>([]);
+  const [onlineLoading, setOnlineLoading] = useState<boolean>(false);
+  const [onlineSearched, setOnlineSearched] = useState<boolean>(false);
+
+  // Manual custom stream URL form state
+  const [customName, setCustomName] = useState<string>('');
+  const [customUrl, setCustomUrl] = useState<string>('');
+  const [customGenre, setCustomGenre] = useState<string>('');
+  const [customLogo, setCustomLogo] = useState<string>('');
+  const [customError, setCustomError] = useState<string | null>(null);
+
+  // Horizontal touch/pointer swipe on the hero stage to switch station/track
+  const heroSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const handleHeroPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    heroSwipeStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+  const handleHeroPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = heroSwipeStartRef.current;
+    heroSwipeStartRef.current = null;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (dx < 0) nextTrackOrStation();
+      else prevTrackOrStation();
+    }
+  };
+
+  const handleOnlineSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const q = onlineQuery.trim();
+    if (!q) return;
+    setOnlineLoading(true);
+    setOnlineSearched(true);
+    try {
+      const results = await searchRadioBrowserStations(q, 24);
+      setOnlineResults(results);
+    } finally {
+      setOnlineLoading(false);
+    }
+  };
+
+  const handleCustomStationSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = customName.trim();
+    const trimmedUrl = customUrl.trim();
+    if (!trimmedName || !/^https?:\/\/.+/i.test(trimmedUrl)) {
+      setCustomError(t.audio.netRadioCustomUrlError);
+      return;
+    }
+    const cleanLogo = customLogo.trim();
+    const validLogo = /^https?:\/\/.+/i.test(cleanLogo) ? cleanLogo : '';
+    const genreLabel = customGenre.trim() || 'Radio online';
+    const codec = trimmedUrl.toLowerCase().includes('aac')
+      ? 'AAC'
+      : trimmedUrl.toLowerCase().includes('ogg')
+        ? 'OGG'
+        : 'MP3';
+    const id = `custom-url-${Date.now().toString(36)}`;
+    const newStation: InternetRadioStation = {
+      id,
+      name: trimmedName,
+      shortName: trimmedName.length > 14 ? `${trimmedName.slice(0, 13)}…` : trimmedName,
+      tagline: genreLabel,
+      genre: genreLabel,
+      city: 'Online',
+      category: 'pop',
+      logoUrl: validLogo,
+      streams: [
+        {
+          id: `${id}-main`,
+          label: `128 kbps ${codec}`,
+          codec,
+          bitrateKbps: 128,
+          url: trimmedUrl,
+        },
+      ],
+      metadataApi: { provider: 'icy' },
+      accentColor: '#105dab',
+      isCustom: true,
+    };
+    addCustomNetRadioStation(newStation, true);
+    setCustomName('');
+    setCustomUrl('');
+    setCustomGenre('');
+    setCustomLogo('');
+    setCustomError(null);
+    setNetDirTab('catalog');
+    setNetDirectoryOpen(false);
+  };
 
   const isRadio = audioSource === 'fm' || audioSource === 'am';
   const isNetRadio = audioSource === 'netradio';
@@ -583,12 +687,12 @@ export const AudioScreen: React.FC = () => {
           /* POLISH INTERNET RADIO VIEW (TUNER + PRESETS OR STATION DIRECTORY) */
           netDirectoryOpen ? (
             <div className="h-full flex flex-col gap-2.5 min-h-0">
-              {/* Directory Header & Search */}
+              {/* Directory Header & Mode Tabs */}
               <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setNetDirectoryOpen(false)}
-                  className="sync-press flex items-center gap-1.5 px-3 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
+                  className="sync-press flex items-center gap-1.5 px-3 min-h-[2.625rem] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
@@ -599,138 +703,504 @@ export const AudioScreen: React.FC = () => {
                   <span>{t.audio.netRadioBackToTuner}</span>
                 </button>
 
-                <div className="relative flex-1 min-w-[180px] max-w-xs">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
-                    style={{ color: 'var(--sync-ink-muted)' }}
-                  />
-                  <input
-                    type="text"
-                    value={netSearch}
-                    onChange={(e) => setNetSearch(e.target.value)}
-                    placeholder={t.audio.netRadioSearchPlaceholder}
-                    className="w-full h-[42px] pl-9 pr-8 rounded-lg border text-xs sm:text-sm outline-none"
-                    style={{
-                      backgroundColor: 'var(--sync-surface-subtle)',
-                      borderColor: 'var(--sync-border)',
-                      color: 'var(--sync-ink)',
-                    }}
-                  />
-                  {netSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setNetSearch('')}
-                      aria-label={t.common.close}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded"
-                      style={{ color: 'var(--sync-ink-muted)' }}
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
+                <div
+                  className="flex items-center p-0.5 rounded-lg border gap-0.5 shrink-0"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                  }}
+                >
+                  {(
+                    [
+                      { id: 'catalog' as const, label: t.audio.netRadioTabCatalog },
+                      { id: 'online' as const, label: t.audio.netRadioTabOnline },
+                      { id: 'custom' as const, label: t.audio.netRadioTabCustom },
+                    ]
+                  ).map((tab) => {
+                    const active = netDirTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setNetDirTab(tab.id)}
+                        className="sync-press px-2.5 min-h-[2.25rem] rounded-md text-xs font-bold whitespace-nowrap"
+                        style={{
+                          backgroundColor: active ? 'var(--sync-accent)' : 'transparent',
+                          color: active ? '#ffffff' : 'var(--sync-ink-muted)',
+                        }}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Category Filter Tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 shrink-0">
-                {(
-                  [
-                    { id: 'all', label: t.audio.netRadioCatAll },
-                    { id: 'pop', label: t.audio.netRadioCatPop },
-                    { id: 'rock', label: t.audio.netRadioCatRock },
-                    { id: 'talk', label: t.audio.netRadioCatTalk },
-                    { id: 'chill', label: t.audio.netRadioCatChill },
-                  ] as const
-                ).map((cat) => {
-                  const active = netCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setNetCategory(cat.id)}
-                      className="sync-press px-3 min-h-[38px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0"
-                      style={{
-                        backgroundColor: active
-                          ? 'var(--sync-accent)'
-                          : 'var(--sync-surface-subtle)',
-                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                        color: active ? '#ffffff' : 'var(--sync-ink)',
-                      }}
-                    >
-                      {cat.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Scrollable Polish Stations Grid */}
-              <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-                {filteredNetStations.length === 0 ? (
-                  <div
-                    className="h-full flex items-center justify-center text-sm font-medium"
-                    style={{ color: 'var(--sync-ink-muted)' }}
-                  >
-                    {t.audio.netRadioNoResults}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
-                    {filteredNetStations.map((st) => {
-                      const isCurrent = st.id === activeNetRadioStation.id;
-                      const bestStStream = [...st.streams].sort(
-                        (a, b) => b.bitrateKbps - a.bitrateKbps
-                      )[0];
-                      return (
-                        <button
-                          key={st.id}
-                          type="button"
-                          onClick={() => {
-                            tuneNetRadio(st.id);
-                            setNetDirectoryOpen(false);
-                          }}
-                          className="sync-press flex items-center gap-2.5 p-2 min-h-[64px] rounded-xl border text-left"
-                          style={{
-                            backgroundColor: isCurrent
-                              ? 'var(--sync-accent)'
-                              : 'var(--sync-surface-subtle)',
-                            borderColor: isCurrent ? 'var(--sync-accent)' : 'var(--sync-border)',
-                            color: isCurrent ? '#ffffff' : 'var(--sync-ink)',
-                          }}
-                        >
-                          <div
-                            className="w-11 h-11 rounded-lg overflow-hidden border shrink-0 shadow-sm"
+              {netDirTab === 'catalog' ? (
+                <>
+                  {/* Category Filter Tabs + Local Search */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                      {(
+                        [
+                          { id: 'all', label: t.audio.netRadioCatAll },
+                          { id: 'pop', label: t.audio.netRadioCatPop },
+                          { id: 'rock', label: t.audio.netRadioCatRock },
+                          { id: 'talk', label: t.audio.netRadioCatTalk },
+                          { id: 'chill', label: t.audio.netRadioCatChill },
+                        ] as const
+                      ).map((cat) => {
+                        const active = netCategory === cat.id;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setNetCategory(cat.id)}
+                            className="sync-press px-3 min-h-[2.375rem] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0"
                             style={{
-                              borderColor: isCurrent
-                                ? 'rgba(255,255,255,0.35)'
-                                : 'var(--sync-border)',
+                              backgroundColor: active
+                                ? 'var(--sync-accent)'
+                                : 'var(--sync-surface-subtle)',
+                              borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                              color: active ? '#ffffff' : 'var(--sync-ink)',
                             }}
                           >
-                            <PolishRadioLogo stationId={st.id} className="w-full h-full" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="font-display text-sm font-bold truncate leading-tight">
-                              {st.name}
-                            </div>
-                            <div className="text-[11px] opacity-80 truncate mt-0.5">
-                              {st.genre}
-                            </div>
-                            <div className="text-[10px] opacity-70 truncate tabular-nums">
-                              {st.city}
-                              {bestStStream
-                                ? ` · ${bestStStream.bitrateKbps} kbps ${bestStStream.codec}`
-                                : ''}
-                              {st.streams.length > 1 ? ` · ${st.streams.length}×` : ''}
-                            </div>
-                          </div>
+                            {cat.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="relative flex-1 min-w-[160px] max-w-xs">
+                      <Search
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      />
+                      <input
+                        type="text"
+                        value={netSearch}
+                        onChange={(e) => setNetSearch(e.target.value)}
+                        placeholder={t.audio.netRadioSearchPlaceholder}
+                        className="w-full h-[2.375rem] pl-9 pr-8 rounded-lg border text-xs sm:text-sm outline-none"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-ink)',
+                        }}
+                      />
+                      {netSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setNetSearch('')}
+                          aria-label={t.common.close}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded"
+                          style={{ color: 'var(--sync-ink-muted)' }}
+                        >
+                          <X className="w-4 h-4" />
                         </button>
-                      );
-                    })}
+                      )}
+                    </div>
                   </div>
-                )}
-              </div>
+
+                  {/* Scrollable Polish & Custom Stations Grid */}
+                  <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+                    {filteredNetStations.length === 0 ? (
+                      <div
+                        className="h-full flex items-center justify-center text-sm font-medium"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {t.audio.netRadioNoResults}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                        {filteredNetStations.map((st) => {
+                          const isCurrent = st.id === activeNetRadioStation.id;
+                          const bestStStream = [...st.streams].sort(
+                            (a, b) => b.bitrateKbps - a.bitrateKbps
+                          )[0];
+                          return (
+                            <div
+                              key={st.id}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => {
+                                tuneNetRadio(st.id);
+                                setNetDirectoryOpen(false);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  tuneNetRadio(st.id);
+                                  setNetDirectoryOpen(false);
+                                }
+                              }}
+                              className="sync-press cursor-pointer flex items-center gap-2.5 p-2 min-h-[4rem] rounded-xl border text-left"
+                              style={{
+                                backgroundColor: isCurrent
+                                  ? 'var(--sync-accent)'
+                                  : 'var(--sync-surface-subtle)',
+                                borderColor: isCurrent ? 'var(--sync-accent)' : 'var(--sync-border)',
+                                color: isCurrent ? '#ffffff' : 'var(--sync-ink)',
+                              }}
+                            >
+                              <div
+                                className="w-11 h-11 rounded-lg overflow-hidden border shrink-0 shadow-sm"
+                                style={{
+                                  borderColor: isCurrent
+                                    ? 'rgba(255,255,255,0.35)'
+                                    : 'var(--sync-border)',
+                                }}
+                              >
+                                <PolishRadioLogo
+                                  stationId={st.id}
+                                  station={st}
+                                  className="w-full h-full"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span className="font-display text-sm font-bold truncate leading-tight">
+                                    {st.name}
+                                  </span>
+                                  {st.isCustom && (
+                                    <span
+                                      className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0"
+                                      style={{
+                                        backgroundColor: isCurrent
+                                          ? 'rgba(255,255,255,0.2)'
+                                          : 'var(--sync-accent-soft)',
+                                        color: isCurrent ? '#ffffff' : 'var(--sync-accent)',
+                                      }}
+                                    >
+                                      {t.audio.netRadioCustomBadge}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] opacity-80 truncate mt-0.5">
+                                  {st.genre}
+                                </div>
+                                <div className="text-[10px] opacity-70 truncate tabular-nums">
+                                  {st.city}
+                                  {bestStStream
+                                    ? ` · ${bestStStream.bitrateKbps} kbps ${bestStStream.codec}`
+                                    : ''}
+                                  {st.streams.length > 1 ? ` · ${st.streams.length}×` : ''}
+                                </div>
+                              </div>
+                              {st.isCustom && (
+                                <button
+                                  type="button"
+                                  aria-label={t.audio.netRadioRemoveCustom}
+                                  title={t.audio.netRadioRemoveCustom}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeCustomNetRadioStation(st.id);
+                                  }}
+                                  className="sync-press w-8 h-8 rounded-lg flex items-center justify-center shrink-0 opacity-80 hover:opacity-100"
+                                  style={{
+                                    backgroundColor: isCurrent
+                                      ? 'rgba(0,0,0,0.22)'
+                                      : 'var(--sync-surface)',
+                                    color: isCurrent ? '#ffffff' : 'var(--sync-danger)',
+                                  }}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : netDirTab === 'online' ? (
+                /* LIVE RADIO BROWSER ONLINE SEARCH */
+                <div className="flex-1 min-h-0 flex flex-col gap-2.5">
+                  <form onSubmit={handleOnlineSearch} className="flex items-center gap-2 shrink-0">
+                    <div className="relative flex-1 min-w-0">
+                      <Globe
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+                        style={{ color: 'var(--sync-accent)' }}
+                      />
+                      <input
+                        type="text"
+                        value={onlineQuery}
+                        onChange={(e) => setOnlineQuery(e.target.value)}
+                        placeholder={t.audio.netRadioOnlinePlaceholder}
+                        className="w-full h-[2.625rem] pl-9 pr-8 rounded-lg border text-xs sm:text-sm outline-none"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-ink)',
+                        }}
+                      />
+                      {onlineQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setOnlineQuery('')}
+                          aria-label={t.common.close}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded"
+                          style={{ color: 'var(--sync-ink-muted)' }}
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={onlineLoading || !onlineQuery.trim()}
+                      className="sync-press flex items-center gap-1.5 px-4 h-[2.625rem] rounded-lg text-xs sm:text-sm font-semibold text-white whitespace-nowrap disabled:opacity-50"
+                      style={{ backgroundColor: 'var(--sync-accent)' }}
+                    >
+                      {onlineLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Search className="w-4 h-4" />
+                      )}
+                      <span>{t.audio.netRadioOnlineSearchBtn}</span>
+                    </button>
+                  </form>
+
+                  <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+                    {onlineLoading ? (
+                      <div
+                        className="h-full flex items-center justify-center gap-2 text-sm font-medium"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--sync-accent)' }} />
+                        <span>{t.audio.netRadioOnlineSearching}</span>
+                      </div>
+                    ) : !onlineSearched ? (
+                      <div
+                        className="h-full flex flex-col items-center justify-center text-center px-6 gap-2"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        <Globe className="w-8 h-8 opacity-60" style={{ color: 'var(--sync-accent)' }} />
+                        <p className="text-xs sm:text-sm max-w-md">{t.audio.netRadioOnlineHint}</p>
+                      </div>
+                    ) : onlineResults.length === 0 ? (
+                      <div
+                        className="h-full flex items-center justify-center text-sm font-medium text-center px-4"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {t.audio.netRadioOnlineEmpty}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {onlineResults.map((st) => {
+                          const isSaved = netRadioStations.some((x) => x.id === st.id);
+                          const bestStream = st.streams[0];
+                          return (
+                            <div
+                              key={st.id}
+                              className="flex items-center gap-2.5 p-2 rounded-xl border"
+                              style={{
+                                backgroundColor: 'var(--sync-surface-subtle)',
+                                borderColor: 'var(--sync-border)',
+                                color: 'var(--sync-ink)',
+                              }}
+                            >
+                              <div
+                                className="w-11 h-11 rounded-lg overflow-hidden border shrink-0 shadow-sm"
+                                style={{ borderColor: 'var(--sync-border)' }}
+                              >
+                                <PolishRadioLogo
+                                  stationId={st.id}
+                                  station={st}
+                                  className="w-full h-full"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="font-display text-sm font-bold truncate leading-tight">
+                                  {st.name}
+                                </div>
+                                <div
+                                  className="text-[11px] truncate mt-0.5"
+                                  style={{ color: 'var(--sync-ink-muted)' }}
+                                >
+                                  {st.genre}
+                                </div>
+                                <div
+                                  className="text-[10px] truncate tabular-nums"
+                                  style={{ color: 'var(--sync-ink-subtle)' }}
+                                >
+                                  {st.city}
+                                  {bestStream
+                                    ? ` · ${bestStream.bitrateKbps} kbps ${bestStream.codec}`
+                                    : ''}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    addCustomNetRadioStation(st, true);
+                                    setNetDirectoryOpen(false);
+                                  }}
+                                  aria-label="Play"
+                                  className="sync-press w-9 h-9 rounded-lg flex items-center justify-center text-white"
+                                  style={{ backgroundColor: 'var(--sync-accent)' }}
+                                >
+                                  <Play className="w-4 h-4 ml-0.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isSaved}
+                                  onClick={() => addCustomNetRadioStation(st, false)}
+                                  className="sync-press flex items-center gap-1 px-2.5 h-9 rounded-lg border text-xs font-semibold whitespace-nowrap disabled:opacity-70"
+                                  style={{
+                                    backgroundColor: isSaved
+                                      ? 'var(--sync-accent-soft)'
+                                      : 'var(--sync-surface)',
+                                    borderColor: isSaved
+                                      ? 'var(--sync-accent)'
+                                      : 'var(--sync-border)',
+                                    color: isSaved ? 'var(--sync-accent)' : 'var(--sync-ink)',
+                                  }}
+                                >
+                                  {isSaved ? (
+                                    <Check className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <Plus className="w-3.5 h-3.5" />
+                                  )}
+                                  <span>
+                                    {isSaved
+                                      ? t.audio.netRadioAdded
+                                      : t.audio.netRadioAddToList}
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                /* ADD CUSTOM STREAM URL FORM */
+                <form
+                  onSubmit={handleCustomStationSubmit}
+                  className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col justify-between gap-3"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-1">
+                      <span
+                        className="text-xs font-semibold"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {t.audio.netRadioCustomName} *
+                      </span>
+                      <input
+                        type="text"
+                        value={customName}
+                        onChange={(e) => {
+                          setCustomName(e.target.value);
+                          setCustomError(null);
+                        }}
+                        placeholder="np. Radio 357 / SomaFM"
+                        className="h-[2.625rem] px-3 rounded-lg border text-sm outline-none"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-ink)',
+                        }}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span
+                        className="text-xs font-semibold"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {t.audio.netRadioCustomGenre}
+                      </span>
+                      <input
+                        type="text"
+                        value={customGenre}
+                        onChange={(e) => setCustomGenre(e.target.value)}
+                        placeholder="Pop · Rock · Jazz"
+                        className="h-[2.625rem] px-3 rounded-lg border text-sm outline-none"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-ink)',
+                        }}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 sm:col-span-2">
+                      <span
+                        className="text-xs font-semibold"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {t.audio.netRadioCustomUrl} *
+                      </span>
+                      <input
+                        type="url"
+                        value={customUrl}
+                        onChange={(e) => {
+                          setCustomUrl(e.target.value);
+                          setCustomError(null);
+                        }}
+                        placeholder="https://stream.example.com/radio.mp3"
+                        className="h-[2.625rem] px-3 rounded-lg border text-sm outline-none font-mono-tabular"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: customError ? '#ef4444' : 'var(--sync-border)',
+                          color: 'var(--sync-ink)',
+                        }}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 sm:col-span-2">
+                      <span
+                        className="text-xs font-semibold"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {t.audio.netRadioCustomLogo}
+                      </span>
+                      <input
+                        type="url"
+                        value={customLogo}
+                        onChange={(e) => setCustomLogo(e.target.value)}
+                        placeholder="https://example.com/logo.png"
+                        className="h-[2.625rem] px-3 rounded-lg border text-sm outline-none font-mono-tabular"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-ink)',
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {customError && (
+                    <div className="text-xs font-semibold text-red-500">{customError}</div>
+                  )}
+
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="submit"
+                      className="sync-press flex items-center gap-2 px-5 h-[2.75rem] rounded-lg text-sm font-semibold text-white"
+                      style={{ backgroundColor: 'var(--sync-accent)' }}
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{t.audio.netRadioCustomSave}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           ) : (
             <div className="h-full flex flex-col justify-between gap-3 sm:gap-4 min-h-0">
-              {/* Hero Station Stage — Corner-Fitted Official Logo + Enlarged Metadata */}
-              <div className="flex-1 min-h-0 flex items-start gap-4 sm:gap-5">
+              {/* Hero Station Stage — Corner-Fitted Official Logo + Enlarged Metadata (Swipeable) */}
+              <div
+                onPointerDown={handleHeroPointerDown}
+                onPointerUp={handleHeroPointerUp}
+                onPointerCancel={() => {
+                  heroSwipeStartRef.current = null;
+                }}
+                className="flex-1 min-h-0 flex items-start gap-4 sm:gap-5 touch-pan-y select-none"
+              >
                 <div
                   className="h-full max-h-[20rem] min-h-[7.5rem] aspect-square rounded-xl overflow-hidden border shrink-0 shadow-md"
                   style={{
@@ -740,6 +1210,7 @@ export const AudioScreen: React.FC = () => {
                 >
                   <PolishRadioLogo
                     stationId={activeNetRadioStation.id}
+                    station={activeNetRadioStation}
                     className="w-full h-full"
                   />
                 </div>
@@ -968,10 +1439,10 @@ export const AudioScreen: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Iconic 6-Slot Sync 3 Preset Grid with Polish Station Logos */}
+                {/* Iconic 6-Slot Sync 3 Preset Grid with Polish & Custom Station Logos */}
                 <div className="grid grid-cols-3 gap-2">
                   {netRadioPresetIds.map((stationId, idx) => {
-                    const presetStation = getPolishStationById(stationId);
+                    const presetStation = getNetRadioStationById(stationId);
                     const isTuned = presetStation.id === activeNetRadioStation.id;
                     return (
                       <button
@@ -1006,7 +1477,11 @@ export const AudioScreen: React.FC = () => {
                               : 'var(--sync-border)',
                           }}
                         >
-                          <PolishRadioLogo stationId={presetStation.id} className="w-full h-full" />
+                          <PolishRadioLogo
+                            stationId={presetStation.id}
+                            station={presetStation}
+                            className="w-full h-full"
+                          />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-1">
@@ -1059,7 +1534,14 @@ export const AudioScreen: React.FC = () => {
             <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
             {/* Now Playing Column */}
             <div className="md:col-span-7 flex flex-col justify-between h-full gap-3 min-h-0">
-              <div className="flex-1 min-h-0 flex items-center gap-4">
+              <div
+                onPointerDown={handleHeroPointerDown}
+                onPointerUp={handleHeroPointerUp}
+                onPointerCancel={() => {
+                  heroSwipeStartRef.current = null;
+                }}
+                className="flex-1 min-h-0 flex items-center gap-4 touch-pan-y select-none"
+              >
                 <div
                   className="h-full max-h-[240px] max-w-[52%] aspect-square rounded-2xl overflow-hidden border shrink-0 shadow-md"
                   style={{
@@ -1139,7 +1621,22 @@ export const AudioScreen: React.FC = () => {
                 >
                   <span>{formatSec(trackElapsedSec)}</span>
                   <span style={{ color: 'var(--sync-ink)' }}>
-                    {nativeMedia?.active ? '1/1' : `${currentTrackIndex + 1}/${tracks.length}`}
+                    {(() => {
+                      if (isAndroidApk && nativeMedia?.active) {
+                        if (nativeMedia.queue.length > 0) {
+                          const qIdx = nativeMedia.queue.findIndex(
+                            (q) =>
+                              (nativeMedia.activeQueueId && q.queueId === nativeMedia.activeQueueId) ||
+                              (q.title === nativeMedia.title &&
+                                (!q.artist || q.artist === nativeMedia.artist))
+                          );
+                          return `${qIdx >= 0 ? qIdx + 1 : 1}/${nativeMedia.queue.length}`;
+                        }
+                        return nativeMedia.appName || t.audio.netRadioLive;
+                      }
+                      if (isAndroidApk) return '–';
+                      return `${currentTrackIndex + 1}/${tracks.length}`;
+                    })()}
                   </span>
                   <span>{formatSec(currentTrack.durationSec)}</span>
                 </div>
@@ -1231,48 +1728,259 @@ export const AudioScreen: React.FC = () => {
               </div>
             </div>
 
-            {/* Up Next Track Queue */}
+            {/* Up Next Track Queue (Live Android MediaSession Queue, Session History, or Web Demo) */}
             <div
               className="md:col-span-5 h-full flex flex-col border-t md:border-t-0 md:border-l pt-2 md:pt-0 md:pl-3.5 min-h-0"
               style={{ borderColor: 'var(--sync-border)' }}
             >
-              <div className="text-xs font-semibold mb-1.5" style={{ color: 'var(--sync-ink-muted)' }}>
-                {t.audio.playlistQueue}
-              </div>
-              <div className="flex flex-col gap-1.5 overflow-y-auto pr-1">
-                {tracks.map((tItem, i) => {
-                  const active = i === currentTrackIndex;
-                  return (
-                    <button
-                      key={tItem.id}
-                      type="button"
-                      onClick={() => selectTrack(i)}
-                      className="sync-press flex items-center gap-3 p-2 rounded-lg border text-left min-h-[54px]"
-                      style={{
-                        backgroundColor: active
-                          ? 'var(--sync-accent)'
-                          : 'var(--sync-surface-subtle)',
-                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                        color: active ? '#ffffff' : 'var(--sync-ink)',
-                      }}
-                    >
-                      <img
-                        src={tItem.coverUrl}
-                        alt={tItem.title}
-                        referrerPolicy="no-referrer"
-                        className="w-10 h-10 rounded object-cover shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold truncate">{tItem.title}</div>
-                        <div className="text-xs opacity-80 truncate">{tItem.artist}</div>
-                      </div>
-                      <span className="text-xs font-mono-tabular opacity-75 shrink-0">
-                        {formatSec(tItem.durationSec)}
+              {isAndroidApk ? (
+                nativeMedia?.active && nativeMedia.queue.length > 0 ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
+                      <span
+                        className="text-xs font-semibold truncate"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {nativeMedia.queueTitle || t.audio.playlistQueue} ({nativeMedia.queue.length})
                       </span>
-                    </button>
-                  );
-                })}
-              </div>
+                      <button
+                        type="button"
+                        onClick={openActiveMediaApp}
+                        className="flex items-center gap-1 text-xs font-semibold whitespace-nowrap hover:underline shrink-0"
+                        style={{ color: 'var(--sync-accent)' }}
+                      >
+                        <span>{t.audio.openAppQueue}</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <div className="flex flex-col gap-1.5 overflow-y-auto pr-1 flex-1 min-h-0">
+                      {nativeMedia.queue.map((qItem, idx) => {
+                        const isActive =
+                          (Boolean(nativeMedia.activeQueueId) &&
+                            qItem.queueId === nativeMedia.activeQueueId) ||
+                          (!nativeMedia.activeQueueId &&
+                            qItem.title === nativeMedia.title &&
+                            (!qItem.artist || qItem.artist === nativeMedia.artist));
+                        const thumbUrl =
+                          qItem.artworkUrl || (isActive ? nativeMedia.artworkDataUrl : '');
+                        return (
+                          <button
+                            key={`${qItem.queueId}-${idx}`}
+                            type="button"
+                            onClick={() => skipNativeQueueItem(qItem.queueId)}
+                            className="sync-press flex items-center gap-2.5 p-2 rounded-lg border text-left min-h-[3.25rem]"
+                            style={{
+                              backgroundColor: isActive
+                                ? 'var(--sync-accent)'
+                                : 'var(--sync-surface-subtle)',
+                              borderColor: isActive ? 'var(--sync-accent)' : 'var(--sync-border)',
+                              color: isActive ? '#ffffff' : 'var(--sync-ink)',
+                            }}
+                          >
+                            {thumbUrl ? (
+                              <img
+                                src={thumbUrl}
+                                alt={qItem.title}
+                                referrerPolicy="no-referrer"
+                                className="w-10 h-10 rounded object-cover shrink-0"
+                              />
+                            ) : (
+                              <div
+                                className="w-10 h-10 rounded flex items-center justify-center shrink-0 border"
+                                style={{
+                                  backgroundColor: isActive
+                                    ? 'rgba(255,255,255,0.16)'
+                                    : 'var(--sync-surface)',
+                                  borderColor: isActive
+                                    ? 'rgba(255,255,255,0.25)'
+                                    : 'var(--sync-border)',
+                                }}
+                              >
+                                <Music2 className="w-4 h-4 opacity-80" />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="text-sm font-semibold truncate">{qItem.title}</div>
+                              {qItem.artist && (
+                                <div className="text-xs opacity-80 truncate">{qItem.artist}</div>
+                              )}
+                            </div>
+                            <span className="text-[11px] font-mono-tabular opacity-70 shrink-0">
+                              {idx + 1}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : nativeMedia?.active ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0">
+                      <span
+                        className="text-xs font-semibold truncate"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {nativeMediaHistory.length > 0
+                          ? t.audio.recentTracks
+                          : t.audio.playlistQueue}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={openActiveMediaApp}
+                        className="sync-press flex items-center gap-1 px-2.5 h-7 rounded-md text-xs font-semibold text-white whitespace-nowrap shrink-0"
+                        style={{ backgroundColor: 'var(--sync-accent)' }}
+                      >
+                        <span>
+                          {nativeMedia.appName
+                            ? `${nativeMedia.appName}`
+                            : t.audio.openAppQueue}
+                        </span>
+                        <ExternalLink className="w-3 h-3" />
+                      </button>
+                    </div>
+                    {nativeMediaHistory.length > 0 ? (
+                      <div className="flex flex-col gap-1.5 overflow-y-auto pr-1 flex-1 min-h-0">
+                        {nativeMediaHistory.map((hItem, idx) => {
+                          const isCurrent = idx === 0;
+                          return (
+                            <div
+                              key={hItem.id}
+                              className="flex items-center gap-2.5 p-2 rounded-lg border min-h-[3.25rem]"
+                              style={{
+                                backgroundColor: isCurrent
+                                  ? 'var(--sync-accent-soft)'
+                                  : 'var(--sync-surface-subtle)',
+                                borderColor: isCurrent
+                                  ? 'var(--sync-accent)'
+                                  : 'var(--sync-border)',
+                                color: 'var(--sync-ink)',
+                              }}
+                            >
+                              {hItem.artworkUrl ? (
+                                <img
+                                  src={hItem.artworkUrl}
+                                  alt={hItem.title}
+                                  referrerPolicy="no-referrer"
+                                  className="w-10 h-10 rounded object-cover shrink-0"
+                                />
+                              ) : (
+                                <div
+                                  className="w-10 h-10 rounded flex items-center justify-center shrink-0 border"
+                                  style={{
+                                    backgroundColor: 'var(--sync-surface)',
+                                    borderColor: 'var(--sync-border)',
+                                  }}
+                                >
+                                  <Music2 className="w-4 h-4 opacity-70" />
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <div className="text-sm font-semibold truncate">{hItem.title}</div>
+                                <div
+                                  className="text-xs truncate"
+                                  style={{ color: 'var(--sync-ink-muted)' }}
+                                >
+                                  {hItem.artist}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        <div
+                          className="text-[11px] leading-snug pt-1 px-0.5"
+                          style={{ color: 'var(--sync-ink-subtle)' }}
+                        >
+                          {t.audio.queueUnavailable}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 px-3">
+                        <ListMusic
+                          className="w-8 h-8 opacity-50"
+                          style={{ color: 'var(--sync-accent)' }}
+                        />
+                        <p className="text-xs leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
+                          {t.audio.queueUnavailable}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={openActiveMediaApp}
+                          className="sync-press flex items-center gap-1.5 px-4 min-h-[2.625rem] rounded-lg text-xs font-semibold text-white"
+                          style={{ backgroundColor: 'var(--sync-accent)' }}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>
+                            {nativeMedia.appName
+                              ? `${t.audio.openAppQueue} (${nativeMedia.appName})`
+                              : t.audio.openSpotify}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 px-3">
+                    <Music2 className="w-8 h-8 opacity-50" style={{ color: 'var(--sync-accent)' }} />
+                    <p className="text-xs leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.audio.waitingForApp}
+                    </p>
+                    {audioSource === 'spotify' && (
+                      <button
+                        type="button"
+                        onClick={openActiveMediaApp}
+                        className="sync-press flex items-center gap-1.5 px-4 min-h-[2.625rem] rounded-lg text-xs font-semibold text-white"
+                        style={{ backgroundColor: 'var(--sync-accent)' }}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>{t.audio.openSpotify}</span>
+                      </button>
+                    )}
+                  </div>
+                )
+              ) : (
+                <>
+                  <div
+                    className="text-xs font-semibold mb-1.5"
+                    style={{ color: 'var(--sync-ink-muted)' }}
+                  >
+                    {t.audio.playlistQueue}
+                  </div>
+                  <div className="flex flex-col gap-1.5 overflow-y-auto pr-1">
+                    {tracks.map((tItem, i) => {
+                      const active = i === currentTrackIndex;
+                      return (
+                        <button
+                          key={tItem.id}
+                          type="button"
+                          onClick={() => selectTrack(i)}
+                          className="sync-press flex items-center gap-3 p-2 rounded-lg border text-left min-h-[54px]"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--sync-accent)'
+                              : 'var(--sync-surface-subtle)',
+                            borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                            color: active ? '#ffffff' : 'var(--sync-ink)',
+                          }}
+                        >
+                          <img
+                            src={tItem.coverUrl}
+                            alt={tItem.title}
+                            referrerPolicy="no-referrer"
+                            className="w-10 h-10 rounded object-cover shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-semibold truncate">{tItem.title}</div>
+                            <div className="text-xs opacity-80 truncate">{tItem.artist}</div>
+                          </div>
+                          <span className="text-xs font-mono-tabular opacity-75 shrink-0">
+                            {formatSec(tItem.durationSec)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
             </div>
           </div>

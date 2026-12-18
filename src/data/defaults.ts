@@ -4,6 +4,7 @@ import {
   CallRecord,
   ClimateState,
   Contact,
+  DockTabId,
   LauncherSettings,
   MediaTrack,
   NavPOI,
@@ -22,6 +23,15 @@ export const AUDIO_SOURCE_ORDER: AudioSource[] = [
   'spotify',
   'bluetooth',
   'usb',
+];
+
+export const DOCK_TAB_ORDER: DockTabId[] = [
+  'audio',
+  'climate',
+  'phone',
+  'nav',
+  'apps',
+  'settings',
 ];
 
 export const DEFAULT_TRACKS: MediaTrack[] = [
@@ -408,4 +418,14 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
     bluetooth: true,
     usb: true,
   },
+  visibleDockTabs: {
+    audio: true,
+    climate: true,
+    phone: true,
+    nav: true,
+    apps: true,
+    settings: true,
+  },
+  homeHidePhoneCard: false,
+  autoResumeNetRadio: false,
 };

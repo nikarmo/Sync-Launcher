@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Battery,
   Bluetooth,
   Moon,
   PhoneCall,
@@ -48,6 +47,34 @@ const CellSignalIcon: React.FC<{ level: number; className?: string }> = ({ level
       <rect x="6" y="8" width="3" height="7" rx="0.8" opacity={clamped >= 2 ? 1 : 0.25} />
       <rect x="11" y="5" width="3" height="10" rx="0.8" opacity={clamped >= 3 ? 1 : 0.25} />
       <rect x="16" y="2" width="3" height="13" rx="0.8" opacity={clamped >= 4 ? 1 : 0.25} />
+    </svg>
+  );
+};
+
+const PhoneBatteryIcon: React.FC<{ percent: number; className?: string }> = ({
+  percent,
+  className,
+}) => {
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  const fillWidth = Math.max(0.8, (clamped / 100) * 14);
+  const fillColor =
+    clamped <= 15 ? '#ef4444' : clamped <= 30 ? '#f59e0b' : 'currentColor';
+  return (
+    <svg viewBox="0 0 24 14" fill="none" className={className} aria-hidden="true">
+      <rect
+        x="1.25"
+        y="1.75"
+        width="18.5"
+        height="10.5"
+        rx="2.25"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        opacity="0.85"
+      />
+      <rect x="20.75" y="4.75" width="2" height="4.5" rx="0.9" fill="currentColor" opacity="0.7" />
+      {clamped > 0 && (
+        <rect x="3.5" y="3.9" width={fillWidth} height="6.2" rx="1.1" fill={fillColor} />
+      )}
     </svg>
   );
 };
@@ -279,20 +306,27 @@ export const TopStatusBar: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('phone')}
-            title={
-              connectedDevice.battery >= 0
-                ? `${connectedDevice.name} · ${connectedDevice.battery}%`
-                : `Connected: ${connectedDevice.name}`
-            }
-            className="hidden md:flex items-center gap-1.5 min-h-[2.5rem] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            title={[
+              connectedDevice.name,
+              connectedDevice.signal >= 0 ? `${t.common.signal} ${connectedDevice.signal}/4` : null,
+              connectedDevice.battery >= 0 ? `${t.common.battery} ${connectedDevice.battery}%` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            className="flex items-center gap-1.5 min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            <Bluetooth className="w-[1.125rem] h-[1.125rem] shrink-0" style={{ color: 'var(--sync-accent)' }} />
-            <span className="text-[0.8125rem] sm:text-sm font-medium max-w-[6.5rem] truncate">{connectedDevice.name}</span>
+            <Bluetooth className="w-[1.0625rem] h-[1.0625rem] shrink-0" style={{ color: 'var(--sync-accent)' }} />
+            <span className="hidden lg:inline text-[0.8125rem] font-medium max-w-[5.75rem] truncate">
+              {connectedDevice.name}
+            </span>
+            {connectedDevice.signal >= 0 && (
+              <CellSignalIcon level={connectedDevice.signal} className="w-[1.0625rem] h-3.5 shrink-0" />
+            )}
             {connectedDevice.battery >= 0 && (
-              <span className="inline-flex items-center gap-0.5 text-[0.8125rem] font-semibold tabular-nums">
-                <Battery className="w-4 h-4" />
-                {connectedDevice.battery}%
+              <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold tabular-nums">
+                <PhoneBatteryIcon percent={connectedDevice.battery} className="w-5 h-3 shrink-0" />
+                <span>{connectedDevice.battery}%</span>
               </span>
             )}
           </button>
@@ -304,7 +338,7 @@ export const TopStatusBar: React.FC = () => {
             onClick={() => setActiveTab('settings')}
             title={`${cellularStatus.carrier || 'SIM'} ${cellularStatus.networkType} · ${t.common.signal} ${cellularStatus.level}/4`}
             aria-label={`Head unit cellular signal ${cellularStatus.level} of 4`}
-            className="hidden sm:flex items-center gap-1 min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            className="flex items-center gap-1 min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
             {cellularStatus.networkType && (
@@ -323,7 +357,7 @@ export const TopStatusBar: React.FC = () => {
               : t.common.wifiDisconnected
           }
           aria-label={wifiStatus.connected ? `Wi-Fi signal ${wifiStatus.level} of 4` : 'Wi-Fi disconnected'}
-          className="hidden sm:flex items-center justify-center min-w-[2.5rem] min-h-[2.5rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+          className="flex items-center justify-center min-w-[2.375rem] min-h-[2.5rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
           style={{ color: wifiStatus.connected ? 'var(--sync-ink-muted)' : 'var(--sync-ink-subtle)' }}
         >
           {wifiStatus.connected ? (

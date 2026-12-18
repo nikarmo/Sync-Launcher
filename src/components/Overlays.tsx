@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Minus, Plus, Volume2, VolumeX, X } from 'lucide-react';
+import { Minus, Music2, Plus, Radio, Snowflake, Volume2, VolumeX, X } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { REAR_CAMERA_IMAGE } from '../data/defaults';
 
@@ -188,7 +188,25 @@ export const VolumeRingOverlay: React.FC = () => {
 };
 
 export const CalmScreenOverlay: React.FC = () => {
-  const { calmScreen, setCalmScreen, now, settings, formatWeatherTemp, lang, t } = useLauncher();
+  const {
+    calmScreen,
+    setCalmScreen,
+    now,
+    settings,
+    nav,
+    formatWeatherTemp,
+    formatSpeed,
+    audioSource,
+    isPlaying,
+    currentTrack,
+    fmFreq,
+    amFreq,
+    stationInfo,
+    activeNetRadioStation,
+    netRadioNowPlaying,
+    lang,
+    t,
+  } = useLauncher();
 
   if (!calmScreen) return null;
 
@@ -205,23 +223,67 @@ export const CalmScreenOverlay: React.FC = () => {
     day: 'numeric',
   });
 
+  const outsideTempC = (settings.outsideTempF - 32) * (5 / 9);
+  const isFrostRisk = outsideTempC <= 3.4;
+  const speed = formatSpeed(nav.speedMph);
+  const isRadioSource = audioSource === 'netradio' || audioSource === 'fm' || audioSource === 'am';
+
+  const nowPlayingText =
+    audioSource === 'netradio'
+      ? netRadioNowPlaying
+        ? `${activeNetRadioStation.name} · ${
+            netRadioNowPlaying.artist
+              ? `${netRadioNowPlaying.artist} – ${netRadioNowPlaying.title}`
+              : netRadioNowPlaying.title
+          }`
+        : `${activeNetRadioStation.name} · ${activeNetRadioStation.genre}`
+      : audioSource === 'fm' || audioSource === 'am'
+        ? `${audioSource === 'fm' ? `${fmFreq.toFixed(1)} FM` : `${amFreq} AM`} · ${stationInfo.callsign}`
+        : `${currentTrack.title} · ${currentTrack.artist}`;
+
   return (
     <button
       type="button"
       onClick={() => setCalmScreen(false)}
-      className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black text-zinc-200 cursor-pointer"
+      className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black text-zinc-200 cursor-pointer select-none"
       aria-label="Exit Calm Screen"
     >
-      <div className="flex flex-col items-center gap-3 px-6 text-center">
-        <span className="font-display text-6xl sm:text-8xl font-semibold tracking-tight tabular-nums text-zinc-100">
+      <div className="flex flex-col items-center gap-3 px-6 text-center max-w-2xl w-full">
+        <span className="font-display text-6xl sm:text-8xl font-semibold tracking-tight tabular-nums text-zinc-100 leading-none">
           {timeString}
         </span>
-        <div className="flex items-center gap-3 text-base sm:text-lg text-zinc-400">
+
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-base sm:text-lg text-zinc-400">
           <span className="capitalize">{dateString}</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{formatWeatherTemp(settings.outsideTempF)}</span>
+          <span aria-hidden="true" className="text-zinc-600">·</span>
+          <span
+            className="inline-flex items-center gap-1 tabular-nums"
+            style={{ color: isFrostRisk ? '#7dd3fc' : undefined }}
+          >
+            {isFrostRisk && <Snowflake className="w-4 h-4 shrink-0" />}
+            <span>{formatWeatherTemp(settings.outsideTempF)}</span>
+          </span>
+          <span aria-hidden="true" className="text-zinc-600">·</span>
+          <span className="font-mono-tabular text-zinc-300 font-semibold">
+            {speed.value}{' '}
+            <span className="text-sm font-normal text-zinc-500">{speed.unit}</span>
+          </span>
         </div>
-        <span className="mt-10 text-xs text-zinc-500">{t.overlays.tapToWake}</span>
+
+        <div
+          className={`mt-4 inline-flex items-center gap-2 max-w-full px-4 py-1.5 rounded-full border border-zinc-800/80 bg-zinc-950/80 text-xs sm:text-sm ${
+            isPlaying ? 'text-zinc-300' : 'text-zinc-500'
+          }`}
+        >
+          {isRadioSource ? (
+            <Radio className="w-3.5 h-3.5 shrink-0 text-sky-400/80" />
+          ) : (
+            <Music2 className="w-3.5 h-3.5 shrink-0 text-sky-400/80" />
+          )}
+          <span className="truncate">{nowPlayingText}</span>
+        </div>
+
+        <span className="mt-8 text-xs text-zinc-600">{t.overlays.tapToWake}</span>
       </div>
     </button>
   );

@@ -1,33 +1,32 @@
 import React, { useEffect, useRef } from 'react';
 import { useLauncher } from '../context/LauncherContext';
-import { TabId } from '../types/launcher';
+import { DOCK_TAB_ORDER } from '../data/defaults';
+import { DockTabId } from '../types/launcher';
 import { SyncTabIcon } from './SyncIcons';
-
-const DOCK_ITEMS: Array<Exclude<TabId, 'home'>> = [
-  'audio',
-  'climate',
-  'phone',
-  'nav',
-  'apps',
-  'settings',
-];
 
 export const BottomDock: React.FC = () => {
   const { activeTab, setActiveTab, settings, t } = useLauncher();
 
-  const activeIndex = DOCK_ITEMS.indexOf(activeTab as Exclude<TabId, 'home'>);
+  const visibleItems: DockTabId[] = DOCK_TAB_ORDER.filter(
+    (id) => id === 'settings' || settings.visibleDockTabs[id] !== false
+  );
+
+  const activeIndex = visibleItems.indexOf(activeTab as DockTabId);
   const prevVisibleRef = useRef<boolean>(activeIndex >= 0);
   const lastIndexRef = useRef<number>(activeIndex >= 0 ? activeIndex : 0);
 
-  const displayIndex = activeIndex >= 0 ? activeIndex : lastIndexRef.current;
+  const clampedLastIndex = Math.min(lastIndexRef.current, Math.max(0, visibleItems.length - 1));
+  const displayIndex = activeIndex >= 0 ? activeIndex : clampedLastIndex;
   const shouldSlide = activeIndex >= 0 && prevVisibleRef.current;
 
   useEffect(() => {
     if (activeIndex >= 0) {
       lastIndexRef.current = activeIndex;
+    } else if (lastIndexRef.current >= visibleItems.length) {
+      lastIndexRef.current = Math.max(0, visibleItems.length - 1);
     }
     prevVisibleRef.current = activeIndex >= 0;
-  }, [activeIndex]);
+  }, [activeIndex, visibleItems.length]);
 
   const useSlider = settings.dockSlideAnimation;
   const slideDurationMs = Math.max(140, Math.min(1000, Math.round(settings.dockSlideDurationMs || 280)));
@@ -37,8 +36,9 @@ export const BottomDock: React.FC = () => {
   return (
     <nav
       aria-label="Primary head unit navigation"
-      className="relative z-30 grid grid-cols-6 shrink-0 border-t overflow-visible h-[4.25rem]"
+      className="relative z-30 grid shrink-0 border-t overflow-visible h-[4.25rem]"
       style={{
+        gridTemplateColumns: `repeat(${visibleItems.length}, minmax(0, 1fr))`,
         background: 'var(--sync-dock-bg, var(--sync-bar))',
         borderColor: 'var(--sync-dock-top-border, var(--sync-border))',
         boxShadow: 'var(--sync-dock-inset, none)',
@@ -53,7 +53,7 @@ export const BottomDock: React.FC = () => {
           }`}
           style={
             {
-              width: `${100 / DOCK_ITEMS.length}%`,
+              width: `${100 / visibleItems.length}%`,
               transform: `translate3d(${displayIndex * 100}%, 0, 0)`,
               opacity: activeIndex >= 0 ? 1 : 0,
               background: 'var(--sync-dock-active-bg, var(--sync-accent))',
@@ -92,7 +92,7 @@ export const BottomDock: React.FC = () => {
         </div>
       )}
 
-      {DOCK_ITEMS.map((id, idx) => {
+      {visibleItems.map((id, idx) => {
         const isActive = activeTab === id;
         const hideLeftSeam =
           activeIndex >= 0 && (idx === activeIndex || idx === activeIndex + 1);

@@ -1,11 +1,25 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { getPolishStationById } from '../data/polishRadioStations';
+import { InternetRadioStation } from '../types/launcher';
 
 interface PolishRadioLogoProps {
   stationId: string;
+  station?: InternetRadioStation;
   logoUrl?: string;
   alt?: string;
   className?: string;
+}
+
+function buildStationMonogram(name: string): string {
+  const cleaned = name
+    .replace(/\b(radio|fm|am|pl|online)\b/gi, ' ')
+    .replace(/[^a-zA-Z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ\s]/g, ' ')
+    .trim();
+  const words = (cleaned || name.trim()).split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0] ?? ''}${words[1][0] ?? ''}`.toUpperCase();
+  }
+  return (words[0] ?? 'FM').slice(0, 3).toUpperCase();
 }
 
 /**
@@ -14,14 +28,15 @@ interface PolishRadioLogoProps {
  */
 export const PolishRadioLogo: React.FC<PolishRadioLogoProps> = ({
   stationId,
+  station: stationProp,
   logoUrl,
   alt,
   className = 'w-12 h-12',
 }) => {
   const uid = useId().replace(/:/g, '');
   const gid = (name: string) => `${name}-${uid}`;
-  const station = getPolishStationById(stationId);
-  const resolvedLogoUrl = logoUrl ?? station.logoUrl;
+  const station = stationProp ?? getPolishStationById(stationId);
+  const resolvedLogoUrl = logoUrl ?? (stationProp ? stationProp.logoUrl : station.logoUrl);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [imgFailed, setImgFailed] = useState<boolean>(false);
   const [imgLoaded, setImgLoaded] = useState<boolean>(false);
@@ -690,23 +705,53 @@ export const PolishRadioLogo: React.FC<PolishRadioLogoProps> = ({
         </svg>
       );
 
-    default:
+    default: {
+      const accent = station.accentColor || '#105dab';
+      const monogram = buildStationMonogram(station.shortName || station.name || 'FM');
       return (
         <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
-          <rect width="100" height="100" fill="#105dab" />
+          <defs>
+            <linearGradient id={gid('customBg')} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor={accent} />
+              <stop offset="100%" stopColor="#0b1220" />
+            </linearGradient>
+          </defs>
+          <rect width="100" height="100" fill={`url(#${gid('customBg')})`} />
+          <circle
+            cx="50"
+            cy="50"
+            r="41"
+            fill="none"
+            stroke="rgba(255,255,255,0.22)"
+            strokeWidth="2.5"
+          />
           <text
             x="50"
-            y="58"
+            y="55"
             textAnchor="middle"
             fontFamily="system-ui, -apple-system, sans-serif"
             fontWeight="900"
-            fontSize="24"
+            fontSize={monogram.length >= 3 ? '28' : '34'}
+            letterSpacing="0.5"
             fill="#ffffff"
           >
-            PL
+            {monogram}
+          </text>
+          <text
+            x="50"
+            y="78"
+            textAnchor="middle"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            fontWeight="700"
+            fontSize="10"
+            letterSpacing="2.2"
+            fill="rgba(255,255,255,0.75)"
+          >
+            RADIO
           </text>
         </svg>
       );
+    }
     }
   })();
 

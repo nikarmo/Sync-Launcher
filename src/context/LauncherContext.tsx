@@ -8,6 +8,7 @@ import {
   CallRecord,
   ClimateState,
   Contact,
+  DockTabId,
   InternetRadioNowPlaying,
   InternetRadioStation,
   InternetRadioStatus,
@@ -40,6 +41,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_SOUND,
   DEFAULT_TRACKS,
+  DOCK_TAB_ORDER,
   FM_STATIONS,
 } from '../data/defaults';
 import {
@@ -56,6 +58,7 @@ import {
   getInstalledNativeAndroidApps,
   getNativeAppIcon,
   getNativeBluetoothDevices,
+  getNativeCanbusClimate,
   getNativeCallLog,
   getNativeCellularStatus,
   getNativeContacts,
@@ -83,6 +86,7 @@ import {
   setNativeAndroidVolume,
   setNativeAndroidVolumeUiMode,
   showNativeAndroidVolumeBar,
+  skipNativeMediaQueueItem,
   toggleNativeAndroidMute,
 } from '../utils/androidBridge';
 import { CatalogAppEntry } from '../data/appCatalog';
@@ -102,6 +106,8 @@ interface PersistedSlice {
   netRadioStationId?: string;
   netRadioPresetIds?: string[];
   netRadioPreferredStreams?: Record<string, string>;
+  customNetRadioStations?: InternetRadioStation[];
+  lastAudioSource?: AudioSource;
 }
 
 function loadPersisted(): Partial<PersistedSlice> {
@@ -132,6 +138,16 @@ function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number)
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+export interface NativeMediaHistoryEntry {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  artworkUrl: string;
+  appName: string;
+  packageName: string;
+}
+
 interface LauncherContextValue {
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
@@ -147,6 +163,7 @@ interface LauncherContextValue {
   systemBrightness: NativeBrightnessStatus | null;
   openAndroidWriteSettings: () => void;
   updateSettings: (patch: Partial<LauncherSettings>) => void;
+  toggleDockTabVisible: (tab: DockTabId) => void;
   resetAllDefaults: () => void;
 
   // Volume & Overlays
@@ -192,7 +209,10 @@ interface LauncherContextValue {
   netRadioPresetIds: string[];
   netRadioStatus: InternetRadioStatus;
   netRadioNowPlaying: InternetRadioNowPlaying | null;
+  getNetRadioStationById: (stationId: string) => InternetRadioStation;
   tuneNetRadio: (stationId: string) => void;
+  addCustomNetRadioStation: (station: InternetRadioStation, tuneImmediately?: boolean) => void;
+  removeCustomNetRadioStation: (stationId: string) => void;
   selectNetRadioStream: (stationId: string, streamId: string | null) => void;
   saveCurrentNetRadioPreset: (slotIndex: number) => void;
   shuffle: boolean;
@@ -216,6 +236,9 @@ interface LauncherContextValue {
   wifiStatus: NativeWifiStatus;
   cellularStatus: NativeCellularStatus;
   nativeMedia: NativeMediaSession | null;
+  nativeMediaHistory: NativeMediaHistoryEntry[];
+  skipNativeQueueItem: (queueId: string) => void;
+  openActiveMediaApp: () => void;
   openAndroidMediaAccessSettings: () => void;
   syncNativePhoneData: () => void;
   requestAndroidPhonePermissions: () => void;
@@ -345,6 +368,18 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
         return merged;
       })(),
+      visibleDockTabs: (() => {
+        const merged: Record<DockTabId, boolean> = {
+          ...DEFAULT_SETTINGS.visibleDockTabs,
+          ...(persisted.settings?.visibleDockTabs ?? {}),
+          settings: true,
+        };
+        return merged;
+      })(),
+      homeHidePhoneCard:
+        persisted.settings?.homeHidePhoneCard ?? DEFAULT_SETTINGS.homeHidePhoneCard,
+      autoResumeNetRadio:
+        persisted.settings?.autoResumeNetRadio ?? DEFAULT_SETTINGS.autoResumeNetRadio,
     };
   });
   const [climate, setClimate] = useState<ClimateState>({
@@ -374,23 +409,55 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [activeAppModal, setActiveAppModal] = useState<BuiltinAppModule | null>(null);
 
   // Audio state
-  const [audioSource, setAudioSource] = useState<AudioSource>(() =>
-    settings.enabledAudioSources.spotify
-      ? 'spotify'
-      : AUDIO_SOURCE_ORDER.find((src) => settings.enabledAudioSources[src]) ?? 'spotify'
+  const [customNetRadioStations, setCustomNetRadioStations] = useState<InternetRadioStation[]>(() =>
+    Array.isArray(persisted.customNetRadioStations)
+      ? persisted.customNetRadioStations.filter(
+          (st) => st && typeof st.id === 'string' && Array.isArray(st.streams) && st.streams.length > 0
+        )
+      : []
   );
+
+  const [audioSource, setAudioSource] = useState<AudioSource>(() => {
+    const saved = persisted.lastAudioSource;
+    if (saved && settings.enabledAudioSources[saved] !== false) {
+      return saved;
+    }
+    return settings.enabledAudioSources.spotify
+      ? 'spotify'
+      : AUDIO_SOURCE_ORDER.find((src) => settings.enabledAudioSources[src]) ?? 'spotify';
+  });
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
   const [trackElapsedSec, setTrackElapsedSec] = useState<number>(74);
   const [fmFreq, setFmFreq] = useState<number>(101.1);
   const [amFreq, setAmFreq] = useState<number>(760);
-  const [netRadioStationId, setNetRadioStationId] = useState<string>(() =>
-    getPolishStationById(persisted.netRadioStationId ?? 'rmf-fm').id
+
+  const initialAllStations = useMemo(
+    () => [...POLISH_RADIO_STATIONS, ...customNetRadioStations],
+    [customNetRadioStations]
   );
+
+  const [netRadioStationId, setNetRadioStationId] = useState<string>(() => {
+    const id = persisted.netRadioStationId ?? 'rmf-fm';
+    const found =
+      POLISH_RADIO_STATIONS.find((s) => s.id === id) ??
+      (Array.isArray(persisted.customNetRadioStations)
+        ? persisted.customNetRadioStations.find((s) => s && s.id === id)
+        : undefined);
+    return found ? found.id : getPolishStationById(id).id;
+  });
   const [netRadioPresetIds, setNetRadioPresetIds] = useState<string[]>(() => {
     const saved = persisted.netRadioPresetIds;
     if (Array.isArray(saved) && saved.length === 6) {
-      return saved.map((id) => getPolishStationById(id).id);
+      const customList = Array.isArray(persisted.customNetRadioStations)
+        ? persisted.customNetRadioStations
+        : [];
+      return saved.map((id) => {
+        const match =
+          POLISH_RADIO_STATIONS.find((s) => s.id === id) ??
+          customList.find((s) => s && s.id === id);
+        return match ? match.id : getPolishStationById(id).id;
+      });
     }
     return DEFAULT_NET_RADIO_PRESET_IDS;
   });
@@ -401,7 +468,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         : {}
   );
   const [activeNetRadioStreamId, setActiveNetRadioStreamId] = useState<string>(() => {
-    const st = getPolishStationById(persisted.netRadioStationId ?? 'rmf-fm');
+    const id = persisted.netRadioStationId ?? 'rmf-fm';
+    const st =
+      POLISH_RADIO_STATIONS.find((s) => s.id === id) ??
+      (Array.isArray(persisted.customNetRadioStations)
+        ? persisted.customNetRadioStations.find((s) => s && s.id === id)
+        : undefined) ??
+      getPolishStationById(id);
     const pref = persisted.netRadioPreferredStreams?.[st.id];
     return resolveStationStream(st, pref).id;
   });
@@ -410,9 +483,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const netAudioRef = useRef<HTMLAudioElement | null>(null);
   const netRadioAttemptRef = useRef<number>(0);
   const netRadioStationRef = useRef<InternetRadioStation>(
-    getPolishStationById(persisted.netRadioStationId ?? 'rmf-fm')
+    initialAllStations.find((s) => s.id === netRadioStationId) ?? getPolishStationById(netRadioStationId)
   );
   const netRadioPreferredStreamsRef = useRef<Record<string, string>>(netRadioPreferredStreams);
+  const autoResumedOnceRef = useRef<boolean>(false);
   const [shuffle, setShuffle] = useState<boolean>(false);
   const [repeat, setRepeat] = useState<boolean>(false);
 
@@ -429,6 +503,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [nativeWifiStatus, setNativeWifiStatus] = useState<NativeWifiStatus | null>(null);
   const [nativeCellularStatus, setNativeCellularStatus] = useState<NativeCellularStatus | null>(null);
   const [nativeMedia, setNativeMedia] = useState<NativeMediaSession | null>(null);
+  const [nativeMediaHistory, setNativeMediaHistory] = useState<NativeMediaHistoryEntry[]>([]);
   const [systemBrightness, setSystemBrightness] = useState<NativeBrightnessStatus | null>(null);
   const [devices, setDevices] = useState<PairedDevice[]>(DEFAULT_DEVICES);
   const [recents, setRecents] = useState<CallRecord[]>(DEFAULT_RECENTS);
@@ -876,6 +951,24 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const media = getNativeMediaSession();
     if (media) {
       setNativeMedia(media);
+      if (media.active && media.title) {
+        const entryId = `${media.packageName}|${media.title}|${media.artist}`;
+        setNativeMediaHistory((prev) => {
+          const filtered = prev.filter((item) => item.id !== entryId);
+          return [
+            {
+              id: entryId,
+              title: media.title,
+              artist: media.artist || media.appName,
+              album: media.album,
+              artworkUrl: media.artworkDataUrl,
+              appName: media.appName,
+              packageName: media.packageName,
+            },
+            ...filtered,
+          ].slice(0, 15);
+        });
+      }
     }
   }, [isAndroidApk]);
 
@@ -929,13 +1022,59 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [isAndroidApk, refreshNativeMediaNow]);
 
+  const applyNativeCanbusClimate = useCallback(() => {
+    if (!isAndroidApk) return;
+    const data = getNativeCanbusClimate();
+    if (!data) return;
+
+    const cToF = (c: number) => Math.max(60, Math.min(85, Math.round((c * 9) / 5 + 32)));
+    const hasClimateFields =
+      data.driverTempC !== undefined ||
+      data.passengerTempC !== undefined ||
+      data.fanSpeed !== undefined ||
+      data.ac !== undefined ||
+      data.power !== undefined ||
+      data.dual !== undefined;
+
+    if (hasClimateFields) {
+      setClimate((prev) => ({
+        ...prev,
+        power: data.power !== undefined ? data.power : prev.power,
+        ac: data.ac !== undefined ? data.ac : prev.ac,
+        dual: data.dual !== undefined ? data.dual : prev.dual,
+        fanSpeed:
+          data.fanSpeed !== undefined ? Math.max(0, Math.min(7, data.fanSpeed)) : prev.fanSpeed,
+        driverTempF:
+          data.driverTempC !== undefined ? cToF(data.driverTempC) : prev.driverTempF,
+        passengerTempF:
+          data.passengerTempC !== undefined
+            ? cToF(data.passengerTempC)
+            : data.driverTempC !== undefined && !prev.dual
+            ? cToF(data.driverTempC)
+            : prev.passengerTempF,
+      }));
+    }
+
+    if (data.outsideTempC !== undefined) {
+      const outF = Math.round((data.outsideTempC * 9) / 5 + 32);
+      setSettings((prev) =>
+        prev.outsideTempF === outF ? prev : { ...prev, outsideTempF: outF }
+      );
+    }
+  }, [isAndroidApk]);
+
   useEffect(() => {
     if (!isAndroidApk) return;
     syncNativePhoneData();
+    applyNativeCanbusClimate();
     const handleNativeUpdate = () => {
       syncNativePhoneData();
     };
+    const handleClimateUpdate = () => {
+      applyNativeCanbusClimate();
+    };
     window.addEventListener('sync3-android-phone-updated', handleNativeUpdate);
+    window.addEventListener('sync3-android-climate-updated', handleClimateUpdate);
     const statusPollId = window.setInterval(() => {
       const wifi = getNativeWifiStatus();
       if (wifi) setNativeWifiStatus(wifi);
@@ -950,10 +1089,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }, 2000);
     return () => {
       window.removeEventListener('sync3-android-phone-updated', handleNativeUpdate);
+      window.removeEventListener('sync3-android-climate-updated', handleClimateUpdate);
       window.clearInterval(statusPollId);
       window.clearInterval(mediaPollId);
     };
-  }, [isAndroidApk, syncNativePhoneData, refreshNativeMediaNow]);
+  }, [isAndroidApk, syncNativePhoneData, refreshNativeMediaNow, applyNativeCanbusClimate]);
 
   const wifiStatus: NativeWifiStatus = useMemo(
     () =>
@@ -994,6 +1134,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         netRadioStationId,
         netRadioPresetIds,
         netRadioPreferredStreams,
+        customNetRadioStations,
+        lastAudioSource: audioSource,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slice));
     } catch {
@@ -1010,11 +1152,19 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     netRadioStationId,
     netRadioPresetIds,
     netRadioPreferredStreams,
+    customNetRadioStations,
+    audioSource,
   ]);
 
+  const getNetRadioStationById = useCallback(
+    (id: string): InternetRadioStation =>
+      initialAllStations.find((s) => s.id === id) ?? getPolishStationById(id),
+    [initialAllStations]
+  );
+
   const activeNetRadioStation = useMemo(
-    () => getPolishStationById(netRadioStationId),
-    [netRadioStationId]
+    () => getNetRadioStationById(netRadioStationId),
+    [getNetRadioStationById, netRadioStationId]
   );
 
   const activeNetRadioStream = useMemo(() => {
@@ -1192,6 +1342,29 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }
   }, [audioSource, settings.enabledAudioSources]);
+
+  // Auto-switch away if the currently active dock tab gets hidden in Settings
+  useEffect(() => {
+    if (activeTab !== 'home' && settings.visibleDockTabs[activeTab] === false) {
+      setActiveTabRaw('home');
+    }
+  }, [activeTab, settings.visibleDockTabs]);
+
+  // Auto-resume last internet radio station on startup when enabled in Settings
+  useEffect(() => {
+    if (autoResumedOnceRef.current) return;
+    if (!settings.autoResumeNetRadio) return;
+    if (settings.enabledAudioSources.netradio === false) return;
+    if (activeCall) return;
+    autoResumedOnceRef.current = true;
+    setAudioSource('netradio');
+    startNetRadioStream(netRadioStationRef.current);
+  }, [
+    settings.autoResumeNetRadio,
+    settings.enabledAudioSources.netradio,
+    activeCall,
+    startNetRadioStream,
+  ]);
 
   // Cleanup audio element on unmount
   useEffect(() => {
@@ -1499,18 +1672,62 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const tuneNetRadio = useCallback(
     (stationId: string) => {
       playClickTone();
-      const station = getPolishStationById(stationId);
+      const station = getNetRadioStationById(stationId);
       setAudioSource('netradio');
       setNetRadioStationId(station.id);
       startNetRadioStream(station);
     },
+    [getNetRadioStationById, playClickTone, startNetRadioStream]
+  );
+
+  const addCustomNetRadioStation = useCallback(
+    (station: InternetRadioStation, tuneImmediately = true) => {
+      playClickTone();
+      const normalized: InternetRadioStation = { ...station, isCustom: true };
+      setCustomNetRadioStations((prev) => {
+        const existsIdx = prev.findIndex(
+          (s) =>
+            s.id === normalized.id ||
+            (s.streams[0]?.url && s.streams[0].url === normalized.streams[0]?.url)
+        );
+        if (existsIdx >= 0) {
+          const copy = [...prev];
+          copy[existsIdx] = normalized;
+          return copy;
+        }
+        return [normalized, ...prev];
+      });
+      if (tuneImmediately) {
+        setAudioSource('netradio');
+        setNetRadioStationId(normalized.id);
+        startNetRadioStream(normalized);
+      }
+    },
     [playClickTone, startNetRadioStream]
+  );
+
+  const removeCustomNetRadioStation = useCallback(
+    (stationId: string) => {
+      playClickTone();
+      setCustomNetRadioStations((prev) => prev.filter((s) => s.id !== stationId));
+      setNetRadioPresetIds((prev) =>
+        prev.map((id, idx) => (id === stationId ? DEFAULT_NET_RADIO_PRESET_IDS[idx] ?? 'rmf-fm' : id))
+      );
+      if (netRadioStationId === stationId) {
+        const fallback = POLISH_RADIO_STATIONS[0];
+        setNetRadioStationId(fallback.id);
+        if (audioSource === 'netradio' && (netRadioStatus === 'playing' || netRadioStatus === 'connecting')) {
+          startNetRadioStream(fallback);
+        }
+      }
+    },
+    [audioSource, netRadioStationId, netRadioStatus, playClickTone, startNetRadioStream]
   );
 
   const selectNetRadioStream = useCallback(
     (stationId: string, streamId: string | null) => {
       playClickTone();
-      const station = getPolishStationById(stationId);
+      const station = getNetRadioStationById(stationId);
       setNetRadioPreferredStreams((prev) => {
         const next = { ...prev };
         if (streamId) {
@@ -1525,7 +1742,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setNetRadioStationId(station.id);
       startNetRadioStream(station, streamId, 0);
     },
-    [playClickTone, startNetRadioStream]
+    [getNetRadioStationById, playClickTone, startNetRadioStream]
   );
 
   const saveCurrentNetRadioPreset = useCallback(
@@ -1556,9 +1773,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const next = known.find((f) => f > amFreq + 5) ?? known[0];
       setAmFreq(next);
     } else if (audioSource === 'netradio') {
-      const curIdx = POLISH_RADIO_STATIONS.findIndex((s) => s.id === netRadioStationId);
-      const nextStation =
-        POLISH_RADIO_STATIONS[(curIdx + 1 + POLISH_RADIO_STATIONS.length) % POLISH_RADIO_STATIONS.length];
+      const list = initialAllStations;
+      const curIdx = list.findIndex((s) => s.id === netRadioStationId);
+      const nextStation = list[(curIdx + 1 + list.length) % list.length];
       setNetRadioStationId(nextStation.id);
       startNetRadioStream(nextStation);
     } else if (isAndroidApk) {
@@ -1575,6 +1792,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     audioSource,
     fmFreq,
     amFreq,
+    initialAllStations,
     netRadioStationId,
     startNetRadioStream,
     shuffle,
@@ -1598,9 +1816,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const prev = known.find((f) => f < amFreq - 5) ?? known[0];
       setAmFreq(prev);
     } else if (audioSource === 'netradio') {
-      const curIdx = POLISH_RADIO_STATIONS.findIndex((s) => s.id === netRadioStationId);
-      const prevStation =
-        POLISH_RADIO_STATIONS[(curIdx - 1 + POLISH_RADIO_STATIONS.length) % POLISH_RADIO_STATIONS.length];
+      const list = initialAllStations;
+      const curIdx = list.findIndex((s) => s.id === netRadioStationId);
+      const prevStation = list[(curIdx - 1 + list.length) % list.length];
       setNetRadioStationId(prevStation.id);
       startNetRadioStream(prevStation);
     } else if (isAndroidApk) {
@@ -1615,6 +1833,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     audioSource,
     fmFreq,
     amFreq,
+    initialAllStations,
     netRadioStationId,
     startNetRadioStream,
     isAndroidApk,
@@ -2140,6 +2359,30 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [playClickTone]
   );
 
+  const toggleDockTabVisible = useCallback(
+    (tab: DockTabId) => {
+      if (tab === 'settings') return; // Settings always remains accessible
+      playClickTone();
+      setSettings((prev) => {
+        const current = prev.visibleDockTabs;
+        const currentlyOn = current[tab] !== false;
+        const visibleCount = DOCK_TAB_ORDER.filter((id) => current[id] !== false).length;
+        if (currentlyOn && visibleCount <= 2) {
+          return prev;
+        }
+        return {
+          ...prev,
+          visibleDockTabs: {
+            ...current,
+            [tab]: !currentlyOn,
+            settings: true,
+          },
+        };
+      });
+    },
+    [playClickTone]
+  );
+
   const updateSound = useCallback(
     (patch: Partial<SoundSettings>) => {
       playClickTone();
@@ -2166,6 +2409,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setClimate(DEFAULT_CLIMATE);
     setSound(DEFAULT_SOUND);
     setPresets(DEFAULT_PRESETS);
+    setCustomNetRadioStations([]);
     setNetRadioStationId('rmf-fm');
     setNetRadioPresetIds(DEFAULT_NET_RADIO_PRESET_IDS);
     setNetRadioPreferredStreams({});
@@ -2235,6 +2479,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     systemBrightness,
     openAndroidWriteSettings,
     updateSettings,
+    toggleDockTabVisible,
     resetAllDefaults,
     volume,
     muted,
@@ -2289,14 +2534,17 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     presets,
     saveCurrentToPreset,
     stationInfo,
-    netRadioStations: POLISH_RADIO_STATIONS,
+    netRadioStations: initialAllStations,
     activeNetRadioStation,
     activeNetRadioStream,
     netRadioPreferredStreams,
     netRadioPresetIds,
     netRadioStatus,
     netRadioNowPlaying,
+    getNetRadioStationById,
     tuneNetRadio,
+    addCustomNetRadioStation,
+    removeCustomNetRadioStation,
     selectNetRadioStream,
     saveCurrentNetRadioPreset,
     shuffle,
@@ -2322,6 +2570,24 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     wifiStatus,
     cellularStatus,
     nativeMedia,
+    nativeMediaHistory,
+    skipNativeQueueItem: (queueId: string) => {
+      playClickTone();
+      if (useLiveNativeMedia && queueId) {
+        skipNativeMediaQueueItem(queueId);
+        window.setTimeout(refreshNativeMediaNow, 250);
+        window.setTimeout(refreshNativeMediaNow, 750);
+      }
+    },
+    openActiveMediaApp: () => {
+      playClickTone();
+      const pkg =
+        nativeMedia?.packageName ||
+        (audioSource === 'spotify' ? 'com.spotify.music' : '');
+      if (pkg && isAndroidApk) {
+        launchNativeAndroidPackage(pkg);
+      }
+    },
     openAndroidMediaAccessSettings,
     syncNativePhoneData,
     requestAndroidPhonePermissions,

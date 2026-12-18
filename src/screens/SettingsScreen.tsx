@@ -1,19 +1,26 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Activity,
   ArrowLeft,
   Bluetooth,
   Briefcase,
   Camera,
+  Check,
   Clock,
+  Copy,
   Globe,
   Home,
+  Lock,
   Moon,
   Music2,
   Palette,
+  Plus,
   Radio,
+  RefreshCw,
   RotateCcw,
   Sliders,
   Sun,
+  Trash2,
   Usb,
   Volume2,
   Wifi,
@@ -32,8 +39,17 @@ import {
   ThemeMode,
   UiScaleOption,
 } from '../types/launcher';
-import { AUDIO_SOURCE_ORDER } from '../data/defaults';
+import { AUDIO_SOURCE_ORDER, DOCK_TAB_ORDER } from '../data/defaults';
 import { SyncTabIcon } from '../components/SyncIcons';
+import {
+  addNativeDiagnosticAction,
+  clearNativeDiagnosticLog,
+  copyNativeClipboardText,
+  getNativeDiagnosticsState,
+  NativeDiagnosticsState,
+  scanNativeVehicleDiagnostics,
+  setNativeDiagnosticSnifferActive,
+} from '../utils/androidBridge';
 
 type SettingsSection =
   | null
@@ -42,7 +58,8 @@ type SettingsSection =
   | 'clock'
   | 'audio'
   | 'connectivity'
-  | 'vehicle';
+  | 'vehicle'
+  | 'diagnostics';
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -53,6 +70,7 @@ export const SettingsScreen: React.FC = () => {
     openAndroidWriteSettings,
     isDark,
     updateSettings,
+    toggleDockTabVisible,
     resetAllDefaults,
     setCalmScreen,
     setReverseCamOpen,
@@ -87,9 +105,89 @@ export const SettingsScreen: React.FC = () => {
   const [section, setSection] = useState<SettingsSection>(null);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [scaleDraft, setScaleDraft] = useState<string | null>(null);
+  const [diagState, setDiagState] = useState<NativeDiagnosticsState>({
+    active: false,
+    watchedActionCount: 0,
+    customActions: [],
+    events: [],
+  });
+  const [diagScanReport, setDiagScanReport] = useState<string>('');
+  const [diagCustomAction, setDiagCustomAction] = useState<string>('');
+  const [diagCopied, setDiagCopied] = useState<boolean>(false);
+
+  const refreshDiagnosticsState = useCallback(() => {
+    if (!isAndroidApk) return;
+    setDiagState(getNativeDiagnosticsState());
+  }, [isAndroidApk]);
+
+  const runDiagnosticsScan = useCallback(() => {
+    if (!isAndroidApk) {
+      setDiagScanReport(t.settings.diagBrowserNotice);
+      return;
+    }
+    const report = scanNativeVehicleDiagnostics();
+    setDiagScanReport(report || '(empty scan)');
+    setDiagState(getNativeDiagnosticsState());
+  }, [isAndroidApk, t.settings.diagBrowserNotice]);
+
+  useEffect(() => {
+    if (section !== 'diagnostics') return;
+    refreshDiagnosticsState();
+    if (!diagScanReport) {
+      runDiagnosticsScan();
+    }
+    if (!isAndroidApk) return;
+    const onDiagUpdate = () => refreshDiagnosticsState();
+    window.addEventListener('sync3-android-diag-updated', onDiagUpdate);
+    const pollId = window.setInterval(refreshDiagnosticsState, 2000);
+    return () => {
+      window.removeEventListener('sync3-android-diag-updated', onDiagUpdate);
+      window.clearInterval(pollId);
+    };
+  }, [section, isAndroidApk, refreshDiagnosticsState, runDiagnosticsScan, diagScanReport]);
+
+  const handleToggleDiagSniffer = () => {
+    if (!isAndroidApk) return;
+    setNativeDiagnosticSnifferActive(!diagState.active);
+    refreshDiagnosticsState();
+  };
+
+  const handleAddCustomDiagAction = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = diagCustomAction.trim();
+    if (!trimmed || !isAndroidApk) return;
+    addNativeDiagnosticAction(trimmed);
+    setDiagCustomAction('');
+    refreshDiagnosticsState();
+  };
+
+  const handleClearDiagLog = () => {
+    if (!isAndroidApk) return;
+    clearNativeDiagnosticLog();
+    refreshDiagnosticsState();
+  };
+
+  const handleCopyDiagReport = async () => {
+    const parts: string[] = [];
+    if (diagState.events.length > 0) {
+      parts.push('=== LIVE CAPTURED EVENTS ===');
+      parts.push(diagState.events.join('\n'));
+      parts.push('');
+    }
+    if (diagScanReport) {
+      parts.push(diagScanReport);
+    }
+    const fullText = parts.join('\n').trim();
+    if (!fullText) return;
+    const ok = await copyNativeClipboardText(fullText);
+    if (ok) {
+      setDiagCopied(true);
+      window.setTimeout(() => setDiagCopied(false), 2500);
+    }
+  };
 
   const tiles: Array<{
-    id: Exclude<SettingsSection, null>;
+    id: Exclude<SettingsSection, null | 'diagnostics'>;
     title: string;
     subtitle: string;
     Icon: React.FC<{ className?: string; strokeWidth?: number }>;
@@ -176,7 +274,7 @@ export const SettingsScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => {
-            setSection(null);
+            setSection(section === 'diagnostics' ? 'vehicle' : null);
             setConfirmReset(false);
           }}
           className="sync-press flex items-center gap-2 px-4 min-h-[2.75rem] rounded-xl border text-sm font-semibold"
@@ -187,10 +285,12 @@ export const SettingsScreen: React.FC = () => {
           }}
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{t.settings.title}</span>
+          <span>{section === 'diagnostics' ? t.settings.tiles.vehicle : t.settings.title}</span>
         </button>
         <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
-          {tiles.find((tile) => tile.id === section)?.title}
+          {section === 'diagnostics'
+            ? t.settings.diagTitle
+            : tiles.find((tile) => tile.id === section)?.title}
         </h2>
         <div className="w-24 hidden sm:block" />
       </div>
@@ -1122,6 +1222,143 @@ export const SettingsScreen: React.FC = () => {
               )}
             </div>
 
+            {/* Bottom Dock Visible Tabs Customization */}
+            {(() => {
+              const visibleDockCount = DOCK_TAB_ORDER.filter(
+                (tabId) => tabId === 'settings' || settings.visibleDockTabs[tabId] !== false
+              ).length;
+              return (
+                <div
+                  className="flex flex-col gap-3 pt-4 border-t"
+                  style={{ borderColor: 'var(--sync-border)' }}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div>
+                      <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                        {t.settings.dockTabsTitle}
+                      </div>
+                      <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {t.settings.dockTabsDesc}
+                      </div>
+                    </div>
+                    <span
+                      className="text-xs font-semibold tabular-nums shrink-0"
+                      style={{ color: 'var(--sync-ink-muted)' }}
+                    >
+                      {visibleDockCount}/{DOCK_TAB_ORDER.length}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {DOCK_TAB_ORDER.map((tabId) => {
+                      const isLocked = tabId === 'settings';
+                      const enabled = isLocked || settings.visibleDockTabs[tabId] !== false;
+                      const cannotHide = isLocked || (enabled && visibleDockCount <= 2);
+                      return (
+                        <div
+                          key={tabId}
+                          className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border"
+                          style={{
+                            backgroundColor: 'var(--sync-surface-subtle)',
+                            borderColor: enabled ? 'var(--sync-border-strong)' : 'var(--sync-border)',
+                          }}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className="shrink-0"
+                              style={{
+                                color: enabled ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
+                              }}
+                            >
+                              <SyncTabIcon
+                                name={tabId}
+                                iconStyle={settings.iconStyle}
+                                className="w-4 h-4"
+                              />
+                            </span>
+                            <span
+                              className="text-sm font-semibold truncate"
+                              style={{
+                                color: enabled ? 'var(--sync-ink)' : 'var(--sync-ink-muted)',
+                              }}
+                            >
+                              {t.dock[tabId]}
+                            </span>
+                          </div>
+                          {isLocked ? (
+                            <span
+                              className="inline-flex items-center justify-center gap-1 w-[116px] shrink-0 px-3 min-h-[40px] rounded-lg border text-xs font-semibold opacity-70"
+                              style={{
+                                backgroundColor: 'var(--sync-surface)',
+                                borderColor: 'var(--sync-border)',
+                                color: 'var(--sync-ink-muted)',
+                              }}
+                            >
+                              <Lock className="w-3.5 h-3.5" />
+                              <span>{t.common.enabled}</span>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={cannotHide}
+                              onClick={() => toggleDockTabVisible(tabId)}
+                              className={`sync-press w-[116px] shrink-0 px-3 min-h-[40px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap text-center ${
+                                cannotHide ? 'opacity-60 cursor-not-allowed' : ''
+                              }`}
+                              style={{
+                                backgroundColor: enabled
+                                  ? 'var(--sync-accent)'
+                                  : 'var(--sync-surface)',
+                                borderColor: enabled ? 'var(--sync-accent)' : 'var(--sync-border)',
+                                color: enabled ? '#ffffff' : 'var(--sync-ink)',
+                              }}
+                            >
+                              {enabled ? t.common.enabled : t.common.disabled}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="text-xs font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.dockTabsLockedHint}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Home Screen Right Column: Audio & Apps Only Mode */}
+            <div
+              className="flex items-center justify-between gap-3 pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.homeHidePhoneTitle}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.homeHidePhoneDesc}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({ homeHidePhoneCard: !settings.homeHidePhoneCard })
+                }
+                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                style={{
+                  backgroundColor: settings.homeHidePhoneCard
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: settings.homeHidePhoneCard
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-border)',
+                  color: settings.homeHidePhoneCard ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                {settings.homeHidePhoneCard ? t.common.enabled : t.common.disabled}
+              </button>
+            </div>
+
             <div
               className="pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
@@ -1363,6 +1600,38 @@ export const SettingsScreen: React.FC = () => {
                 </div>
               );
             })()}
+
+            <div
+              className="flex items-center justify-between gap-3 pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.autoResumeRadioTitle}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.autoResumeRadioDesc}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({ autoResumeNetRadio: !settings.autoResumeNetRadio })
+                }
+                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                style={{
+                  backgroundColor: settings.autoResumeNetRadio
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: settings.autoResumeNetRadio
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-border)',
+                  color: settings.autoResumeNetRadio ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                {settings.autoResumeNetRadio ? t.common.enabled : t.common.disabled}
+              </button>
+            </div>
 
             <div
               className="flex items-center justify-between gap-3 pt-4 border-t"
@@ -1829,6 +2098,32 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div
+              className="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              style={{
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: 'var(--sync-border)',
+              }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.diagTitle}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.diagDesc}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSection('diagnostics')}
+                className="sync-press flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-semibold text-white whitespace-nowrap shrink-0"
+                style={{ backgroundColor: 'var(--sync-accent)' }}
+              >
+                <Activity className="w-4 h-4" />
+                <span>{t.settings.diagOpenBtn}</span>
+              </button>
+            </div>
+
+            <div
               className="flex items-center justify-between pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
@@ -1881,6 +2176,166 @@ export const SettingsScreen: React.FC = () => {
                   <span>{t.settings.resetDefaults}</span>
                 </button>
               )}
+            </div>
+          </div>
+        )}
+
+        {section === 'diagnostics' && (
+          <div className="max-w-4xl mx-auto flex flex-col gap-4">
+            <div className="text-xs leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
+              {isAndroidApk ? t.settings.diagHint : t.settings.diagBrowserNotice}
+            </div>
+
+            {/* Action Toolbar */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={runDiagnosticsScan}
+                className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-semibold text-white whitespace-nowrap"
+                style={{ backgroundColor: 'var(--sync-accent)' }}
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>{t.settings.diagScanBtn}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!isAndroidApk}
+                onClick={handleToggleDiagSniffer}
+                className={`sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap ${
+                  !isAndroidApk ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+                style={{
+                  backgroundColor: diagState.active
+                    ? 'var(--sync-danger)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: diagState.active ? 'var(--sync-danger)' : 'var(--sync-border)',
+                  color: diagState.active ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                <Activity className="w-4 h-4" />
+                <span>
+                  {diagState.active ? t.settings.diagSnifferStop : t.settings.diagSnifferStart}
+                  {diagState.watchedActionCount > 0 ? ` (${diagState.watchedActionCount})` : ''}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyDiagReport}
+                className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                style={{
+                  backgroundColor: diagCopied
+                    ? 'var(--sync-success)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: diagCopied ? 'var(--sync-success)' : 'var(--sync-border)',
+                  color: diagCopied ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                {diagCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <span>{diagCopied ? t.settings.diagCopied : t.settings.diagCopyAll}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={!isAndroidApk || diagState.events.length === 0}
+                onClick={handleClearDiagLog}
+                className={`sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap ${
+                  !isAndroidApk || diagState.events.length === 0
+                    ? 'opacity-50 cursor-not-allowed'
+                    : ''
+                }`}
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                  color: 'var(--sync-ink-muted)',
+                }}
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>{t.settings.diagClearLog}</span>
+              </button>
+            </div>
+
+            {/* Optional Custom Intent Action Input */}
+            {isAndroidApk && (
+              <form onSubmit={handleAddCustomDiagAction} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={diagCustomAction}
+                  onChange={(e) => setDiagCustomAction(e.target.value)}
+                  placeholder={t.settings.diagCustomActionPlaceholder}
+                  className="flex-1 min-h-[42px] px-3 rounded-lg border text-xs sm:text-sm font-mono outline-none"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={!diagCustomAction.trim()}
+                  className="sync-press flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t.settings.diagAddAction}</span>
+                </button>
+              </form>
+            )}
+
+            {/* Live Captured Events Panel */}
+            <div
+              className="rounded-xl border flex flex-col overflow-hidden"
+              style={{
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: diagState.active ? 'var(--sync-accent)' : 'var(--sync-border)',
+              }}
+            >
+              <div
+                className="flex items-center justify-between px-3.5 py-2 border-b text-xs font-bold"
+                style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink)' }}
+              >
+                <span>
+                  {t.settings.diagLiveEventsTitle} ({diagState.events.length})
+                </span>
+                {diagState.active && (
+                  <span style={{ color: 'var(--sync-accent)' }}>LIVE</span>
+                )}
+              </div>
+              <pre
+                className="p-3 text-[11px] leading-relaxed font-mono overflow-auto max-h-[12rem] whitespace-pre-wrap break-all select-text"
+                style={{ color: 'var(--sync-ink-muted)' }}
+              >
+                {diagState.events.length > 0
+                  ? diagState.events.join('\n')
+                  : t.settings.diagNoEventsYet}
+              </pre>
+            </div>
+
+            {/* Full System Scan Report */}
+            <div
+              className="rounded-xl border flex flex-col overflow-hidden"
+              style={{
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: 'var(--sync-border)',
+              }}
+            >
+              <div
+                className="px-3.5 py-2 border-b text-xs font-bold"
+                style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink)' }}
+              >
+                {t.settings.diagSystemScanTitle}
+              </div>
+              <pre
+                className="p-3 text-[11px] leading-relaxed font-mono overflow-auto max-h-[20rem] whitespace-pre-wrap break-all select-text"
+                style={{ color: 'var(--sync-ink-muted)' }}
+              >
+                {diagScanReport || '...'}
+              </pre>
             </div>
           </div>
         )}

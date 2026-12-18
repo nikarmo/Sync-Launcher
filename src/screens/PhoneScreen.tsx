@@ -122,8 +122,19 @@ export const PhoneScreen: React.FC = () => {
             <span className="font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
               {connectedDevice.name}
             </span>
-            {connectedDevice.battery >= 0 && (
-              <span className="tabular-nums mt-0.5">{t.common.battery} {connectedDevice.battery}%</span>
+            {(connectedDevice.battery >= 0 || connectedDevice.signal >= 0) && (
+              <span className="tabular-nums mt-0.5">
+                {[
+                  connectedDevice.signal >= 0
+                    ? `${t.common.signal} ${connectedDevice.signal}/4`
+                    : null,
+                  connectedDevice.battery >= 0
+                    ? `${t.common.battery} ${connectedDevice.battery}%`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
             )}
           </div>
         )}
@@ -602,6 +613,7 @@ export const PhoneScreen: React.FC = () => {
                         </div>
                         <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
                           {dev.connected ? t.phone.connectedPhoneMedia : t.phone.pairedStandby}
+                          {dev.signal >= 0 ? ` · ${t.common.signal} ${dev.signal}/4` : ''}
                           {dev.battery >= 0 ? ` · ${t.common.battery} ${dev.battery}%` : ''}
                         </div>
                       </div>

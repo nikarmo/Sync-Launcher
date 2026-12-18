@@ -1,4 +1,5 @@
 export type TabId = 'home' | 'audio' | 'climate' | 'phone' | 'nav' | 'apps' | 'settings';
+export type DockTabId = Exclude<TabId, 'home'>;
 
 export type AudioSource = 'fm' | 'am' | 'netradio' | 'bluetooth' | 'spotify' | 'usb';
 
@@ -41,6 +42,7 @@ export interface InternetRadioStation {
   streams: InternetRadioStream[];
   metadataApi: InternetRadioMetadataConfig;
   accentColor: string;
+  isCustom?: boolean;
 }
 
 export type ThemeMode = 'day' | 'night' | 'auto';
@@ -274,4 +276,7 @@ export interface LauncherSettings {
   volumeControlMode: VolumeControlMode;
   uiScale: UiScaleOption;
   enabledAudioSources: Record<AudioSource, boolean>;
+  visibleDockTabs: Record<DockTabId, boolean>;
+  homeHidePhoneCard: boolean;
+  autoResumeNetRadio: boolean;
 }

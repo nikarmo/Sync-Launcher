@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Bluetooth,
   Briefcase,
@@ -111,6 +111,35 @@ export const HomeScreen: React.FC = () => {
   } = useLauncher();
 
   const [showTripBadge, setShowTripBadge] = useState<boolean>(false);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didSwipeRef = useRef<boolean>(false);
+
+  const handleAudioPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    swipeStartRef.current = { x: e.clientX, y: e.clientY };
+    didSwipeRef.current = false;
+  };
+
+  const handleAudioPointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      didSwipeRef.current = true;
+      if (dx < 0) nextTrackOrStation();
+      else prevTrackOrStation();
+    }
+  };
+
+  const handleAudioClickCapture = (e: React.MouseEvent<HTMLElement>) => {
+    if (didSwipeRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      didSwipeRef.current = false;
+    }
+  };
 
   const speed = formatSpeed(nav.speedMph);
   const overspeed =
@@ -127,7 +156,9 @@ export const HomeScreen: React.FC = () => {
   const isNetRadio = audioSource === 'netradio';
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const showWeather = settings.homeLeftWidget === 'weather';
+  const hidePhoneCard = settings.homeHidePhoneCard && !activeCall;
   const contactsCollapsed = settings.homeContactsCollapsed && !activeCall;
+  const expandedAudioArt = contactsCollapsed || hidePhoneCard;
 
   const originCenter = nav.gpsCoords
     ? { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon }
@@ -396,10 +427,16 @@ export const HomeScreen: React.FC = () => {
 
       {/* RIGHT HALF (Stacked Sync 3 Audio Tile + Phone & Android Launcher Shortcuts Tile) */}
       <div className="md:col-span-5 flex flex-col gap-2.5 sm:gap-3 min-h-0">
-        {/* TOP RIGHT: Audio Now Playing Tile (Enlarged Album Art relative to title & progress bar) */}
+        {/* TOP RIGHT: Audio Now Playing Tile (Swipe Left/Right to Change, Tap Cover to Play/Pause) */}
         <section
           aria-label="Audio widget"
-          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between min-h-0"
+          onPointerDown={handleAudioPointerDown}
+          onPointerUp={handleAudioPointerUp}
+          onPointerCancel={() => {
+            swipeStartRef.current = null;
+          }}
+          onClickCapture={handleAudioClickCapture}
+          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between min-h-0 touch-pan-y select-none"
         >
           <div className="flex items-center justify-between gap-2 shrink-0">
             <button
@@ -461,15 +498,16 @@ export const HomeScreen: React.FC = () => {
           ) : isNetRadio ? (
             <div
               className={`flex items-center min-w-0 min-h-0 flex-1 ${
-                contactsCollapsed ? 'my-2.5 sm:my-3 gap-3.5 sm:gap-4' : 'my-1 gap-3.5'
+                expandedAudioArt ? 'my-2.5 sm:my-3 gap-3.5 sm:gap-4' : 'my-1 gap-3.5'
               }`}
             >
               <button
                 type="button"
-                onClick={() => setActiveTab('audio')}
-                className={`rounded-xl overflow-hidden shrink-0 border shadow-sm transition-all duration-200 ${
-                  contactsCollapsed
-                    ? 'h-full max-h-[8.75rem] lg:max-h-[11rem] xl:max-h-[12.75rem] min-h-[6.5rem] aspect-square'
+                onClick={togglePlay}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+                className={`sync-press rounded-xl overflow-hidden shrink-0 border shadow-sm transition-all duration-200 ${
+                  expandedAudioArt
+                    ? 'h-full max-h-[10rem] lg:max-h-[12rem] xl:max-h-[13.5rem] min-h-[6.5rem] aspect-square'
                     : 'w-[5.25rem] h-[5.25rem] sm:w-[5.75rem] sm:h-[5.75rem]'
                 }`}
                 style={{
@@ -479,6 +517,7 @@ export const HomeScreen: React.FC = () => {
               >
                 <PolishRadioLogo
                   stationId={activeNetRadioStation.id}
+                  station={activeNetRadioStation}
                   className="w-full h-full"
                 />
               </button>
@@ -489,7 +528,7 @@ export const HomeScreen: React.FC = () => {
               >
                 <div
                   className={`font-display font-bold truncate ${
-                    contactsCollapsed
+                    expandedAudioArt
                       ? 'h-7 leading-7 text-lg sm:text-xl'
                       : 'h-6 leading-6 text-base sm:text-lg'
                   }`}
@@ -533,15 +572,16 @@ export const HomeScreen: React.FC = () => {
           ) : (
             <div
               className={`flex items-center min-w-0 min-h-0 flex-1 ${
-                contactsCollapsed ? 'my-2.5 sm:my-3 gap-3.5 sm:gap-4' : 'my-1 gap-3.5'
+                expandedAudioArt ? 'my-2.5 sm:my-3 gap-3.5 sm:gap-4' : 'my-1 gap-3.5'
               }`}
             >
               <button
                 type="button"
-                onClick={() => setActiveTab('audio')}
-                className={`rounded-xl overflow-hidden shrink-0 border shadow-sm transition-all duration-200 ${
-                  contactsCollapsed
-                    ? 'h-full max-h-[8.75rem] lg:max-h-[11rem] xl:max-h-[12.75rem] min-h-[6.5rem] aspect-square'
+                onClick={togglePlay}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+                className={`sync-press rounded-xl overflow-hidden shrink-0 border shadow-sm transition-all duration-200 ${
+                  expandedAudioArt
+                    ? 'h-full max-h-[10rem] lg:max-h-[12rem] xl:max-h-[13.5rem] min-h-[6.5rem] aspect-square'
                     : 'w-[5.25rem] h-[5.25rem] sm:w-[5.75rem] sm:h-[5.75rem]'
                 }`}
                 style={{
@@ -563,7 +603,7 @@ export const HomeScreen: React.FC = () => {
               >
                 <div
                   className={`font-display font-bold leading-snug truncate ${
-                    contactsCollapsed ? 'text-base sm:text-lg' : 'text-sm sm:text-base'
+                    expandedAudioArt ? 'text-base sm:text-lg' : 'text-sm sm:text-base'
                   }`}
                   style={{ color: 'var(--sync-ink)' }}
                 >
@@ -571,7 +611,7 @@ export const HomeScreen: React.FC = () => {
                 </div>
                 <div
                   className={`font-medium mt-0.5 truncate ${
-                    contactsCollapsed ? 'text-xs sm:text-sm' : 'text-xs'
+                    expandedAudioArt ? 'text-xs sm:text-sm' : 'text-xs'
                   }`}
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
@@ -657,145 +697,149 @@ export const HomeScreen: React.FC = () => {
         {/* BOTTOM RIGHT: Phone Status & Pinned Android Apps Launcher Tile */}
         <section
           aria-label="Phone and Android quick apps"
-          className={`sync-panel rounded-xl p-3 sm:p-3.5 flex flex-col justify-between min-h-0 ${
-            contactsCollapsed ? 'shrink-0' : 'flex-1'
+          className={`sync-panel rounded-xl ${
+            hidePhoneCard ? 'p-2.5 sm:p-3' : 'p-3 sm:p-3.5'
+          } flex flex-col justify-between min-h-0 ${
+            expandedAudioArt ? 'shrink-0' : 'flex-1'
           }`}
         >
-          {/* Phone Header + Collapsible Quick Dial */}
-          <div>
-            <div
-              className={`flex items-center justify-between gap-2 ${
-                contactsCollapsed ? 'mb-0' : 'mb-1.5'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setActiveTab('phone')}
-                className="flex items-center gap-1.5 min-w-0 hover:opacity-80"
+          {/* Phone Header + Collapsible Quick Dial (hidden when Audio & Apps only mode is enabled) */}
+          {!hidePhoneCard && (
+            <div>
+              <div
+                className={`flex items-center justify-between gap-2 ${
+                  contactsCollapsed ? 'mb-0' : 'mb-1.5'
+                }`}
               >
-                <Phone className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-                <span
-                  className="text-xs font-semibold truncate"
-                  style={{ color: 'var(--sync-ink-muted)' }}
-                >
-                  {connectedDevice
-                    ? connectedDevice.battery >= 0
-                      ? `${connectedDevice.name} · ${connectedDevice.battery}%`
-                      : connectedDevice.name
-                    : t.home.noPhoneConnected}
-                </span>
-              </button>
-              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setActiveTab('phone')}
-                  className="text-xs font-semibold whitespace-nowrap hover:underline"
-                  style={{ color: 'var(--sync-accent)' }}
+                  className="flex items-center gap-1.5 min-w-0 hover:opacity-80"
                 >
-                  {t.home.keypad}
+                  <Phone className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <span
+                    className="text-xs font-semibold truncate"
+                    style={{ color: 'var(--sync-ink-muted)' }}
+                  >
+                    {connectedDevice
+                      ? connectedDevice.battery >= 0
+                        ? `${connectedDevice.name} · ${connectedDevice.battery}%`
+                        : connectedDevice.name
+                      : t.home.noPhoneConnected}
+                  </span>
                 </button>
-                {!activeCall && (
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() =>
-                      updateSettings({ homeContactsCollapsed: !settings.homeContactsCollapsed })
-                    }
-                    aria-expanded={!contactsCollapsed}
-                    aria-label={
-                      contactsCollapsed ? t.home.expandContacts : t.home.collapseContacts
-                    }
-                    title={contactsCollapsed ? t.home.expandContacts : t.home.collapseContacts}
-                    className="sync-press flex items-center justify-center w-7 h-7 rounded-md border"
-                    style={{
-                      backgroundColor: 'var(--sync-surface-subtle)',
-                      borderColor: 'var(--sync-border)',
-                      color: 'var(--sync-ink-muted)',
-                    }}
+                    onClick={() => setActiveTab('phone')}
+                    className="text-xs font-semibold whitespace-nowrap hover:underline"
+                    style={{ color: 'var(--sync-accent)' }}
                   >
-                    {contactsCollapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
+                    {t.home.keypad}
                   </button>
-                )}
-              </div>
-            </div>
-
-            {activeCall ? (
-              <div
-                className="flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-lg border"
-                style={{
-                  backgroundColor: 'var(--sync-surface-subtle)',
-                  borderColor: 'var(--sync-border)',
-                }}
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
-                    {activeCall.name}
-                  </div>
-                  <div className="text-[11px]" style={{ color: 'var(--sync-success)' }}>
-                    {t.home.activeCall}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={endCall}
-                  className="sync-press px-3 min-h-[38px] rounded-lg text-xs font-semibold text-white whitespace-nowrap"
-                  style={{ backgroundColor: 'var(--sync-danger)' }}
-                >
-                  {t.home.endCall}
-                </button>
-              </div>
-            ) : !contactsCollapsed ? (
-              quickDialEntries.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {quickDialEntries.map((entry) => (
+                  {!activeCall && (
                     <button
-                      key={entry.id}
                       type="button"
-                      onClick={() => startCall(entry.name, entry.phone)}
-                      className="sync-press flex items-center gap-2 px-2.5 min-h-[2.5rem] rounded-lg border text-left min-w-0"
+                      onClick={() =>
+                        updateSettings({ homeContactsCollapsed: !settings.homeContactsCollapsed })
+                      }
+                      aria-expanded={!contactsCollapsed}
+                      aria-label={
+                        contactsCollapsed ? t.home.expandContacts : t.home.collapseContacts
+                      }
+                      title={contactsCollapsed ? t.home.expandContacts : t.home.collapseContacts}
+                      className="sync-press flex items-center justify-center w-7 h-7 rounded-md border"
                       style={{
                         backgroundColor: 'var(--sync-surface-subtle)',
                         borderColor: 'var(--sync-border)',
+                        color: 'var(--sync-ink-muted)',
                       }}
                     >
-                      <PhoneCall
-                        className="w-3.5 h-3.5 shrink-0"
-                        style={{ color: 'var(--sync-accent)' }}
-                      />
-                      <span
-                        className="text-xs sm:text-sm font-semibold truncate"
-                        style={{ color: 'var(--sync-ink)' }}
-                      >
-                        {entry.name}
-                      </span>
+                      {contactsCollapsed ? (
+                        <ChevronDown className="w-4 h-4" />
+                      ) : (
+                        <ChevronUp className="w-4 h-4" />
+                      )}
                     </button>
-                  ))}
+                  )}
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('phone')}
-                  className="sync-press w-full flex items-center justify-center gap-2 px-3 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold"
+              </div>
+
+              {activeCall ? (
+                <div
+                  className="flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-lg border"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
-                    color: 'var(--sync-ink)',
                   }}
                 >
-                  <Phone className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                  <span>{t.home.openPhoneSync}</span>
-                </button>
-              )
-            ) : null}
-          </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
+                      {activeCall.name}
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--sync-success)' }}>
+                      {t.home.activeCall}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={endCall}
+                    className="sync-press px-3 min-h-[38px] rounded-lg text-xs font-semibold text-white whitespace-nowrap"
+                    style={{ backgroundColor: 'var(--sync-danger)' }}
+                  >
+                    {t.home.endCall}
+                  </button>
+                </div>
+              ) : !contactsCollapsed ? (
+                quickDialEntries.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {quickDialEntries.map((entry) => (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => startCall(entry.name, entry.phone)}
+                        className="sync-press flex items-center gap-2 px-2.5 min-h-[2.5rem] rounded-lg border text-left min-w-0"
+                        style={{
+                          backgroundColor: 'var(--sync-surface-subtle)',
+                          borderColor: 'var(--sync-border)',
+                        }}
+                      >
+                        <PhoneCall
+                          className="w-3.5 h-3.5 shrink-0"
+                          style={{ color: 'var(--sync-accent)' }}
+                        />
+                        <span
+                          className="text-xs sm:text-sm font-semibold truncate"
+                          style={{ color: 'var(--sync-ink)' }}
+                        >
+                          {entry.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('phone')}
+                    className="sync-press w-full flex items-center justify-center gap-2 px-3 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold"
+                    style={{
+                      backgroundColor: 'var(--sync-surface-subtle)',
+                      borderColor: 'var(--sync-border)',
+                      color: 'var(--sync-ink)',
+                    }}
+                  >
+                    <Phone className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                    <span>{t.home.openPhoneSync}</span>
+                  </button>
+                )
+              ) : null}
+            </div>
+          )}
 
           {/* Hairline Divider + Android Head Unit Quick Launch Row */}
           <div
-            className="pt-2 mt-2 border-t"
-            style={{ borderColor: 'var(--sync-border)' }}
+            className={hidePhoneCard ? '' : 'pt-2 mt-2 border-t'}
+            style={hidePhoneCard ? undefined : { borderColor: 'var(--sync-border)' }}
           >
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
