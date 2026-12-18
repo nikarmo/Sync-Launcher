@@ -86,6 +86,7 @@ export const SettingsScreen: React.FC = () => {
 
   const [section, setSection] = useState<SettingsSection>(null);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
+  const [scaleDraft, setScaleDraft] = useState<string | null>(null);
 
   const tiles: Array<{
     id: Exclude<SettingsSection, null>;
@@ -271,7 +272,10 @@ export const SettingsScreen: React.FC = () => {
                     <button
                       key={String(opt)}
                       type="button"
-                      onClick={() => updateSettings({ uiScale: opt })}
+                      onClick={() => {
+                        setScaleDraft(null);
+                        updateSettings({ uiScale: opt });
+                      }}
                       className="sync-press px-2 min-h-[2.75rem] rounded-lg border text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap"
                       style={{
                         backgroundColor: active
@@ -285,6 +289,113 @@ export const SettingsScreen: React.FC = () => {
                     </button>
                   );
                 })}
+              </div>
+
+              <div
+                className="flex items-center gap-2 sm:gap-3 p-2.5 rounded-xl border"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                }}
+              >
+                <button
+                  type="button"
+                  aria-label="-1%"
+                  onClick={() => {
+                    setScaleDraft(null);
+                    updateSettings({
+                      uiScale: Math.max(80, effectiveUiScalePercent - 1),
+                    });
+                  }}
+                  className="sync-press flex items-center justify-center w-9 h-9 rounded-lg border text-base font-bold shrink-0"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-raised)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  −
+                </button>
+                <input
+                  type="range"
+                  min={80}
+                  max={160}
+                  step={1}
+                  aria-label={t.settings.uiScaleTitle}
+                  value={effectiveUiScalePercent}
+                  onChange={(e) => {
+                    setScaleDraft(null);
+                    updateSettings({ uiScale: Number(e.target.value) });
+                  }}
+                  className="flex-1 min-w-0 accent-[#105dab]"
+                />
+                <button
+                  type="button"
+                  aria-label="+1%"
+                  onClick={() => {
+                    setScaleDraft(null);
+                    updateSettings({
+                      uiScale: Math.min(160, effectiveUiScalePercent + 1),
+                    });
+                  }}
+                  className="sync-press flex items-center justify-center w-9 h-9 rounded-lg border text-base font-bold shrink-0"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-raised)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  +
+                </button>
+                <div
+                  className="flex items-center gap-0.5 px-2 h-9 rounded-lg border shrink-0"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-raised)',
+                    borderColor: 'var(--sync-border)',
+                  }}
+                >
+                  <input
+                    type="number"
+                    min={80}
+                    max={160}
+                    step={1}
+                    inputMode="numeric"
+                    aria-label={t.settings.uiScaleTitle}
+                    value={scaleDraft ?? String(effectiveUiScalePercent)}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setScaleDraft(raw);
+                      const parsed = parseInt(raw, 10);
+                      if (Number.isFinite(parsed) && parsed >= 80 && parsed <= 160) {
+                        updateSettings({ uiScale: parsed });
+                      }
+                    }}
+                    onBlur={() => {
+                      if (scaleDraft !== null) {
+                        const parsed = parseInt(scaleDraft, 10);
+                        if (Number.isFinite(parsed)) {
+                          updateSettings({
+                            uiScale: Math.max(80, Math.min(160, parsed)),
+                          });
+                        }
+                        setScaleDraft(null);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        (e.currentTarget as HTMLInputElement).blur();
+                      }
+                    }}
+                    className="w-11 bg-transparent text-right font-mono-tabular text-sm font-bold outline-none"
+                    style={{ color: 'var(--sync-ink)' }}
+                  />
+                  <span
+                    className="font-mono-tabular text-xs font-bold"
+                    style={{ color: 'var(--sync-ink-muted)' }}
+                  >
+                    %
+                  </span>
+                </div>
               </div>
             </div>
 

@@ -328,11 +328,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         persisted.settings?.volumeControlMode === 'system'
           ? 'system'
           : DEFAULT_SETTINGS.volumeControlMode,
-      uiScale: (['auto', 100, 115, 125, 135, 150] as UiScaleOption[]).includes(
-        persisted.settings?.uiScale as UiScaleOption
-      )
-        ? (persisted.settings!.uiScale as UiScaleOption)
-        : DEFAULT_SETTINGS.uiScale,
+      uiScale:
+        persisted.settings?.uiScale === 'auto'
+          ? 'auto'
+          : typeof persisted.settings?.uiScale === 'number' &&
+              Number.isFinite(persisted.settings.uiScale)
+            ? Math.max(80, Math.min(160, Math.round(persisted.settings.uiScale)))
+            : DEFAULT_SETTINGS.uiScale,
       enabledAudioSources: (() => {
         const merged: Record<AudioSource, boolean> = {
           ...DEFAULT_SETTINGS.enabledAudioSources,
@@ -554,8 +556,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const effectiveUiScalePercent = useMemo(() => {
-    if (settings.uiScale !== 'auto') {
-      return settings.uiScale;
+    if (typeof settings.uiScale === 'number' && Number.isFinite(settings.uiScale)) {
+      return Math.max(80, Math.min(160, Math.round(settings.uiScale)));
     }
     const { w, h } = viewportSize;
     if (isAndroidApk) {
