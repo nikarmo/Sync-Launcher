@@ -23,6 +23,7 @@ import {
   SoundSettings,
   TabId,
   TripComputerState,
+  UiScaleOption,
 } from '../types/launcher';
 import { TRANSLATIONS, TranslationBundle } from '../i18n/translations';
 import {
@@ -141,6 +142,7 @@ interface LauncherContextValue {
   lang: AppLanguage;
   t: TranslationBundle;
   settings: LauncherSettings;
+  effectiveUiScalePercent: number;
   effectiveBrightness: number;
   systemBrightness: NativeBrightnessStatus | null;
   openAndroidWriteSettings: () => void;
@@ -326,6 +328,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         persisted.settings?.volumeControlMode === 'system'
           ? 'system'
           : DEFAULT_SETTINGS.volumeControlMode,
+      uiScale: (['auto', 100, 115, 125, 135, 150] as UiScaleOption[]).includes(
+        persisted.settings?.uiScale as UiScaleOption
+      )
+        ? (persisted.settings!.uiScale as UiScaleOption)
+        : DEFAULT_SETTINGS.uiScale,
       enabledAudioSources: (() => {
         const merged: Record<AudioSource, boolean> = {
           ...DEFAULT_SETTINGS.enabledAudioSources,
@@ -533,6 +540,35 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const lang: AppLanguage = settings.language === 'en' ? 'en' : 'pl';
   const t = useMemo(() => TRANSLATIONS[lang], [lang]);
 
+  const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1024,
+    h: typeof window !== 'undefined' ? window.innerHeight : 600,
+  }));
+
+  useEffect(() => {
+    const onResize = () => {
+      setViewportSize({ w: window.innerWidth, h: window.innerHeight });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const effectiveUiScalePercent = useMemo(() => {
+    if (settings.uiScale !== 'auto') {
+      return settings.uiScale;
+    }
+    const { w, h } = viewportSize;
+    if (isAndroidApk) {
+      if (w >= 1200 && h >= 680) return 130;
+      if (w >= 960 && h >= 540) return 115;
+      return 100;
+    }
+    if (!settings.preview1024x600 && w >= 1200 && h >= 680) {
+      return 120;
+    }
+    return 100;
+  }, [settings.uiScale, settings.preview1024x600, isAndroidApk, viewportSize]);
+
   useEffect(() => {
     const root = document.documentElement;
     if (isDark) {
@@ -542,7 +578,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     root.setAttribute('data-skin', settings.skin);
     root.lang = lang;
-  }, [isDark, settings.skin, lang]);
+    root.style.fontSize = `${(16 * (effectiveUiScalePercent / 100)).toFixed(2)}px`;
+  }, [isDark, settings.skin, lang, effectiveUiScalePercent]);
 
   // Compute active brightness (Auto follows GPS Day/Night theme, Manual uses slider)
   const effectiveBrightness = useMemo(() => {
@@ -2191,6 +2228,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     lang,
     t,
     settings,
+    effectiveUiScalePercent,
     effectiveBrightness,
     systemBrightness,
     openAndroidWriteSettings,

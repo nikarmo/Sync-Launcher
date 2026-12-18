@@ -981,7 +981,7 @@ export const NavigationScreen: React.FC = () => {
 
         <div className="flex items-center gap-2 pointer-events-auto min-w-0">
           <div
-            className="hidden sm:flex items-center gap-2.5 px-3 min-h-[44px] rounded-xl border shadow-md"
+            className="hidden sm:flex items-center gap-3 pl-3 pr-[5px] h-[44px] rounded-xl border shadow-md"
             style={{
               backgroundColor: 'var(--sync-surface-raised)',
               borderColor: 'var(--sync-border-strong)',
@@ -1028,7 +1028,7 @@ export const NavigationScreen: React.FC = () => {
                 color: 'var(--sync-ink-muted)',
               }}
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-4 h-4" />
             </button>
           </div>
 

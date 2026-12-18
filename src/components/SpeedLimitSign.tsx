@@ -28,13 +28,14 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
   if (units === 'imperial') {
     const boxCls =
       size === 'xs'
-        ? 'w-[28px] h-[34px] rounded border-2'
+        ? 'w-[1.75rem] h-[2.125rem] rounded border-2'
         : size === 'sm'
-          ? 'w-[34px] h-[40px] rounded-md border-2'
+          ? 'w-[2.125rem] h-[2.5rem] rounded-md border-2'
           : size === 'lg'
-            ? 'w-[44px] h-[52px] rounded-lg border-2'
-            : 'w-[40px] h-[46px] rounded-lg border-2';
-    const labelCls = size === 'xs' ? 'text-[5px]' : size === 'sm' ? 'text-[6px]' : 'text-[7px]';
+            ? 'w-[2.75rem] h-[3.25rem] rounded-lg border-2'
+            : 'w-[2.5rem] h-[2.875rem] rounded-lg border-2';
+    const labelCls =
+      size === 'xs' ? 'text-[0.3125rem]' : size === 'sm' ? 'text-[0.375rem]' : 'text-[0.4375rem]';
     const numCls =
       size === 'xs'
         ? 'text-xs'
@@ -68,7 +69,7 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
   }
 
   // Authentic European / Polish B-33 circular speed limit sign (SVG for exact optical centering)
-  const pxSize = size === 'xs' ? 32 : size === 'sm' ? 38 : size === 'lg' ? 50 : 44;
+  const remSize = size === 'xs' ? 2 : size === 'sm' ? 2.375 : size === 'lg' ? 3.125 : 2.75;
   const fontSize = isThreeDigits ? 31 : 40;
 
   return (
@@ -79,8 +80,8 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
         overspeed ? 'ring-2 ring-red-500/80 scale-105' : ''
       }`}
       style={{
-        width: `${pxSize}px`,
-        height: `${pxSize}px`,
+        width: `${remSize}rem`,
+        height: `${remSize}rem`,
         boxShadow: overspeed
           ? '0 0 12px rgba(220, 38, 38, 0.7)'
           : '0 2px 5px rgba(0, 0, 0, 0.26)',
@@ -88,9 +89,7 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
     >
       <svg
         viewBox="0 0 100 100"
-        width={pxSize}
-        height={pxSize}
-        className="block"
+        className="block w-full h-full"
         aria-hidden="true"
       >
         <circle

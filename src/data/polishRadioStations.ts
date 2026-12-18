@@ -347,7 +347,7 @@ export const POLISH_RADIO_STATIONS: InternetRadioStation[] = [
     genre: 'Filmowa · Klasyka',
     city: 'Kraków',
     category: 'chill',
-    logoUrl: 'https://www.rmfclassic.pl/favicon.ico',
+    logoUrl: '/assets/aistudio/image_c82840ce.png',
     streams: [
       {
         id: 'rmfclassic-201-128',

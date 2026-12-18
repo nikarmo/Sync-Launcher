@@ -81,8 +81,8 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
       style={{ backgroundColor: 'var(--sync-surface)' }}
     >
       {/* Top Row: Speed Limit Sign + Location on Left, GPS/Refresh & Navi/Weather Controls on Right */}
-      <div className="flex items-start justify-between gap-3 min-h-[40px]">
-        <div className="flex items-center gap-4 pl-0.5 min-h-[40px] min-w-0">
+      <div className="flex items-start justify-between gap-3 min-h-[2.5rem]">
+        <div className="flex items-center gap-4 pl-0.5 min-h-[2.5rem] min-w-0">
           {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
             <SpeedLimitSign
               limitKmh={nav.speedLimit.limitKmh}
@@ -95,7 +95,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
           )}
           <div className="min-w-0">
             <div
-              className="text-[10px] font-semibold uppercase tracking-wider leading-tight truncate"
+              className="text-[0.625rem] font-semibold uppercase tracking-wider leading-tight truncate"
               style={{ color: 'var(--sync-ink-muted)' }}
             >
               {weatherError ? t.home.weatherOffline : t.home.openMeteoLive}
@@ -164,7 +164,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
           <div className="min-w-0">
             <div className="flex items-baseline gap-2.5 flex-wrap">
               <span
-                className="font-display text-4xl sm:text-[42px] font-bold leading-none tabular-nums"
+                className="font-display text-4xl sm:text-[2.625rem] font-bold leading-none tabular-nums"
                 style={{ color: 'var(--sync-ink)' }}
               >
                 {formatWeatherTemp(currentTempF)}
@@ -188,7 +188,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
         <button
           type="button"
           onClick={() => setActiveAppModal('weather')}
-          className="sync-press shrink-0 px-3 min-h-[40px] rounded-lg border text-xs sm:text-sm font-bold whitespace-nowrap"
+          className="sync-press shrink-0 px-3 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-bold whitespace-nowrap"
           style={{
             backgroundColor: 'var(--sync-surface-raised)',
             borderColor: 'var(--sync-border)',
@@ -220,7 +220,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.rainNow}
             </div>
-            <div className="text-sm sm:text-[15px] font-bold truncate tabular-nums leading-snug" style={{ color: 'var(--sync-ink)' }}>
+            <div className="text-sm sm:text-[0.9375rem] font-bold truncate tabular-nums leading-snug" style={{ color: 'var(--sync-ink)' }}>
               {snowfallCmNow >= 0.05
                 ? `${formatSnowAmount(snowfallCmNow, settings.units, true)} · ${precipProbNow}%`
                 : `${formatPrecipAmount(precipMmNow, settings.units, true)} · ${precipProbNow}%`}
@@ -240,7 +240,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.wind}
             </div>
-            <div className="text-sm sm:text-[15px] font-bold truncate leading-snug" style={{ color: 'var(--sync-ink)' }}>
+            <div className="text-sm sm:text-[0.9375rem] font-bold truncate leading-snug" style={{ color: 'var(--sync-ink)' }}>
               {windValue}
             </div>
           </div>
@@ -258,7 +258,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.visibility}
             </div>
-            <div className="text-sm sm:text-[15px] font-bold truncate leading-snug" style={{ color: 'var(--sync-ink)' }}>
+            <div className="text-sm sm:text-[0.9375rem] font-bold truncate leading-snug" style={{ color: 'var(--sync-ink)' }}>
               {visibilityValue}
             </div>
           </div>

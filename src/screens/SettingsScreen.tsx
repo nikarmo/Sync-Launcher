@@ -30,6 +30,7 @@ import {
   SpeedLimitMode,
   TabId,
   ThemeMode,
+  UiScaleOption,
 } from '../types/launcher';
 import { AUDIO_SOURCE_ORDER } from '../data/defaults';
 import { SyncTabIcon } from '../components/SyncIcons';
@@ -46,6 +47,7 @@ type SettingsSection =
 export const SettingsScreen: React.FC = () => {
   const {
     settings,
+    effectiveUiScalePercent,
     effectiveBrightness,
     systemBrightness,
     openAndroidWriteSettings,
@@ -234,6 +236,55 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.themeModes[mode]}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div
+              className="flex flex-col gap-3 pt-3 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.uiScaleTitle}
+                    </span>
+                    <span
+                      className="px-2 py-0.5 rounded-md text-[0.6875rem] font-mono-tabular font-bold"
+                      style={{
+                        backgroundColor: 'var(--sync-accent-soft)',
+                        color: 'var(--sync-accent)',
+                      }}
+                    >
+                      {t.settings.uiScaleActive}: {effectiveUiScalePercent}%
+                    </span>
+                  </div>
+                  <div className="text-xs mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.uiScaleDesc}
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                {(['auto', 100, 115, 125, 135, 150] as UiScaleOption[]).map((opt) => {
+                  const active = settings.uiScale === opt;
+                  return (
+                    <button
+                      key={String(opt)}
+                      type="button"
+                      onClick={() => updateSettings({ uiScale: opt })}
+                      className="sync-press px-2 min-h-[2.75rem] rounded-lg border text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--sync-accent)'
+                          : 'var(--sync-surface-subtle)',
+                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                        color: active ? '#ffffff' : 'var(--sync-ink)',
+                      }}
+                    >
+                      {opt === 'auto' ? t.settings.uiScaleAuto : `${opt}%`}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

@@ -245,7 +245,7 @@ export const HomeScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('nav')}
-                  className="sync-press flex items-center gap-1.5 px-2.5 min-h-[40px] rounded-lg border text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap"
+                  className="sync-press flex items-center gap-1.5 px-2.5 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-raised)',
                     borderColor: 'var(--sync-border-strong)',
@@ -261,7 +261,7 @@ export const HomeScreen: React.FC = () => {
                     if (!startQuickPlaceRoute('home')) setActiveTab('nav');
                   }}
                   title={settings.savedPlaces.home?.name || t.nav.setHome}
-                  className="sync-press flex items-center gap-1 px-2.5 min-h-[40px] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
+                  className="sync-press flex items-center gap-1 px-2.5 min-h-[2.5rem] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-raised)',
                     borderColor: settings.savedPlaces.home
@@ -279,7 +279,7 @@ export const HomeScreen: React.FC = () => {
                     if (!startQuickPlaceRoute('work')) setActiveTab('nav');
                   }}
                   title={settings.savedPlaces.work?.name || t.nav.setWork}
-                  className="sync-press flex items-center gap-1 px-2.5 min-h-[40px] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
+                  className="sync-press flex items-center gap-1 px-2.5 min-h-[2.5rem] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-raised)',
                     borderColor: settings.savedPlaces.work
@@ -305,7 +305,7 @@ export const HomeScreen: React.FC = () => {
                     e.preventDefault();
                   }
                 }}
-                className="sync-press flex items-center gap-1 px-2 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
+                className="sync-press flex items-center gap-1 px-2 min-h-[2.375rem] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
                 style={{ backgroundColor: '#dc2626' }}
               >
                 <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
@@ -315,7 +315,7 @@ export const HomeScreen: React.FC = () => {
                 href={wazeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="sync-press flex items-center gap-1 px-2 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
+                className="sync-press flex items-center gap-1 px-2 min-h-[2.375rem] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
                 style={{ backgroundColor: '#0284c7' }}
               >
                 <Navigation className="w-3.5 h-3.5 shrink-0" />
@@ -326,7 +326,7 @@ export const HomeScreen: React.FC = () => {
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="sync-press flex items-center gap-1 px-2 min-h-[38px] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
+                className="sync-press flex items-center gap-1 px-2 min-h-[2.375rem] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
                 style={{ backgroundColor: '#15803d' }}
               >
                 <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -401,7 +401,7 @@ export const HomeScreen: React.FC = () => {
           aria-label="Audio widget"
           className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between min-h-0"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('audio')}
@@ -459,14 +459,18 @@ export const HomeScreen: React.FC = () => {
               </div>
             </button>
           ) : isNetRadio ? (
-            <div className="my-1 flex items-center gap-3.5 min-w-0 flex-1">
+            <div
+              className={`flex items-center min-w-0 min-h-0 flex-1 ${
+                contactsCollapsed ? 'my-2.5 sm:my-3 gap-3.5 sm:gap-4' : 'my-1 gap-3.5'
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => setActiveTab('audio')}
                 className={`rounded-xl overflow-hidden shrink-0 border shadow-sm transition-all duration-200 ${
                   contactsCollapsed
-                    ? 'w-[104px] h-[104px] sm:w-[116px] sm:h-[116px]'
-                    : 'w-[88px] h-[88px] sm:w-[96px] sm:h-[96px]'
+                    ? 'h-full max-h-[8.75rem] lg:max-h-[11rem] xl:max-h-[12.75rem] min-h-[6.5rem] aspect-square'
+                    : 'w-[5.25rem] h-[5.25rem] sm:w-[5.75rem] sm:h-[5.75rem]'
                 }`}
                 style={{
                   borderColor: 'var(--sync-border)',
@@ -484,7 +488,11 @@ export const HomeScreen: React.FC = () => {
                 className="flex-1 min-w-0 text-left flex flex-col justify-center"
               >
                 <div
-                  className="h-6 leading-6 font-display text-base sm:text-lg font-bold truncate"
+                  className={`font-display font-bold truncate ${
+                    contactsCollapsed
+                      ? 'h-7 leading-7 text-lg sm:text-xl'
+                      : 'h-6 leading-6 text-base sm:text-lg'
+                  }`}
                   style={{ color: 'var(--sync-ink)' }}
                 >
                   {activeNetRadioStation.name}
@@ -523,14 +531,18 @@ export const HomeScreen: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="my-1 flex items-center gap-3.5 min-w-0 flex-1">
+            <div
+              className={`flex items-center min-w-0 min-h-0 flex-1 ${
+                contactsCollapsed ? 'my-2.5 sm:my-3 gap-3.5 sm:gap-4' : 'my-1 gap-3.5'
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => setActiveTab('audio')}
                 className={`rounded-xl overflow-hidden shrink-0 border shadow-sm transition-all duration-200 ${
                   contactsCollapsed
-                    ? 'w-[104px] h-[104px] sm:w-[116px] sm:h-[116px]'
-                    : 'w-[88px] h-[88px] sm:w-[96px] sm:h-[96px]'
+                    ? 'h-full max-h-[8.75rem] lg:max-h-[11rem] xl:max-h-[12.75rem] min-h-[6.5rem] aspect-square'
+                    : 'w-[5.25rem] h-[5.25rem] sm:w-[5.75rem] sm:h-[5.75rem]'
                 }`}
                 style={{
                   borderColor: 'var(--sync-border)',
@@ -550,13 +562,17 @@ export const HomeScreen: React.FC = () => {
                 className="flex-1 min-w-0 text-left flex flex-col justify-center"
               >
                 <div
-                  className="font-display text-sm sm:text-base font-bold leading-snug truncate"
+                  className={`font-display font-bold leading-snug truncate ${
+                    contactsCollapsed ? 'text-base sm:text-lg' : 'text-sm sm:text-base'
+                  }`}
                   style={{ color: 'var(--sync-ink)' }}
                 >
                   {currentTrack.title}
                 </div>
                 <div
-                  className="text-xs font-medium mt-0.5 truncate"
+                  className={`font-medium mt-0.5 truncate ${
+                    contactsCollapsed ? 'text-xs sm:text-sm' : 'text-xs'
+                  }`}
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
                   {currentTrack.artist}
@@ -579,12 +595,12 @@ export const HomeScreen: React.FC = () => {
           )}
 
           {/* Tactile Transport Controls (joined flush glass strip in MY20 skins) */}
-          <div className="sync-my20-joined grid grid-cols-3 gap-2 pt-1">
+          <div className="sync-my20-joined grid grid-cols-3 gap-2 pt-1 shrink-0">
             <button
               type="button"
               onClick={prevTrackOrStation}
               aria-label="Previous"
-              className="sync-press flex items-center justify-center min-h-[40px] rounded-lg border"
+              className="sync-press flex items-center justify-center min-h-[2.5rem] rounded-lg border"
               style={{
                 backgroundColor: 'var(--sync-surface-subtle)',
                 borderColor: 'var(--sync-border)',
@@ -597,7 +613,7 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className={`sync-press flex items-center justify-center min-h-[40px] rounded-lg ${
+              className={`sync-press flex items-center justify-center min-h-[2.5rem] rounded-lg ${
                 isMy20Skin ? 'border' : 'text-white'
               }`}
               style={
@@ -626,7 +642,7 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={nextTrackOrStation}
               aria-label="Next"
-              className="sync-press flex items-center justify-center min-h-[40px] rounded-lg border"
+              className="sync-press flex items-center justify-center min-h-[2.5rem] rounded-lg border"
               style={{
                 backgroundColor: 'var(--sync-surface-subtle)',
                 borderColor: 'var(--sync-border)',
@@ -739,7 +755,7 @@ export const HomeScreen: React.FC = () => {
                       key={entry.id}
                       type="button"
                       onClick={() => startCall(entry.name, entry.phone)}
-                      className="sync-press flex items-center gap-2 px-2.5 min-h-[42px] rounded-lg border text-left min-w-0"
+                      className="sync-press flex items-center gap-2 px-2.5 min-h-[2.5rem] rounded-lg border text-left min-w-0"
                       style={{
                         backgroundColor: 'var(--sync-surface-subtle)',
                         borderColor: 'var(--sync-border)',
@@ -762,7 +778,7 @@ export const HomeScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('phone')}
-                  className="sync-press w-full flex items-center justify-center gap-2 px-3 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold"
+                  className="sync-press w-full flex items-center justify-center gap-2 px-3 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
@@ -803,7 +819,7 @@ export const HomeScreen: React.FC = () => {
                     key={app.id}
                     type="button"
                     onClick={() => launchAndroidApp(app)}
-                    className="sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[54px] rounded-lg border"
+                    className="sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[3.25rem] rounded-lg border"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
                       borderColor: 'var(--sync-border)',

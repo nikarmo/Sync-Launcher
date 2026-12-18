@@ -57,6 +57,7 @@ export type SkinVariant =
 export type IconStyle = 'modern' | 'sync34' | 'sync34-my20';
 export type MapProvider = 'google' | 'osm';
 export type VolumeControlMode = 'internal' | 'system';
+export type UiScaleOption = 'auto' | 100 | 115 | 125 | 135 | 150;
 export type UnitSystem = 'imperial' | 'metric';
 export type BootLogo = 'oval' | 'st' | 'raptor' | 'mustang' | 'bronco' | 'minimal';
 
@@ -271,5 +272,6 @@ export interface LauncherSettings {
   homeContactsCollapsed: boolean;
   mapProvider: MapProvider;
   volumeControlMode: VolumeControlMode;
+  uiScale: UiScaleOption;
   enabledAudioSources: Record<AudioSource, boolean>;
 }

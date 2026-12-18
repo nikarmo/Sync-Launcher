@@ -276,6 +276,10 @@ export interface TranslationBundle {
     speedCompLevels: Record<'off' | 'low' | 'medium' | 'high', string>;
     displayMode: string;
     displayModeDesc: string;
+    uiScaleTitle: string;
+    uiScaleDesc: string;
+    uiScaleAuto: string;
+    uiScaleActive: string;
     backlightBrightness: string;
     framePreviewTitle: string;
     framePreviewDesc: string;
@@ -730,6 +734,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       },
       displayMode: 'Tryb wyświetlania',
       displayModeDesc: 'Wybierz tryb dzienny, nocny (OLED) lub automatyczny',
+      uiScaleTitle: 'Skala interfejsu',
+      uiScaleDesc: 'Powiększa tekst, ikony i przyciski dla wygody na ekranie w aucie',
+      uiScaleAuto: 'Auto',
+      uiScaleActive: 'Aktywna',
       backlightBrightness: 'Jasność podświetlenia',
       framePreviewTitle: 'Podgląd ramki 7" (1024×600)',
       framePreviewDesc: 'Pokazuj dokładną ramkę 1024×600 w przeglądarce (APK na Androidzie zawsze działa na pełnym ekranie)',
@@ -1194,6 +1202,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       },
       displayMode: 'Display Mode',
       displayModeDesc: 'Choose Ford Sync 3 Day, Night, or Auto headlight schedule',
+      uiScaleTitle: 'Interface Scale',
+      uiScaleDesc: 'Scales text, icons, and buttons for easier reading on car head units',
+      uiScaleAuto: 'Auto',
+      uiScaleActive: 'Active',
       backlightBrightness: 'Backlight Brightness',
       framePreviewTitle: '7" Head Unit Frame Preview (1024×600)',
       framePreviewDesc: 'Show exact 1024×600 head-unit preview in browser (Android APK always runs full screen)',

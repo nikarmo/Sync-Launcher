@@ -153,7 +153,7 @@ export const AudioScreen: React.FC = () => {
       {/* Left Column: Sync 3 Audio Source Rail */}
       <aside
         aria-label="Audio sources"
-        className="sync-panel sm:w-[144px] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto"
+        className="sync-panel sm:w-[9.5rem] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto"
       >
         {sources.map(({ id, label, Icon }) => {
           const active = audioSource === id;
@@ -170,7 +170,7 @@ export const AudioScreen: React.FC = () => {
                   setStreamModalOpen(false);
                 }
               }}
-              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[2.625rem] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
               style={{
                 backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                 borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -187,7 +187,7 @@ export const AudioScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setSoundDrawerOpen((s) => !s)}
-            className="sync-press w-full flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[44px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
+            className="sync-press w-full flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[2.75rem] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
             style={{
               backgroundColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
               borderColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -728,11 +728,11 @@ export const AudioScreen: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="h-full flex flex-col justify-between gap-3 min-h-0">
-              {/* Hero Station Stage — Full-Height Official Logo (up to 188px) + Enlarged Metadata */}
-              <div className="flex-1 min-h-0 flex items-center gap-4 sm:gap-5">
+            <div className="h-full flex flex-col justify-between gap-3 sm:gap-4 min-h-0">
+              {/* Hero Station Stage — Corner-Fitted Official Logo + Enlarged Metadata */}
+              <div className="flex-1 min-h-0 flex items-start gap-4 sm:gap-5">
                 <div
-                  className="h-full max-h-[188px] min-h-[132px] aspect-square rounded-2xl overflow-hidden border shrink-0 shadow-md"
+                  className="h-full max-h-[20rem] min-h-[7.5rem] aspect-square rounded-xl overflow-hidden border shrink-0 shadow-md"
                   style={{
                     borderColor: 'var(--sync-border-strong)',
                     backgroundColor: 'var(--sync-surface-subtle)',
@@ -744,7 +744,7 @@ export const AudioScreen: React.FC = () => {
                   />
                 </div>
 
-                <div className="min-w-0 flex-1 h-full max-h-[188px] min-h-[132px] flex flex-col justify-between py-0.5">
+                <div className="min-w-0 flex-1 h-full max-h-[20rem] min-h-[7.5rem] flex flex-col justify-between">
                   {/* Top: Full-Width Enlarged Station & Live Now Playing Info */}
                   <div className="min-w-0">
                     <div
@@ -756,7 +756,7 @@ export const AudioScreen: React.FC = () => {
                       {hasMultipleStreams && !preferredStreamId ? ' · Auto' : ''}
                     </div>
                     <h2
-                      className="h-10 sm:h-12 leading-10 sm:leading-[48px] font-display text-3xl sm:text-4xl font-bold tracking-tight truncate mt-0.5"
+                      className="h-10 sm:h-12 leading-10 sm:leading-[3rem] font-display text-3xl sm:text-4xl font-bold tracking-tight truncate mt-0.5"
                       style={{ color: 'var(--sync-ink)' }}
                     >
                       {activeNetRadioStation.name}
@@ -782,7 +782,7 @@ export const AudioScreen: React.FC = () => {
 
                   {/* Bottom: Live Status + Fixed-Width Action Controls Aligned with Logo Base */}
                   <div className="flex items-center justify-between gap-2 min-w-0">
-                    <div className="h-[44px] flex items-center gap-2 text-xs sm:text-sm font-semibold min-w-0 flex-1 overflow-hidden">
+                    <div className="h-[2.75rem] flex items-center gap-2 text-xs sm:text-sm font-semibold min-w-0 flex-1 overflow-hidden">
                       {netRadioStatus === 'connecting' ? (
                         <span
                           className="inline-flex items-center gap-1.5 truncate"
@@ -832,7 +832,7 @@ export const AudioScreen: React.FC = () => {
                             ? t.audio.netRadioStreamModalTitle
                             : `${activeNetRadioStream.bitrateKbps} kbps ${activeNetRadioStream.codec}`
                         }
-                        className={`w-[120px] h-[44px] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap tabular-nums flex items-center justify-center gap-1 shrink-0 ${
+                        className={`w-[7.25rem] h-[2.75rem] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap tabular-nums flex items-center justify-center gap-1 shrink-0 ${
                           hasMultipleStreams ? 'sync-press' : 'opacity-70 cursor-default'
                         }`}
                         style={{
@@ -858,7 +858,7 @@ export const AudioScreen: React.FC = () => {
                           setStoreMode(false);
                           setNetDirectoryOpen(true);
                         }}
-                        className="sync-press w-[110px] h-[44px] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        className="sync-press w-[6.75rem] h-[2.75rem] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
                         style={{
                           backgroundColor: 'var(--sync-surface-subtle)',
                           borderColor: 'var(--sync-border)',
@@ -876,7 +876,7 @@ export const AudioScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setStoreMode((s) => !s)}
-                        className="sync-press w-[134px] h-[44px] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        className="sync-press w-[8rem] h-[2.75rem] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
                         style={{
                           backgroundColor: storeMode
                             ? 'var(--sync-accent)'
@@ -896,14 +896,14 @@ export const AudioScreen: React.FC = () => {
               </div>
 
               {/* Lower Control Deck — Separated Transport Controls Slightly Raised Above 6-Slot Presets */}
-              <div className="flex flex-col gap-4 shrink-0">
+              <div className="flex flex-col gap-3 sm:gap-4 shrink-0">
                 {/* Separated Transport & Station Step Strip (matches 3-column preset grid below) */}
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={prevTrackOrStation}
                     aria-label={t.audio.netRadioPrevStation}
-                    className="sync-press flex items-center justify-center gap-2 h-[46px] rounded-lg border text-sm font-semibold"
+                    className="sync-press flex items-center justify-center gap-2 h-[2.875rem] rounded-lg border text-sm font-semibold"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
                       borderColor: 'var(--sync-border)',
@@ -921,7 +921,7 @@ export const AudioScreen: React.FC = () => {
                     type="button"
                     onClick={togglePlay}
                     aria-label={isPlaying ? 'Pause' : 'Play'}
-                    className={`sync-press flex items-center justify-center gap-2 h-[46px] rounded-lg text-sm font-semibold ${
+                    className={`sync-press flex items-center justify-center gap-2 h-[2.875rem] rounded-lg text-sm font-semibold ${
                       isMy20Skin ? 'border' : 'text-white'
                     }`}
                     style={
@@ -952,7 +952,7 @@ export const AudioScreen: React.FC = () => {
                     type="button"
                     onClick={nextTrackOrStation}
                     aria-label={t.audio.netRadioNextStation}
-                    className="sync-press flex items-center justify-center gap-2 h-[46px] rounded-lg border text-sm font-semibold"
+                    className="sync-press flex items-center justify-center gap-2 h-[2.875rem] rounded-lg border text-sm font-semibold"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
                       borderColor: 'var(--sync-border)',
@@ -985,7 +985,7 @@ export const AudioScreen: React.FC = () => {
                             tuneNetRadio(presetStation.id);
                           }
                         }}
-                        className="sync-press flex items-center gap-2.5 px-2.5 py-2 h-[64px] rounded-xl border text-left"
+                        className="sync-press flex items-center gap-2.5 px-2.5 py-2 h-[4rem] rounded-xl border text-left"
                         style={{
                           backgroundColor: isTuned
                             ? 'var(--sync-accent)'

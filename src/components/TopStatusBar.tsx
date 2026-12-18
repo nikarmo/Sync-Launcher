@@ -94,7 +94,7 @@ export const TopStatusBar: React.FC = () => {
 
   return (
     <header
-      className="relative z-30 flex items-center justify-between h-[52px] px-2.5 sm:px-3.5 shrink-0 border-b"
+      className="relative z-30 flex items-center justify-between h-[3.25rem] px-2.5 sm:px-3.5 shrink-0 border-b"
       style={{
         background: 'var(--sync-bar-bg, var(--sync-bar))',
         borderColor: 'var(--sync-border)',
@@ -103,7 +103,7 @@ export const TopStatusBar: React.FC = () => {
       {/* Left Half: Home + Driver Temp + Outside Temp + Centered Speed Limit Sign */}
       <div
         className={`flex-1 h-full flex items-center min-w-0 ${
-          activeCall ? 'pr-[112px]' : 'pr-[46px]'
+          activeCall ? 'pr-[7rem]' : 'pr-[3rem]'
         }`}
       >
         <div className="flex items-center gap-1.5 sm:gap-3 h-full shrink-0">
@@ -113,8 +113,8 @@ export const TopStatusBar: React.FC = () => {
             aria-label="Home screen"
             className={
               isMy20Skin
-                ? 'sync-press relative -ml-2.5 sm:-ml-3.5 h-full w-[68px] sm:w-[74px] flex items-center justify-center border-r hover:bg-black/5 dark:hover:bg-white/5'
-                : `sync-press flex items-center justify-center min-w-[46px] min-h-[40px] rounded-lg border ${
+                ? 'sync-press relative -ml-2.5 sm:-ml-3.5 h-full w-[4.25rem] sm:w-[4.625rem] flex items-center justify-center border-r hover:bg-black/5 dark:hover:bg-white/5'
+                : `sync-press flex items-center justify-center min-w-[2.875rem] min-h-[2.5rem] rounded-lg border ${
                     activeTab === 'home'
                       ? 'text-white border-transparent'
                       : 'hover:opacity-90'
@@ -152,7 +152,7 @@ export const TopStatusBar: React.FC = () => {
             <SyncTabIcon
               name="home"
               iconStyle={settings.iconStyle}
-              className={isMy20Skin ? 'w-[26px] h-[26px]' : 'w-[22px] h-[22px]'}
+              className={isMy20Skin ? 'w-[1.625rem] h-[1.625rem]' : 'w-[1.375rem] h-[1.375rem]'}
               active={activeTab === 'home'}
             />
             {isMy20Skin && activeTab === 'home' && (
@@ -176,7 +176,7 @@ export const TopStatusBar: React.FC = () => {
               type="button"
               onClick={() => setActiveTab('climate')}
               aria-label="Driver climate temperature"
-              className="sync-press flex items-center gap-1 min-h-[40px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
+              className="sync-press flex items-center gap-1 min-h-[2.5rem] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
             >
               <span
                 className="text-xl font-semibold tabular-nums"
@@ -202,12 +202,12 @@ export const TopStatusBar: React.FC = () => {
                 type="button"
                 onClick={() => setActiveAppModal('weather')}
                 title={frostTitle}
-                className="sync-press hidden sm:flex items-center gap-1.5 min-h-[40px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-sm sm:text-[15px] whitespace-nowrap shrink-0"
+                className="sync-press hidden sm:flex items-center gap-1.5 min-h-[2.5rem] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-sm sm:text-[0.9375rem] whitespace-nowrap shrink-0"
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
                 {isFrost && (
                   <Snowflake
-                    className="w-[18px] h-[18px] shrink-0"
+                    className="w-[1.125rem] h-[1.125rem] shrink-0"
                     style={{ color: frostColor }}
                     aria-label={frostTitle}
                   />
@@ -245,11 +245,11 @@ export const TopStatusBar: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('phone')}
-            className="sync-press flex items-center gap-2 px-3.5 min-h-[38px] rounded-lg text-sm font-semibold text-white whitespace-nowrap"
+            className="sync-press flex items-center gap-2 px-3.5 min-h-[2.375rem] rounded-lg text-sm font-semibold text-white whitespace-nowrap"
             style={{ backgroundColor: 'var(--sync-success)' }}
           >
-            <PhoneCall className="w-[18px] h-[18px]" />
-            <span className="max-w-[140px] truncate">{activeCall.name}</span>
+            <PhoneCall className="w-[1.125rem] h-[1.125rem]" />
+            <span className="max-w-[8.75rem] truncate">{activeCall.name}</span>
             <span className="tabular-nums opacity-90">{timeString}</span>
           </button>
         ) : (
@@ -257,7 +257,7 @@ export const TopStatusBar: React.FC = () => {
             type="button"
             onClick={() => setCalmScreen(true)}
             title={t.common.tapClockCalm}
-            className="sync-press px-3.5 min-h-[42px] rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center"
+            className="sync-press px-3.5 min-h-[2.625rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center"
           >
             <span
               className="font-display text-2xl font-semibold tracking-tight tabular-nums whitespace-nowrap"
@@ -272,7 +272,7 @@ export const TopStatusBar: React.FC = () => {
       {/* Right Half: Real Bluetooth Name/Battery + Real Wi-Fi Signal + Volume + Day/Night + Passenger Temp */}
       <div
         className={`flex-1 h-full flex items-center justify-end gap-1 sm:gap-1.5 min-w-0 ${
-          activeCall ? 'pl-[112px]' : 'pl-[46px]'
+          activeCall ? 'pl-[7rem]' : 'pl-[3rem]'
         }`}
       >
         {connectedDevice && (
@@ -284,13 +284,13 @@ export const TopStatusBar: React.FC = () => {
                 ? `${connectedDevice.name} · ${connectedDevice.battery}%`
                 : `Connected: ${connectedDevice.name}`
             }
-            className="hidden md:flex items-center gap-1.5 min-h-[40px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            className="hidden md:flex items-center gap-1.5 min-h-[2.5rem] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            <Bluetooth className="w-[18px] h-[18px] shrink-0" style={{ color: 'var(--sync-accent)' }} />
-            <span className="text-[13px] sm:text-sm font-medium max-w-[104px] truncate">{connectedDevice.name}</span>
+            <Bluetooth className="w-[1.125rem] h-[1.125rem] shrink-0" style={{ color: 'var(--sync-accent)' }} />
+            <span className="text-[0.8125rem] sm:text-sm font-medium max-w-[6.5rem] truncate">{connectedDevice.name}</span>
             {connectedDevice.battery >= 0 && (
-              <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold tabular-nums">
+              <span className="inline-flex items-center gap-0.5 text-[0.8125rem] font-semibold tabular-nums">
                 <Battery className="w-4 h-4" />
                 {connectedDevice.battery}%
               </span>
@@ -304,13 +304,13 @@ export const TopStatusBar: React.FC = () => {
             onClick={() => setActiveTab('settings')}
             title={`${cellularStatus.carrier || 'SIM'} ${cellularStatus.networkType} · ${t.common.signal} ${cellularStatus.level}/4`}
             aria-label={`Head unit cellular signal ${cellularStatus.level} of 4`}
-            className="hidden sm:flex items-center gap-1 min-h-[40px] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            className="hidden sm:flex items-center gap-1 min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
             {cellularStatus.networkType && (
-              <span className="text-[11px] font-bold leading-none">{cellularStatus.networkType}</span>
+              <span className="text-[0.6875rem] font-bold leading-none">{cellularStatus.networkType}</span>
             )}
-            <CellSignalIcon level={cellularStatus.level} className="w-[18px] h-4" />
+            <CellSignalIcon level={cellularStatus.level} className="w-[1.125rem] h-4" />
           </button>
         )}
 
@@ -323,13 +323,13 @@ export const TopStatusBar: React.FC = () => {
               : t.common.wifiDisconnected
           }
           aria-label={wifiStatus.connected ? `Wi-Fi signal ${wifiStatus.level} of 4` : 'Wi-Fi disconnected'}
-          className="hidden sm:flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+          className="hidden sm:flex items-center justify-center min-w-[2.5rem] min-h-[2.5rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
           style={{ color: wifiStatus.connected ? 'var(--sync-ink-muted)' : 'var(--sync-ink-subtle)' }}
         >
           {wifiStatus.connected ? (
-            <WifiSignalIcon level={wifiStatus.level} className="w-[18px] h-[18px]" />
+            <WifiSignalIcon level={wifiStatus.level} className="w-[1.125rem] h-[1.125rem]" />
           ) : (
-            <WifiOff className="w-[18px] h-[18px] opacity-55" />
+            <WifiOff className="w-[1.125rem] h-[1.125rem] opacity-55" />
           )}
         </button>
 
@@ -338,13 +338,13 @@ export const TopStatusBar: React.FC = () => {
           onClick={toggleMute}
           aria-label={muted ? t.overlays.unmute : t.overlays.mute}
           title={muted ? t.overlays.unmute : t.overlays.mute}
-          className="sync-press flex items-center gap-1.5 min-w-[42px] min-h-[40px] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+          className="sync-press flex items-center gap-1.5 min-w-[2.625rem] min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
           style={{ color: muted ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
         >
           {muted || volume === 0 ? (
-            <VolumeX className="w-[18px] h-[18px]" />
+            <VolumeX className="w-[1.125rem] h-[1.125rem]" />
           ) : (
-            <Volume2 className="w-[18px] h-[18px]" />
+            <Volume2 className="w-[1.125rem] h-[1.125rem]" />
           )}
           <span className="hidden sm:inline text-sm font-semibold tabular-nums w-6 text-left">
             {muted ? '0' : volume}
@@ -355,10 +355,10 @@ export const TopStatusBar: React.FC = () => {
           type="button"
           onClick={handleThemeQuickToggle}
           aria-label={isDark ? 'Switch to Day mode' : 'Switch to Night mode'}
-          className="sync-press flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+          className="sync-press flex items-center justify-center min-w-[2.5rem] min-h-[2.5rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
           style={{ color: 'var(--sync-ink-muted)' }}
         >
-          {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+          {isDark ? <Sun className="w-[1.125rem] h-[1.125rem]" /> : <Moon className="w-[1.125rem] h-[1.125rem]" />}
         </button>
 
         {settings.showClimateTemps && (
@@ -366,7 +366,7 @@ export const TopStatusBar: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('climate')}
             aria-label="Passenger climate temperature"
-            className="sync-press flex items-center min-h-[40px] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            className="sync-press flex items-center min-h-[2.5rem] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
           >
             <span
               className="text-xl font-semibold tabular-nums"
