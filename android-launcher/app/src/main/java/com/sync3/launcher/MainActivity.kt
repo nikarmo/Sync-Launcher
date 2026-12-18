@@ -82,6 +82,10 @@ class MainActivity : AppCompatActivity() {
     }
     private val appIconCache = HashMap<String, String>()
     private var brightnessObserver: ContentObserver? = null
+    private var volumeObserver: ContentObserver? = null
+    @Volatile private var lastReportedVolLevel: Int = -1
+    @Volatile private var lastReportedVolMuted: Boolean = false
+    @Volatile internal var lastAppVolumeWriteMs: Long = 0L
     @Volatile private var hfpClientProxy: BluetoothProfile? = null
     @Volatile private var a2dpSinkProxy: BluetoothProfile? = null
     private var btProfileListener: BluetoothProfile.ServiceListener? = null
@@ -128,6 +132,12 @@ class MainActivity : AppCompatActivity() {
             "android.bluetooth.headsetclient.extra.NETWORK_SIGNAL_STRENGTH"
         private const val EXTRA_AG_NETWORK_STATUS =
             "android.bluetooth.headsetclient.extra.NETWORK_STATUS"
+
+        // System volume & mute broadcasts (SWC / MCU knob / Android volume panel)
+        private const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+        private const val ACTION_STREAM_MUTE_CHANGED = "android.media.STREAM_MUTE_CHANGED_ACTION"
+        private const val ACTION_MASTER_MUTE_CHANGED = "android.media.MASTER_MUTE_CHANGED_ACTION"
+        private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
 
         // Common aftermarket Android head unit (Hizpo / QF001 / FYT / Topway / MTC) CANBUS climate actions
         private const val CANBUS_ACTION_TEMPERATURE = "com.canbus.temperature"
@@ -308,6 +318,7 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl(LAUNCHER_URL)
 
         registerSystemBrightnessObserver()
+        registerSystemVolumeObserver()
         initBluetoothProxies()
         registerBtAndCanbusReceiver()
 
@@ -323,6 +334,7 @@ class MainActivity : AppCompatActivity() {
         stopDiagnosticSniffer()
         unregisterBtAndCanbusReceiver()
         releaseBluetoothProxies()
+        unregisterSystemVolumeObserver()
         unregisterSystemBrightnessObserver()
         super.onDestroy()
     }
@@ -335,6 +347,7 @@ class MainActivity : AppCompatActivity() {
         }
         notifyWebPhoneDataUpdated()
         notifyWebBrightnessChanged(readSystemBrightnessPercent(), canWriteSystemSettings())
+        syncSystemVolumeToWeb(showOverlay = false, force = true)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -390,11 +403,17 @@ class MainActivity : AppCompatActivity() {
                 ?: return Pair(14, false)
             val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
             val curVol = audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVol)
-            val muted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                audio.isStreamMute(AudioManager.STREAM_MUSIC) || curVol == 0
+            val streamMuted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                audio.isStreamMute(AudioManager.STREAM_MUSIC)
             } else {
-                curVol == 0
+                false
             }
+            val masterMuted = try {
+                audio.javaClass.getMethod("isMasterMute").invoke(audio) as? Boolean == true
+            } catch (_: Exception) {
+                false
+            }
+            val muted = streamMuted || masterMuted || curVol == 0
             val level30 = Math.round((curVol.toFloat() / maxVol.toFloat()) * 30f).coerceIn(0, 30)
             Pair(level30, muted)
         } catch (e: Exception) {
@@ -402,7 +421,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal fun syncSystemVolumeToWeb(showOverlay: Boolean, force: Boolean = false) {
+        val (lvl, muted) = readSystemVolumeState()
+        if (!force && lvl == lastReportedVolLevel && muted == lastReportedVolMuted) {
+            return
+        }
+        lastReportedVolLevel = lvl
+        lastReportedVolMuted = muted
+        notifyWebVolumeChanged(lvl, muted, showOverlay)
+    }
+
     internal fun notifyWebVolumeChanged(level: Int, muted: Boolean, showOverlay: Boolean = true) {
+        lastReportedVolLevel = level
+        lastReportedVolMuted = muted
         if (!::webView.isInitialized) return
         runOnUiThread {
             try {
@@ -488,6 +519,39 @@ class MainActivity : AppCompatActivity() {
             brightnessObserver?.let { contentResolver.unregisterContentObserver(it) }
             brightnessObserver = null
         } catch (e: Exception) {
+            // Ignore
+        }
+    }
+
+    private fun registerSystemVolumeObserver() {
+        try {
+            val (initLvl, initMuted) = readSystemVolumeState()
+            lastReportedVolLevel = initLvl
+            lastReportedVolMuted = initMuted
+
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    super.onChange(selfChange)
+                    val fromExternal = System.currentTimeMillis() - lastAppVolumeWriteMs > 400L
+                    syncSystemVolumeToWeb(showOverlay = fromExternal && !useSystemVolumeUi, force = false)
+                }
+            }
+            contentResolver.registerContentObserver(
+                Settings.System.CONTENT_URI,
+                true,
+                observer
+            )
+            volumeObserver = observer
+        } catch (_: Exception) {
+            // Ignore on restricted ROMs
+        }
+    }
+
+    private fun unregisterSystemVolumeObserver() {
+        try {
+            volumeObserver?.let { contentResolver.unregisterContentObserver(it) }
+            volumeObserver = null
+        } catch (_: Exception) {
             // Ignore
         }
     }
@@ -973,15 +1037,44 @@ class MainActivity : AppCompatActivity() {
             addAction(CANBUS_ACTION_SYU_AIR)
             addAction(CANBUS_ACTION_TW_AIR)
             addAction(CANBUS_ACTION_MTC_AIR)
+            addAction(ACTION_VOLUME_CHANGED)
+            addAction(ACTION_STREAM_MUTE_CHANGED)
+            addAction(ACTION_MASTER_MUTE_CHANGED)
         }
 
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 val action = intent?.action ?: return
-                if (!diagnosticSnifferActive) {
+                val isVolumeAction =
+                    action == ACTION_VOLUME_CHANGED ||
+                    action == ACTION_STREAM_MUTE_CHANGED ||
+                    action == ACTION_MASTER_MUTE_CHANGED
+                if (!diagnosticSnifferActive && !isVolumeAction) {
                     recordDiagnosticIntent("CORE", intent)
                 }
                 when (action) {
+                    ACTION_VOLUME_CHANGED,
+                    ACTION_STREAM_MUTE_CHANGED -> {
+                        val streamType = intent.getIntExtra(
+                            EXTRA_VOLUME_STREAM_TYPE,
+                            AudioManager.STREAM_MUSIC
+                        )
+                        if (streamType == AudioManager.STREAM_MUSIC || streamType == -1) {
+                            val fromExternal =
+                                System.currentTimeMillis() - lastAppVolumeWriteMs > 400L
+                            syncSystemVolumeToWeb(
+                                showOverlay = fromExternal && !useSystemVolumeUi,
+                                force = false
+                            )
+                        }
+                    }
+                    ACTION_MASTER_MUTE_CHANGED -> {
+                        val fromExternal = System.currentTimeMillis() - lastAppVolumeWriteMs > 400L
+                        syncSystemVolumeToWeb(
+                            showOverlay = fromExternal && !useSystemVolumeUi,
+                            force = true
+                        )
+                    }
                     ACTION_HFP_CLIENT_AG_EVENT -> {
                         val dev = getParcelableDevice(intent)
                         val mac = dev?.address
@@ -2363,10 +2456,12 @@ class MainActivity : AppCompatActivity() {
             try {
                 val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     ?: return
+                activity.lastAppVolumeWriteMs = System.currentTimeMillis()
                 val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                 val target = Math.round((level0To30.coerceIn(0, 30) / 30f) * maxVol).coerceIn(0, maxVol)
                 val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, flags)
+                activity.syncSystemVolumeToWeb(showOverlay = false, force = true)
             } catch (e: Exception) {
                 // Ignore if device restricts volume
             }
@@ -2377,11 +2472,14 @@ class MainActivity : AppCompatActivity() {
             return try {
                 val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     ?: return false
+                activity.lastAppVolumeWriteMs = System.currentTimeMillis()
                 val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, flags)
                 }
-                activity.readSystemVolumeState().second
+                val (_, muted) = activity.readSystemVolumeState()
+                activity.syncSystemVolumeToWeb(showOverlay = false, force = true)
+                muted
             } catch (e: Exception) {
                 false
             }
@@ -2393,10 +2491,12 @@ class MainActivity : AppCompatActivity() {
             try {
                 val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     ?: return
+                activity.lastAppVolumeWriteMs = System.currentTimeMillis()
                 val direction =
                     if (delta > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
                 val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, flags)
+                activity.syncSystemVolumeToWeb(showOverlay = false, force = true)
             } catch (e: Exception) {
                 // Ignore if device restricts stream volume adjustment
             }

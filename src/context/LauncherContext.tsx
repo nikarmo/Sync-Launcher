@@ -1578,38 +1578,51 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const toggleMute = useCallback(() => {
     if (isAndroidApk) {
       const nextMuted = toggleNativeAndroidMute();
-      setMuted((m) => (nextMuted !== null ? nextMuted : !m));
+      const latest = getNativeSystemVolume();
+      if (latest) {
+        setVolume(latest.level);
+        setMuted(latest.muted);
+      } else {
+        setMuted((m) => (nextMuted !== null ? nextMuted : !m));
+      }
     } else {
       setMuted((m) => !m);
     }
     showVolumeRing();
   }, [isAndroidApk, showVolumeRing]);
 
-  // Sync initial Android STREAM_MUSIC volume & listen for hardware SWC volume button events
+  // Sync initial Android STREAM_MUSIC volume & listen for live system/SWC volume & mute updates
   useEffect(() => {
     if (!isAndroidApk) return;
-    const initial = getNativeSystemVolume();
-    if (initial) {
-      setVolume(initial.level);
-      setMuted(initial.muted);
-    }
+    const syncOnce = () => {
+      const latest = getNativeSystemVolume();
+      if (!latest) return;
+      setVolume((prev) => (prev === latest.level ? prev : latest.level));
+      setMuted((prev) => (prev === latest.muted ? prev : latest.muted));
+    };
+    syncOnce();
     const handleNativeVolume = (e: Event) => {
       const detail = (
         e as CustomEvent<{ level?: number; muted?: boolean; showOverlay?: boolean }>
       ).detail;
       if (!detail) return;
       if (typeof detail.level === 'number') {
-        setVolume(Math.max(0, Math.min(30, Math.round(detail.level))));
+        const clamped = Math.max(0, Math.min(30, Math.round(detail.level)));
+        setVolume((prev) => (prev === clamped ? prev : clamped));
       }
       if (typeof detail.muted === 'boolean') {
-        setMuted(detail.muted);
+        setMuted((prev) => (prev === detail.muted ? prev : detail.muted!));
       }
       if (detail.showOverlay !== false) {
         showVolumeRing();
       }
     };
     window.addEventListener('sync3-android-volume', handleNativeVolume);
-    return () => window.removeEventListener('sync3-android-volume', handleNativeVolume);
+    const volPollId = window.setInterval(syncOnce, 1500);
+    return () => {
+      window.removeEventListener('sync3-android-volume', handleNativeVolume);
+      window.clearInterval(volPollId);
+    };
   }, [isAndroidApk, showVolumeRing]);
 
   useEffect(() => {

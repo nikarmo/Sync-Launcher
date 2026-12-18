@@ -82,7 +82,9 @@
   /* Optional Ford Sync 3.4 MY20 Gradient Skins (selectable in Settings → Sync Theme) */
   [data-skin="sync34-my20"],
   [data-skin="sync34-my20-oled"],
-  [data-skin="sync34-my20-navy-oled"] {
+  [data-skin="sync34-my20-navy-oled"],
+  [data-skin="sync34-my20-black"],
+  [data-skin="sync34-my20-black-navy"] {
     --sync-canvas: #cddff2;
     --sync-canvas-deep: #bdd3ec;
     --sync-canvas-bg: radial-gradient(
@@ -241,7 +243,8 @@
   }
 
   /* Sync 3.4 MY20 Dark Navy Day Dock (clean white active tab with sky glow & side shadow) */
-  [data-skin="sync34-my20-navy-oled"] {
+  [data-skin="sync34-my20-navy-oled"],
+  [data-skin="sync34-my20-black-navy"] {
     --sync-dock-bg: linear-gradient(180deg, #122d5e 0%, #0b1f45 55%, #071533 100%);
     --sync-dock-active-bg: #f6f9fd;
     --sync-dock-ink: #edf4fc;
@@ -359,6 +362,168 @@
       rgba(0, 3, 12, 0) 100%
     );
     --sync-dock-inset: inset 0 1px 0 rgba(120, 184, 255, 0.18);
+  }
+
+  /* Sync 3.4 MY20 Pure Black Day Dock (crisp monochrome matte black dock + white active tab) */
+  [data-skin="sync34-my20-black"] {
+    --sync-dock-bg: linear-gradient(180deg, #161619 0%, #0b0b0d 60%, #050506 100%);
+    --sync-dock-active-bg: #f6f7f9;
+    --sync-dock-ink: #e5e7eb;
+    --sync-dock-active-ink: #111317;
+    --sync-dock-border: rgba(255, 255, 255, 0.12);
+    --sync-dock-top-border: #232327;
+    --sync-dock-glow: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      #ffffff 50%,
+      rgba(255, 255, 255, 0.55) 100%
+    );
+    --sync-dock-glow-shadow: 0 -1px 6px rgba(255, 255, 255, 0.3);
+    --sync-dock-upward-glow: none;
+    --sync-dock-side-shadow-left: linear-gradient(
+      270deg,
+      rgba(0, 0, 0, 0.7) 0%,
+      rgba(0, 0, 0, 0.3) 45%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    --sync-dock-side-shadow-right: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.7) 0%,
+      rgba(0, 0, 0, 0.3) 45%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    --sync-dock-inset: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  /* Sync 3.4 MY20 Pure Pitch-Black OLED Dark Mode (zero navy blue gradients) */
+  .dark[data-skin="sync34-my20-black"] {
+    --sync-canvas: #000000;
+    --sync-canvas-deep: #000000;
+    --sync-canvas-bg: #000000;
+    --sync-surface: #050506;
+    --sync-surface-raised: #111114;
+    --sync-surface-subtle: #0b0b0d;
+    --sync-panel-bg: #050506;
+    --sync-panel-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    --sync-bar: #000000;
+    --sync-bar-bg: #000000;
+    --sync-border: #1d1d21;
+    --sync-border-strong: #2d2d34;
+    --sync-ink: #f5f5f7;
+    --sync-ink-muted: #9a9aa3;
+    --sync-ink-subtle: #666670;
+
+    --sync-accent: #2284eb;
+    --sync-accent-hover: #3795f8;
+    --sync-accent-soft: #14171d;
+    --sync-progress-track: #26262c;
+    --sync-progress-fill: #e5e7eb;
+    --sync-accent-bg: #1e7ae0;
+
+    /* Pure #000000 Pitch-Black OLED Bottom Dock with subtle graphite active tab & white top highlight */
+    --sync-dock-bg: #000000;
+    --sync-dock-active-bg: linear-gradient(180deg, #1b1b20 0%, #0d0d10 62%, #050506 100%);
+    --sync-dock-ink: #8e8e98;
+    --sync-dock-active-ink: #ffffff;
+    --sync-dock-border: #19191d;
+    --sync-dock-top-border: #1f1f24;
+    --sync-dock-glow: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.35) 0%,
+      #ffffff 50%,
+      rgba(255, 255, 255, 0.35) 100%
+    );
+    --sync-dock-glow-shadow: 0 -1px 8px rgba(255, 255, 255, 0.42);
+    --sync-dock-upward-glow: radial-gradient(
+      ellipse 56% 100% at 50% 100%,
+      rgba(255, 255, 255, 0.1) 0%,
+      rgba(255, 255, 255, 0.03) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    --sync-dock-side-shadow-left: none;
+    --sync-dock-side-shadow-right: none;
+    --sync-dock-inset: none;
+  }
+
+  /* Sync 3.4 MY20 Pitch-Black OLED + Dark Navy Dock & Signature Blue Glows */
+  .dark[data-skin="sync34-my20-black-navy"] {
+    --sync-canvas: #000000;
+    --sync-canvas-deep: #000000;
+    --sync-canvas-bg: #000000;
+    --sync-surface: #050506;
+    --sync-surface-raised: #111115;
+    --sync-surface-subtle: #0a0a0d;
+    --sync-panel-bg: #050506;
+    --sync-panel-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    --sync-bar: #000000;
+    --sync-bar-bg: #000000;
+    --sync-border: #1e2128;
+    --sync-border-strong: #2e3442;
+    --sync-ink: #f5f7fa;
+    --sync-ink-muted: #9aa2b0;
+    --sync-ink-subtle: #666e7d;
+
+    --sync-accent: #1f82eb;
+    --sync-accent-hover: #3394fa;
+    --sync-accent-soft: #0c1b30;
+    --sync-progress-track: #262932;
+    --sync-progress-fill: #52c4f6;
+    --sync-accent-bg:
+      linear-gradient(
+        152deg,
+        rgba(74, 176, 255, 0.44) 0%,
+        rgba(48, 148, 246, 0.32) 44%,
+        rgba(8, 36, 86, 0.08) 45%,
+        rgba(6, 26, 68, 0.22) 100%
+      ),
+      linear-gradient(180deg, #1a69c0 0%, #104692 54%, #0a326f 100%);
+
+    /* Deep Dark Navy MY20 Bottom Dock with Cobalt Active Tab & Cyan Upward Glow */
+    --sync-dock-bg: linear-gradient(180deg, #0d2347 0%, #061329 58%, #020812 100%);
+    --sync-dock-active-bg:
+      linear-gradient(
+        166deg,
+        rgba(74, 176, 255, 0.44) 0%,
+        rgba(48, 148, 246, 0.32) 39.6%,
+        rgba(8, 36, 86, 0.08) 40.4%,
+        rgba(6, 26, 68, 0.22) 100%
+      ),
+      linear-gradient(180deg, #1a69c0 0%, #104692 54%, #0a326f 100%);
+    --sync-dock-ink: #b2ccf0;
+    --sync-dock-active-ink: #ffffff;
+    --sync-dock-border: rgba(114, 178, 255, 0.16);
+    --sync-dock-top-border: #193a6b;
+    --sync-dock-glow: linear-gradient(
+      90deg,
+      #42abff 0%,
+      #78d2ff 50%,
+      #42abff 100%
+    );
+    --sync-dock-glow-shadow:
+      0 -2px 12px rgba(72, 184, 255, 0.78),
+      0 1px 8px rgba(72, 184, 255, 0.54);
+    --sync-dock-upward-glow: radial-gradient(
+      ellipse 68% 100% at 50% 100%,
+      rgba(56, 156, 255, 0.40) 0%,
+      rgba(28, 102, 212, 0.20) 44%,
+      rgba(14, 58, 138, 0.06) 76%,
+      rgba(10, 40, 100, 0) 100%
+    );
+    --sync-dock-side-shadow-left: linear-gradient(
+      270deg,
+      rgba(0, 0, 0, 0.8) 0%,
+      rgba(0, 3, 12, 0.44) 38%,
+      rgba(0, 3, 12, 0.12) 72%,
+      rgba(0, 3, 12, 0) 100%
+    );
+    --sync-dock-side-shadow-right: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.8) 0%,
+      rgba(0, 3, 12, 0.44) 38%,
+      rgba(0, 3, 12, 0.12) 72%,
+      rgba(0, 3, 12, 0) 100%
+    );
+    --sync-dock-inset: inset 0 1px 0 rgba(120, 184, 255, 0.2);
   }
 
   /* Optional Sync 3 Skin Variants (selectable in Settings) */
@@ -653,6 +818,100 @@ html.dark[data-skin^="sync34-my20"] main .sync-my20-joined > .sync-press:last-ch
 }
 html.dark[data-skin^="sync34-my20"] main .sync-my20-joined > .sync-press:not(:last-child) {
   border-right-color: rgba(114, 174, 248, 0.28) !important;
+}
+
+/* MY20 Pure Black OLED Night Overrides: strip all navy/blue glass tints for pitch-black monochrome */
+html.dark[data-skin="sync34-my20-black"] main .sync-press[style*="var(--sync-surface-subtle)"],
+html.dark[data-skin="sync34-my20-black"] main .sync-press[style*="var(--sync-surface);"],
+html.dark[data-skin="sync34-my20-black"] main .sync-panel.sync-press,
+html.dark[data-skin="sync34-my20-black-navy"] main .sync-press[style*="var(--sync-surface-subtle)"],
+html.dark[data-skin="sync34-my20-black-navy"] main .sync-press[style*="var(--sync-surface);"],
+html.dark[data-skin="sync34-my20-black-navy"] main .sync-panel.sync-press {
+  background-color: #08080a !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.045) 0%,
+    rgba(255, 255, 255, 0.01) 55%,
+    rgba(0, 0, 0, 0) 100%
+  ) !important;
+  border-top-color: #27272d !important;
+  border-left-color: #1c1c21 !important;
+  border-right-color: #1c1c21 !important;
+  border-bottom-color: #151519 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+html.dark[data-skin="sync34-my20-black"] main .sync-press[style*="var(--sync-surface-raised)"],
+html.dark[data-skin="sync34-my20-black-navy"] main .sync-press[style*="var(--sync-surface-raised)"] {
+  background-color: rgba(12, 12, 14, 0.92) !important;
+  background-image: none !important;
+  border-top-color: #2d2d34 !important;
+  border-left-color: #222228 !important;
+  border-right-color: #222228 !important;
+  border-bottom-color: #1a1a1f !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 3px 10px rgba(0, 0, 0, 0.7) !important;
+}
+
+html.dark[data-skin="sync34-my20-black"] main .sync-press[style*="background-color: var(--sync-accent);"],
+html.dark[data-skin="sync34-my20-black"] main .sync-press[style$="background-color: var(--sync-accent)"] {
+  background-color: #1c78dc !important;
+  background-image: none !important;
+  border-top-color: rgba(130, 200, 255, 0.55) !important;
+  border-left-color: rgba(74, 158, 246, 0.35) !important;
+  border-right-color: rgba(74, 158, 246, 0.35) !important;
+  border-bottom-color: rgba(24, 90, 170, 0.5) !important;
+  box-shadow: none !important;
+}
+
+html.dark[data-skin="sync34-my20-black"] main .sync-press[style*="var(--sync-accent-soft)"] {
+  background-color: #141418 !important;
+  background-image: none !important;
+  border-top-color: #4a4a55 !important;
+  border-left-color: #2f2f37 !important;
+  border-right-color: #2f2f37 !important;
+  border-bottom-color: #232329 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+html.dark[data-skin="sync34-my20-black"] main .sync-press[style*="var(--sync-surface"]:active,
+html.dark[data-skin="sync34-my20-black"] main .sync-panel.sync-press:active {
+  background-color: #1b1b20 !important;
+  background-image: none !important;
+  border-top-color: #52525e !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Black + Navy OLED: keep pitch-black cards, with crisp cyan top glow on active/pressed/selected items */
+html.dark[data-skin="sync34-my20-black-navy"] main .sync-press[style*="var(--sync-accent-soft)"] {
+  background-color: #0b0e14 !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(66, 171, 255, 0.16) 0%,
+    rgba(16, 48, 102, 0.06) 55%,
+    rgba(0, 0, 0, 0) 100%
+  ) !important;
+  border-top-color: rgba(108, 198, 255, 0.78) !important;
+  border-left-color: rgba(68, 148, 240, 0.32) !important;
+  border-right-color: rgba(68, 148, 240, 0.32) !important;
+  border-bottom-color: #1c222e !important;
+  box-shadow:
+    inset 0 1px 0 rgba(140, 216, 255, 0.36),
+    0 -1px 8px rgba(56, 156, 255, 0.16) !important;
+}
+
+html.dark[data-skin="sync34-my20-black"] main .sync-my20-joined > .sync-press:first-child,
+html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-press:first-child {
+  border-left-color: #1c1c21 !important;
+}
+html.dark[data-skin="sync34-my20-black"] main .sync-my20-joined > .sync-press:last-child,
+html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-press:last-child {
+  border-right-color: #1c1c21 !important;
+}
+html.dark[data-skin="sync34-my20-black"] main .sync-my20-joined > .sync-press:not(:last-child),
+html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-press:not(:last-child) {
+  border-right-color: #25252c !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

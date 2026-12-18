@@ -114,10 +114,8 @@ export const TopStatusBar: React.FC = () => {
     updateSettings({ themeMode: isDark ? 'day' : 'night' });
   };
 
-  const isMy20Skin =
-    settings.skin === 'sync34-my20' ||
-    settings.skin === 'sync34-my20-oled' ||
-    settings.skin === 'sync34-my20-navy-oled';
+  const isMy20Skin = settings.skin.startsWith('sync34-my20');
+  const isPureBlackMy20 = settings.skin === 'sync34-my20-black';
 
   return (
     <header
@@ -153,8 +151,12 @@ export const TopStatusBar: React.FC = () => {
                     background:
                       activeTab === 'home'
                         ? isDark
-                          ? 'linear-gradient(180deg, rgba(24, 98, 198, 0.14) 0%, rgba(36, 132, 240, 0.28) 100%)'
-                          : 'linear-gradient(180deg, rgba(20, 108, 212, 0.04) 0%, rgba(20, 108, 212, 0.13) 100%)'
+                          ? isPureBlackMy20
+                            ? 'linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.11) 100%)'
+                            : 'linear-gradient(180deg, rgba(24, 98, 198, 0.14) 0%, rgba(36, 132, 240, 0.28) 100%)'
+                          : isPureBlackMy20
+                            ? 'linear-gradient(180deg, rgba(17, 17, 19, 0.04) 0%, rgba(17, 17, 19, 0.11) 100%)'
+                            : 'linear-gradient(180deg, rgba(20, 108, 212, 0.04) 0%, rgba(20, 108, 212, 0.13) 100%)'
                         : 'transparent',
                     borderColor: 'var(--sync-border)',
                     color:
@@ -163,7 +165,9 @@ export const TopStatusBar: React.FC = () => {
                           ? '#ffffff'
                           : 'var(--sync-accent)'
                         : isDark
-                          ? '#d5e4f7'
+                          ? isPureBlackMy20
+                            ? '#c4c4ca'
+                            : '#d5e4f7'
                           : 'var(--sync-ink-muted)',
                   }
                 : {
@@ -191,7 +195,9 @@ export const TopStatusBar: React.FC = () => {
                     ? 'var(--sync-dock-glow, #52bfff)'
                     : 'var(--sync-accent)',
                   boxShadow: isDark
-                    ? '0 -2px 10px rgba(72, 184, 255, 0.72)'
+                    ? isPureBlackMy20
+                      ? '0 -2px 10px rgba(255, 255, 255, 0.42)'
+                      : '0 -2px 10px rgba(72, 184, 255, 0.72)'
                     : 'none',
                 }}
               />

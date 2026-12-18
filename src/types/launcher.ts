@@ -54,6 +54,8 @@ export type SkinVariant =
   | 'sync34-my20'
   | 'sync34-my20-oled'
   | 'sync34-my20-navy-oled'
+  | 'sync34-my20-black'
+  | 'sync34-my20-black-navy'
   | 'performance'
   | 'lincoln';
 export type IconStyle = 'modern' | 'sync34' | 'sync34-my20';

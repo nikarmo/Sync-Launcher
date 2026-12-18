@@ -867,6 +867,20 @@ export const SettingsScreen: React.FC = () => {
                       showDockStrip: true,
                     },
                     {
+                      id: 'sync34-my20-black',
+                      swatchBg: '#000000',
+                      dockPreview:
+                        'linear-gradient(90deg, #242429 0%, #242429 34%, #000000 34%, #000000 100%)',
+                      showDockStrip: true,
+                    },
+                    {
+                      id: 'sync34-my20-black-navy',
+                      swatchBg: '#000000',
+                      dockPreview:
+                        'linear-gradient(90deg, #2082ea 0%, #145bb8 34%, #0b2047 34%, #051128 100%)',
+                      showDockStrip: true,
+                    },
+                    {
                       id: 'performance',
                       swatchBg: '#c8252b',
                       dockPreview: '#18181b',
