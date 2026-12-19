@@ -27,9 +27,9 @@ export const ClimateScreen: React.FC = () => {
       : 'var(--sync-cool)';
 
   return (
-    <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3 overflow-hidden">
+    <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 overflow-y-auto md:overflow-hidden">
       {/* DRIVER ZONE (Left) */}
-      <section className="sync-panel md:col-span-3 rounded-xl p-3 flex flex-col items-center justify-between gap-2">
+      <section className="sync-panel md:col-span-3 rounded-xl p-3 flex flex-col items-center justify-between gap-2 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
           {t.climate.driverZone}
         </span>
@@ -150,7 +150,7 @@ export const ClimateScreen: React.FC = () => {
       </section>
 
       {/* CENTER HVAC CONTROLS & AIRFLOW */}
-      <section className="sync-panel md:col-span-6 rounded-xl p-3 flex flex-col justify-between gap-2.5">
+      <section className="sync-panel md:col-span-6 rounded-xl p-3 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         {/* Top Row: Power, Auto, A/C, Max A/C, Dual */}
         <div className="grid grid-cols-5 gap-1.5">
           <button
@@ -365,7 +365,7 @@ export const ClimateScreen: React.FC = () => {
       </section>
 
       {/* PASSENGER ZONE (Right) */}
-      <section className="sync-panel md:col-span-3 rounded-xl p-3 flex flex-col items-center justify-between gap-2">
+      <section className="sync-panel md:col-span-3 rounded-xl p-3 flex flex-col items-center justify-between gap-2 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
           {t.climate.passengerZone}
         </span>

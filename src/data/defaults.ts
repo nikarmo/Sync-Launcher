@@ -430,4 +430,10 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   },
   homeHidePhoneCard: false,
   autoResumeNetRadio: false,
+  autoSwitchCallToSpeaker: false,
+  autoStartEnabled: false,
+  autoStartPackages: [],
+  autoStartReturnToLauncher: true,
+  autoStartReturnDelaySec: 4,
+  autoStartResumeMedia: false,
 };

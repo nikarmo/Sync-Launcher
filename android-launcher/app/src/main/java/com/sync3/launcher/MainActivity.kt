@@ -69,6 +69,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.zip.ZipFile
 
 class MainActivity : AppCompatActivity() {
 
@@ -98,12 +99,27 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var diagnosticSnifferActive: Boolean = false
     private var diagnosticReceiver: BroadcastReceiver? = null
     private val customDiagnosticActions = linkedSetOf<String>()
+    private val discoveredDiagnosticActions = linkedSetOf<String>()
     private var settingsPollHandler: Handler? = null
     private var settingsPollRunnable: Runnable? = null
     private var lastWatchedSettingsSnapshot: Map<String, String> = emptyMap()
+    private var lastAudioStateSnapshot: String = ""
+    private var lastGetpropSnapshot: Map<String, String> = emptyMap()
     @Volatile internal var lastAppBrightnessWriteMs: Long = 0L
     @Volatile internal var useSystemVolumeUi: Boolean = false
         private set
+    @Volatile internal var autoSwitchCallToSpeaker: Boolean = false
+        private set
+    @Volatile private var lastAutoSpeakerSwitchMs: Long = 0L
+    @Volatile private var autoStartEnabled: Boolean = false
+    @Volatile private var autoStartReturnToLauncher: Boolean = true
+    @Volatile private var autoStartReturnDelaySec: Int = 4
+    @Volatile private var autoStartResumeMedia: Boolean = false
+    @Volatile private var autoStartPackages: List<String> = emptyList()
+    @Volatile private var autoStartInProgress: Boolean = false
+    @Volatile private var lastScreenOffMs: Long = 0L
+    @Volatile private var lastAutoStartRunMs: Long = 0L
+    private val autoStartHandler = Handler(Looper.getMainLooper())
 
     companion object {
         private const val LAUNCHER_HOST = "appassets.androidplatform.net"
@@ -111,6 +127,8 @@ class MainActivity : AppCompatActivity() {
         private const val PERMISSIONS_REQUEST_CODE = 1001
         private const val PREFS_NAME = "sync3_launcher_prefs"
         private const val KEY_USE_SYSTEM_VOLUME_UI = "use_system_volume_ui"
+        private const val KEY_AUTO_SWITCH_CALL_SPEAKER = "auto_switch_call_to_speaker"
+        private const val KEY_AUTOSTART_JSON = "auto_start_config_json"
 
         // Android hidden head-unit Bluetooth profiles (Sink / HFP Client)
         private const val PROFILE_A2DP_SINK = 11
@@ -120,6 +138,10 @@ class MainActivity : AppCompatActivity() {
             "android.bluetooth.headsetclient.profile.action.AG_EVENT"
         private const val ACTION_HFP_CLIENT_CONN_CHANGED =
             "android.bluetooth.headsetclient.profile.action.CONNECTION_STATE_CHANGED"
+        private const val ACTION_HFP_CLIENT_CALL_CHANGED =
+            "android.bluetooth.headsetclient.profile.action.CALL_CHANGED"
+        private const val ACTION_HFP_CLIENT_AUDIO_STATE_CHANGED =
+            "android.bluetooth.headsetclient.profile.action.AUDIO_STATE_CHANGED"
         private const val ACTION_A2DP_SINK_CONN_CHANGED =
             "android.bluetooth.a2dp-sink.profile.action.CONNECTION_STATE_CHANGED"
         private const val ACTION_BT_BATTERY_CHANGED =
@@ -225,16 +247,141 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal fun updateAutoSwitchCallToSpeaker(enabled: Boolean) {
+        autoSwitchCallToSpeaker = enabled
+        try {
+            getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_AUTO_SWITCH_CALL_SPEAKER, enabled)
+                .apply()
+        } catch (e: Exception) {
+            // Ignore preference write issues
+        }
+    }
+
+    internal fun updateAutoStartConfigJson(rawJson: String) {
+        parseAndApplyAutoStartJson(rawJson)
+        try {
+            getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_AUTOSTART_JSON, rawJson)
+                .apply()
+        } catch (_: Exception) {
+            // Ignore preference write issues
+        }
+    }
+
+    private fun parseAndApplyAutoStartJson(rawJson: String?) {
+        if (rawJson.isNullOrBlank()) return
+        try {
+            val obj = JSONObject(rawJson)
+            autoStartEnabled = obj.optBoolean("enabled", false)
+            autoStartReturnToLauncher = obj.optBoolean("returnToLauncher", true)
+            autoStartReturnDelaySec = obj.optInt("returnDelaySec", 4).coerceIn(1, 15)
+            autoStartResumeMedia = obj.optBoolean("resumeMedia", false)
+            val arr = obj.optJSONArray("packages")
+            val pkgs = mutableListOf<String>()
+            if (arr != null) {
+                for (i in 0 until minOf(arr.length(), 6)) {
+                    val pkg = arr.optString(i, "").trim()
+                    if (pkg.isNotEmpty() && pkg != packageName) {
+                        pkgs.add(pkg)
+                    }
+                }
+            }
+            autoStartPackages = pkgs
+        } catch (_: Exception) {
+            // Ignore malformed auto-start config
+        }
+    }
+
+    internal fun runAutoStartSequence(trigger: String, forceManual: Boolean = false): Boolean {
+        if (!forceManual && !autoStartEnabled) return false
+        if (autoStartInProgress) return false
+        val pkgs = autoStartPackages
+        val resumeMedia = autoStartResumeMedia
+        val returnToLauncher = autoStartReturnToLauncher
+        val returnDelayMs = autoStartReturnDelaySec.coerceIn(1, 15) * 1000L
+        if (pkgs.isEmpty() && !resumeMedia) return false
+
+        autoStartInProgress = true
+        lastAutoStartRunMs = System.currentTimeMillis()
+        val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+        appendDiagnosticLine(
+            "[$ts] [AUTOSTART] Trigger=$trigger pkgs=${pkgs.joinToString(",")} resumeMedia=$resumeMedia return=${returnToLauncher}(${autoStartReturnDelaySec}s)"
+        )
+
+        var launchedCount = 0
+        var delayMs = if (forceManual) 150L else 1800L
+        for (pkg in pkgs) {
+            val launchAt = delayMs
+            autoStartHandler.postDelayed({
+                try {
+                    val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+                    if (launchIntent != null) {
+                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launchIntent)
+                    }
+                } catch (_: Exception) {}
+            }, launchAt)
+            launchedCount++
+            delayMs += 1300L
+        }
+
+        if (resumeMedia) {
+            val mediaDelay = delayMs + 500L
+            autoStartHandler.postDelayed({
+                try {
+                    val controller = getPrimaryMediaController()
+                    if (controller != null) {
+                        controller.transportControls.play()
+                    } else {
+                        dispatchFallbackMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+                    }
+                } catch (_: Exception) {}
+            }, mediaDelay)
+        }
+
+        val finishDelay = if (launchedCount > 0 && returnToLauncher) {
+            delayMs + returnDelayMs
+        } else {
+            delayMs + 600L
+        }
+
+        if (launchedCount > 0 && returnToLauncher) {
+            autoStartHandler.postDelayed({
+                try {
+                    val backIntent = Intent(this, MainActivity::class.java).apply {
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        )
+                    }
+                    startActivity(backIntent)
+                } catch (_: Exception) {}
+                autoStartInProgress = false
+            }, finishDelay)
+        } else {
+            autoStartHandler.postDelayed({
+                autoStartInProgress = false
+            }, finishDelay)
+        }
+        return true
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        useSystemVolumeUi = try {
+        val prefs = try {
             getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(KEY_USE_SYSTEM_VOLUME_UI, false)
         } catch (e: Exception) {
-            false
+            null
         }
+        useSystemVolumeUi = prefs?.getBoolean(KEY_USE_SYSTEM_VOLUME_UI, false) ?: false
+        autoSwitchCallToSpeaker = prefs?.getBoolean(KEY_AUTO_SWITCH_CALL_SPEAKER, false) ?: false
+        parseAndApplyAutoStartJson(prefs?.getString(KEY_AUTOSTART_JSON, null))
 
         enableFullscreenImmersiveMode()
         requestStartupPermissionsIfNeeded()
@@ -321,6 +468,9 @@ class MainActivity : AppCompatActivity() {
         registerSystemVolumeObserver()
         initBluetoothProxies()
         registerBtAndCanbusReceiver()
+        if (autoStartEnabled) {
+            runAutoStartSequence(trigger = "COLD_BOOT", forceManual = false)
+        }
 
         // Prevent the Back key from exiting the Home Launcher
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -331,6 +481,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
         unregisterBtAndCanbusReceiver()
         releaseBluetoothProxies()
@@ -773,6 +924,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun openNativeHeadUnitPhone(): Boolean {
         val knownHeadUnitBtPackages = listOf(
+            "com.qf.bluetooth",
             "com.syu.bt",
             "com.tw.bt",
             "com.microntek.bluetooth",
@@ -796,6 +948,88 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return openDialIntent("tel:")
+    }
+
+    internal fun findNativeDspPackage(): String {
+        val candidates = listOf(
+            "com.qf.soundeffect",
+            "com.carsyso.soundeffect",
+            "com.syu.eq",
+            "com.tw.eq",
+            "com.microntek.eq",
+            "com.ts.eq",
+            "com.xyauto.eq",
+            "com.android.musicfx"
+        )
+        for (pkg in candidates) {
+            try {
+                packageManager.getPackageInfo(pkg, 0)
+                return pkg
+            } catch (_: Exception) {
+                // Not installed, try next
+            }
+        }
+        return ""
+    }
+
+    @Suppress("DEPRECATION")
+    internal fun openNativeDspEqualizer(): Boolean {
+        val candidates = listOf(
+            "com.qf.soundeffect",
+            "com.carsyso.soundeffect",
+            "com.syu.eq",
+            "com.tw.eq",
+            "com.microntek.eq",
+            "com.ts.eq",
+            "com.xyauto.eq",
+            "com.android.musicfx"
+        )
+        for (pkg in candidates) {
+            try {
+                val launch = packageManager.getLaunchIntentForPackage(pkg)
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launch)
+                    return true
+                }
+                // OEM head-unit DSP apps often hide their launcher icon; fall back to first exported activity
+                val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    packageManager.getPackageInfo(
+                        pkg,
+                        PackageManager.PackageInfoFlags.of(PackageManager.GET_ACTIVITIES.toLong())
+                    )
+                } else {
+                    packageManager.getPackageInfo(pkg, PackageManager.GET_ACTIVITIES)
+                }
+                val targetActivity = pkgInfo.activities?.firstOrNull { act ->
+                    act.enabled && (act.exported || act.name.contains("Main", ignoreCase = true) || act.name.contains("Eq", ignoreCase = true))
+                } ?: pkgInfo.activities?.firstOrNull { it.enabled }
+                if (targetActivity != null) {
+                    val explicit = Intent().apply {
+                        component = ComponentName(pkg, targetActivity.name)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(explicit)
+                    return true
+                }
+            } catch (_: Exception) {
+                // Try next DSP package
+            }
+        }
+        return try {
+            val panel = Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+                putExtra(android.media.audiofx.AudioEffect.EXTRA_PACKAGE_NAME, packageName)
+                putExtra(
+                    android.media.audiofx.AudioEffect.EXTRA_CONTENT_TYPE,
+                    android.media.audiofx.AudioEffect.CONTENT_TYPE_MUSIC
+                )
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(panel)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     internal fun getPrimaryMediaController(): MediaController? {
@@ -1040,6 +1274,14 @@ class MainActivity : AppCompatActivity() {
             addAction(ACTION_VOLUME_CHANGED)
             addAction(ACTION_STREAM_MUTE_CHANGED)
             addAction(ACTION_MASTER_MUTE_CHANGED)
+            addAction(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+            addAction(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED)
+            addAction(ACTION_HFP_CLIENT_CALL_CHANGED)
+            addAction(ACTION_HFP_CLIENT_AUDIO_STATE_CHANGED)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction("com.qf.action.ACC_ON")
+            addAction("com.qf.action.WAKEUP")
         }
 
         val receiver = object : BroadcastReceiver() {
@@ -1053,6 +1295,55 @@ class MainActivity : AppCompatActivity() {
                     recordDiagnosticIntent("CORE", intent)
                 }
                 when (action) {
+                    Intent.ACTION_SCREEN_OFF -> {
+                        lastScreenOffMs = System.currentTimeMillis()
+                    }
+                    Intent.ACTION_SCREEN_ON,
+                    "com.qf.action.ACC_ON",
+                    "com.qf.action.WAKEUP" -> {
+                        val nowMs = System.currentTimeMillis()
+                        val sleptMs = if (lastScreenOffMs > 0L) nowMs - lastScreenOffMs else 60_000L
+                        val sinceLastRun = nowMs - lastAutoStartRunMs
+                        if (autoStartEnabled && sleptMs >= 12_000L && sinceLastRun >= 45_000L) {
+                            runAutoStartSequence(trigger = "WAKE:$action", forceManual = false)
+                        }
+                    }
+                    TelephonyManager.ACTION_PHONE_STATE_CHANGED -> {
+                        val callState = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
+                        if (callState == TelephonyManager.EXTRA_STATE_OFFHOOK && autoSwitchCallToSpeaker) {
+                            maybeAutoSwitchCallToSpeaker("PHONE_STATE_OFFHOOK")
+                        }
+                    }
+                    AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED -> {
+                        val scoState = intent.getIntExtra(
+                            AudioManager.EXTRA_SCO_AUDIO_STATE,
+                            AudioManager.SCO_AUDIO_STATE_DISCONNECTED
+                        )
+                        if (scoState == AudioManager.SCO_AUDIO_STATE_CONNECTED && autoSwitchCallToSpeaker) {
+                            maybeAutoSwitchCallToSpeaker("SCO_CONNECTED")
+                        }
+                    }
+                    ACTION_HFP_CLIENT_AUDIO_STATE_CHANGED -> {
+                        val audioState = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, 0)
+                        // STATE_AUDIO_CONNECTED == 2 in BluetoothHeadsetClient
+                        if (audioState == 2 && autoSwitchCallToSpeaker) {
+                            maybeAutoSwitchCallToSpeaker("HFP_AUDIO_CONNECTED")
+                        }
+                    }
+                    ACTION_HFP_CLIENT_CALL_CHANGED -> {
+                        if (autoSwitchCallToSpeaker) {
+                            try {
+                                val callObj = intent.extras?.get("android.bluetooth.headsetclient.extra.CALL")
+                                val stateVal = callObj?.javaClass?.getMethod("getState")?.invoke(callObj) as? Int
+                                // CALL_STATE_ACTIVE == 0 in BluetoothHeadsetClientCall
+                                if (stateVal == 0) {
+                                    maybeAutoSwitchCallToSpeaker("HFP_CALL_ACTIVE")
+                                }
+                            } catch (_: Exception) {
+                                // Ignore reflection error
+                            }
+                        }
+                    }
                     ACTION_VOLUME_CHANGED,
                     ACTION_STREAM_MUTE_CHANGED -> {
                         val streamType = intent.getIntExtra(
@@ -1155,6 +1446,87 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             btAndCanbusReceiver = null
         }
+    }
+
+    private fun maybeAutoSwitchCallToSpeaker(reason: String) {
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - lastAutoSpeakerSwitchMs < 2500L) return
+        lastAutoSpeakerSwitchMs = nowMs
+        transferCallAudioToPhoneSpeaker(reason = "AUTO:$reason", scheduleRetry = true)
+    }
+
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    internal fun transferCallAudioToPhoneSpeaker(
+        reason: String = "MANUAL",
+        scheduleRetry: Boolean = false
+    ): Boolean {
+        val actionsTaken = mutableListOf<String>()
+        try {
+            val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            if (audio != null) {
+                try {
+                    audio.stopBluetoothSco()
+                    audio.isBluetoothScoOn = false
+                    audio.isSpeakerphoneOn = true
+                    actionsTaken.add("AudioManager(sco=off,spk=on)")
+                } catch (_: Exception) {}
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    try {
+                        audio.clearCommunicationDevice()
+                        val speaker = audio.availableCommunicationDevices.firstOrNull {
+                            it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                        }
+                        if (speaker != null) {
+                            audio.setCommunicationDevice(speaker)
+                            actionsTaken.add("CommDev=SPEAKER")
+                        }
+                    } catch (_: Exception) {}
+                }
+            }
+
+            // Standard Android HFP Client profile (disconnect car mic/SCO -> transfer audio to phone)
+            val proxy = hfpClientProxy
+            if (proxy != null && hasBluetoothConnectPermission()) {
+                try {
+                    val disconnectAudioMethod = proxy.javaClass.getMethod(
+                        "disconnectAudio",
+                        BluetoothDevice::class.java
+                    )
+                    val connected = proxy.connectedDevices ?: emptyList()
+                    for (dev in connected) {
+                        val res = disconnectAudioMethod.invoke(proxy, dev)
+                        actionsTaken.add("HFP.disconnectAudio(${dev.name ?: dev.address})=$res")
+                    }
+                } catch (_: Exception) {}
+            }
+
+            // Best-effort vendor broadcasts for QF001 / ROCO K706 / GOCSDK BT stacks
+            val vendorTransferActions = listOf(
+                "com.qf.bluetooth.action.SWITCH_VOICE",
+                "com.qf.bt.action.SWITCH_AUDIO",
+                "com.goodocom.gocsdk.action.PHONE_TRANSFER"
+            )
+            for (act in vendorTransferActions) {
+                try {
+                    sendBroadcast(Intent(act))
+                } catch (_: Exception) {}
+            }
+            actionsTaken.add("VendorBroadcasts")
+        } catch (_: Exception) {}
+
+        val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+        appendDiagnosticLine("[$ts] [CALL_AUDIO] $reason -> ${actionsTaken.joinToString(", ")}")
+
+        if (scheduleRetry) {
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (autoSwitchCallToSpeaker) {
+                    transferCallAudioToPhoneSpeaker(reason = "$reason:RETRY", scheduleRetry = false)
+                }
+            }, 650L)
+        }
+        return actionsTaken.isNotEmpty()
     }
 
     private fun unregisterBtAndCanbusReceiver() {
@@ -1478,10 +1850,10 @@ class MainActivity : AppCompatActivity() {
         appendDiagnosticLine("[$ts] [$source] $action | $extrasStr")
     }
 
-    private fun queryFilteredSettingsMap(): Map<String, String> {
+    private fun querySettingsMap(filteredOnly: Boolean): Map<String, String> {
         val out = linkedMapOf<String, String>()
         val keyRegex = Regex(
-            "(can|car|air|temp|hvac|climate|fan|wind|ac_|_ac|bt|bluetooth|qf|syu|fyt|tw_|mcu|goc|ford|focus|sync)",
+            "(can|car|air|temp|hvac|climate|fan|wind|ac_|_ac|bt|bluetooth|qf|syu|fyt|tw_|mcu|goc|ford|focus|sync|volume|mute|call)",
             RegexOption.IGNORE_CASE
         )
         val tables = listOf(
@@ -1496,7 +1868,7 @@ class MainActivity : AppCompatActivity() {
                     if (nameIdx >= 0 && valIdx >= 0) {
                         while (cursor.moveToNext()) {
                             val key = cursor.getString(nameIdx) ?: continue
-                            if (keyRegex.containsMatchIn(key)) {
+                            if (!filteredOnly || keyRegex.containsMatchIn(key)) {
                                 val value = cursor.getString(valIdx) ?: ""
                                 out["$prefix.$key"] = value.take(120)
                             }
@@ -1510,11 +1882,166 @@ class MainActivity : AppCompatActivity() {
         return out
     }
 
+    private fun readAudioManagerSnapshot(): String {
+        return try {
+            val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return ""
+            @Suppress("DEPRECATION")
+            val sco = audio.isBluetoothScoOn
+            @Suppress("DEPRECATION")
+            val spk = audio.isSpeakerphoneOn
+            val mode = audio.mode
+            val music = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val call = audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL)
+            val btSco = try {
+                audio.getStreamVolume(6) // STREAM_BLUETOOTH_SCO
+            } catch (_: Exception) {
+                -1
+            }
+            "mode=$mode,sco=$sco,spk=$spk,music=$music,call=$call,btSco=$btSco"
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private fun readFilteredGetpropMap(): Map<String, String> {
+        val out = linkedMapOf<String, String>()
+        try {
+            val proc = Runtime.getRuntime().exec(arrayOf("getprop"))
+            val propRegex = Regex(
+                "(qf|syu|fyt|canbus|can\\.|car\\.|air|temp|hvac|mcu|goc|roco|bt|bluetooth|volume|mute)",
+                RegexOption.IGNORE_CASE
+            )
+            BufferedReader(InputStreamReader(proc.inputStream)).use { br ->
+                var line = br.readLine()
+                while (line != null && out.size < 160) {
+                    if (propRegex.containsMatchIn(line)) {
+                        val m = Regex("^\\[([^\\]]+)\\]: \\[(.*)\\]$").find(line.trim())
+                        if (m != null) {
+                            out[m.groupValues[1]] = m.groupValues[2].take(100)
+                        }
+                    }
+                    line = br.readLine()
+                }
+            }
+        } catch (_: Exception) {}
+        return out
+    }
+
+    private data class ApkIntrospectionResult(
+        val packageName: String,
+        val sourcePath: String,
+        val error: String?,
+        val actions: List<String>,
+        val aidl: List<String>,
+        val signals: List<String>
+    )
+
+    private fun inspectApkDexStrings(packageName: String): ApkIntrospectionResult {
+        val actions = linkedSetOf<String>()
+        val aidl = linkedSetOf<String>()
+        val signals = linkedSetOf<String>()
+        var sourcePath = ""
+        try {
+            val appInfo = packageManager.getApplicationInfo(packageName, 0)
+            sourcePath = appInfo.sourceDir ?: ""
+            if (sourcePath.isBlank()) {
+                return ApkIntrospectionResult(packageName, "", "no sourceDir", emptyList(), emptyList(), emptyList())
+            }
+            val actionRegex = Regex(
+                "^(com\\.(qf|goc|goodocom|carsyso|canbus|syu|tw|microntek|ts|xyauto|car|android\\.bluetooth)\\.[A-Za-z0-9_.$:-]{3,95}|[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+\\.(action|ACTION|broadcast|BROADCAST)[A-Za-z0-9_.-]{1,65})$"
+            )
+            val aidlRegex = Regex(
+                "^(com\\.(qf|goc|goodocom|carsyso)\\.[A-Za-z0-9_.$]*(I[A-Z][A-Za-z0-9_]+|Service|Stub|Callback|Listener|Manager|Provider|Aidl|aidl)[A-Za-z0-9_.$]*)$"
+            )
+            val signalRegex = Regex(
+                "(outTemp|out_temp|OutTemp|EnvTemp|env_temp|EnviromentTemp|airInfo|AirInfo|AcInfo|acInfo|climate|Climate|canbox|Canbox|Raise|raise|getTemp|setTemp|DriverTemp|PassengerTemp|LeftTemp|RightTemp|btBattery|BatteryLevel|getBattery|SignalStrength|getSignal|Hfp|hfp|transfer|Transfer|switchVoice|SwitchVoice|switchAudio|SwitchAudio|phoneVoice|PhoneVoice|carVoice|CarVoice|voiceChannel|VoiceChannel|privateMode|PrivateMode|speaker|Speaker|Gocsdk|gocsdk|TechBT|BtMain|VehicleService|MiscService|setVolume|getVolume|isMute|setMute|AT\\+)",
+                RegexOption.IGNORE_CASE
+            )
+
+            ZipFile(sourcePath).use { zip ->
+                val entries = zip.entries()
+                var dexScanned = 0
+                while (entries.hasMoreElements() && dexScanned < 3) {
+                    val entry = entries.nextElement()
+                    val name = entry.name
+                    if (!name.startsWith("classes") || !name.endsWith(".dex")) continue
+                    if (entry.size > 14_000_000L) continue
+                    dexScanned++
+                    zip.getInputStream(entry).use { input ->
+                        val bytes = input.readBytes()
+                        val sb = StringBuilder(128)
+                        var i = 0
+                        val len = bytes.size
+                        while (i < len) {
+                            val b = bytes[i].toInt() and 0xFF
+                            if (b in 32..126) {
+                                if (sb.length < 140) sb.append(b.toChar())
+                            } else {
+                                if (sb.length in 5..135) {
+                                    val s = sb.toString()
+                                    if (!s.contains(' ') && !s.startsWith("L") && !s.startsWith("[")) {
+                                        when {
+                                            aidl.size < 45 && aidlRegex.matches(s) -> aidl.add(s)
+                                            actions.size < 90 && actionRegex.matches(s) && !s.endsWith(".class") -> actions.add(s)
+                                            signals.size < 70 && s.length <= 72 && signalRegex.containsMatchIn(s) &&
+                                                !s.startsWith("http") && !s.contains("/") -> signals.add(s)
+                                        }
+                                    }
+                                }
+                                sb.setLength(0)
+                            }
+                            i++
+                        }
+                    }
+                }
+            }
+            return ApkIntrospectionResult(
+                packageName,
+                sourcePath,
+                null,
+                actions.toList(),
+                aidl.toList(),
+                signals.toList()
+            )
+        } catch (e: Exception) {
+            return ApkIntrospectionResult(
+                packageName,
+                sourcePath,
+                "${e.javaClass.simpleName}: ${e.message}",
+                actions.toList(),
+                aidl.toList(),
+                signals.toList()
+            )
+        }
+    }
+
+    private fun discoverVendorDiagnosticActionsIfNeeded() {
+        if (discoveredDiagnosticActions.isNotEmpty()) return
+        val targetPkgs = listOf("com.qf.vehicle", "com.qf.bluetooth", "com.qf.framework")
+        for (pkg in targetPkgs) {
+            val res = inspectApkDexStrings(pkg)
+            for (act in res.actions) {
+                if (discoveredDiagnosticActions.size >= 180) break
+                // Filter out obvious class names / resource paths that aren't broadcast actions
+                if (!act.contains('$') && !act.endsWith(".java") && !act.endsWith(".kt")) {
+                    discoveredDiagnosticActions.add(act)
+                }
+            }
+        }
+    }
+
     private fun registerDiagnosticReceiverLocked() {
         unregisterDiagnosticReceiverLocked()
         val filter = IntentFilter()
         val allActions = linkedSetOf<String>()
         allActions.addAll(DIAGNOSTIC_BROADCAST_ACTIONS)
+        allActions.add(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+        allActions.add(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED)
+        allActions.add(ACTION_HFP_CLIENT_CALL_CHANGED)
+        allActions.add(ACTION_VOLUME_CHANGED)
+        allActions.add(ACTION_STREAM_MUTE_CHANGED)
+        allActions.add(ACTION_MASTER_MUTE_CHANGED)
+        allActions.addAll(discoveredDiagnosticActions)
         allActions.addAll(customDiagnosticActions)
         for (act in allActions) {
             if (act.isNotBlank()) filter.addAction(act)
@@ -1552,8 +2079,11 @@ class MainActivity : AppCompatActivity() {
 
     internal fun startDiagnosticSniffer(): Boolean {
         diagnosticSnifferActive = true
+        discoverVendorDiagnosticActionsIfNeeded()
         registerDiagnosticReceiverLocked()
-        lastWatchedSettingsSnapshot = queryFilteredSettingsMap()
+        lastWatchedSettingsSnapshot = querySettingsMap(filteredOnly = false)
+        lastAudioStateSnapshot = readAudioManagerSnapshot()
+        lastGetpropSnapshot = readFilteredGetpropMap()
 
         if (settingsPollHandler == null) {
             settingsPollHandler = Handler(Looper.getMainLooper())
@@ -1563,16 +2093,36 @@ class MainActivity : AppCompatActivity() {
             override fun run() {
                 if (!diagnosticSnifferActive) return
                 try {
-                    val current = queryFilteredSettingsMap()
-                    val prev = lastWatchedSettingsSnapshot
                     val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
-                    for ((k, v) in current) {
-                        val old = prev[k]
+
+                    // 1. Full Settings.System / Global diff
+                    val currentSettings = querySettingsMap(filteredOnly = false)
+                    val prevSettings = lastWatchedSettingsSnapshot
+                    for ((k, v) in currentSettings) {
+                        val old = prevSettings[k]
                         if (old != v) {
                             appendDiagnosticLine("[$ts] [SETTINGS_DIFF] $k: ${old ?: "<new>"} -> $v")
                         }
                     }
-                    lastWatchedSettingsSnapshot = current
+                    lastWatchedSettingsSnapshot = currentSettings
+
+                    // 2. AudioManager state diff (call/SCO/speaker/volume)
+                    val currentAudio = readAudioManagerSnapshot()
+                    if (currentAudio.isNotEmpty() && currentAudio != lastAudioStateSnapshot) {
+                        appendDiagnosticLine("[$ts] [AUDIO_DIFF] $currentAudio")
+                        lastAudioStateSnapshot = currentAudio
+                    }
+
+                    // 3. Key getprop diff (can/bt/qf/air/temp)
+                    val currentProps = readFilteredGetpropMap()
+                    val prevProps = lastGetpropSnapshot
+                    for ((k, v) in currentProps) {
+                        val old = prevProps[k]
+                        if (old != null && old != v) {
+                            appendDiagnosticLine("[$ts] [PROP_DIFF] $k: $old -> $v")
+                        }
+                    }
+                    lastGetpropSnapshot = currentProps
                 } catch (_: Exception) {
                     // Ignore diff poll error
                 }
@@ -1585,8 +2135,10 @@ class MainActivity : AppCompatActivity() {
         settingsPollHandler?.postDelayed(runnable, 1500L)
 
         val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
-        val count = DIAGNOSTIC_BROADCAST_ACTIONS.size + customDiagnosticActions.size
-        appendDiagnosticLine("[$ts] [SNIFFER] Started listening ($count Intent actions + Settings.System/Global diff)")
+        val count = DIAGNOSTIC_BROADCAST_ACTIONS.size + 6 + discoveredDiagnosticActions.size + customDiagnosticActions.size
+        appendDiagnosticLine(
+            "[$ts] [SNIFFER] Started ($count Intent actions incl. ${discoveredDiagnosticActions.size} auto-discovered QF001 + full Settings/Audio/getprop diff)"
+        )
         return true
     }
 
@@ -1636,7 +2188,10 @@ class MainActivity : AppCompatActivity() {
         }
         return JSONObject().apply {
             put("active", diagnosticSnifferActive)
-            put("watchedActionCount", DIAGNOSTIC_BROADCAST_ACTIONS.size + customDiagnosticActions.size)
+            put(
+                "watchedActionCount",
+                DIAGNOSTIC_BROADCAST_ACTIONS.size + 6 + discoveredDiagnosticActions.size + customDiagnosticActions.size
+            )
             put("customActions", customArr)
             put("events", eventsArr)
         }.toString()
@@ -1652,9 +2207,62 @@ class MainActivity : AppCompatActivity() {
         sb.appendLine("Device: ${Build.DEVICE} | Board: ${Build.BOARD} | Hardware: ${Build.HARDWARE}")
         sb.appendLine("Display: ${Build.DISPLAY}")
         sb.appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+        sb.appendLine("AudioState: ${readAudioManagerSnapshot()} | autoSwitchCallToSpeaker=$autoSwitchCallToSpeaker")
         sb.appendLine()
 
-        // 1. Bluetooth Raw State
+        // 1. Deep APK Introspection of QF001 / ROCO K706 CANBUS & Bluetooth APKs
+        sb.appendLine("=== APK INTROSPECTION (QF001 / CAN / BT / FRAMEWORK) ===")
+        val targetPkgs = listOf("com.qf.vehicle", "com.qf.bluetooth", "com.qf.framework")
+        for (pkg in targetPkgs) {
+            val res = inspectApkDexStrings(pkg)
+            sb.appendLine("APK: ${res.packageName} (${res.sourcePath.ifBlank { "not-found" }})")
+            if (res.error != null) {
+                sb.appendLine("  ERR: ${res.error}")
+            } else {
+                if (res.aidl.isNotEmpty()) {
+                    sb.appendLine("  AIDL/SVC (${res.aidl.size}): ${res.aidl.joinToString(", ")}")
+                }
+                if (res.actions.isNotEmpty()) {
+                    sb.appendLine("  ACTIONS (${res.actions.size}): ${res.actions.joinToString(", ")}")
+                    for (act in res.actions) {
+                        if (discoveredDiagnosticActions.size < 180 && !act.contains('$')) {
+                            discoveredDiagnosticActions.add(act)
+                        }
+                    }
+                }
+                if (res.signals.isNotEmpty()) {
+                    sb.appendLine("  KEYS/METHODS (${res.signals.size}): ${res.signals.joinToString(", ")}")
+                }
+            }
+        }
+        sb.appendLine()
+
+        // 2. Registered System Binder Services (service list)
+        sb.appendLine("=== SYSTEM BINDER SERVICES (FILTERED) ===")
+        try {
+            val proc = Runtime.getRuntime().exec(arrayOf("service", "list"))
+            val svcRegex = Regex(
+                "(qf|bt|bluetooth|can|car|vehicle|goc|mcu|audio|telecom|media|misc|radio|volume)",
+                RegexOption.IGNORE_CASE
+            )
+            var count = 0
+            BufferedReader(InputStreamReader(proc.inputStream)).use { br ->
+                var line = br.readLine()
+                while (line != null && count < 45) {
+                    if (svcRegex.containsMatchIn(line)) {
+                        sb.appendLine("  ${line.trim()}")
+                        count++
+                    }
+                    line = br.readLine()
+                }
+            }
+            if (count == 0) sb.appendLine("  (none matched)")
+        } catch (e: Exception) {
+            sb.appendLine("  service list unavailable: ${e.message}")
+        }
+        sb.appendLine()
+
+        // 3. Bluetooth Raw State
         sb.appendLine("=== BLUETOOTH STATE ===")
         sb.appendLine("Perm BLUETOOTH_CONNECT: ${hasBluetoothConnectPermission()}")
         sb.appendLine("HFP Client Proxy (16): ${if (hfpClientProxy != null) hfpClientProxy!!.javaClass.name else "NULL"}")
@@ -1679,32 +2287,7 @@ class MainActivity : AppCompatActivity() {
                     } catch (e: Exception) {
                         "err:${e.javaClass.simpleName}"
                     }
-                    val hfpState = try {
-                        hfpClientProxy?.getConnectionState(dev)?.toString() ?: "no-proxy"
-                    } catch (e: Exception) {
-                        "err"
-                    }
-                    val a2dpState = try {
-                        a2dpSinkProxy?.getConnectionState(dev)?.toString() ?: "no-proxy"
-                    } catch (e: Exception) {
-                        "err"
-                    }
-                    val agEventsStr = try {
-                        val proxy = hfpClientProxy
-                        if (proxy != null) {
-                            val b = proxy.javaClass.getMethod("getCurrentAgEvents", BluetoothDevice::class.java)
-                                .invoke(proxy, dev) as? Bundle
-                            formatBundleSummary(b)
-                        } else {
-                            "no-proxy"
-                        }
-                    } catch (e: Exception) {
-                        "err:${e.javaClass.simpleName}"
-                    }
-                    sb.appendLine("  DEV: $name [$mac]")
-                    sb.appendLine("    compatConn=${isDeviceConnectedCompat(dev, adapter)}, rawIsConn=$rawIsConn, hfp16=$hfpState, a2dp11=$a2dpState")
-                    sb.appendLine("    rawBatt=$rawBatt, mapBatt=${btDeviceBatteryMap[mac] ?: -1}, mapSig=${btDeviceSignalMap[mac] ?: -1}")
-                    sb.appendLine("    agEvents=$agEventsStr")
+                    sb.appendLine("  DEV: $name [$mac] compatConn=${isDeviceConnectedCompat(dev, adapter)}, rawIsConn=$rawIsConn, rawBatt=$rawBatt")
                 }
             }
         } catch (e: Exception) {
@@ -1712,78 +2295,15 @@ class MainActivity : AppCompatActivity() {
         }
         sb.appendLine()
 
-        // 2. Filtered getprop
-        sb.appendLine("=== GETPROP (CAN / BT / MCU / PLATFORM) ===")
-        try {
-            val proc = Runtime.getRuntime().exec(arrayOf("getprop"))
-            val propRegex = Regex(
-                "(qf|syu|fyt|tw|topway|canbus|can\\.|car\\.|air|hvac|mcu|goc|roco|xyauto|ts\\.|bluetooth|persist\\.sys|ro\\.build\\.display|ro\\.product\\.model)",
-                RegexOption.IGNORE_CASE
-            )
-            var count = 0
-            BufferedReader(InputStreamReader(proc.inputStream)).use { br ->
-                var line = br.readLine()
-                while (line != null && count < 85) {
-                    if (propRegex.containsMatchIn(line)) {
-                        sb.appendLine("  $line")
-                        count++
-                    }
-                    line = br.readLine()
-                }
-            }
-            if (count == 0) sb.appendLine("  (none matched)")
-        } catch (e: Exception) {
-            sb.appendLine("  getprop unavailable: ${e.message}")
-        }
-        sb.appendLine()
-
-        // 3. Matched Settings.System / Global
+        // 4. Matched Settings.System / Global
         sb.appendLine("=== SETTINGS (SYSTEM & GLOBAL MATCHED) ===")
-        val settingsMap = queryFilteredSettingsMap()
+        val settingsMap = querySettingsMap(filteredOnly = true)
         if (settingsMap.isEmpty()) {
             sb.appendLine("  (none matched)")
         } else {
-            settingsMap.entries.take(80).forEach { (k, v) ->
+            settingsMap.entries.take(70).forEach { (k, v) ->
                 sb.appendLine("  $k = $v")
             }
-        }
-        sb.appendLine()
-
-        // 4. Matched CANBUS / Car / MCU / BT Packages & Exported Components
-        sb.appendLine("=== PACKAGES (CAN / CAR / MCU / BT) ===")
-        try {
-            val flags = PackageManager.GET_RECEIVERS or
-                PackageManager.GET_SERVICES or
-                PackageManager.GET_PROVIDERS
-            val pkgs: List<PackageInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(flags.toLong()))
-            } else {
-                packageManager.getInstalledPackages(flags)
-            }
-            val pkgRegex = Regex(
-                "(canbus|can\\.|car|mcu|qf|syu|fyt|tw\\.|topway|xyauto|ts\\.|goc|goodocom|hvac|air|ford|focus|roco|bluetooth|bt\\.|dialer|zlink|carlink)",
-                RegexOption.IGNORE_CASE
-            )
-            val skipRegex = Regex("^(com\\.google\\.android\\.(gms|gsf|webview|youtube|apps\\.maps|inputmethod)|com\\.android\\.(chrome|vending|providers\\.media))")
-            val matched = pkgs
-                .filter { pkgRegex.containsMatchIn(it.packageName) && !skipRegex.containsMatchIn(it.packageName) }
-                .sortedBy { it.packageName }
-
-            sb.appendLine("Matched packages: ${matched.size}")
-            for (pkg in matched.take(45)) {
-                sb.appendLine("PKG: ${pkg.packageName} (v${pkg.versionName ?: "?"})")
-                pkg.services?.take(8)?.forEach { svc ->
-                    sb.appendLine("  SVC: ${svc.name} [exp=${svc.exported}]")
-                }
-                pkg.receivers?.take(8)?.forEach { rcv ->
-                    sb.appendLine("  RCV: ${rcv.name} [exp=${rcv.exported}]")
-                }
-                pkg.providers?.take(6)?.forEach { prv ->
-                    sb.appendLine("  PRV: ${prv.authority} (${prv.name}) [exp=${prv.exported}]")
-                }
-            }
-        } catch (e: Exception) {
-            sb.appendLine("Package scan error: ${e.message}")
         }
 
         return sb.toString()
@@ -2649,5 +3169,31 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun copyTextToClipboard(text: String): Boolean = activity.copyTextToClipboardCompat(text)
+
+        @JavascriptInterface
+        fun setAutoSwitchCallToSpeaker(enabled: Boolean) {
+            activity.updateAutoSwitchCallToSpeaker(enabled)
+        }
+
+        @JavascriptInterface
+        fun transferCallAudioToPhoneSpeaker(): Boolean {
+            return activity.transferCallAudioToPhoneSpeaker(reason = "MANUAL_BTN", scheduleRetry = false)
+        }
+
+        @JavascriptInterface
+        fun setAutoStartConfig(json: String) {
+            activity.updateAutoStartConfigJson(json)
+        }
+
+        @JavascriptInterface
+        fun triggerAutoStartNow(): Boolean {
+            return activity.runAutoStartSequence(trigger = "MANUAL_TEST", forceManual = true)
+        }
+
+        @JavascriptInterface
+        fun getNativeDspPackage(): String = activity.findNativeDspPackage()
+
+        @JavascriptInterface
+        fun openNativeDspEqualizer(): Boolean = activity.openNativeDspEqualizer()
     }
 }

@@ -171,6 +171,12 @@ export interface TranslationBundle {
     netRadioCustomSave: string;
     netRadioCustomUrlError: string;
     netRadioCustomBadge: string;
+    dspShortBtn: string;
+    dspOpenTitle: string;
+    dspOpenBtn: string;
+    dspOpenDesc: string;
+    dspDetectedPkg: string;
+    dspFallbackNotice: string;
   };
   // Climate Screen
   climate: {
@@ -199,6 +205,11 @@ export interface TranslationBundle {
     hold: string;
     resume: string;
     privacy: string;
+    autoSpeakerTitle: string;
+    autoSpeakerShort: string;
+    autoSpeakerDesc: string;
+    switchToPhoneNow: string;
+    switchedToPhone: string;
     handset: string;
     openNativeDialer: string;
     endCall: string;
@@ -455,6 +466,21 @@ export interface TranslationBundle {
     mapProviderGoogle: string;
     mapProviderGoogleDesc: string;
     switchToOsm: string;
+    autoStartTitle: string;
+    autoStartDesc: string;
+    autoStartAppsLabel: string;
+    autoStartSelectedCount: string;
+    autoStartEmptyHint: string;
+    autoStartReturnTitle: string;
+    autoStartReturnDesc: string;
+    autoStartDelayLabel: string;
+    autoStartResumeMediaTitle: string;
+    autoStartResumeMediaDesc: string;
+    autoStartTestBtn: string;
+    autoStartTestSent: string;
+    autoStartSearchPlaceholder: string;
+    autoStartMoreApps: string;
+    autoStartHideMoreApps: string;
   };
   // App Modals
   modals: {
@@ -672,6 +698,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       netRadioCustomSave: 'Zapisz i uruchom stację',
       netRadioCustomUrlError: 'Podaj nazwę oraz poprawny adres strumienia (https://...)',
       netRadioCustomBadge: 'Własna',
+      dspShortBtn: 'DSP / EQ',
+      dspOpenTitle: 'Fabryczny DSP / Equalizer radia',
+      dspOpenBtn: 'Otwórz DSP / EQ',
+      dspOpenDesc: 'Szybkie uruchomienie wbudowanego procesora dźwięku i korektora radia (subwoofer, opóźnienia, EQ).',
+      dspDetectedPkg: 'Wykryty pakiet',
+      dspFallbackNotice: 'Brak natywnej aplikacji DSP (podgląd) — otwarto korektor barwy.',
     },
     climate: {
       driverZone: 'Strefa kierowcy',
@@ -698,6 +730,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       hold: 'Wstrzymaj',
       resume: 'Wznów',
       privacy: 'Prywatne',
+      autoSpeakerTitle: 'Auto-głośnik w rozmowach BT',
+      autoSpeakerShort: 'Auto głośnik',
+      autoSpeakerDesc:
+        'Po odebraniu połączenia automatycznie przełącza głos i mikrofon z radia BT na głośnik / telefon (gdy mikrofon w aucie jest słaby).',
+      switchToPhoneNow: 'Przełącz BT → Telefon',
+      switchedToPhone: 'Wysłano przełączenie',
       handset: 'Telefon',
       openNativeDialer: 'Otwórz dialer Android',
       endCall: 'Zakończ',
@@ -966,6 +1004,21 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       mapProviderGoogle: 'Google Maps',
       mapProviderGoogleDesc: 'Mapy Google, Places i Routes API',
       switchToOsm: 'Przełącz na OpenStreetMap',
+      autoStartTitle: 'Autostart po zapłonie / wybudzeniu',
+      autoStartDesc: 'Automatycznie uruchamia wybrane aplikacje po włączeniu zapłonu lub wybudzeniu radia ze snu, a następnie wraca do Sync 3.',
+      autoStartAppsLabel: 'Aplikacje uruchamiane automatycznie (maks. 6)',
+      autoStartSelectedCount: 'wybrano',
+      autoStartEmptyHint: 'Wybierz co najmniej jedną aplikację (np. Yanosik, Spotify, Waze) lub włącz wznawianie muzyki.',
+      autoStartReturnTitle: 'Powróć automatycznie do Sync 3',
+      autoStartReturnDesc: 'Po uruchomieniu wybranych aplikacji w tle przywraca ekran główny Sync 3.',
+      autoStartDelayLabel: 'Opóźnienie powrotu',
+      autoStartResumeMediaTitle: 'Wznów odtwarzanie muzyki (Play)',
+      autoStartResumeMediaDesc: 'Wysyła sygnał Play do ostatniego odtwarzacza po uruchomieniu radia.',
+      autoStartTestBtn: 'Testuj autostart teraz',
+      autoStartTestSent: 'Uruchamianie sekwencji...',
+      autoStartSearchPlaceholder: 'Szukaj aplikacji na radiu...',
+      autoStartMoreApps: 'Pokaż wszystkie aplikacje',
+      autoStartHideMoreApps: 'Zwiń listę',
     },
     modals: {
       titles: {
@@ -1193,6 +1246,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       netRadioCustomSave: 'Save & Play Station',
       netRadioCustomUrlError: 'Enter a station name and a valid https:// stream URL',
       netRadioCustomBadge: 'Custom',
+      dspShortBtn: 'DSP / EQ',
+      dspOpenTitle: 'Head-Unit Native DSP / Equalizer',
+      dspOpenBtn: 'Open DSP / EQ',
+      dspOpenDesc: 'One-tap shortcut to your head unit’s built-in hardware DSP & equalizer (subwoofer, time alignment, EQ).',
+      dspDetectedPkg: 'Detected package',
+      dspFallbackNotice: 'Native DSP app unavailable in preview — opened tone controls.',
     },
     climate: {
       driverZone: 'Driver Zone',
@@ -1219,6 +1278,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       hold: 'Hold',
       resume: 'Resume',
       privacy: 'Privacy',
+      autoSpeakerTitle: 'Auto Phone Speaker on BT Call',
+      autoSpeakerShort: 'Auto Speaker',
+      autoSpeakerDesc:
+        'Automatically switches call audio & mic from the car Bluetooth mic to phone speaker as soon as a call is answered.',
+      switchToPhoneNow: 'Switch BT → Phone',
+      switchedToPhone: 'Switch sent',
       handset: 'Handset',
       openNativeDialer: 'Open Native Dialer',
       endCall: 'End Call',
@@ -1487,6 +1552,21 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       mapProviderGoogle: 'Google Maps',
       mapProviderGoogleDesc: 'Google Maps JS, Places & Routes API',
       switchToOsm: 'Switch to OpenStreetMap',
+      autoStartTitle: 'Ignition / Wake Auto-Start',
+      autoStartDesc: 'Automatically launches selected apps on boot or wake from sleep, then returns to Sync 3.',
+      autoStartAppsLabel: 'Apps to launch automatically (max 6)',
+      autoStartSelectedCount: 'selected',
+      autoStartEmptyHint: 'Pick at least one app (e.g. Yanosik, Spotify, Waze) or enable media resume.',
+      autoStartReturnTitle: 'Auto-return to Sync 3 Launcher',
+      autoStartReturnDesc: 'Brings the Sync 3 home screen back to the foreground after launching apps.',
+      autoStartDelayLabel: 'Return delay',
+      autoStartResumeMediaTitle: 'Auto-resume media playback (Play)',
+      autoStartResumeMediaDesc: 'Sends a Play command to your last media player after wake.',
+      autoStartTestBtn: 'Test auto-start now',
+      autoStartTestSent: 'Running sequence...',
+      autoStartSearchPlaceholder: 'Filter installed apps...',
+      autoStartMoreApps: 'Show all installed apps',
+      autoStartHideMoreApps: 'Show fewer',
     },
     modals: {
       titles: {

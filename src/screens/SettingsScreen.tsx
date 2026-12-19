@@ -1,18 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
+  AudioLines,
   Bluetooth,
   Briefcase,
   Camera,
+  Check,
   Clock,
+  ExternalLink,
   Globe,
   Home,
   Lock,
   Moon,
   Music2,
+  Play,
+  Power,
   Radio,
   RotateCcw,
+  Search,
   Sliders,
   Sun,
   Usb,
@@ -68,9 +74,17 @@ export const SettingsScreen: React.FC = () => {
     setActiveTab,
     devices,
     connectDevice,
+    transferCallToPhoneSpeaker,
     sound,
     updateSound,
     toggleAudioSourceEnabled,
+    nativeDspPackage,
+    openNativeDspEq,
+    runAutoStartNow,
+    toggleAutoStartPackage,
+    apps,
+    installedNativeApps,
+    getAppIconUrl,
     isAndroidApk,
     phonePermissions,
     cellularStatus,
@@ -96,10 +110,81 @@ export const SettingsScreen: React.FC = () => {
   const [section, setSection] = useState<SettingsSection>(null);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [scaleDraft, setScaleDraft] = useState<string | null>(null);
+  const [dspFeedback, setDspFeedback] = useState<string | null>(null);
+  const [autoStartTestToast, setAutoStartTestToast] = useState<boolean>(false);
+  const [autoStartShowAll, setAutoStartShowAll] = useState<boolean>(false);
+  const [autoStartQuery, setAutoStartQuery] = useState<string>('');
   const [diagLiveMeta, setDiagLiveMeta] = useState<{ active: boolean; count: number }>({
     active: false,
     count: 0,
   });
+
+  const autoStartCandidates = useMemo(() => {
+    const popularOrder = [
+      'pl.neptis.yanosik.mobi.android',
+      'com.spotify.music',
+      'com.waze',
+      'com.google.android.apps.maps',
+      'com.google.android.apps.youtube.music',
+      'org.prowl.torque',
+      'com.maxmpz.audioplayer',
+      'com.netflix.mediaclient',
+      'com.google.android.youtube',
+    ];
+    const previewFallbacks: Array<{ name: string; packageName: string }> = [
+      { name: 'Yanosik', packageName: 'pl.neptis.yanosik.mobi.android' },
+      { name: 'Spotify', packageName: 'com.spotify.music' },
+      { name: 'Waze', packageName: 'com.waze' },
+      { name: 'Google Maps', packageName: 'com.google.android.apps.maps' },
+      { name: 'YouTube Music', packageName: 'com.google.android.apps.youtube.music' },
+      { name: 'Torque OBD2', packageName: 'org.prowl.torque' },
+    ];
+
+    const byPkg = new Map<string, { name: string; packageName: string }>();
+    const addEntry = (name: string, packageName: string) => {
+      const pkg = packageName.trim();
+      if (!pkg || pkg === 'com.sync3.launcher' || pkg.startsWith('com.headunit.')) return;
+      if (!byPkg.has(pkg)) {
+        byPkg.set(pkg, { name: name.trim() || pkg, packageName: pkg });
+      }
+    };
+
+    if (installedNativeApps.length > 0) {
+      for (const a of installedNativeApps) {
+        addEntry(a.name, a.packageName);
+      }
+    } else {
+      for (const a of previewFallbacks) {
+        addEntry(a.name, a.packageName);
+      }
+      for (const a of apps) {
+        addEntry(a.name, a.packageName);
+      }
+    }
+
+    // Ensure already-selected packages remain visible even if list refreshes
+    for (const pkg of settings.autoStartPackages) {
+      if (!byPkg.has(pkg)) {
+        const shortName = pkg.split('.').pop() || pkg;
+        addEntry(shortName, pkg);
+      }
+    }
+
+    const selectedSet = new Set(settings.autoStartPackages);
+    const rank = (pkg: string) => {
+      if (selectedSet.has(pkg)) return -100 + settings.autoStartPackages.indexOf(pkg);
+      const popIdx = popularOrder.indexOf(pkg);
+      if (popIdx !== -1) return popIdx;
+      return 1000;
+    };
+
+    return Array.from(byPkg.values()).sort((a, b) => {
+      const ra = rank(a.packageName);
+      const rb = rank(b.packageName);
+      if (ra !== rb) return ra - rb;
+      return a.name.localeCompare(b.name);
+    });
+  }, [installedNativeApps, apps, settings.autoStartPackages]);
 
   useEffect(() => {
     if (!isAndroidApk || section !== null) return;
@@ -1444,6 +1529,59 @@ export const SettingsScreen: React.FC = () => {
 
         {section === 'audio' && (
           <div className="max-w-2xl mx-auto flex flex-col gap-5">
+            {/* Direct Shortcut to Head-Unit Native DSP / Equalizer */}
+            <div
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border"
+              style={{
+                backgroundColor: 'var(--sync-accent-soft)',
+                borderColor: 'var(--sync-accent)',
+              }}
+            >
+              <div className="min-w-0">
+                <div
+                  className="text-base font-bold flex items-center gap-2"
+                  style={{ color: 'var(--sync-ink)' }}
+                >
+                  <AudioLines className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <span>{t.audio.dspOpenTitle}</span>
+                </div>
+                <div className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.audio.dspOpenDesc}
+                </div>
+                {nativeDspPackage && (
+                  <div
+                    className="text-[11px] font-mono-tabular mt-1 font-semibold"
+                    style={{ color: 'var(--sync-accent)' }}
+                  >
+                    {t.audio.dspDetectedPkg}: {nativeDspPackage}
+                  </div>
+                )}
+                {dspFeedback && (
+                  <div
+                    className="text-[11px] font-semibold mt-1"
+                    style={{ color: 'var(--sync-accent)' }}
+                  >
+                    {dspFeedback}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const ok = openNativeDspEq();
+                  if (!ok) {
+                    setDspFeedback(t.audio.dspFallbackNotice);
+                    window.setTimeout(() => setDspFeedback(null), 3000);
+                  }
+                }}
+                className="sync-press shrink-0 flex items-center justify-center gap-2 px-4 min-h-[46px] rounded-lg text-sm font-semibold text-white whitespace-nowrap"
+                style={{ backgroundColor: 'var(--sync-accent)' }}
+              >
+                <ExternalLink className="w-4 h-4 shrink-0" />
+                <span>{t.audio.dspOpenBtn}</span>
+              </button>
+            </div>
+
             {/* Enable / Disable Audio & Music Sources */}
             {(() => {
               const sourceMeta: Record<
@@ -1753,6 +1891,65 @@ export const SettingsScreen: React.FC = () => {
               </button>
             </div>
 
+            {/* Auto-switch Bluetooth calls from car mic to phone speaker */}
+            <div
+              className="flex flex-col gap-3 p-4 rounded-xl border"
+              style={{
+                backgroundColor: settings.autoSwitchCallToSpeaker
+                  ? 'var(--sync-accent-soft)'
+                  : 'var(--sync-surface-subtle)',
+                borderColor: settings.autoSwitchCallToSpeaker
+                  ? 'var(--sync-accent)'
+                  : 'var(--sync-border)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--sync-ink)' }}>
+                    <Volume2 className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                    <span>{t.phone.autoSpeakerTitle}</span>
+                  </div>
+                  <div className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.phone.autoSpeakerDesc}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSettings({
+                      autoSwitchCallToSpeaker: !settings.autoSwitchCallToSpeaker,
+                    })
+                  }
+                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                  style={{
+                    backgroundColor: settings.autoSwitchCallToSpeaker
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface)',
+                    borderColor: settings.autoSwitchCallToSpeaker
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border)',
+                    color: settings.autoSwitchCallToSpeaker ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  {settings.autoSwitchCallToSpeaker ? t.common.on : t.common.off}
+                </button>
+              </div>
+              <div className="flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => transferCallToPhoneSpeaker()}
+                  className="sync-press px-3.5 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'var(--sync-surface)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  {t.phone.switchToPhoneNow}
+                </button>
+              </div>
+            </div>
+
             <div className="flex flex-col gap-2">
               <div className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--sync-ink)' }}>
                 <Bluetooth className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
@@ -1794,6 +1991,320 @@ export const SettingsScreen: React.FC = () => {
 
         {section === 'vehicle' && (
           <div className="max-w-2xl mx-auto flex flex-col gap-5">
+            {/* Ignition / Wake Auto-Start */}
+            <div
+              className="p-4 rounded-xl border flex flex-col gap-3.5"
+              style={{
+                backgroundColor: settings.autoStartEnabled
+                  ? 'var(--sync-accent-soft)'
+                  : 'var(--sync-surface-subtle)',
+                borderColor: settings.autoStartEnabled
+                  ? 'var(--sync-accent)'
+                  : 'var(--sync-border)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div
+                    className="text-base font-bold flex items-center gap-2"
+                    style={{ color: 'var(--sync-ink)' }}
+                  >
+                    <Power className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                    <span>{t.settings.autoStartTitle}</span>
+                  </div>
+                  <div className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.autoStartDesc}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSettings({ autoStartEnabled: !settings.autoStartEnabled })
+                  }
+                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                  style={{
+                    backgroundColor: settings.autoStartEnabled
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface)',
+                    borderColor: settings.autoStartEnabled
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border)',
+                    color: settings.autoStartEnabled ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  {settings.autoStartEnabled ? t.common.on : t.common.off}
+                </button>
+              </div>
+
+              {/* Apps Picker */}
+              {(() => {
+                const q = autoStartQuery.trim().toLowerCase();
+                const filtered = q
+                  ? autoStartCandidates.filter(
+                      (a) =>
+                        a.name.toLowerCase().includes(q) ||
+                        a.packageName.toLowerCase().includes(q)
+                    )
+                  : autoStartCandidates;
+                const limit = autoStartShowAll || q ? filtered.length : 8;
+                const visibleList = filtered.slice(0, limit);
+                const selectedCount = settings.autoStartPackages.length;
+
+                return (
+                  <div
+                    className="flex flex-col gap-2.5 pt-3 border-t"
+                    style={{ borderColor: 'var(--sync-border)' }}
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-bold" style={{ color: 'var(--sync-ink)' }}>
+                        {t.settings.autoStartAppsLabel}
+                      </span>
+                      <span
+                        className="text-xs font-semibold font-mono-tabular"
+                        style={{ color: 'var(--sync-accent)' }}
+                      >
+                        {selectedCount}/6 {t.settings.autoStartSelectedCount}
+                      </span>
+                    </div>
+
+                    {autoStartCandidates.length > 8 && (
+                      <div className="relative">
+                        <Search
+                          className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                          style={{ color: 'var(--sync-ink-muted)' }}
+                        />
+                        <input
+                          type="text"
+                          value={autoStartQuery}
+                          onChange={(e) => setAutoStartQuery(e.target.value)}
+                          placeholder={t.settings.autoStartSearchPlaceholder}
+                          className="w-full pl-8 pr-3 h-9 rounded-lg border text-xs font-medium outline-none"
+                          style={{
+                            backgroundColor: 'var(--sync-surface)',
+                            borderColor: 'var(--sync-border)',
+                            color: 'var(--sync-ink)',
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 sm:grid-cols-2 gap-1.5 max-h-[210px] overflow-y-auto pr-0.5">
+                      {visibleList.map((item) => {
+                        const selected = settings.autoStartPackages.includes(item.packageName);
+                        const atLimit = !selected && selectedCount >= 6;
+                        const iconUrl = getAppIconUrl(item.packageName);
+                        return (
+                          <button
+                            key={item.packageName}
+                            type="button"
+                            disabled={atLimit}
+                            onClick={() => toggleAutoStartPackage(item.packageName)}
+                            className={`sync-press flex items-center justify-between gap-2 px-2.5 min-h-[42px] rounded-lg border text-left ${
+                              atLimit ? 'opacity-50 cursor-not-allowed' : ''
+                            }`}
+                            style={{
+                              backgroundColor: selected
+                                ? 'var(--sync-accent)'
+                                : 'var(--sync-surface)',
+                              borderColor: selected
+                                ? 'var(--sync-accent)'
+                                : 'var(--sync-border)',
+                              color: selected ? '#ffffff' : 'var(--sync-ink)',
+                            }}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              {iconUrl ? (
+                                <img
+                                  src={iconUrl}
+                                  alt=""
+                                  className="w-5 h-5 rounded object-cover shrink-0"
+                                />
+                              ) : (
+                                <span
+                                  className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold shrink-0"
+                                  style={{
+                                    backgroundColor: selected
+                                      ? 'rgba(255,255,255,0.2)'
+                                      : 'var(--sync-surface-subtle)',
+                                    color: selected ? '#ffffff' : 'var(--sync-accent)',
+                                  }}
+                                >
+                                  {item.name.slice(0, 1).toUpperCase()}
+                                </span>
+                              )}
+                              <span className="text-xs font-semibold truncate">{item.name}</span>
+                            </div>
+                            {selected && <Check className="w-4 h-4 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {!q && autoStartCandidates.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => setAutoStartShowAll((v) => !v)}
+                        className="sync-press self-start text-xs font-semibold px-2.5 py-1 rounded-md border"
+                        style={{
+                          backgroundColor: 'var(--sync-surface)',
+                          borderColor: 'var(--sync-border)',
+                          color: 'var(--sync-accent)',
+                        }}
+                      >
+                        {autoStartShowAll
+                          ? t.settings.autoStartHideMoreApps
+                          : `${t.settings.autoStartMoreApps} (${autoStartCandidates.length})`}
+                      </button>
+                    )}
+
+                    {selectedCount === 0 && !settings.autoStartResumeMedia && (
+                      <div className="text-[11px]" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {t.settings.autoStartEmptyHint}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Return to Sync 3 Launcher Toggle & Delay */}
+              <div
+                className="flex flex-col gap-2.5 pt-3 border-t"
+                style={{ borderColor: 'var(--sync-border)' }}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.autoStartReturnTitle}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.autoStartReturnDesc}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSettings({
+                        autoStartReturnToLauncher: !settings.autoStartReturnToLauncher,
+                      })
+                    }
+                    className="sync-press w-[108px] shrink-0 px-3 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap text-center"
+                    style={{
+                      backgroundColor: settings.autoStartReturnToLauncher
+                        ? 'var(--sync-accent)'
+                        : 'var(--sync-surface)',
+                      borderColor: settings.autoStartReturnToLauncher
+                        ? 'var(--sync-accent)'
+                        : 'var(--sync-border)',
+                      color: settings.autoStartReturnToLauncher ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    {settings.autoStartReturnToLauncher ? t.common.enabled : t.common.disabled}
+                  </button>
+                </div>
+
+                {settings.autoStartReturnToLauncher && (
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.autoStartDelayLabel}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {[2, 3, 4, 6, 8].map((sec) => {
+                        const active = settings.autoStartReturnDelaySec === sec;
+                        return (
+                          <button
+                            key={sec}
+                            type="button"
+                            onClick={() => updateSettings({ autoStartReturnDelaySec: sec })}
+                            className="sync-press px-2.5 min-h-[34px] rounded-lg border text-xs font-bold font-mono-tabular"
+                            style={{
+                              backgroundColor: active
+                                ? 'var(--sync-accent)'
+                                : 'var(--sync-surface)',
+                              borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                              color: active ? '#ffffff' : 'var(--sync-ink)',
+                            }}
+                          >
+                            {sec}s
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Resume Media Playback Toggle */}
+              <div
+                className="flex items-center justify-between gap-3 pt-3 border-t"
+                style={{ borderColor: 'var(--sync-border)' }}
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.autoStartResumeMediaTitle}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.autoStartResumeMediaDesc}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSettings({
+                      autoStartResumeMedia: !settings.autoStartResumeMedia,
+                    })
+                  }
+                  className="sync-press w-[108px] shrink-0 px-3 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap text-center"
+                  style={{
+                    backgroundColor: settings.autoStartResumeMedia
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface)',
+                    borderColor: settings.autoStartResumeMedia
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border)',
+                    color: settings.autoStartResumeMedia ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  {settings.autoStartResumeMedia ? t.common.enabled : t.common.disabled}
+                </button>
+              </div>
+
+              {/* Manual Test Trigger */}
+              <div className="flex items-center justify-end pt-1">
+                <button
+                  type="button"
+                  disabled={
+                    settings.autoStartPackages.length === 0 && !settings.autoStartResumeMedia
+                  }
+                  onClick={() => {
+                    runAutoStartNow();
+                    setAutoStartTestToast(true);
+                    window.setTimeout(() => setAutoStartTestToast(false), 2500);
+                  }}
+                  className={`sync-press flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap ${
+                    settings.autoStartPackages.length === 0 && !settings.autoStartResumeMedia
+                      ? 'opacity-50 cursor-not-allowed'
+                      : ''
+                  }`}
+                  style={{
+                    backgroundColor: autoStartTestToast
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface)',
+                    borderColor: autoStartTestToast
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border)',
+                    color: autoStartTestToast ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  <Play className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {autoStartTestToast
+                      ? t.settings.autoStartTestSent
+                      : t.settings.autoStartTestBtn}
+                  </span>
+                </button>
+              </div>
+            </div>
+
             {/* Map Provider Selector (OpenStreetMap vs Google Maps) */}
             <div
               className="p-4 rounded-xl border flex flex-col gap-3"

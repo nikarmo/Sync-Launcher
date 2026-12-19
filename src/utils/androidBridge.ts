@@ -116,6 +116,12 @@ export interface Sync3AndroidBridge {
   clearDiagnosticLog?: () => boolean;
   scanVehicleDiagnostics?: () => string;
   copyTextToClipboard?: (text: string) => boolean;
+  setAutoSwitchCallToSpeaker?: (enabled: boolean) => void;
+  transferCallAudioToPhoneSpeaker?: () => boolean;
+  setAutoStartConfig?: (json: string) => void;
+  triggerAutoStartNow?: () => boolean;
+  getNativeDspPackage?: () => string;
+  openNativeDspEqualizer?: () => boolean;
 }
 
 declare global {
@@ -643,6 +649,62 @@ export async function copyNativeClipboardText(text: string): Promise<boolean> {
     const ok = document.execCommand('copy');
     document.body.removeChild(ta);
     return ok;
+  } catch {
+    return false;
+  }
+}
+
+export function setNativeAutoSwitchCallToSpeaker(enabled: boolean): void {
+  try {
+    window.Sync3Android?.setAutoSwitchCallToSpeaker?.(enabled);
+  } catch {
+    // Ignore outside Android APK
+  }
+}
+
+export function transferNativeCallAudioToSpeaker(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.transferCallAudioToPhoneSpeaker?.());
+  } catch {
+    return false;
+  }
+}
+
+export interface NativeAutoStartConfig {
+  enabled: boolean;
+  packages: string[];
+  returnToLauncher: boolean;
+  returnDelaySec: number;
+  resumeMedia: boolean;
+}
+
+export function setNativeAutoStartConfig(cfg: NativeAutoStartConfig): void {
+  try {
+    window.Sync3Android?.setAutoStartConfig?.(JSON.stringify(cfg));
+  } catch {
+    // Ignore outside Android APK
+  }
+}
+
+export function triggerNativeAutoStartNow(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.triggerAutoStartNow?.());
+  } catch {
+    return false;
+  }
+}
+
+export function getNativeDspPackage(): string {
+  try {
+    return window.Sync3Android?.getNativeDspPackage?.() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function openNativeDspEqualizer(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.openNativeDspEqualizer?.());
   } catch {
     return false;
   }

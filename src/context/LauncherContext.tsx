@@ -62,6 +62,7 @@ import {
   getNativeCallLog,
   getNativeCellularStatus,
   getNativeContacts,
+  getNativeDspPackage,
   getNativeMediaSession,
   getNativePhonePermissions,
   getNativeSystemBrightness,
@@ -76,6 +77,7 @@ import {
   NativePhonePermissions,
   NativeWifiStatus,
   openNativeBluetoothSettings,
+  openNativeDspEqualizer,
   openNativeMediaAccessSettings,
   openNativePhoneApp,
   openNativeWriteSettingsPermission,
@@ -85,9 +87,13 @@ import {
   setNativeAndroidBrightness,
   setNativeAndroidVolume,
   setNativeAndroidVolumeUiMode,
+  setNativeAutoStartConfig,
+  setNativeAutoSwitchCallToSpeaker,
   showNativeAndroidVolumeBar,
   skipNativeMediaQueueItem,
   toggleNativeAndroidMute,
+  transferNativeCallAudioToSpeaker,
+  triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
 import { CatalogAppEntry } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
@@ -224,6 +230,10 @@ interface LauncherContextValue {
   dspBands: number[];
   setDspBand: (index: number, val: number) => void;
   applyDspPreset: (bands: number[]) => void;
+  nativeDspPackage: string;
+  openNativeDspEq: () => boolean;
+  runAutoStartNow: () => boolean;
+  toggleAutoStartPackage: (pkg: string) => void;
 
   // Climate
   climate: ClimateState;
@@ -254,6 +264,7 @@ interface LauncherContextValue {
   startCall: (name: string, phone: string) => void;
   endCall: () => void;
   toggleCallFlag: (flag: 'muted' | 'onHold' | 'privacyHandset') => void;
+  transferCallToPhoneSpeaker: () => boolean;
 
   // Navigation & Trip Computer
   nav: NavState;
@@ -380,6 +391,22 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         persisted.settings?.homeHidePhoneCard ?? DEFAULT_SETTINGS.homeHidePhoneCard,
       autoResumeNetRadio:
         persisted.settings?.autoResumeNetRadio ?? DEFAULT_SETTINGS.autoResumeNetRadio,
+      autoSwitchCallToSpeaker:
+        persisted.settings?.autoSwitchCallToSpeaker ?? DEFAULT_SETTINGS.autoSwitchCallToSpeaker,
+      autoStartEnabled:
+        persisted.settings?.autoStartEnabled ?? DEFAULT_SETTINGS.autoStartEnabled,
+      autoStartPackages: Array.isArray(persisted.settings?.autoStartPackages)
+        ? persisted.settings.autoStartPackages.filter((p): p is string => typeof p === 'string' && p.trim().length > 0).slice(0, 6)
+        : DEFAULT_SETTINGS.autoStartPackages,
+      autoStartReturnToLauncher:
+        persisted.settings?.autoStartReturnToLauncher ?? DEFAULT_SETTINGS.autoStartReturnToLauncher,
+      autoStartReturnDelaySec:
+        typeof persisted.settings?.autoStartReturnDelaySec === 'number' &&
+        Number.isFinite(persisted.settings.autoStartReturnDelaySec)
+          ? Math.max(1, Math.min(20, Math.round(persisted.settings.autoStartReturnDelaySec)))
+          : DEFAULT_SETTINGS.autoStartReturnDelaySec,
+      autoStartResumeMedia:
+        persisted.settings?.autoStartResumeMedia ?? DEFAULT_SETTINGS.autoStartResumeMedia,
     };
   });
   const [climate, setClimate] = useState<ClimateState>({
@@ -492,6 +519,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Phone state
   const isAndroidApk = useMemo(() => isRunningInAndroidApk(), []);
+  const nativeDspPackage = useMemo(
+    () => (isAndroidApk ? getNativeDspPackage() : ''),
+    [isAndroidApk]
+  );
   const [phonePermissions, setPhonePermissions] = useState<NativePhonePermissions>({
     contacts: false,
     callLog: false,
@@ -657,6 +688,28 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     root.lang = lang;
     root.style.fontSize = `${(16 * (effectiveUiScalePercent / 100)).toFixed(2)}px`;
   }, [isDark, settings.skin, lang, effectiveUiScalePercent]);
+
+  // Sync auto call-to-speaker preference to native Android service/receiver
+  useEffect(() => {
+    setNativeAutoSwitchCallToSpeaker(Boolean(settings.autoSwitchCallToSpeaker));
+  }, [settings.autoSwitchCallToSpeaker]);
+
+  // Sync Ignition / Wake Auto-Start configuration to native Android SharedPreferences
+  useEffect(() => {
+    setNativeAutoStartConfig({
+      enabled: Boolean(settings.autoStartEnabled),
+      packages: Array.isArray(settings.autoStartPackages) ? settings.autoStartPackages : [],
+      returnToLauncher: Boolean(settings.autoStartReturnToLauncher),
+      returnDelaySec: settings.autoStartReturnDelaySec ?? 4,
+      resumeMedia: Boolean(settings.autoStartResumeMedia),
+    });
+  }, [
+    settings.autoStartEnabled,
+    settings.autoStartPackages,
+    settings.autoStartReturnToLauncher,
+    settings.autoStartReturnDelaySec,
+    settings.autoStartResumeMedia,
+  ]);
 
   // Compute active brightness (Auto follows GPS Day/Night theme, Manual uses slider)
   const effectiveBrightness = useMemo(() => {
@@ -2053,10 +2106,24 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const toggleCallFlag = useCallback(
     (flag: 'muted' | 'onHold' | 'privacyHandset') => {
       playClickTone();
-      setActiveCall((prev) => (prev ? { ...prev, [flag]: !prev[flag] } : null));
+      setActiveCall((prev) => {
+        if (!prev) return null;
+        const nextVal = !prev[flag];
+        if (flag === 'privacyHandset' && nextVal) {
+          transferNativeCallAudioToSpeaker();
+        }
+        return { ...prev, [flag]: nextVal };
+      });
     },
     [playClickTone]
   );
+
+  const transferCallToPhoneSpeaker = useCallback(() => {
+    playClickTone();
+    const ok = transferNativeCallAudioToSpeaker();
+    setActiveCall((prev) => (prev ? { ...prev, privacyHandset: true } : null));
+    return ok;
+  }, [playClickTone]);
 
   // Nav helpers
   const updateNav = useCallback((patch: Partial<NavState>) => {
@@ -2220,9 +2287,63 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [playClickTone]);
 
   // Android Apps launcher helpers
+  const openNativeDspEq = useCallback((): boolean => {
+    playClickTone();
+    if (isAndroidApk) {
+      return openNativeDspEqualizer();
+    }
+    return false;
+  }, [isAndroidApk, playClickTone]);
+
+  const runAutoStartNow = useCallback((): boolean => {
+    playClickTone();
+    setNativeAutoStartConfig({
+      enabled: Boolean(settings.autoStartEnabled),
+      packages: Array.isArray(settings.autoStartPackages) ? settings.autoStartPackages : [],
+      returnToLauncher: Boolean(settings.autoStartReturnToLauncher),
+      returnDelaySec: settings.autoStartReturnDelaySec ?? 4,
+      resumeMedia: Boolean(settings.autoStartResumeMedia),
+    });
+    if (isAndroidApk) {
+      return triggerNativeAutoStartNow();
+    }
+    return false;
+  }, [
+    isAndroidApk,
+    playClickTone,
+    settings.autoStartEnabled,
+    settings.autoStartPackages,
+    settings.autoStartReturnToLauncher,
+    settings.autoStartReturnDelaySec,
+    settings.autoStartResumeMedia,
+  ]);
+
+  const toggleAutoStartPackage = useCallback(
+    (pkg: string) => {
+      const clean = pkg.trim();
+      if (!clean) return;
+      playClickTone();
+      setSettings((prev) => {
+        const current = Array.isArray(prev.autoStartPackages) ? prev.autoStartPackages : [];
+        if (current.includes(clean)) {
+          return { ...prev, autoStartPackages: current.filter((p) => p !== clean) };
+        }
+        if (current.length >= 6) {
+          return prev;
+        }
+        return { ...prev, autoStartPackages: [...current, clean] };
+      });
+    },
+    [playClickTone]
+  );
+
   const launchAndroidApp = useCallback(
     (app: AndroidAppItem) => {
       playClickTone();
+      // For DSP Equalizer tile, prefer the real head-unit DSP app (e.g. com.qf.soundeffect)
+      if (isRunningInAndroidApk() && app.module === 'equalizer' && openNativeDspEqualizer()) {
+        return;
+      }
       // Inside the Android Launcher APK, try launching the real installed Android package first
       if (isRunningInAndroidApk() && app.packageName && launchNativeAndroidPackage(app.packageName)) {
         return;
@@ -2575,6 +2696,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     dspBands,
     setDspBand,
     applyDspPreset,
+    nativeDspPackage,
+    openNativeDspEq,
+    runAutoStartNow,
+    toggleAutoStartPackage,
     climate,
     updateClimate,
     adjustTemp,
@@ -2616,6 +2741,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     startCall,
     endCall,
     toggleCallFlag,
+    transferCallToPhoneSpeaker,
     nav,
     pois: DEFAULT_POIS,
     trip,

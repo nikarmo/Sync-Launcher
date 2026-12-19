@@ -281,4 +281,10 @@ export interface LauncherSettings {
   visibleDockTabs: Record<DockTabId, boolean>;
   homeHidePhoneCard: boolean;
   autoResumeNetRadio: boolean;
+  autoSwitchCallToSpeaker: boolean;
+  autoStartEnabled: boolean;
+  autoStartPackages: string[];
+  autoStartReturnToLauncher: boolean;
+  autoStartReturnDelaySec: number;
+  autoStartResumeMedia: boolean;
 }

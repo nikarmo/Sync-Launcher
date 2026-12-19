@@ -19,6 +19,7 @@ import {
   Smartphone,
   Star,
   Users,
+  Volume2,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 
@@ -58,6 +59,9 @@ export const PhoneScreen: React.FC = () => {
     startCall,
     endCall,
     toggleCallFlag,
+    transferCallToPhoneSpeaker,
+    settings,
+    updateSettings,
     playClickTone,
     t,
   } = useLauncher();
@@ -65,6 +69,13 @@ export const PhoneScreen: React.FC = () => {
   const [subTab, setSubTab] = useState<PhoneTab>('keypad');
   const [dialBuffer, setDialBuffer] = useState<string>('');
   const [contactSearch, setContactSearch] = useState<string>('');
+  const [switchSentToast, setSwitchSentToast] = useState<boolean>(false);
+
+  const handleManualSpeakerSwitch = () => {
+    transferCallToPhoneSpeaker();
+    setSwitchSentToast(true);
+    window.setTimeout(() => setSwitchSentToast(false), 2000);
+  };
 
   const callElapsed = activeCall
     ? Math.max(0, Math.floor((now.getTime() - activeCall.startedAt) / 1000))
@@ -113,6 +124,35 @@ export const PhoneScreen: React.FC = () => {
             </button>
           );
         })}
+
+        {/* Quick 1-tap Auto-Speaker Toggle (BT Mic -> Phone Speaker) */}
+        <button
+          type="button"
+          onClick={() =>
+            updateSettings({ autoSwitchCallToSpeaker: !settings.autoSwitchCallToSpeaker })
+          }
+          title={t.phone.autoSpeakerDesc}
+          className="sync-press flex items-center justify-center sm:justify-between gap-2 px-3 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 sm:mt-1"
+          style={{
+            backgroundColor: settings.autoSwitchCallToSpeaker
+              ? 'var(--sync-accent)'
+              : 'var(--sync-surface-subtle)',
+            borderColor: settings.autoSwitchCallToSpeaker
+              ? 'var(--sync-accent)'
+              : 'var(--sync-border)',
+            color: settings.autoSwitchCallToSpeaker ? '#ffffff' : 'var(--sync-ink)',
+          }}
+        >
+          <span className="flex items-center gap-1.5 min-w-0">
+            <Volume2 className="w-4 h-4 shrink-0" />
+            <span className="truncate">{t.phone.autoSpeakerShort}</span>
+          </span>
+          <span
+            className="text-[10px] font-bold uppercase tracking-wide shrink-0 opacity-90"
+          >
+            {settings.autoSwitchCallToSpeaker ? t.common.on : t.common.off}
+          </span>
+        </button>
 
         {connectedDevice && (
           <div
@@ -553,6 +593,70 @@ export const PhoneScreen: React.FC = () => {
                 </button>
               </div>
             )}
+
+            {/* Call Audio Auto-Switch Card (Car BT Mic -> Phone Speaker) */}
+            <div
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl border shrink-0"
+              style={{
+                backgroundColor: settings.autoSwitchCallToSpeaker
+                  ? 'var(--sync-accent-soft)'
+                  : 'var(--sync-surface-subtle)',
+                borderColor: settings.autoSwitchCallToSpeaker
+                  ? 'var(--sync-accent)'
+                  : 'var(--sync-border)',
+              }}
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <Volume2
+                  className="w-5 h-5 mt-0.5 shrink-0"
+                  style={{ color: 'var(--sync-accent)' }}
+                />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.phone.autoSpeakerTitle}
+                  </div>
+                  <div className="text-xs leading-snug mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.phone.autoSpeakerDesc}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSettings({
+                      autoSwitchCallToSpeaker: !settings.autoSwitchCallToSpeaker,
+                    })
+                  }
+                  className="sync-press px-3.5 min-h-[42px] rounded-lg border text-xs font-bold whitespace-nowrap"
+                  style={{
+                    backgroundColor: settings.autoSwitchCallToSpeaker
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface)',
+                    borderColor: settings.autoSwitchCallToSpeaker
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border)',
+                    color: settings.autoSwitchCallToSpeaker ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  {settings.autoSwitchCallToSpeaker ? t.common.on : t.common.off}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleManualSpeakerSwitch}
+                  className="sync-press px-3.5 min-h-[42px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+                  style={{
+                    backgroundColor: switchSentToast
+                      ? 'var(--sync-success)'
+                      : 'var(--sync-surface)',
+                    borderColor: switchSentToast ? 'var(--sync-success)' : 'var(--sync-border)',
+                    color: switchSentToast ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  {switchSentToast ? t.phone.switchedToPhone : t.phone.switchToPhoneNow}
+                </button>
+              </div>
+            </div>
 
             <div className="flex flex-col gap-2.5 overflow-y-auto pr-1 flex-1">
               {devices.length === 0 ? (

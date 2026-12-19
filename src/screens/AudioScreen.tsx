@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  AudioLines,
   Bluetooth,
   BookmarkPlus,
   Check,
@@ -87,6 +88,8 @@ export const AudioScreen: React.FC = () => {
     skipNativeQueueItem,
     openActiveMediaApp,
     openAndroidMediaAccessSettings,
+    openNativeDspEq,
+    nativeDspPackage,
     settings,
     t,
   } = useLauncher();
@@ -287,11 +290,33 @@ export const AudioScreen: React.FC = () => {
           );
         })}
 
-        <div className="sm:mt-auto sm:pt-1.5 sm:border-t" style={{ borderColor: 'var(--sync-border)' }}>
+        <div
+          className="sm:mt-auto sm:pt-1.5 sm:border-t flex sm:flex-col gap-1.5 shrink-0"
+          style={{ borderColor: 'var(--sync-border)' }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              const launched = openNativeDspEq();
+              if (!launched) {
+                setSoundDrawerOpen(true);
+              }
+            }}
+            title={nativeDspPackage ? `${t.audio.dspOpenTitle} (${nativeDspPackage})` : t.audio.dspOpenTitle}
+            className="sync-press w-full flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[2.625rem] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+            style={{
+              backgroundColor: 'var(--sync-accent-soft)',
+              borderColor: 'var(--sync-accent)',
+              color: 'var(--sync-accent)',
+            }}
+          >
+            <AudioLines className="w-4 h-4 shrink-0" />
+            <span>{t.audio.dspShortBtn}</span>
+          </button>
           <button
             type="button"
             onClick={() => setSoundDrawerOpen((s) => !s)}
-            className="sync-press w-full flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[2.75rem] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
+            className="sync-press w-full flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[2.625rem] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
             style={{
               backgroundColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
               borderColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -308,22 +333,35 @@ export const AudioScreen: React.FC = () => {
       <section className="sync-panel flex-1 rounded-xl p-3 sm:p-4 flex flex-col justify-between min-w-0 overflow-y-auto">
         {soundDrawerOpen ? (
           <div className="h-full flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
                 {t.audio.soundSettings}
               </h2>
-              <button
-                type="button"
-                onClick={() => setSoundDrawerOpen(false)}
-                className="sync-press px-3.5 min-h-[40px] rounded-lg border text-sm font-semibold"
-                style={{
-                  backgroundColor: 'var(--sync-surface-subtle)',
-                  borderColor: 'var(--sync-border)',
-                  color: 'var(--sync-ink)',
-                }}
-              >
-                {t.common.done}
-              </button>
+              <div className="flex items-center gap-2">
+                {isAndroidApk && (
+                  <button
+                    type="button"
+                    onClick={() => openNativeDspEq()}
+                    className="sync-press flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-semibold text-white whitespace-nowrap"
+                    style={{ backgroundColor: 'var(--sync-accent)' }}
+                  >
+                    <AudioLines className="w-4 h-4 shrink-0" />
+                    <span>{t.audio.dspOpenBtn}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSoundDrawerOpen(false)}
+                  className="sync-press px-3.5 min-h-[40px] rounded-lg border text-sm font-semibold"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  {t.common.done}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 items-center">

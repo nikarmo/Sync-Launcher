@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bluetooth,
   Briefcase,
@@ -113,6 +113,8 @@ export const HomeScreen: React.FC = () => {
   const [showTripBadge, setShowTripBadge] = useState<boolean>(false);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const didSwipeRef = useRef<boolean>(false);
+  const audioRowRef = useRef<HTMLDivElement | null>(null);
+  const [audioArtPx, setAudioArtPx] = useState<number>(84);
 
   const handleAudioPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -144,7 +146,7 @@ export const HomeScreen: React.FC = () => {
   const speed = formatSpeed(nav.speedMph);
   const overspeed =
     settings.speedLimitMode !== 'off' && isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
-  const pinnedApps: AndroidAppItem[] = apps.filter((a) => a.pinnedToHome).slice(0, 4);
+  const pinnedApps: AndroidAppItem[] = apps.filter((a) => a.pinnedToHome);
   const favContacts = contacts.filter((c) => c.favorite).slice(0, 2);
   const quickDialEntries: Array<{ id: string; name: string; phone: string }> =
     favContacts.length > 0
@@ -159,6 +161,28 @@ export const HomeScreen: React.FC = () => {
   const hidePhoneCard = settings.homeHidePhoneCard && !activeCall;
   const contactsCollapsed = settings.homeContactsCollapsed && !activeCall;
   const expandedAudioArt = contactsCollapsed || hidePhoneCard;
+
+  useEffect(() => {
+    const el = audioRowRef.current;
+    if (!el) return;
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const maxCap = expandedAudioArt ? 148 : 96;
+      const maxByWidth = Math.floor(rect.width * 0.36);
+      const maxByHeight = Math.floor(rect.height - 2);
+      const computed = Math.max(48, Math.min(maxByHeight, maxByWidth, maxCap));
+      setAudioArtPx((prev) => (Math.abs(prev - computed) >= 2 ? computed : prev));
+    };
+    updateSize();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateSize);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, [expandedAudioArt, audioSource, settings.uiScale]);
 
   const originCenter = nav.gpsCoords
     ? { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon }
@@ -192,11 +216,11 @@ export const HomeScreen: React.FC = () => {
   const progressPct = Math.min(100, (trackElapsedSec / Math.max(1, currentTrack.durationSec)) * 100);
 
   return (
-    <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3 overflow-hidden">
+    <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 overflow-y-auto md:overflow-hidden">
       {/* LEFT HALF (Iconic Sync 3 Primary Tile — Toggleable between Live Navi & Weather) */}
       <section
         aria-label={showWeather ? 'Weather widget' : 'Navigation preview'}
-        className="sync-panel relative md:col-span-7 rounded-xl overflow-hidden flex flex-col min-h-[200px]"
+        className="sync-panel relative md:col-span-7 rounded-xl overflow-hidden flex flex-col min-h-[200px] md:min-h-0 md:h-full"
       >
         {(() => {
           const modeSwitch = (
@@ -436,7 +460,7 @@ export const HomeScreen: React.FC = () => {
             swipeStartRef.current = null;
           }}
           onClickCapture={handleAudioClickCapture}
-          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between min-h-0 touch-pan-y select-none"
+          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain touch-pan-y select-none"
         >
           <div className="flex items-center justify-between gap-2 shrink-0">
             <button
@@ -459,7 +483,7 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('audio')}
-              className="text-xs font-semibold whitespace-nowrap hover:underline"
+              className="text-xs font-semibold whitespace-nowrap shrink-0 hover:underline"
               style={{ color: 'var(--sync-accent)' }}
             >
               {t.home.sources}
@@ -470,9 +494,9 @@ export const HomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('audio')}
-              className="my-1 flex items-center justify-between gap-3 text-left"
+              className="flex-1 min-h-[3.5rem] flex items-center justify-between gap-3 text-left overflow-hidden"
             >
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-baseline gap-2">
                   <span
                     className="font-display text-3xl sm:text-4xl font-bold tabular-nums tracking-tight"
@@ -497,20 +521,17 @@ export const HomeScreen: React.FC = () => {
             </button>
           ) : isNetRadio ? (
             <div
-              className={`flex items-center min-w-0 min-h-0 flex-1 ${
-                expandedAudioArt ? 'my-2.5 sm:my-3 gap-3.5 sm:gap-4' : 'my-1 gap-3.5'
-              }`}
+              ref={audioRowRef}
+              className="flex items-center gap-3 min-w-0 min-h-[3.5rem] flex-1 overflow-hidden"
             >
               <button
                 type="button"
                 onClick={togglePlay}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
-                className={`sync-press rounded-xl overflow-hidden shrink-0 border shadow-sm transition-all duration-200 ${
-                  expandedAudioArt
-                    ? 'h-full max-h-[10rem] lg:max-h-[12rem] xl:max-h-[13.5rem] min-h-[6.5rem] aspect-square'
-                    : 'w-[5.25rem] h-[5.25rem] sm:w-[5.75rem] sm:h-[5.75rem]'
-                }`}
+                className="sync-press rounded-xl overflow-hidden shrink-0 border shadow-sm"
                 style={{
+                  width: `${audioArtPx}px`,
+                  height: `${audioArtPx}px`,
                   borderColor: 'var(--sync-border)',
                   backgroundColor: 'var(--sync-surface-subtle)',
                 }}
@@ -524,20 +545,16 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('audio')}
-                className="flex-1 min-w-0 text-left flex flex-col justify-center"
+                className="flex-1 min-w-0 text-left flex flex-col justify-center overflow-hidden"
               >
                 <div
-                  className={`font-display font-bold truncate ${
-                    expandedAudioArt
-                      ? 'h-7 leading-7 text-lg sm:text-xl'
-                      : 'h-6 leading-6 text-base sm:text-lg'
-                  }`}
+                  className="font-display font-bold truncate text-sm sm:text-base leading-snug"
                   style={{ color: 'var(--sync-ink)' }}
                 >
                   {activeNetRadioStation.name}
                 </div>
                 <div
-                  className="h-5 leading-5 text-xs sm:text-sm font-semibold mt-0.5 truncate"
+                  className="text-xs font-semibold mt-0.5 truncate leading-snug"
                   style={{
                     color: netRadioNowPlaying ? 'var(--sync-ink)' : 'var(--sync-ink-muted)',
                   }}
@@ -549,7 +566,7 @@ export const HomeScreen: React.FC = () => {
                     : `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
                 </div>
                 <div
-                  className="h-4 leading-4 text-xs font-semibold mt-1.5 truncate tabular-nums"
+                  className="text-[11px] font-semibold mt-1 truncate tabular-nums leading-snug"
                   style={{
                     color:
                       netRadioStatus === 'error'
@@ -571,20 +588,17 @@ export const HomeScreen: React.FC = () => {
             </div>
           ) : (
             <div
-              className={`flex items-center min-w-0 min-h-0 flex-1 ${
-                expandedAudioArt ? 'my-2.5 sm:my-3 gap-3.5 sm:gap-4' : 'my-1 gap-3.5'
-              }`}
+              ref={audioRowRef}
+              className="flex items-center gap-3 min-w-0 min-h-[3.5rem] flex-1 overflow-hidden"
             >
               <button
                 type="button"
                 onClick={togglePlay}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
-                className={`sync-press rounded-xl overflow-hidden shrink-0 border shadow-sm transition-all duration-200 ${
-                  expandedAudioArt
-                    ? 'h-full max-h-[10rem] lg:max-h-[12rem] xl:max-h-[13.5rem] min-h-[6.5rem] aspect-square'
-                    : 'w-[5.25rem] h-[5.25rem] sm:w-[5.75rem] sm:h-[5.75rem]'
-                }`}
+                className="sync-press rounded-xl overflow-hidden shrink-0 border shadow-sm"
                 style={{
+                  width: `${audioArtPx}px`,
+                  height: `${audioArtPx}px`,
                   borderColor: 'var(--sync-border)',
                   backgroundColor: 'var(--sync-surface-subtle)',
                 }}
@@ -599,25 +613,21 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('audio')}
-                className="flex-1 min-w-0 text-left flex flex-col justify-center"
+                className="flex-1 min-w-0 text-left flex flex-col justify-center overflow-hidden"
               >
                 <div
-                  className={`font-display font-bold leading-snug truncate ${
-                    expandedAudioArt ? 'text-base sm:text-lg' : 'text-sm sm:text-base'
-                  }`}
+                  className="font-display font-bold leading-snug truncate text-sm sm:text-base"
                   style={{ color: 'var(--sync-ink)' }}
                 >
                   {currentTrack.title}
                 </div>
                 <div
-                  className={`font-medium mt-0.5 truncate ${
-                    expandedAudioArt ? 'text-xs sm:text-sm' : 'text-xs'
-                  }`}
+                  className="font-medium mt-0.5 truncate text-xs leading-snug"
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
                   {currentTrack.artist}
                 </div>
-                <div className="relative mt-2.5 flex items-center h-[6px] w-full">
+                <div className="relative mt-2 flex items-center h-[6px] w-full">
                   <div
                     className="w-full h-[2.5px] rounded-full"
                     style={{ backgroundColor: 'var(--sync-progress-track)' }}
@@ -698,9 +708,9 @@ export const HomeScreen: React.FC = () => {
         <section
           aria-label="Phone and Android quick apps"
           className={`sync-panel rounded-xl ${
-            hidePhoneCard ? 'p-2.5 sm:p-3' : 'p-3 sm:p-3.5'
-          } flex flex-col justify-between min-h-0 ${
-            expandedAudioArt ? 'shrink-0' : 'flex-1'
+            hidePhoneCard ? 'p-2.5 sm:p-3' : 'p-2.5 sm:p-3'
+          } flex flex-col gap-1.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y ${
+            expandedAudioArt ? 'shrink-0 max-h-[46%]' : 'flex-1'
           }`}
         >
           {/* Phone Header + Collapsible Quick Dial (hidden when Audio & Apps only mode is enabled) */}

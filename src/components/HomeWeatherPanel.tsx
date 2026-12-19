@@ -77,11 +77,11 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
 
   return (
     <div
-      className="h-full w-full p-2.5 flex flex-col justify-between gap-2"
+      className="h-full w-full p-2.5 flex flex-col gap-2 min-h-0 overflow-hidden"
       style={{ backgroundColor: 'var(--sync-surface)' }}
     >
       {/* Top Row: Speed Limit Sign + Location on Left, GPS/Refresh & Navi/Weather Controls on Right */}
-      <div className="flex items-start justify-between gap-3 min-h-[2.5rem]">
+      <div className="flex items-start justify-between gap-3 min-h-[2.5rem] shrink-0">
         <div className="flex items-center gap-4 pl-0.5 min-h-[2.5rem] min-w-0">
           {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
             <SpeedLimitSign
@@ -142,9 +142,11 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
         </div>
       </div>
 
+      {/* Scrollable Weather Content (never clips on compact screens or high UI scale) */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y flex flex-col gap-2 pr-0.5">
       {/* Hero Temperature & Road Conditions Row (enlarged for 7" screen) */}
       <div
-        className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border"
+        className="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border"
         style={{
           backgroundColor: 'var(--sync-surface-subtle)',
           borderColor: 'var(--sync-border)',
@@ -200,7 +202,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
       </div>
 
       {/* Driving Metrics Strip (Rain/Snow Now, Wind, Visibility — enlarged for 7" display) */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="shrink-0 grid grid-cols-3 gap-2">
         <div
           className="px-2.5 py-1.5 rounded-lg border flex items-center gap-2 min-w-0"
           style={{
@@ -267,7 +269,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
 
       {/* Bottom Forecast Card: Rain/Snow Precipitation 8h Chart OR Hourly Outlook */}
       <div
-        className="flex-1 min-h-0 rounded-xl border p-2.5 flex flex-col gap-1.5"
+        className="flex-1 shrink-0 min-h-[10.5rem] rounded-xl border p-2.5 flex flex-col gap-1.5"
         style={{
           backgroundColor: 'var(--sync-surface-subtle)',
           borderColor: 'var(--sync-border)',
@@ -395,6 +397,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
                 ))}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
