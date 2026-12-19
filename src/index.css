@@ -592,17 +592,28 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Custom subtle automotive scrollbar for lists */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  /* Auto-hiding automotive scrollbar: invisible at rest, subtle pill only while scrolling */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
   }
-  ::-webkit-scrollbar-track {
+  .sync-scrolling {
+    scrollbar-color: var(--sync-border-strong) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--sync-border-strong);
+    background: transparent;
     border-radius: 9999px;
+  }
+  .sync-scrolling::-webkit-scrollbar-thumb {
+    background: var(--sync-border-strong);
   }
 }
 

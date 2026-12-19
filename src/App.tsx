@@ -195,6 +195,29 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', onQuota);
   }, []);
 
+  // Auto-hide scrollbars: show subtly only while actively scrolling, hide 700ms after idle
+  useEffect(() => {
+    const timers = new WeakMap<HTMLElement, number>();
+    const onScroll = (e: Event) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      target.classList.add('sync-scrolling');
+      const prev = timers.get(target);
+      if (prev !== undefined) {
+        window.clearTimeout(prev);
+      }
+      const next = window.setTimeout(() => {
+        target.classList.remove('sync-scrolling');
+        timers.delete(target);
+      }, 700);
+      timers.set(target, next);
+    };
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll, { capture: true });
+    };
+  }, []);
+
   return (
     <LauncherProvider>
       <MapProviderGate

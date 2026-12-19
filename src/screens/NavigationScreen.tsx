@@ -5,17 +5,14 @@ import {
   Compass,
   CornerUpRight,
   Crosshair,
-  ExternalLink,
   Home,
   Layers,
   Loader2,
   MapPin,
   Minus,
-  Navigation,
   Plus,
   RotateCcw,
   Search,
-  ShieldAlert,
   Volume2,
   VolumeX,
   X,
@@ -24,6 +21,7 @@ import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { useLauncher } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY } from '../components/SyncGoogleMap';
 import { SyncMapView } from '../components/SyncMapView';
+import { NavHandoffButtons } from '../components/NavHandoffButtons';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
@@ -36,7 +34,6 @@ import {
   isGmpQuotaError,
   isGmpQuotaExceeded,
   notifyGmpQuotaExceeded,
-  tryLaunchYanosikNative,
 } from '../utils/navHandoff';
 
 interface PlacesSearchDrawerProps {
@@ -677,43 +674,14 @@ export const NavigationScreen: React.FC = () => {
               </div>
 
               {/* Direct Android App Handoff Row for Active Destination */}
-              <div className="grid grid-cols-3 gap-1.5 pt-1 border-t" style={{ borderColor: 'var(--sync-border)' }}>
-                <a
-                  href={wazeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sync-press flex items-center justify-center gap-1 min-h-[38px] px-2 rounded-lg text-xs font-bold text-white"
-                  style={{ backgroundColor: '#0284c7' }}
-                >
-                  <Navigation className="w-3.5 h-3.5 shrink-0" />
-                  <span>Waze</span>
-                </a>
-                <a
-                  href={googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sync-press flex items-center justify-center gap-1 min-h-[38px] px-2 rounded-lg text-xs font-bold text-white"
-                  style={{ backgroundColor: '#15803d' }}
-                >
-                  <MapPin className="w-3.5 h-3.5 shrink-0" />
-                  <span>Maps</span>
-                </a>
-                <a
-                  href={yanosikUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => {
-                    if (tryLaunchYanosikNative(nav.activeMapDestination)) {
-                      e.preventDefault();
-                    }
-                  }}
-                  className="sync-press flex items-center justify-center gap-1 min-h-[38px] px-2 rounded-lg text-xs font-bold text-white"
-                  style={{ backgroundColor: '#dc2626' }}
-                >
-                  <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                  <span>Yanosik</span>
-                </a>
-              </div>
+              <NavHandoffButtons
+                yanosikUrl={yanosikUrl}
+                wazeUrl={wazeUrl}
+                googleMapsUrl={googleMapsUrl}
+                mapsLabel={t.home.maps}
+                activeDestination={nav.activeMapDestination}
+                variant="route-card"
+              />
             </div>
           </div>
         ) : (
@@ -936,47 +904,16 @@ export const NavigationScreen: React.FC = () => {
 
       {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
       <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
-        {/* Native Android Head Unit Navigation App Handoff Buttons */}
-        <div className="flex items-center gap-1.5 pointer-events-auto shrink-0">
-          <a
-            href={yanosikUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => {
-              if (tryLaunchYanosikNative(nav.activeMapDestination)) {
-                e.preventDefault();
-              }
-            }}
-            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
-            style={{ backgroundColor: '#dc2626', borderColor: '#b91c1c' }}
-          >
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-            <span>Yanosik</span>
-          </a>
-
-          <a
-            href={wazeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
-            style={{ backgroundColor: '#0284c7', borderColor: '#0369a1' }}
-          >
-            <Navigation className="w-4 h-4 shrink-0" />
-            <span>Waze</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0 hidden md:inline" />
-          </a>
-
-          <a
-            href={googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="sync-press flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl border shadow-md text-xs sm:text-sm font-bold text-white whitespace-nowrap"
-            style={{ backgroundColor: '#15803d', borderColor: '#166534' }}
-          >
-            <MapPin className="w-4 h-4 shrink-0" />
-            <span>Google Maps</span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-85 shrink-0 hidden md:inline" />
-          </a>
+        {/* Native Android Head Unit Navigation App Handoff Strip */}
+        <div className="pointer-events-auto shrink-0">
+          <NavHandoffButtons
+            yanosikUrl={yanosikUrl}
+            wazeUrl={wazeUrl}
+            googleMapsUrl={googleMapsUrl}
+            mapsLabel={t.home.maps}
+            activeDestination={nav.activeMapDestination}
+            variant="nav-bar"
+          />
         </div>
 
         <div className="flex items-center gap-2 pointer-events-auto min-w-0">

@@ -8,11 +8,9 @@ import {
   ChevronUp,
   CloudSun,
   CornerUpRight,
-  ExternalLink,
   Gauge,
   Home,
   LayoutGrid,
-  MapPin,
   Music2,
   Navigation,
   Pause,
@@ -21,7 +19,6 @@ import {
   Play,
   Radio,
   Settings,
-  ShieldAlert,
   SkipBack,
   SkipForward,
   Sliders,
@@ -33,6 +30,7 @@ import { SyncMapView } from '../components/SyncMapView';
 import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
 import { PolishRadioLogo } from '../components/PolishRadioLogo';
 import { HomeWeatherPanel } from '../components/HomeWeatherPanel';
+import { NavHandoffButtons } from '../components/NavHandoffButtons';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { AndroidAppItem } from '../types/launcher';
@@ -40,7 +38,6 @@ import {
   buildGoogleMapsUrl,
   buildWazeUrl,
   buildYanosikUrl,
-  tryLaunchYanosikNative,
 } from '../utils/navHandoff';
 
 function renderShortcutIcon(key: string) {
@@ -349,45 +346,16 @@ export const HomeScreen: React.FC = () => {
               </div>
             )}
 
-            {/* Bottom-left Quick Yanosik, Waze & Google Maps Android Handoff Buttons */}
-            <div className="absolute bottom-2.5 left-2.5 z-10 flex items-center gap-1.5">
-              <a
-                href={yanosikUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  if (tryLaunchYanosikNative(nav.activeMapDestination)) {
-                    e.preventDefault();
-                  }
-                }}
-                className="sync-press flex items-center gap-1 px-2 min-h-[2.375rem] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
-                style={{ backgroundColor: '#dc2626' }}
-              >
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                <span>Yanosik</span>
-              </a>
-              <a
-                href={wazeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="sync-press flex items-center gap-1 px-2 min-h-[2.375rem] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
-                style={{ backgroundColor: '#0284c7' }}
-              >
-                <Navigation className="w-3.5 h-3.5 shrink-0" />
-                <span>Waze</span>
-                <ExternalLink className="w-3 h-3 opacity-80 shrink-0 hidden sm:inline" />
-              </a>
-              <a
-                href={googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="sync-press flex items-center gap-1 px-2 min-h-[2.375rem] rounded-lg text-xs font-bold text-white shadow-sm whitespace-nowrap"
-                style={{ backgroundColor: '#15803d' }}
-              >
-                <MapPin className="w-3.5 h-3.5 shrink-0" />
-                <span>{t.home.maps}</span>
-                <ExternalLink className="w-3 h-3 opacity-80 shrink-0 hidden sm:inline" />
-              </a>
+            {/* Bottom-left Quick Yanosik, Waze & Google Maps Android Handoff Strip */}
+            <div className="absolute bottom-2.5 left-2.5 z-10">
+              <NavHandoffButtons
+                yanosikUrl={yanosikUrl}
+                wazeUrl={wazeUrl}
+                googleMapsUrl={googleMapsUrl}
+                mapsLabel={t.home.maps}
+                activeDestination={nav.activeMapDestination}
+                variant="home"
+              />
             </div>
 
             {/* Bottom-right Live Speed Readout & Trip Computer + Speed Limit Sign */}
