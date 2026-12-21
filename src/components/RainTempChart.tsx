@@ -62,7 +62,7 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
 
   if (!timeline || timeline.length === 0) {
     return (
-      <div className="flex-1 flex flex-col gap-1.5 min-h-0 h-full">
+      <div className="flex-1 flex flex-col gap-1">
         <div className="grid grid-cols-8 shrink-0">
           {Array.from({ length: 8 }).map((_, idx) => (
             <span key={idx} className="text-center text-[10px] tabular-nums opacity-50" style={{ color: 'var(--sync-ink-muted)' }}>
@@ -71,7 +71,7 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
           ))}
         </div>
         <div
-          className="flex-1 min-h-[72px] w-full rounded-lg opacity-50"
+          className={`flex-1 ${compact ? 'min-h-[58px]' : 'min-h-[76px]'} w-full rounded-lg opacity-50`}
           style={{ backgroundColor: 'var(--sync-surface)' }}
         />
         <div className="grid grid-cols-8 shrink-0">
@@ -127,13 +127,13 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
   const dominantColor = svgPoints[0]?.lineColor ?? 'var(--sync-temp-line)';
 
   return (
-    <div className="flex-1 flex flex-col gap-1.5 min-h-0 h-full">
-      {/* Row 1: Temperature Readouts aligned to each hour column (sized for 7" head unit) */}
+    <div className="flex-1 flex flex-col gap-1">
+      {/* Row 1: Temperature Readouts aligned to each hour column */}
       <div className="grid grid-cols-8 shrink-0">
         {svgPoints.map((pt) => (
-          <div key={`temp-${pt.slot.timeIso}`} className="text-center min-w-0 px-0.5">
+          <div key={`temp-${pt.slot.timeIso}`} className="text-center min-w-0 px-0.5 leading-none">
             <span
-              className={`${compact ? 'text-sm' : 'text-[15px]'} font-bold tabular-nums leading-none`}
+              className={`${compact ? 'text-xs sm:text-sm' : 'text-[15px]'} font-bold tabular-nums leading-none`}
               style={{ color: pt.labelColor }}
             >
               {formatWeatherTemp(pt.slot.tempF)}
@@ -144,7 +144,7 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
 
       {/* Row 2: Full-Height Combined Rain/Snow Bars + Temperature Curve Overlay */}
       <div
-        className="relative flex-1 min-h-[72px] w-full rounded-lg overflow-hidden"
+        className={`relative flex-1 ${compact ? 'min-h-[58px]' : 'min-h-[76px]'} w-full rounded-lg overflow-hidden`}
         style={{ backgroundColor: 'var(--sync-surface)' }}
       >
         {/* Subtle horizontal reference gridlines */}
@@ -281,9 +281,9 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
               : `${slot.precipProb}%`;
 
           return (
-            <div key={`lbl-${slot.timeIso}`} className="flex flex-col items-center min-w-0 px-0.5 leading-snug">
+            <div key={`lbl-${slot.timeIso}`} className="flex flex-col items-center min-w-0 px-0.5 leading-tight gap-0.5">
               <span
-                className="text-xs font-bold tabular-nums truncate max-w-full"
+                className="text-[11px] sm:text-xs font-bold tabular-nums truncate max-w-full leading-tight"
                 style={{
                   color: isSnowOrMixed
                     ? '#0284c7'
@@ -295,7 +295,7 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
                 {amountLabel}
               </span>
               <span
-                className="text-[11px] sm:text-xs font-semibold truncate max-w-full"
+                className="text-[10px] sm:text-xs font-semibold truncate max-w-full leading-tight"
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
                 {slot.label}

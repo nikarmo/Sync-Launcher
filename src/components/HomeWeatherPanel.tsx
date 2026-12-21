@@ -269,14 +269,14 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
 
       {/* Bottom Forecast Card: Rain/Snow Precipitation 8h Chart OR Hourly Outlook */}
       <div
-        className="flex-1 shrink-0 min-h-[10.5rem] rounded-xl border p-2.5 flex flex-col gap-1.5"
+        className="flex-auto shrink-0 rounded-xl border p-2 flex flex-col gap-1.5"
         style={{
           backgroundColor: 'var(--sync-surface-subtle)',
           borderColor: 'var(--sync-border)',
         }}
       >
-        <div className="flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
             {hasSnowInTimeline ? (
               <Snowflake className="w-4 h-4 shrink-0" style={{ color: '#38bdf8' }} />
             ) : (
@@ -297,7 +297,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             <button
               type="button"
               onClick={() => setStripMode('rain')}
-              className="sync-press px-2.5 py-1 rounded text-xs font-bold"
+              className="sync-press px-2 py-0.5 rounded text-xs font-bold whitespace-nowrap"
               style={{
                 backgroundColor: stripMode === 'rain' ? 'var(--sync-accent)' : 'transparent',
                 color: stripMode === 'rain' ? '#ffffff' : 'var(--sync-ink-muted)',
@@ -308,7 +308,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             <button
               type="button"
               onClick={() => setStripMode('hourly')}
-              className="sync-press px-2.5 py-1 rounded text-xs font-bold"
+              className="sync-press px-2 py-0.5 rounded text-xs font-bold whitespace-nowrap"
               style={{
                 backgroundColor: stripMode === 'hourly' ? 'var(--sync-accent)' : 'transparent',
                 color: stripMode === 'hourly' ? '#ffffff' : 'var(--sync-ink-muted)',
@@ -331,7 +331,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
           />
         ) : (
           /* 2-Hour Temperature & Precipitation Outlook Cards */
-          <div className="grid grid-cols-5 gap-1.5 flex-1">
+          <div className="grid grid-cols-5 gap-1.5 flex-1 min-h-[7rem]">
             {hourlySlots.length > 0
               ? hourlySlots.map((slot) => {
                   const slotWmo = describeWmoCode(slot.weatherCode, slot.isDay, lang);

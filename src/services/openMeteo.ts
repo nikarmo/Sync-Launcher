@@ -198,6 +198,9 @@ export function describeRainSummary(
   }
 
   const firstWet = wetSlots[0];
+  const isFirstNow = firstWet === timeline[0];
+  const whenStrPl = isFirstNow ? 'teraz' : `ok. ${firstWet.label}`;
+  const whenStrEn = isFirstNow ? 'now' : `around ${firstWet.label}`;
   const noun = isPl
     ? hasMixed
       ? 'Deszcz ze śniegiem'
@@ -212,12 +215,12 @@ export function describeRainSummary(
 
   if (peak.precipMm >= 0.1 || peak.snowfallCm >= 0.05) {
     return isPl
-      ? `${noun} ok. ${firstWet.label} · maks. ${peakStr} (${peak.precipProb}%)`
-      : `${noun} around ${firstWet.label} · peak ${peakStr} (${peak.precipProb}%)`;
+      ? `${noun} ${whenStrPl} · maks. ${peakStr} (${peak.precipProb}%)`
+      : `${noun} ${whenStrEn} · peak ${peakStr} (${peak.precipProb}%)`;
   }
   return isPl
-    ? `${isSnowDominant ? 'Możliwy śnieg' : 'Możliwy deszcz'} ok. ${firstWet.label} · do ${peak.precipProb}%`
-    : `${isSnowDominant ? 'Chance of snow' : 'Chance of rain'} near ${firstWet.label} · up to ${peak.precipProb}%`;
+    ? `${isSnowDominant ? 'Możliwy śnieg' : 'Możliwy deszcz'} ${whenStrPl} · do ${peak.precipProb}%`
+    : `${isSnowDominant ? 'Chance of snow' : 'Chance of rain'} ${isFirstNow ? 'now' : `near ${firstWet.label}`} · up to ${peak.precipProb}%`;
 }
 
 export function describeWmoCode(code: number, isDay = true, lang: AppLanguage = 'pl'): WmoDescription {

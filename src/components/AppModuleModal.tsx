@@ -478,7 +478,7 @@ export const AppModuleModal: React.FC = () => {
 
               {/* 8-Hour Rain/Snow Precipitation & Temperature Chart */}
               <div
-                className="shrink-0 h-[218px] p-3 rounded-xl border flex flex-col gap-2 overflow-hidden"
+                className="shrink-0 min-h-[218px] p-3 rounded-xl border flex flex-col gap-2"
                 style={{
                   backgroundColor: 'var(--sync-surface-subtle)',
                   borderColor: 'var(--sync-border)',

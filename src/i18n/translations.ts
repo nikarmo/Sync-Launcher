@@ -941,7 +941,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagSystemScanTitle: 'Raport systemu (Bluetooth, pakiety CAN, getprop, Settings)',
       diagNoEventsYet: 'Brak zdarzeń — włącz nasłuch i przekręć pokrętło klimatyzacji albo połącz telefon.',
       diagHint: 'Kliknij „Skanuj radio”, opcjonalnie włącz nasłuch i pokręć temperaturą klimatyzacji, a potem kliknij „Kopiuj raport” i wklej mi wynik.',
-      diagBrowserNotice: 'Podgląd w przeglądarce — pełny skaner CAN-Bus i Bluetooth działa w aplikacji APK na radiu Hizpo S8.',
+      diagBrowserNotice: 'Podgląd w przeglądarce — pełny skaner CAN-Bus i Bluetooth działa w aplikacji APK na radiu.',
       diagPinDock: 'Przypnij do paska',
       diagUnpinDock: 'Odepnij z paska',
       masterReset: 'Reset fabryczny launchera',
