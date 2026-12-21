@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AudioLines,
   Bluetooth,
@@ -135,6 +135,50 @@ export const AudioScreen: React.FC = () => {
 
   // Horizontal touch/pointer swipe on the hero stage to switch station/track
   const heroSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const netHeroRef = useRef<HTMLDivElement | null>(null);
+  const [netLogoPx, setNetLogoPx] = useState<number>(128);
+  const mediaHeroRef = useRef<HTMLDivElement | null>(null);
+  const [mediaArtPx, setMediaArtPx] = useState<number>(140);
+
+  const isRadio = audioSource === 'fm' || audioSource === 'am';
+  const isNetRadio = audioSource === 'netradio';
+
+  // Keep Net Radio logo and Media album art strictly proportional to available stage space
+  useEffect(() => {
+    const updateNetLogo = () => {
+      const el = netHeroRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 120 || rect.height < 40) return;
+      const byHeight = Math.floor(rect.height - 2);
+      const byWidth = Math.floor(rect.width * 0.28);
+      const next = Math.max(72, Math.min(168, byHeight, byWidth));
+      setNetLogoPx((prev) => (Math.abs(prev - next) >= 2 ? next : prev));
+    };
+
+    const updateMediaArt = () => {
+      const el = mediaHeroRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 120 || rect.height < 40) return;
+      const byHeight = Math.floor(rect.height - 2);
+      const byWidth = Math.floor(rect.width * 0.42);
+      const next = Math.max(72, Math.min(192, byHeight, byWidth));
+      setMediaArtPx((prev) => (Math.abs(prev - next) >= 2 ? next : prev));
+    };
+
+    updateNetLogo();
+    updateMediaArt();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      updateNetLogo();
+      updateMediaArt();
+    });
+    if (netHeroRef.current) ro.observe(netHeroRef.current);
+    if (mediaHeroRef.current) ro.observe(mediaHeroRef.current);
+    return () => ro.disconnect();
+  }, [audioSource, isNetRadio, netDirectoryOpen, soundDrawerOpen, settings.uiScale]);
   const handleHeroPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     heroSwipeStartRef.current = { x: e.clientX, y: e.clientY };
@@ -214,8 +258,6 @@ export const AudioScreen: React.FC = () => {
     setNetDirectoryOpen(false);
   };
 
-  const isRadio = audioSource === 'fm' || audioSource === 'am';
-  const isNetRadio = audioSource === 'netradio';
   const bandPresets = presets.filter((p) => p.band === (audioSource === 'am' ? 'am' : 'fm'));
 
   const sortedActiveStreams = useMemo(
@@ -256,11 +298,11 @@ export const AudioScreen: React.FC = () => {
   };
 
   return (
-    <div className="h-full w-full p-2.5 sm:p-3 flex flex-col sm:flex-row gap-2.5 sm:gap-3 overflow-hidden">
+    <div className="h-full w-full p-2 sm:p-2.5 flex flex-col sm:flex-row gap-2 sm:gap-2.5 overflow-hidden">
       {/* Left Column: Sync 3 Audio Source Rail */}
       <aside
         aria-label="Audio sources"
-        className="sync-panel sm:w-[9.5rem] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto"
+        className="sync-panel sm:w-[clamp(7.25rem,14.5vw,9.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto overscroll-contain"
       >
         {sources.map(({ id, label, Icon }) => {
           const active = audioSource === id;
@@ -277,7 +319,7 @@ export const AudioScreen: React.FC = () => {
                   setStreamModalOpen(false);
                 }
               }}
-              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[2.625rem] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-w-0"
               style={{
                 backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                 borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -285,7 +327,7 @@ export const AudioScreen: React.FC = () => {
               }}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span>{label}</span>
+              <span className="truncate">{label}</span>
             </button>
           );
         })}
@@ -303,7 +345,7 @@ export const AudioScreen: React.FC = () => {
               }
             }}
             title={nativeDspPackage ? `${t.audio.dspOpenTitle} (${nativeDspPackage})` : t.audio.dspOpenTitle}
-            className="sync-press w-full flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[2.625rem] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+            className="sync-press w-full flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-w-0"
             style={{
               backgroundColor: 'var(--sync-accent-soft)',
               borderColor: 'var(--sync-accent)',
@@ -311,12 +353,12 @@ export const AudioScreen: React.FC = () => {
             }}
           >
             <AudioLines className="w-4 h-4 shrink-0" />
-            <span>{t.audio.dspShortBtn}</span>
+            <span className="truncate">{t.audio.dspShortBtn}</span>
           </button>
           <button
             type="button"
             onClick={() => setSoundDrawerOpen((s) => !s)}
-            className="sync-press w-full flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[2.625rem] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+            className="sync-press w-full flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-w-0"
             style={{
               backgroundColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
               borderColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -324,15 +366,15 @@ export const AudioScreen: React.FC = () => {
             }}
           >
             <Sliders className="w-4 h-4 shrink-0" />
-            <span>{t.audio.sound}</span>
+            <span className="truncate">{t.audio.sound}</span>
           </button>
         </div>
       </aside>
 
       {/* Main Audio Content Panel */}
-      <section className="sync-panel flex-1 rounded-xl p-3 sm:p-4 flex flex-col justify-between min-w-0 overflow-y-auto">
+      <section className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3.5 flex flex-col justify-between min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         {soundDrawerOpen ? (
-          <div className="h-full flex flex-col justify-between gap-3">
+          <div className="min-h-full flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
                 {t.audio.soundSettings}
@@ -366,7 +408,7 @@ export const AudioScreen: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 items-center">
               {/* Tone Controls */}
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3 min-w-0">
                 {(
                   [
                     { key: 'treble', label: t.audio.treble },
@@ -374,14 +416,14 @@ export const AudioScreen: React.FC = () => {
                     { key: 'bass', label: t.audio.bass },
                   ] as const
                 ).map(({ key, label }) => (
-                  <div key={key} className="flex items-center gap-3">
-                    <span className="w-20 text-sm font-semibold" style={{ color: 'var(--sync-ink)' }}>
+                  <div key={key} className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    <span className="w-16 sm:w-20 shrink-0 text-xs sm:text-sm font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
                       {label}
                     </span>
                     <button
                       type="button"
                       onClick={() => updateSound({ [key]: Math.max(-7, sound[key] - 1) })}
-                      className="sync-press w-11 h-11 rounded-lg border font-bold text-lg"
+                      className="sync-press w-10 h-10 shrink-0 rounded-lg border font-bold text-lg"
                       style={{
                         backgroundColor: 'var(--sync-surface-subtle)',
                         borderColor: 'var(--sync-border)',
@@ -397,12 +439,12 @@ export const AudioScreen: React.FC = () => {
                       value={sound[key]}
                       onChange={(e) => updateSound({ [key]: Number(e.target.value) })}
                       aria-label={label}
-                      className="flex-1 accent-[#105dab]"
+                      className="flex-1 min-w-0 accent-[#105dab]"
                     />
                     <button
                       type="button"
                       onClick={() => updateSound({ [key]: Math.min(7, sound[key] + 1) })}
-                      className="sync-press w-11 h-11 rounded-lg border font-bold text-lg"
+                      className="sync-press w-10 h-10 shrink-0 rounded-lg border font-bold text-lg"
                       style={{
                         backgroundColor: 'var(--sync-surface-subtle)',
                         borderColor: 'var(--sync-border)',
@@ -412,7 +454,7 @@ export const AudioScreen: React.FC = () => {
                       +
                     </button>
                     <span
-                      className="w-9 text-right font-mono-tabular text-sm font-semibold"
+                      className="w-8 shrink-0 text-right font-mono-tabular text-sm font-semibold"
                       style={{ color: 'var(--sync-accent)' }}
                     >
                       {sound[key] > 0 ? `+${sound[key]}` : sound[key]}
@@ -420,8 +462,8 @@ export const AudioScreen: React.FC = () => {
                   </div>
                 ))}
 
-                <div className="flex items-center justify-between pt-2">
-                  <span className="text-sm font-semibold" style={{ color: 'var(--sync-ink)' }}>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <span className="text-xs sm:text-sm font-semibold" style={{ color: 'var(--sync-ink)' }}>
                     {t.audio.occupancyMode}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -430,7 +472,7 @@ export const AudioScreen: React.FC = () => {
                         key={mode}
                         type="button"
                         onClick={() => updateSound({ occupancy: mode })}
-                        className="sync-press px-4 min-h-[42px] rounded-lg border text-xs font-semibold"
+                        className="sync-press px-3 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap"
                         style={{
                           backgroundColor:
                             sound.occupancy === mode
@@ -449,12 +491,12 @@ export const AudioScreen: React.FC = () => {
               </div>
 
               {/* Cabin Balance / Fade Target Pad */}
-              <div className="flex flex-col items-center gap-2">
+              <div className="flex flex-col items-center gap-2 min-w-0">
                 <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink)' }}>
                   {t.audio.balanceFade}
                 </span>
                 <div
-                  className="relative w-40 h-40 rounded-2xl border flex items-center justify-center"
+                  className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-2xl border flex items-center justify-center shrink-0"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border-strong)',
@@ -468,10 +510,10 @@ export const AudioScreen: React.FC = () => {
                     className="absolute inset-y-4 left-1/2 w-px"
                     style={{ backgroundColor: 'var(--sync-border)' }}
                   />
-                  <span className="absolute top-2 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                  <span className="absolute top-1.5 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                     {t.audio.front}
                   </span>
-                  <span className="absolute bottom-2 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                  <span className="absolute bottom-1.5 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                     {t.audio.rear}
                   </span>
                   <span className="absolute left-2 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
@@ -483,14 +525,14 @@ export const AudioScreen: React.FC = () => {
 
                   {/* Crosshair Indicator */}
                   <div
-                    className="w-7 h-7 rounded-full border-2 border-white shadow-md transition-transform"
+                    className="w-6 h-6 rounded-full border-2 border-white shadow-md transition-transform"
                     style={{
                       backgroundColor: 'var(--sync-accent)',
-                      transform: `translate(${sound.balance * 10}px, ${-sound.fade * 10}px)`,
+                      transform: `translate(${sound.balance * 8}px, ${-sound.fade * 8}px)`,
                     }}
                   />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => updateSound({ balance: Math.max(-7, sound.balance - 1) })}
@@ -557,124 +599,124 @@ export const AudioScreen: React.FC = () => {
           </div>
         ) : isRadio ? (
           /* RADIO TUNER VIEW (FM / AM) */
-          <div className="h-full flex flex-col justify-between gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+          <div className="min-h-full flex flex-col justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold truncate" style={{ color: 'var(--sync-ink-muted)' }}>
                   {audioSource === 'fm' ? t.audio.fmStereo : t.audio.amClear}
                 </div>
-                <div className="flex items-baseline gap-3 mt-1">
+                <div className="flex items-baseline gap-2.5 mt-1">
                   <span
-                    className="font-display text-4xl sm:text-5xl font-bold tabular-nums tracking-tight"
+                    className="font-display text-[clamp(2rem,4.4vw,3.125rem)] leading-none font-bold tabular-nums tracking-tight"
                     style={{ color: 'var(--sync-ink)' }}
                   >
                     {audioSource === 'fm' ? fmFreq.toFixed(1) : amFreq}
                   </span>
-                  <span className="text-base font-bold" style={{ color: 'var(--sync-accent)' }}>
+                  <span className="text-sm sm:text-base font-bold" style={{ color: 'var(--sync-accent)' }}>
                     {audioSource === 'fm' ? 'MHz' : 'kHz'}
                   </span>
                 </div>
-                <div className="text-sm sm:text-base font-semibold mt-0.5" style={{ color: 'var(--sync-ink)' }}>
+                <div className="text-sm sm:text-base font-semibold mt-0.5 truncate" style={{ color: 'var(--sync-ink)' }}>
                   {stationInfo.callsign} ·{' '}
                   <span style={{ color: 'var(--sync-ink-muted)' }}>{stationInfo.genre}</span>
                 </div>
-                <div className="text-xs sm:text-sm" style={{ color: 'var(--sync-ink-muted)' }}>
+                <div className="text-xs sm:text-sm truncate" style={{ color: 'var(--sync-ink-muted)' }}>
                   {stationInfo.song}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setDirectTuneOpen(true)}
-                  className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
+                  className="sync-press flex items-center gap-1.5 px-3 min-h-[clamp(38px,2.5rem,44px)] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
                     color: 'var(--sync-ink)',
                   }}
                 >
-                  <Hash className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                  <Hash className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
                   <span>{t.audio.directTune}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setStoreMode((s) => !s)}
-                  className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
+                  className="sync-press flex items-center gap-1.5 px-3 min-h-[clamp(38px,2.5rem,44px)] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
                   style={{
                     backgroundColor: storeMode ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                     borderColor: storeMode ? 'var(--sync-accent)' : 'var(--sync-border)',
                     color: storeMode ? '#ffffff' : 'var(--sync-ink)',
                   }}
                 >
-                  <BookmarkPlus className="w-4 h-4" />
+                  <BookmarkPlus className="w-4 h-4 shrink-0" />
                   <span>{storeMode ? t.audio.tapPresetToSave : t.audio.savePreset}</span>
                 </button>
               </div>
             </div>
 
             {/* Frequency Tuning Controls */}
-            <div className="sync-my20-joined grid grid-cols-4 gap-2">
+            <div className="sync-my20-joined grid grid-cols-4 gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={prevTrackOrStation}
-                className="sync-press flex items-center justify-center gap-1.5 min-h-[46px] rounded-lg border text-sm font-semibold"
+                className="sync-press flex items-center justify-center gap-1 px-1.5 min-h-[clamp(40px,2.6rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
                 style={{
                   backgroundColor: 'var(--sync-surface-subtle)',
                   borderColor: 'var(--sync-border)',
                   color: 'var(--sync-ink)',
                 }}
               >
-                <SkipBack className="w-4 h-4" />
-                <span>{t.audio.seek}</span>
+                <SkipBack className="w-4 h-4 shrink-0" />
+                <span className="truncate">{t.audio.seek}</span>
               </button>
               <button
                 type="button"
                 onClick={() =>
                   audioSource === 'fm' ? tuneFm(fmFreq - 0.2) : tuneAm(amFreq - 10)
                 }
-                className="sync-press flex items-center justify-center gap-1 min-h-[46px] rounded-lg border text-sm font-semibold"
+                className="sync-press flex items-center justify-center gap-1 px-1.5 min-h-[clamp(40px,2.6rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
                 style={{
                   backgroundColor: 'var(--sync-surface-subtle)',
                   borderColor: 'var(--sync-border)',
                   color: 'var(--sync-ink)',
                 }}
               >
-                <ChevronLeft className="w-5 h-5" />
-                <span>{t.audio.tuneMinus}</span>
+                <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                <span className="truncate">{t.audio.tuneMinus}</span>
               </button>
               <button
                 type="button"
                 onClick={() =>
                   audioSource === 'fm' ? tuneFm(fmFreq + 0.2) : tuneAm(amFreq + 10)
                 }
-                className="sync-press flex items-center justify-center gap-1 min-h-[46px] rounded-lg border text-sm font-semibold"
+                className="sync-press flex items-center justify-center gap-1 px-1.5 min-h-[clamp(40px,2.6rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
                 style={{
                   backgroundColor: 'var(--sync-surface-subtle)',
                   borderColor: 'var(--sync-border)',
                   color: 'var(--sync-ink)',
                 }}
               >
-                <span>{t.audio.tunePlus}</span>
-                <ChevronRight className="w-5 h-5" />
+                <span className="truncate">{t.audio.tunePlus}</span>
+                <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
               </button>
               <button
                 type="button"
                 onClick={nextTrackOrStation}
-                className="sync-press flex items-center justify-center gap-1.5 min-h-[46px] rounded-lg border text-sm font-semibold"
+                className="sync-press flex items-center justify-center gap-1 px-1.5 min-h-[clamp(40px,2.6rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
                 style={{
                   backgroundColor: 'var(--sync-surface-subtle)',
                   borderColor: 'var(--sync-border)',
                   color: 'var(--sync-ink)',
                 }}
               >
-                <span>{t.audio.seek}</span>
-                <SkipForward className="w-4 h-4" />
+                <span className="truncate">{t.audio.seek}</span>
+                <SkipForward className="w-4 h-4 shrink-0" />
               </button>
             </div>
 
             {/* Iconic 6-Slot Sync 3 Preset Grid */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2">
               {bandPresets.map((preset) => {
                 const isTuned =
                   audioSource === 'fm'
@@ -694,7 +736,7 @@ export const AudioScreen: React.FC = () => {
                         tuneAm(preset.frequency);
                       }
                     }}
-                    className="sync-press flex flex-col items-start justify-center px-3.5 py-2.5 min-h-[64px] rounded-xl border text-left"
+                    className="sync-press flex flex-col items-start justify-center px-2.5 sm:px-3 py-2 min-h-[clamp(52px,3.6rem,64px)] rounded-xl border text-left min-w-0 overflow-hidden"
                     style={{
                       backgroundColor: isTuned
                         ? 'var(--sync-accent)'
@@ -707,11 +749,11 @@ export const AudioScreen: React.FC = () => {
                       color: isTuned ? '#ffffff' : 'var(--sync-ink)',
                     }}
                   >
-                    <div className="flex items-baseline justify-between w-full">
-                      <span className="font-display text-xl font-bold tabular-nums">
+                    <div className="flex items-baseline justify-between gap-1 w-full">
+                      <span className="font-display text-[clamp(1rem,1.4vw,1.25rem)] font-bold tabular-nums leading-tight">
                         {preset.band === 'fm' ? preset.frequency.toFixed(1) : preset.frequency}
                       </span>
-                      <span className="text-[11px] font-semibold opacity-75">P{preset.slot}</span>
+                      <span className="text-[11px] font-semibold opacity-75 shrink-0">P{preset.slot}</span>
                     </div>
                     <span className="text-xs font-medium opacity-85 truncate max-w-full">
                       {storeMode ? t.audio.tapToOverwrite : `${preset.callsign} · ${preset.genre}`}
@@ -850,7 +892,7 @@ export const AudioScreen: React.FC = () => {
                         {t.audio.netRadioNoResults}
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                         {filteredNetStations.map((st) => {
                           const isCurrent = st.id === activeNetRadioStation.id;
                           const bestStStream = [...st.streams].sort(
@@ -872,7 +914,7 @@ export const AudioScreen: React.FC = () => {
                                   setNetDirectoryOpen(false);
                                 }
                               }}
-                              className="sync-press cursor-pointer flex items-center gap-2.5 p-2 min-h-[4rem] rounded-xl border text-left"
+                              className="sync-press cursor-pointer flex items-center gap-2.5 p-2 min-h-[4rem] rounded-xl border text-left min-w-0 overflow-hidden"
                               style={{
                                 backgroundColor: isCurrent
                                   ? 'var(--sync-accent)'
@@ -1229,19 +1271,22 @@ export const AudioScreen: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="h-full flex flex-col justify-between gap-3 sm:gap-4 min-h-0">
-              {/* Hero Station Stage — Corner-Fitted Official Logo + Enlarged Metadata (Swipeable) */}
+            <div className="min-h-full flex flex-col justify-between gap-2.5 sm:gap-3">
+              {/* Hero Station Stage — ResizeObserver-Fitted Official Logo + Fluid Metadata (Swipeable) */}
               <div
+                ref={netHeroRef}
                 onPointerDown={handleHeroPointerDown}
                 onPointerUp={handleHeroPointerUp}
                 onPointerCancel={() => {
                   heroSwipeStartRef.current = null;
                 }}
-                className="flex-1 min-h-0 flex items-start gap-4 sm:gap-5 touch-pan-y select-none"
+                className="flex-1 min-h-[112px] flex items-center gap-3 sm:gap-4 touch-pan-y select-none min-w-0"
               >
                 <div
-                  className="h-full max-h-[20rem] min-h-[7.5rem] aspect-square rounded-xl overflow-hidden border shrink-0 shadow-md"
+                  className="rounded-xl overflow-hidden border shrink-0 shadow-md"
                   style={{
+                    width: `${netLogoPx}px`,
+                    height: `${netLogoPx}px`,
                     borderColor: 'var(--sync-border-strong)',
                     backgroundColor: 'var(--sync-surface-subtle)',
                   }}
@@ -1253,11 +1298,11 @@ export const AudioScreen: React.FC = () => {
                   />
                 </div>
 
-                <div className="min-w-0 flex-1 h-full max-h-[20rem] min-h-[7.5rem] flex flex-col justify-between">
-                  {/* Top: Full-Width Enlarged Station & Live Now Playing Info */}
+                <div className="min-w-0 flex-1 flex flex-col justify-between gap-2">
+                  {/* Top: Full-Width Fluid Station & Live Now Playing Info */}
                   <div className="min-w-0">
                     <div
-                      className="h-5 leading-5 text-xs sm:text-sm font-semibold truncate tabular-nums"
+                      className="text-[clamp(11px,1.05vw,13px)] leading-tight font-semibold truncate tabular-nums"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {t.audio.netRadioTitle} · {activeNetRadioStream.bitrateKbps} kbps{' '}
@@ -1265,20 +1310,20 @@ export const AudioScreen: React.FC = () => {
                       {hasMultipleStreams && !preferredStreamId ? ' · Auto' : ''}
                     </div>
                     <h2
-                      className="h-10 sm:h-12 leading-10 sm:leading-[3rem] font-display text-3xl sm:text-4xl font-bold tracking-tight truncate mt-0.5"
+                      className="font-display text-[clamp(1.25rem,2.7vw,2.1rem)] leading-tight font-bold tracking-tight truncate mt-0.5"
                       style={{ color: 'var(--sync-ink)' }}
                     >
                       {activeNetRadioStation.name}
                     </h2>
                     <div
-                      className="h-6 sm:h-7 leading-6 sm:leading-7 text-sm sm:text-base font-bold truncate mt-1"
+                      className="text-[clamp(13px,1.35vw,16px)] leading-snug font-bold truncate mt-0.5"
                       style={{ color: 'var(--sync-ink)' }}
                     >
                       {nowPlayingLine ??
                         `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
                     </div>
                     <div
-                      className="h-5 leading-5 text-xs sm:text-sm font-medium truncate mt-0.5"
+                      className="text-[clamp(11px,1.1vw,13px)] leading-snug font-medium truncate"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {netRadioNowPlaying?.nextTrack
@@ -1289,9 +1334,9 @@ export const AudioScreen: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Bottom: Live Status + Fixed-Width Action Controls Aligned with Logo Base */}
-                  <div className="flex items-center justify-between gap-2 min-w-0">
-                    <div className="h-[2.75rem] flex items-center gap-2 text-xs sm:text-sm font-semibold min-w-0 flex-1 overflow-hidden">
+                  {/* Bottom: Live Status + Wrapping Fluid Action Controls */}
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+                    <div className="min-h-[34px] flex items-center gap-1.5 text-xs sm:text-sm font-semibold min-w-0 max-w-full overflow-hidden">
                       {netRadioStatus === 'connecting' ? (
                         <span
                           className="inline-flex items-center gap-1.5 truncate"
@@ -1327,7 +1372,7 @@ export const AudioScreen: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <button
                         type="button"
                         disabled={!hasMultipleStreams}
@@ -1341,7 +1386,7 @@ export const AudioScreen: React.FC = () => {
                             ? t.audio.netRadioStreamModalTitle
                             : `${activeNetRadioStream.bitrateKbps} kbps ${activeNetRadioStream.codec}`
                         }
-                        className={`w-[7.25rem] h-[2.75rem] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap tabular-nums flex items-center justify-center gap-1 shrink-0 ${
+                        className={`h-[clamp(34px,2.35rem,42px)] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap tabular-nums flex items-center justify-center gap-1 shrink-0 ${
                           hasMultipleStreams ? 'sync-press' : 'opacity-70 cursor-default'
                         }`}
                         style={{
@@ -1354,7 +1399,7 @@ export const AudioScreen: React.FC = () => {
                           className="w-3.5 h-3.5 shrink-0"
                           style={{ color: 'var(--sync-accent)' }}
                         />
-                        <span className="truncate">
+                        <span>
                           {activeNetRadioStream.bitrateKbps} {activeNetRadioStream.codec}
                         </span>
                         {hasMultipleStreams && (
@@ -1367,7 +1412,7 @@ export const AudioScreen: React.FC = () => {
                           setStoreMode(false);
                           setNetDirectoryOpen(true);
                         }}
-                        className="sync-press w-[6.75rem] h-[2.75rem] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        className="sync-press h-[clamp(34px,2.35rem,42px)] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
                         style={{
                           backgroundColor: 'var(--sync-surface-subtle)',
                           borderColor: 'var(--sync-border)',
@@ -1385,7 +1430,7 @@ export const AudioScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setStoreMode((s) => !s)}
-                        className="sync-press w-[8rem] h-[2.75rem] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        className="sync-press h-[clamp(34px,2.35rem,42px)] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
                         style={{
                           backgroundColor: storeMode
                             ? 'var(--sync-accent)'
@@ -1395,7 +1440,7 @@ export const AudioScreen: React.FC = () => {
                         }}
                       >
                         <BookmarkPlus className="w-4 h-4 shrink-0" />
-                        <span className="truncate">
+                        <span>
                           {storeMode ? t.audio.tapPresetToSave : t.audio.savePreset}
                         </span>
                       </button>
@@ -1404,15 +1449,15 @@ export const AudioScreen: React.FC = () => {
                 </div>
               </div>
 
-              {/* Lower Control Deck — Separated Transport Controls Slightly Raised Above 6-Slot Presets */}
-              <div className="flex flex-col gap-3 sm:gap-4 shrink-0">
-                {/* Separated Transport & Station Step Strip (matches 3-column preset grid below) */}
-                <div className="grid grid-cols-3 gap-2">
+              {/* Lower Control Deck — Separated Transport Controls + 6-Slot Presets */}
+              <div className="flex flex-col gap-2 sm:gap-2.5 shrink-0">
+                {/* Separated Transport & Station Step Strip */}
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                   <button
                     type="button"
                     onClick={prevTrackOrStation}
                     aria-label={t.audio.netRadioPrevStation}
-                    className="sync-press flex items-center justify-center gap-2 h-[2.875rem] rounded-lg border text-sm font-semibold"
+                    className="sync-press flex items-center justify-center gap-1.5 px-2 h-[clamp(38px,2.55rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
                       borderColor: 'var(--sync-border)',
@@ -1420,17 +1465,17 @@ export const AudioScreen: React.FC = () => {
                     }}
                   >
                     {isMy20Skin ? (
-                      <My20PrevIcon className="w-6 h-4" />
+                      <My20PrevIcon className="w-5 h-4 shrink-0" />
                     ) : (
-                      <SkipBack className="w-4 h-4" />
+                      <SkipBack className="w-4 h-4 shrink-0" />
                     )}
-                    <span>{t.audio.netRadioPrevStation}</span>
+                    <span className="truncate">{t.audio.netRadioPrevStation}</span>
                   </button>
                   <button
                     type="button"
                     onClick={togglePlay}
                     aria-label={isPlaying ? 'Pause' : 'Play'}
-                    className={`sync-press flex items-center justify-center gap-2 h-[2.875rem] rounded-lg text-sm font-semibold ${
+                    className={`sync-press flex items-center justify-center gap-2 h-[clamp(38px,2.55rem,46px)] rounded-lg text-sm font-semibold min-w-0 ${
                       isMy20Skin ? 'border' : 'text-white'
                     }`}
                     style={
@@ -1461,24 +1506,24 @@ export const AudioScreen: React.FC = () => {
                     type="button"
                     onClick={nextTrackOrStation}
                     aria-label={t.audio.netRadioNextStation}
-                    className="sync-press flex items-center justify-center gap-2 h-[2.875rem] rounded-lg border text-sm font-semibold"
+                    className="sync-press flex items-center justify-center gap-1.5 px-2 h-[clamp(38px,2.55rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
                       borderColor: 'var(--sync-border)',
                       color: 'var(--sync-ink)',
                     }}
                   >
-                    <span>{t.audio.netRadioNextStation}</span>
+                    <span className="truncate">{t.audio.netRadioNextStation}</span>
                     {isMy20Skin ? (
-                      <My20NextIcon className="w-6 h-4" />
+                      <My20NextIcon className="w-5 h-4 shrink-0" />
                     ) : (
-                      <SkipForward className="w-4 h-4" />
+                      <SkipForward className="w-4 h-4 shrink-0" />
                     )}
                   </button>
                 </div>
 
                 {/* Iconic 6-Slot Sync 3 Preset Grid with Polish & Custom Station Logos */}
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2">
                   {netRadioPresetIds.map((stationId, idx) => {
                     const presetStation = getNetRadioStationById(stationId);
                     const isTuned = presetStation.id === activeNetRadioStation.id;
@@ -1494,7 +1539,7 @@ export const AudioScreen: React.FC = () => {
                             tuneNetRadio(presetStation.id);
                           }
                         }}
-                        className="sync-press flex items-center gap-2.5 px-2.5 py-2 h-[4rem] rounded-xl border text-left"
+                        className="sync-press flex items-center gap-2 px-2 py-1.5 min-h-[clamp(50px,3.45rem,64px)] rounded-xl border text-left min-w-0 overflow-hidden"
                         style={{
                           backgroundColor: isTuned
                             ? 'var(--sync-accent)'
@@ -1508,7 +1553,7 @@ export const AudioScreen: React.FC = () => {
                         }}
                       >
                         <div
-                          className="w-11 h-11 rounded-lg overflow-hidden border shrink-0 shadow-sm"
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg overflow-hidden border shrink-0 shadow-sm"
                           style={{
                             borderColor: isTuned
                               ? 'rgba(255,255,255,0.35)'
@@ -1523,14 +1568,14 @@ export const AudioScreen: React.FC = () => {
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-1">
-                            <span className="font-display text-sm sm:text-base font-bold truncate leading-tight">
+                            <span className="font-display text-[clamp(12px,1.2vw,15px)] font-bold truncate leading-tight">
                               {presetStation.shortName}
                             </span>
-                            <span className="text-[11px] font-semibold opacity-75 tabular-nums shrink-0">
+                            <span className="text-[10px] sm:text-[11px] font-semibold opacity-75 tabular-nums shrink-0">
                               P{idx + 1}
                             </span>
                           </div>
-                          <div className="text-[11px] font-medium opacity-85 truncate mt-0.5">
+                          <div className="text-[10px] sm:text-[11px] font-medium opacity-85 truncate mt-0.5">
                             {storeMode ? t.audio.tapToOverwrite : presetStation.genre}
                           </div>
                         </div>
@@ -1543,7 +1588,7 @@ export const AudioScreen: React.FC = () => {
           )
         ) : (
           /* STREAMING / BLUETOOTH / USB MEDIA VIEW */
-          <div className="h-full flex flex-col gap-2.5 min-h-0">
+          <div className="min-h-full md:h-full flex flex-col gap-2.5 min-h-0">
             {isAndroidApk && !nativeMedia?.hasPermission && (
               <div
                 className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border shrink-0"
@@ -1569,20 +1614,23 @@ export const AudioScreen: React.FC = () => {
               </div>
             )}
 
-            <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
             {/* Now Playing Column */}
-            <div className="md:col-span-7 flex flex-col justify-between h-full gap-3 min-h-0">
+            <div className="md:col-span-7 flex flex-col justify-between md:h-full gap-2.5 min-h-0 min-w-0">
               <div
+                ref={mediaHeroRef}
                 onPointerDown={handleHeroPointerDown}
                 onPointerUp={handleHeroPointerUp}
                 onPointerCancel={() => {
                   heroSwipeStartRef.current = null;
                 }}
-                className="flex-1 min-h-0 flex items-center gap-4 touch-pan-y select-none"
+                className="flex-1 min-h-[104px] flex items-center gap-3 sm:gap-4 touch-pan-y select-none min-w-0"
               >
                 <div
-                  className="h-full max-h-[240px] max-w-[52%] aspect-square rounded-2xl overflow-hidden border shrink-0 shadow-md"
+                  className="rounded-2xl overflow-hidden border shrink-0 shadow-md"
                   style={{
+                    width: `${mediaArtPx}px`,
+                    height: `${mediaArtPx}px`,
                     borderColor: 'var(--sync-border)',
                     backgroundColor: 'var(--sync-surface-subtle)',
                   }}
@@ -1681,12 +1729,12 @@ export const AudioScreen: React.FC = () => {
               </div>
 
               {/* Sync 3 Transport Bar (joined flush glass strip in MY20 skins) */}
-              <div className="sync-my20-joined grid grid-cols-5 gap-2">
+              <div className="sync-my20-joined grid grid-cols-5 gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShuffle(!shuffle)}
                   aria-label="Toggle shuffle"
-                  className="sync-press flex items-center justify-center min-h-[48px] rounded-xl border"
+                  className="sync-press flex items-center justify-center min-h-[clamp(40px,2.7rem,48px)] rounded-xl border"
                   style={{
                     backgroundColor: shuffle ? 'var(--sync-accent-soft)' : 'var(--sync-surface-subtle)',
                     borderColor: shuffle ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -1699,7 +1747,7 @@ export const AudioScreen: React.FC = () => {
                   type="button"
                   onClick={prevTrackOrStation}
                   aria-label="Previous track"
-                  className="sync-press flex items-center justify-center min-h-[48px] rounded-xl border"
+                  className="sync-press flex items-center justify-center min-h-[clamp(40px,2.7rem,48px)] rounded-xl border"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
@@ -1712,7 +1760,7 @@ export const AudioScreen: React.FC = () => {
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className={`sync-press flex items-center justify-center min-h-[48px] rounded-xl ${
+                  className={`sync-press flex items-center justify-center min-h-[clamp(40px,2.7rem,48px)] rounded-xl ${
                     isMy20Skin ? 'border' : 'text-white'
                   }`}
                   style={
@@ -1741,7 +1789,7 @@ export const AudioScreen: React.FC = () => {
                   type="button"
                   onClick={nextTrackOrStation}
                   aria-label="Next track"
-                  className="sync-press flex items-center justify-center min-h-[48px] rounded-xl border"
+                  className="sync-press flex items-center justify-center min-h-[clamp(40px,2.7rem,48px)] rounded-xl border"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
@@ -1754,7 +1802,7 @@ export const AudioScreen: React.FC = () => {
                   type="button"
                   onClick={() => setRepeat(!repeat)}
                   aria-label="Toggle repeat"
-                  className="sync-press flex items-center justify-center min-h-[48px] rounded-xl border"
+                  className="sync-press flex items-center justify-center min-h-[clamp(40px,2.7rem,48px)] rounded-xl border"
                   style={{
                     backgroundColor: repeat ? 'var(--sync-accent-soft)' : 'var(--sync-surface-subtle)',
                     borderColor: repeat ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -1768,7 +1816,7 @@ export const AudioScreen: React.FC = () => {
 
             {/* Up Next Track Queue (Live Android MediaSession Queue, Session History, or Web Demo) */}
             <div
-              className="md:col-span-5 h-full flex flex-col border-t md:border-t-0 md:border-l pt-2 md:pt-0 md:pl-3.5 min-h-0"
+              className="md:col-span-5 md:h-full min-h-[160px] md:min-h-0 flex flex-col border-t md:border-t-0 md:border-l pt-2 md:pt-0 md:pl-3.5 min-w-0"
               style={{ borderColor: 'var(--sync-border)' }}
             >
               {isAndroidApk ? (
@@ -2027,9 +2075,9 @@ export const AudioScreen: React.FC = () => {
 
       {/* Direct Tune Modal */}
       {directTuneOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3">
           <div
-            className="w-full max-w-xs rounded-2xl border p-4 shadow-2xl"
+            className="w-full max-w-xs max-h-[90vh] overflow-y-auto rounded-2xl border p-4 shadow-2xl"
             style={{
               backgroundColor: 'var(--sync-surface-raised)',
               borderColor: 'var(--sync-border-strong)',
@@ -2071,7 +2119,7 @@ export const AudioScreen: React.FC = () => {
                     if (k === '⌫') setDirectInput((v) => v.slice(0, -1));
                     else if (directInput.length < 5) setDirectInput((v) => v + k);
                   }}
-                  className="sync-press h-12 rounded-lg border font-display text-lg font-semibold"
+                  className="sync-press h-11 rounded-lg border font-display text-lg font-semibold"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
@@ -2085,7 +2133,7 @@ export const AudioScreen: React.FC = () => {
             <button
               type="button"
               onClick={handleDirectTuneSubmit}
-              className="sync-press mt-3 w-full h-12 rounded-lg text-sm font-semibold text-white"
+              className="sync-press mt-3 w-full h-11 rounded-lg text-sm font-semibold text-white"
               style={{ backgroundColor: 'var(--sync-accent)' }}
             >
               {t.audio.enterFrequency}
@@ -2097,11 +2145,11 @@ export const AudioScreen: React.FC = () => {
       {/* Stream Quality Picker Modal (shown when station offers multiple streams) */}
       {streamModalOpen && isNetRadio && hasMultipleStreams && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3"
           onClick={() => setStreamModalOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border p-4 shadow-2xl"
+            className="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl border p-4 shadow-2xl"
             style={{
               backgroundColor: 'var(--sync-surface-raised)',
               borderColor: 'var(--sync-border-strong)',

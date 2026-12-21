@@ -34,8 +34,10 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import dalvik.system.PathClassLoader
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.Settings
@@ -87,6 +89,9 @@ class MainActivity : AppCompatActivity() {
     private var volumeObserver: ContentObserver? = null
     @Volatile private var lastReportedVolLevel: Int = -1
     @Volatile private var lastReportedVolMuted: Boolean = false
+    @Volatile internal var qfVolumeValue: Int = -1
+    @Volatile internal var qfVolumeMax: Int = 30
+    @Volatile internal var qfVolumeMuted: Boolean = false
     @Volatile internal var lastAppVolumeWriteMs: Long = 0L
     @Volatile private var hfpClientProxy: BluetoothProfile? = null
     @Volatile private var a2dpSinkProxy: BluetoothProfile? = null
@@ -156,16 +161,30 @@ class MainActivity : AppCompatActivity() {
         private const val EXTRA_AG_NETWORK_STATUS =
             "android.bluetooth.headsetclient.extra.NETWORK_STATUS"
 
-        // System volume & mute broadcasts (SWC / MCU knob / Android volume panel)
+        // System & QF001 MCU volume/mute broadcasts (SWC / MCU knob / Android volume panel)
         private const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
         private const val ACTION_STREAM_MUTE_CHANGED = "android.media.STREAM_MUTE_CHANGED_ACTION"
         private const val ACTION_MASTER_MUTE_CHANGED = "android.media.MASTER_MUTE_CHANGED_ACTION"
         private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+        private const val ACTION_QF_VOLUME_CHANGED = "com.qf.action.VOLUME_CHANGED"
+        private const val ACTION_QF_MUTE_EQ = "com.qf.action.MUTE_EQ"
+        private const val ACTION_QF_CANSET_VOL = "com.xl.action.canset.vol"
+
+        // QF001 / ROCO K706 native Bluetooth & Call broadcasts (discovered via QF_Bluetooth.apk)
+        private const val ACTION_QF_BT_STATE = "com.qf.action.BT_STATE"
+        private const val ACTION_QF_BT_BATTERY = "com.qf.action.bt.battery"
+        private const val ACTION_QF_BT_CALL_STATE = "com.qf.action.bt.call.state"
+        private const val ACTION_QF_PHONE_CALL_START = "com.qf.action.PHONE_CALL_START"
+        private const val ACTION_QF_PHONE_CALL_END = "com.qf.action.PHONE_CALL_END"
+        private const val ACTION_QF_BT_ADAPTER_STATE = "com.qf.bluetooth.adapter.state"
 
         // Common aftermarket Android head unit (Hizpo / QF001 / FYT / Topway / MTC) CANBUS climate actions
         private const val CANBUS_ACTION_TEMPERATURE = "com.canbus.temperature"
         private const val CANBUS_ACTION_QF_AIR = "com.qf.canbus.air"
         private const val CANBUS_ACTION_QF_AIR_INFO = "com.qf.action.AIR_INFO"
+        private const val CANBUS_ACTION_QF_AC_UPSYNC = "com.qf.ac.upsync"
+        private const val CANBUS_ACTION_QF_AC_KEYSTATE = "com.qf.ac.keystate"
+        private const val CANBUS_ACTION_QF_AC_POPUP = "com.qf.vehicle.action.ac_popup"
         private const val CANBUS_ACTION_SYU_AIR = "com.syu.canbus.air"
         private const val CANBUS_ACTION_TW_AIR = "com.tw.canbus.air"
         private const val CANBUS_ACTION_MTC_AIR = "com.microntek.canbus.air"
@@ -186,7 +205,15 @@ class MainActivity : AppCompatActivity() {
             // Vendor Head-Unit Bluetooth actions (QF001 / ROCO K706 / GocSdk / FYT / SYU / Topway / MTC)
             "com.qf.bt.status",
             "com.qf.bt.info",
-            "com.qf.action.BT_STATE",
+            ACTION_QF_BT_STATE,
+            ACTION_QF_BT_BATTERY,
+            ACTION_QF_BT_CALL_STATE,
+            ACTION_QF_PHONE_CALL_START,
+            ACTION_QF_PHONE_CALL_END,
+            ACTION_QF_BT_ADAPTER_STATE,
+            ACTION_QF_VOLUME_CHANGED,
+            ACTION_QF_MUTE_EQ,
+            ACTION_QF_CANSET_VOL,
             "com.qf.action.BT_INFO",
             "com.qf.bt.battery",
             "com.qf.bt.signal",
@@ -202,6 +229,9 @@ class MainActivity : AppCompatActivity() {
             "com.canbus.air",
             CANBUS_ACTION_QF_AIR,
             CANBUS_ACTION_QF_AIR_INFO,
+            CANBUS_ACTION_QF_AC_UPSYNC,
+            CANBUS_ACTION_QF_AC_KEYSTATE,
+            CANBUS_ACTION_QF_AC_POPUP,
             "com.qf.action.CANBUS_DATA",
             "com.qf.canbus.data",
             "com.qf.car.air",
@@ -553,6 +583,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun readSystemVolumeState(): Pair<Int, Boolean> {
+        // On QF001 / Hizpo S8 head units, the MCU controls hardware DSP volume via com.qf.action.VOLUME_CHANGED
+        // while AudioManager.STREAM_MUSIC often remains static. Prefer live QF001 volume once observed.
+        val qfVol = qfVolumeValue
+        if (qfVol >= 0) {
+            val maxV = qfVolumeMax.coerceAtLeast(30)
+            val scaled30 = if (maxV > 30) {
+                Math.round((qfVol.toFloat() / maxV.toFloat()) * 30f).coerceIn(0, 30)
+            } else {
+                qfVol.coerceIn(0, 30)
+            }
+            return Pair(scaled30, qfVolumeMuted || scaled30 == 0)
+        }
         return try {
             val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                 ?: return Pair(14, false)
@@ -1272,20 +1314,37 @@ class MainActivity : AppCompatActivity() {
             addAction(CANBUS_ACTION_TEMPERATURE)
             addAction(CANBUS_ACTION_QF_AIR)
             addAction(CANBUS_ACTION_QF_AIR_INFO)
+            addAction(CANBUS_ACTION_QF_AC_UPSYNC)
+            addAction(CANBUS_ACTION_QF_AC_KEYSTATE)
+            addAction(CANBUS_ACTION_QF_AC_POPUP)
             addAction(CANBUS_ACTION_SYU_AIR)
             addAction(CANBUS_ACTION_TW_AIR)
             addAction(CANBUS_ACTION_MTC_AIR)
             addAction(ACTION_VOLUME_CHANGED)
             addAction(ACTION_STREAM_MUTE_CHANGED)
             addAction(ACTION_MASTER_MUTE_CHANGED)
+            addAction(ACTION_QF_VOLUME_CHANGED)
+            addAction(ACTION_QF_MUTE_EQ)
+            addAction(ACTION_QF_CANSET_VOL)
+            addAction(ACTION_QF_BT_STATE)
+            addAction(ACTION_QF_BT_BATTERY)
+            addAction(ACTION_QF_BT_CALL_STATE)
+            addAction(ACTION_QF_PHONE_CALL_START)
+            addAction(ACTION_QF_PHONE_CALL_END)
+            addAction(ACTION_QF_BT_ADAPTER_STATE)
             addAction(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
             addAction(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED)
             addAction(ACTION_HFP_CLIENT_CALL_CHANGED)
             addAction(ACTION_HFP_CLIENT_AUDIO_STATE_CHANGED)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction("com.qf.action.ACC_OFF")
             addAction("com.qf.action.ACC_ON")
+            addAction("com.qf.action.READY_GO_SLEEP")
+            addAction("com.qf.action.SCREEN_OFF")
+            addAction("com.qf.action.SCREEN_ON")
             addAction("com.qf.action.WAKEUP")
+            addAction("com.qf.action.WAKEUP_BY_APP")
         }
 
         val receiver = object : BroadcastReceiver() {
@@ -1294,23 +1353,117 @@ class MainActivity : AppCompatActivity() {
                 val isVolumeAction =
                     action == ACTION_VOLUME_CHANGED ||
                     action == ACTION_STREAM_MUTE_CHANGED ||
-                    action == ACTION_MASTER_MUTE_CHANGED
+                    action == ACTION_MASTER_MUTE_CHANGED ||
+                    action == ACTION_QF_VOLUME_CHANGED ||
+                    action == ACTION_QF_MUTE_EQ ||
+                    action == ACTION_QF_CANSET_VOL
                 if (!diagnosticSnifferActive && !isVolumeAction) {
                     recordDiagnosticIntent("CORE", intent)
                 }
                 when (action) {
-                    Intent.ACTION_SCREEN_OFF -> {
+                    Intent.ACTION_SCREEN_OFF,
+                    "com.qf.action.ACC_OFF",
+                    "com.qf.action.READY_GO_SLEEP",
+                    "com.qf.action.SCREEN_OFF" -> {
                         lastScreenOffMs = System.currentTimeMillis()
                     }
                     Intent.ACTION_SCREEN_ON,
                     "com.qf.action.ACC_ON",
-                    "com.qf.action.WAKEUP" -> {
+                    "com.qf.action.SCREEN_ON",
+                    "com.qf.action.WAKEUP",
+                    "com.qf.action.WAKEUP_BY_APP" -> {
                         val nowMs = System.currentTimeMillis()
                         val sleptMs = if (lastScreenOffMs > 0L) nowMs - lastScreenOffMs else 60_000L
                         val sinceLastRun = nowMs - lastAutoStartRunMs
                         if (autoStartEnabled && sleptMs >= 12_000L && sinceLastRun >= 45_000L) {
                             runAutoStartSequence(trigger = "WAKE:$action", forceManual = false)
                         }
+                    }
+                    ACTION_QF_VOLUME_CHANGED,
+                    ACTION_QF_CANSET_VOL -> {
+                        val extras = intent.extras
+                        val rawVol = extras?.let {
+                            extractFirstExtra(
+                                it,
+                                arrayOf("EXTRA_VOLUME_VALUE", "volume", "value", "vol", "level")
+                            )
+                        }
+                        val parsedVol = when (rawVol) {
+                            is Number -> rawVol.toInt()
+                            is String -> rawVol.trim().toIntOrNull()
+                            else -> null
+                        }
+                        val rawMute = extras?.let {
+                            extractFirstExtra(it, arrayOf("isMute", "mute", "EXTRA_VOLUME_MUTE", "muted"))
+                        }
+                        if (rawMute is Boolean) {
+                            qfVolumeMuted = rawMute
+                        } else if (rawMute is Number) {
+                            qfVolumeMuted = rawMute.toInt() != 0
+                        }
+                        if (parsedVol != null && parsedVol >= 0) {
+                            if (parsedVol > 30) {
+                                qfVolumeMax = maxOf(qfVolumeMax, 36, parsedVol)
+                            }
+                            qfVolumeValue = parsedVol
+                            if (parsedVol > 0 && rawMute == null) {
+                                qfVolumeMuted = false
+                            }
+                            val fromExternal = System.currentTimeMillis() - lastAppVolumeWriteMs > 400L
+                            syncSystemVolumeToWeb(
+                                showOverlay = fromExternal && !useSystemVolumeUi,
+                                force = true
+                            )
+                        }
+                    }
+                    ACTION_QF_MUTE_EQ -> {
+                        val extras = intent.extras
+                        val rawMute = extras?.let {
+                            extractFirstExtra(it, arrayOf("isMute", "mute", "muted", "state", "value"))
+                        }
+                        qfVolumeMuted = when (rawMute) {
+                            is Boolean -> rawMute
+                            is Number -> rawMute.toInt() != 0
+                            is String -> rawMute.equals("true", ignoreCase = true) || rawMute == "1"
+                            else -> !qfVolumeMuted
+                        }
+                        val fromExternal = System.currentTimeMillis() - lastAppVolumeWriteMs > 400L
+                        syncSystemVolumeToWeb(
+                            showOverlay = fromExternal && !useSystemVolumeUi,
+                            force = true
+                        )
+                    }
+                    ACTION_QF_PHONE_CALL_START -> {
+                        if (autoSwitchCallToSpeaker) {
+                            maybeAutoSwitchCallToSpeaker("QF_PHONE_CALL_START")
+                        }
+                    }
+                    ACTION_QF_BT_CALL_STATE -> {
+                        if (autoSwitchCallToSpeaker) {
+                            val extras = intent.extras
+                            val stateRaw = extras?.let {
+                                extractFirstExtra(
+                                    it,
+                                    arrayOf("state", "callState", "call_state", "status", "hfpState", "value")
+                                )
+                            }
+                            val stateStr = stateRaw?.toString()?.uppercase(Locale.ROOT).orEmpty()
+                            val stateInt = (stateRaw as? Number)?.toInt() ?: stateStr.toIntOrNull()
+                            val isActiveCall =
+                                stateStr.contains("ACTIVE") ||
+                                stateStr.contains("TALK") ||
+                                stateStr.contains("OFFHOOK") ||
+                                stateStr.contains("CONNECTED") ||
+                                (stateInt != null && stateInt in 2..6)
+                            if (isActiveCall) {
+                                maybeAutoSwitchCallToSpeaker("QF_BT_CALL_STATE:$stateStr")
+                            }
+                        }
+                    }
+                    ACTION_QF_BT_BATTERY,
+                    ACTION_QF_BT_STATE,
+                    ACTION_QF_BT_ADAPTER_STATE -> {
+                        handleQfBluetoothBroadcast(intent)
                     }
                     TelephonyManager.ACTION_PHONE_STATE_CHANGED -> {
                         val callState = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
@@ -1430,6 +1583,9 @@ class MainActivity : AppCompatActivity() {
                     CANBUS_ACTION_TEMPERATURE,
                     CANBUS_ACTION_QF_AIR,
                     CANBUS_ACTION_QF_AIR_INFO,
+                    CANBUS_ACTION_QF_AC_UPSYNC,
+                    CANBUS_ACTION_QF_AC_KEYSTATE,
+                    CANBUS_ACTION_QF_AC_POPUP,
                     CANBUS_ACTION_SYU_AIR,
                     CANBUS_ACTION_TW_AIR,
                     CANBUS_ACTION_MTC_AIR -> {
@@ -1450,6 +1606,317 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             btAndCanbusReceiver = null
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun handleQfBluetoothBroadcast(intent: Intent) {
+        val extras = intent.extras ?: return
+        try {
+            var targetMac = extractFirstExtra(
+                extras,
+                arrayOf("mac", "address", "bt_mac", "deviceAddress", "HFP_CONNECT_MAC", "remote_mac")
+            )?.toString()?.trim().orEmpty()
+
+            if (targetMac.isEmpty() && hasBluetoothConnectPermission()) {
+                val mgr = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+                targetMac = mgr?.adapter?.bondedDevices?.firstOrNull()?.address.orEmpty()
+            }
+            if (targetMac.isEmpty()) return
+
+            var updated = false
+            val battRaw = extractFirstExtra(
+                extras,
+                arrayOf("battery", "batteryLevel", "level", "btBattery", "value", "EXTRA_BATTERY")
+            )
+            val battInt = (battRaw as? Number)?.toInt() ?: battRaw?.toString()?.toIntOrNull()
+            if (battInt != null && intent.action == ACTION_QF_BT_BATTERY) {
+                val pct = normalizeHfpBattery(battInt)
+                if (pct in 0..100) {
+                    btDeviceBatteryMap[targetMac] = pct
+                    btConnectedMacs.add(targetMac)
+                    updated = true
+                }
+            }
+
+            val sigRaw = extractFirstExtra(
+                extras,
+                arrayOf("signal", "signalStrength", "currentSignalStrength", "rssi")
+            )
+            val sigInt = (sigRaw as? Number)?.toInt() ?: sigRaw?.toString()?.toIntOrNull()
+            if (sigInt != null) {
+                val bars = normalizeHfpSignal(sigInt)
+                if (bars in 0..4) {
+                    btDeviceSignalMap[targetMac] = bars
+                    updated = true
+                }
+            }
+
+            if (intent.action == ACTION_QF_BT_STATE) {
+                val stateRaw = extractFirstExtra(
+                    extras,
+                    arrayOf("state", "status", "btState", "hfpState", "connected", "value")
+                )
+                val stateStr = stateRaw?.toString()?.uppercase(Locale.ROOT).orEmpty()
+                val isConn = when (stateRaw) {
+                    is Boolean -> stateRaw
+                    is Number -> stateRaw.toInt() >= 1
+                    else -> stateStr.contains("CONNECTED") || stateStr == "1" || stateStr == "TRUE"
+                }
+                val isDisconn = when (stateRaw) {
+                    is Boolean -> !stateRaw
+                    is Number -> stateRaw.toInt() == 0
+                    else -> stateStr.contains("DISCONNECT") || stateStr == "0" || stateStr == "FALSE"
+                }
+                if (isConn && !isDisconn) {
+                    btConnectedMacs.add(targetMac)
+                    updated = true
+                } else if (isDisconn) {
+                    btConnectedMacs.remove(targetMac)
+                    updated = true
+                }
+            }
+
+            if (updated) {
+                notifyWebPhoneDataUpdated()
+            }
+        } catch (_: Exception) {
+            // Ignore malformed vendor BT intent
+        }
+    }
+
+    private fun getQfApkClassLoader(packageName: String): ClassLoader? {
+        return try {
+            val appInfo = packageManager.getApplicationInfo(packageName, 0)
+            val src = appInfo.sourceDir
+            if (src.isNullOrBlank()) null else PathClassLoader(src, classLoader)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun getSystemBinder(serviceName: String): IBinder? {
+        return try {
+            val sm = Class.forName("android.os.ServiceManager")
+            val m = sm.getMethod("getService", String::class.java)
+            m.invoke(null, serviceName) as? IBinder
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun tryInvokeVoiceTransferOnProxy(
+        proxyObj: Any,
+        label: String,
+        actionsTaken: MutableList<String>
+    ): Boolean {
+        val voiceRegex = Regex(
+            "(switchVoice|transferVoice|voiceTransfer|voiceChannel|switchAudio|phoneVoice|hfpVoice|transferAudio|setVoice|changeVoice|toPhone)",
+            RegexOption.IGNORE_CASE
+        )
+        var calledAny = false
+        try {
+            for (method in proxyObj.javaClass.methods) {
+                val name = method.name
+                if (!voiceRegex.containsMatchIn(name)) continue
+                val params = method.parameterTypes
+                if (params.isEmpty()) {
+                    try {
+                        val res = method.invoke(proxyObj)
+                        actionsTaken.add("$label.$name()=$res")
+                        calledAny = true
+                    } catch (e: Exception) {
+                        actionsTaken.add("$label.$name()=ERR:${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}")
+                    }
+                } else if (params.size == 1 && (params[0] == Boolean::class.javaPrimitiveType || params[0] == Boolean::class.javaObjectType)) {
+                    try {
+                        val res = method.invoke(proxyObj, true)
+                        actionsTaken.add("$label.$name(true)=$res")
+                        calledAny = true
+                    } catch (_: Exception) {}
+                } else if (params.size == 1 && (params[0] == Int::class.javaPrimitiveType || params[0] == Int::class.javaObjectType)) {
+                    try {
+                        // In QF_Bluetooth, phone voice channel is commonly 0 or 1 (toggle/phone)
+                        val res = method.invoke(proxyObj, 1)
+                        actionsTaken.add("$label.$name(1)=$res")
+                        calledAny = true
+                    } catch (_: Exception) {}
+                }
+            }
+        } catch (_: Exception) {}
+        return calledAny
+    }
+
+    private fun tryQfBluetoothBinderVoiceTransfer(actionsTaken: MutableList<String>) {
+        val btCl = getQfApkClassLoader("com.qf.bluetooth") ?: return
+        try {
+            // 1. Direct bluetooth_server (com.qf.bluetoothsdk.aidl.BluetoothBinder)
+            val btBinder = getSystemBinder("bluetooth_server")
+            if (btBinder != null) {
+                try {
+                    val stubCls = btCl.loadClass("com.qf.bluetoothsdk.aidl.BluetoothBinder\$Stub")
+                    val asIf = stubCls.getMethod("asInterface", IBinder::class.java)
+                    val proxy = asIf.invoke(null, btBinder)
+                    if (proxy != null) {
+                        val invoked = tryInvokeVoiceTransferOnProxy(proxy, "bluetooth_server", actionsTaken)
+                        if (!invoked) {
+                            actionsTaken.add("bluetooth_server(connected,no-match)")
+                        }
+                    }
+                } catch (e: Exception) {
+                    actionsTaken.add("bluetooth_server:ERR:${e.javaClass.simpleName}")
+                }
+            }
+
+            // 2. btBinderPool (com.qf.btsdk.IBTBinderPool) -> query sub-binders
+            val poolBinder = getSystemBinder("btBinderPool")
+            if (poolBinder != null) {
+                try {
+                    val poolStub = btCl.loadClass("com.qf.btsdk.IBTBinderPool\$Stub")
+                    val poolProxy = poolStub.getMethod("asInterface", IBinder::class.java).invoke(null, poolBinder)
+                    if (poolProxy != null) {
+                        tryInvokeVoiceTransferOnProxy(poolProxy, "btBinderPool", actionsTaken)
+                        val queryMethod = poolProxy.javaClass.methods.firstOrNull {
+                            it.name.contains("query", ignoreCase = true) && it.parameterTypes.size == 1 &&
+                                (it.parameterTypes[0] == Int::class.javaPrimitiveType || it.parameterTypes[0] == Int::class.javaObjectType)
+                        }
+                        if (queryMethod != null) {
+                            for (code in 0..8) {
+                                try {
+                                    val sub = queryMethod.invoke(poolProxy, code) as? IBinder ?: continue
+                                    val desc = sub.interfaceDescriptor ?: continue
+                                    val subStub = btCl.loadClass("$desc\$Stub")
+                                    val subProxy = subStub.getMethod("asInterface", IBinder::class.java).invoke(null, sub)
+                                    if (subProxy != null) {
+                                        tryInvokeVoiceTransferOnProxy(subProxy, "pool[$code:$desc]", actionsTaken)
+                                    }
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    actionsTaken.add("btBinderPool:ERR:${e.javaClass.simpleName}")
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    @Suppress("DEPRECATION")
+    private fun introspectQfBinderMethods(): String {
+        val sb = StringBuilder()
+        val classLoaders = listOfNotNull(
+            classLoader,
+            getQfApkClassLoader("com.qf.bluetooth"),
+            getQfApkClassLoader("com.qf.framework"),
+            getQfApkClassLoader("com.qf.vehicle"),
+            getQfApkClassLoader("com.qf.carsettings")
+        )
+
+        fun loadStubClass(className: String): Class<*>? {
+            for (cl in classLoaders) {
+                try {
+                    return cl.loadClass(className)
+                } catch (_: Exception) {}
+            }
+            return null
+        }
+
+        val serviceNames = linkedSetOf(
+            "bluetooth_server",
+            "btBinderPool",
+            "util_service",
+            "mcu_service",
+            "can_service",
+            "canbus_service",
+            "vehicle_service",
+            "car_service",
+            "misc_service"
+        )
+        // Dynamically discover any extra QF/MCU/CAN/Vehicle/BT system Binder services from `service list`
+        try {
+            val proc = Runtime.getRuntime().exec(arrayOf("service", "list"))
+            val svcRegex = Regex("(qf|mcu|can|vehicle|car|bt|bluetooth|misc)", RegexOption.IGNORE_CASE)
+            BufferedReader(InputStreamReader(proc.inputStream)).use { br ->
+                var line = br.readLine()
+                while (line != null && serviceNames.size < 28) {
+                    val m = Regex("^\\d+\\s+([^:]+):\\s*\\[(.*)\\]$").find(line.trim())
+                    if (m != null) {
+                        val sName = m.groupValues[1].trim()
+                        val sDesc = m.groupValues[2].trim()
+                        if (
+                            svcRegex.containsMatchIn(sName) ||
+                            sDesc.contains("qf", ignoreCase = true) ||
+                            sDesc.contains("can", ignoreCase = true) ||
+                            sDesc.contains("mcu", ignoreCase = true) ||
+                            sDesc.contains("vehicle", ignoreCase = true)
+                        ) {
+                            serviceNames.add(sName)
+                        }
+                    }
+                    line = br.readLine()
+                }
+            }
+        } catch (_: Exception) {}
+
+        for (svcName in serviceNames) {
+            try {
+                val binder = getSystemBinder(svcName) ?: continue
+                val desc = binder.interfaceDescriptor ?: "null"
+                val stubCls = if (desc != "null" && desc.isNotBlank()) {
+                    loadStubClass("$desc\$Stub")
+                } else {
+                    null
+                }
+                val proxy = stubCls?.getMethod("asInterface", IBinder::class.java)?.invoke(null, binder)
+                if (proxy != null) {
+                    val ownMethods = proxy.javaClass.declaredMethods
+                        .map { m -> "${m.name}(${m.parameterTypes.joinToString(",") { it.simpleName }})" }
+                        .filter { !it.startsWith("asBinder") && !it.startsWith("getInterfaceDescriptor") }
+                        .sorted()
+                    sb.appendLine("  $svcName [$desc] (${ownMethods.size}): ${ownMethods.take(65).joinToString(", ")}")
+                    if (svcName == "btBinderPool") {
+                        val qm = proxy.javaClass.methods.firstOrNull {
+                            it.name.contains("query", ignoreCase = true) && it.parameterTypes.size == 1 &&
+                                (it.parameterTypes[0] == Int::class.javaPrimitiveType || it.parameterTypes[0] == Int::class.javaObjectType)
+                        }
+                        if (qm != null) {
+                            for (code in 0..10) {
+                                try {
+                                    val sub = qm.invoke(proxy, code) as? IBinder ?: continue
+                                    val subDesc = sub.interfaceDescriptor ?: continue
+                                    val subStub = loadStubClass("$subDesc\$Stub") ?: continue
+                                    val subProxy = subStub.getMethod("asInterface", IBinder::class.java).invoke(null, sub)
+                                    val subMethods = subProxy?.javaClass?.declaredMethods
+                                        ?.map { m -> "${m.name}(${m.parameterTypes.joinToString(",") { it.simpleName }})" }
+                                        ?.filter { !it.startsWith("asBinder") && !it.startsWith("getInterfaceDescriptor") }
+                                        ?.sorted() ?: emptyList()
+                                    sb.appendLine("    pool[$code] $subDesc (${subMethods.size}): ${subMethods.take(45).joinToString(", ")}")
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    }
+                } else {
+                    sb.appendLine("  $svcName [$desc]: binder=OK, stub=${stubCls != null}")
+                }
+            } catch (e: Exception) {
+                sb.appendLine("  $svcName: ERR ${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+
+        // Also list exported ContentProviders in QF001 vehicle/framework packages (often used to share live CAN/AC state)
+        val providerPkgs = listOf("com.qf.vehicle", "com.qf.framework", "com.qf.bluetooth", "com.qf.carsettings")
+        val foundProviders = mutableListOf<String>()
+        for (pkg in providerPkgs) {
+            try {
+                val pInfo = packageManager.getPackageInfo(pkg, PackageManager.GET_PROVIDERS)
+                pInfo.providers?.forEach { prov ->
+                    foundProviders.add("$pkg:${prov.authority ?: prov.name}(exp=${prov.exported})")
+                }
+            } catch (_: Exception) {}
+        }
+        if (foundProviders.isNotEmpty()) {
+            sb.appendLine("  QF_PROVIDERS: ${foundProviders.joinToString(", ")}")
+        }
+        return sb.toString()
     }
 
     private fun maybeAutoSwitchCallToSpeaker(reason: String) {
@@ -1505,6 +1972,9 @@ class MainActivity : AppCompatActivity() {
                     }
                 } catch (_: Exception) {}
             }
+
+            // QF001 / ROCO K706 native BluetoothBinder / IBTBinderPool voice transfer (HFP_VOICE_AT_MHU -> HFP_VOICE_AT_PHONE)
+            tryQfBluetoothBinderVoiceTransfer(actionsTaken)
 
             // Best-effort vendor broadcasts for QF001 / ROCO K706 / GOCSDK BT stacks
             val vendorTransferActions = listOf(
@@ -2054,6 +2524,8 @@ class MainActivity : AppCompatActivity() {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent == null) return
+                // Skip noisy every-minute TIME_TICK so real CAN/BT/Call/Volume events stay visible
+                if (intent.action == Intent.ACTION_TIME_TICK) return
                 recordDiagnosticIntent("LIVE", intent)
             }
         }
@@ -2117,10 +2589,13 @@ class MainActivity : AppCompatActivity() {
                         lastAudioStateSnapshot = currentAudio
                     }
 
-                    // 3. Key getprop diff (can/bt/qf/air/temp)
+                    // 3. Key getprop diff (can/bt/qf/air/temp) — skip noisy foreground activity tracking props
                     val currentProps = readFilteredGetpropMap()
                     val prevProps = lastGetpropSnapshot
                     for ((k, v) in currentProps) {
+                        if (k.contains("top_pkg") || k.contains("top_class") || k.contains("top_package") || k.contains("current.activity")) {
+                            continue
+                        }
                         val old = prevProps[k]
                         if (old != null && old != v) {
                             appendDiagnosticLine("[$ts] [PROP_DIFF] $k: $old -> $v")
@@ -2264,6 +2739,11 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             sb.appendLine("  service list unavailable: ${e.message}")
         }
+        sb.appendLine()
+
+        // 2b. QF001 Binder Interface Methods (bluetooth_server / btBinderPool / util_service)
+        sb.appendLine("=== QF001 BINDER INTERFACE METHODS ===")
+        sb.append(introspectQfBinderMethods())
         sb.appendLine()
 
         // 3. Bluetooth Raw State
@@ -2981,8 +3461,14 @@ class MainActivity : AppCompatActivity() {
                 val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     ?: return
                 activity.lastAppVolumeWriteMs = System.currentTimeMillis()
+                val clamped30 = level0To30.coerceIn(0, 30)
+                if (activity.qfVolumeValue >= 0) {
+                    val maxV = activity.qfVolumeMax.coerceAtLeast(30)
+                    activity.qfVolumeValue = Math.round((clamped30 / 30f) * maxV).coerceIn(0, maxV)
+                    activity.qfVolumeMuted = clamped30 == 0
+                }
                 val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                val target = Math.round((level0To30.coerceIn(0, 30) / 30f) * maxVol).coerceIn(0, maxVol)
+                val target = Math.round((clamped30 / 30f) * maxVol).coerceIn(0, maxVol)
                 val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, flags)
                 activity.syncSystemVolumeToWeb(showOverlay = false, force = true)
@@ -3001,6 +3487,9 @@ class MainActivity : AppCompatActivity() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, flags)
                 }
+                if (activity.qfVolumeValue >= 0) {
+                    activity.qfVolumeMuted = !activity.qfVolumeMuted
+                }
                 val (_, muted) = activity.readSystemVolumeState()
                 activity.syncSystemVolumeToWeb(showOverlay = false, force = true)
                 muted
@@ -3016,6 +3505,11 @@ class MainActivity : AppCompatActivity() {
                 val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     ?: return
                 activity.lastAppVolumeWriteMs = System.currentTimeMillis()
+                if (activity.qfVolumeValue >= 0) {
+                    val maxV = activity.qfVolumeMax.coerceAtLeast(30)
+                    activity.qfVolumeValue = (activity.qfVolumeValue + delta).coerceIn(0, maxV)
+                    if (activity.qfVolumeValue > 0) activity.qfVolumeMuted = false
+                }
                 val direction =
                     if (delta > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
                 val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0

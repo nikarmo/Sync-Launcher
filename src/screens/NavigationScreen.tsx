@@ -557,7 +557,7 @@ export const NavigationScreen: React.FC = () => {
       <SyncMapView onRouteError={setRouteError} />
 
       {/* Top-Left Destination Search / Active Route Card */}
-      <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[360px] flex flex-col gap-2 z-10">
+      <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(260px,36vw,360px)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10">
         {nav.activeMapDestination ? (
           <div
             className="rounded-xl overflow-hidden shadow-lg border"

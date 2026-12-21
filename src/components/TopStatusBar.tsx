@@ -119,7 +119,7 @@ export const TopStatusBar: React.FC = () => {
 
   return (
     <header
-      className="relative z-30 flex items-center justify-between h-[3.25rem] px-2.5 sm:px-3.5 shrink-0 border-b"
+      className="relative z-30 flex items-center justify-between h-[clamp(44px,3rem,56px)] px-2 sm:px-3 shrink-0 border-b"
       style={{
         background: 'var(--sync-bar-bg, var(--sync-bar))',
         borderColor: 'var(--sync-border)',
@@ -138,8 +138,8 @@ export const TopStatusBar: React.FC = () => {
             aria-label="Home screen"
             className={
               isMy20Skin
-                ? 'sync-press relative -ml-2.5 sm:-ml-3.5 h-full w-[4.25rem] sm:w-[4.625rem] flex items-center justify-center border-r hover:bg-black/5 dark:hover:bg-white/5'
-                : `sync-press flex items-center justify-center min-w-[2.875rem] min-h-[2.5rem] rounded-lg border ${
+                ? 'sync-press relative -ml-2 sm:-ml-3 h-full w-[clamp(52px,4.1rem,72px)] flex items-center justify-center border-r hover:bg-black/5 dark:hover:bg-white/5'
+                : `sync-press flex items-center justify-center min-w-[2.5rem] h-[clamp(34px,2.35rem,42px)] rounded-lg border ${
                     activeTab === 'home'
                       ? 'text-white border-transparent'
                       : 'hover:opacity-90'
@@ -209,10 +209,10 @@ export const TopStatusBar: React.FC = () => {
               type="button"
               onClick={() => setActiveTab('climate')}
               aria-label="Driver climate temperature"
-              className="sync-press flex items-center gap-1 min-h-[2.5rem] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
+              className="sync-press flex items-center gap-1 h-full px-1.5 sm:px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
             >
               <span
-                className="text-xl font-semibold tabular-nums"
+                className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
                 style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
               >
                 {climate.power ? formatTemp(climate.driverTempF) : t.common.off}
@@ -290,10 +290,10 @@ export const TopStatusBar: React.FC = () => {
             type="button"
             onClick={() => setCalmScreen(true)}
             title={t.common.tapClockCalm}
-            className="sync-press px-3.5 min-h-[2.625rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center"
+            className="sync-press px-3 h-[clamp(36px,2.45rem,44px)] rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center"
           >
             <span
-              className="font-display text-2xl font-semibold tracking-tight tabular-nums whitespace-nowrap"
+              className="font-display text-[clamp(1.15rem,1.4rem,1.55rem)] font-semibold tracking-tight tabular-nums whitespace-nowrap"
               style={{ color: 'var(--sync-ink)' }}
             >
               {timeString}
@@ -406,10 +406,10 @@ export const TopStatusBar: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('climate')}
             aria-label="Passenger climate temperature"
-            className="sync-press flex items-center min-h-[2.5rem] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            className="sync-press flex items-center h-full px-1.5 sm:px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
           >
             <span
-              className="text-xl font-semibold tabular-nums"
+              className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
               style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
             >
               {climate.power ? formatTemp(climate.passengerTempF) : t.common.off}

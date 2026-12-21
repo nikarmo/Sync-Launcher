@@ -29,28 +29,28 @@ export const ClimateScreen: React.FC = () => {
   return (
     <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 overflow-y-auto md:overflow-hidden">
       {/* DRIVER ZONE (Left) */}
-      <section className="sync-panel md:col-span-3 rounded-xl p-3 flex flex-col items-center justify-between gap-2 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
-        <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+      <section className="sync-panel md:col-span-3 rounded-xl p-2.5 sm:p-3 flex flex-col items-center justify-between gap-2 min-h-0 min-w-0 overflow-y-auto overscroll-contain touch-pan-y">
+        <span className="text-xs font-semibold truncate max-w-full" style={{ color: 'var(--sync-ink-muted)' }}>
           {t.climate.driverZone}
         </span>
 
-        <div className="flex flex-col items-center gap-1.5 w-full max-w-[170px]">
+        <div className="flex flex-col items-center gap-1.5 w-full max-w-[170px] min-w-0">
           <button
             type="button"
             onClick={() => adjustTemp('driver', 1)}
             aria-label="Increase driver temperature"
-            className="sync-press w-full min-h-[48px] rounded-xl border flex items-center justify-center"
+            className="sync-press w-full min-h-[clamp(40px,2.75rem,50px)] rounded-xl border flex items-center justify-center"
             style={{
               backgroundColor: 'var(--sync-surface-subtle)',
               borderColor: 'var(--sync-border)',
               color: 'var(--sync-heat)',
             }}
           >
-            <ChevronUp className="w-7 h-7" strokeWidth={2.4} />
+            <ChevronUp className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={2.4} />
           </button>
 
           <div
-            className="font-display text-4xl sm:text-5xl font-bold tabular-nums py-0.5"
+            className="font-display text-[clamp(1.65rem,3.4vw,2.75rem)] leading-none font-bold tabular-nums py-1 whitespace-nowrap"
             style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
           >
             {climate.power ? formatTemp(climate.driverTempF) : t.common.off}
@@ -60,19 +60,19 @@ export const ClimateScreen: React.FC = () => {
             type="button"
             onClick={() => adjustTemp('driver', -1)}
             aria-label="Decrease driver temperature"
-            className="sync-press w-full min-h-[48px] rounded-xl border flex items-center justify-center"
+            className="sync-press w-full min-h-[clamp(40px,2.75rem,50px)] rounded-xl border flex items-center justify-center"
             style={{
               backgroundColor: 'var(--sync-surface-subtle)',
               borderColor: 'var(--sync-border)',
               color: 'var(--sync-cool)',
             }}
           >
-            <ChevronDown className="w-7 h-7" strokeWidth={2.4} />
+            <ChevronDown className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={2.4} />
           </button>
         </div>
 
         {/* Driver Heated & Cooled Seat Controls */}
-        <div className="grid grid-cols-2 gap-1.5 w-full">
+        <div className="grid grid-cols-2 gap-1.5 w-full min-w-0">
           <button
             type="button"
             onClick={() =>
@@ -81,7 +81,7 @@ export const ClimateScreen: React.FC = () => {
                 driverSeatCool: 0,
               })
             }
-            className="sync-press flex flex-col items-center justify-center gap-1 py-2 min-h-[54px] rounded-xl border"
+            className="sync-press flex flex-col items-center justify-center gap-1 px-1 py-1.5 min-h-[clamp(46px,3.1rem,56px)] rounded-xl border min-w-0"
             style={{
               backgroundColor:
                 climate.driverSeatHeat > 0 ? 'var(--sync-heat)' : 'var(--sync-surface-subtle)',
@@ -90,8 +90,8 @@ export const ClimateScreen: React.FC = () => {
               color: climate.driverSeatHeat > 0 ? '#ffffff' : 'var(--sync-ink)',
             }}
           >
-            <Flame className="w-4 h-4" />
-            <span className="text-[11px] font-semibold">{t.climate.heat}</span>
+            <Flame className="w-4 h-4 shrink-0" />
+            <span className="text-[11px] font-semibold truncate max-w-full">{t.climate.heat}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
@@ -118,7 +118,7 @@ export const ClimateScreen: React.FC = () => {
                 driverSeatHeat: 0,
               })
             }
-            className="sync-press flex flex-col items-center justify-center gap-1 py-2 min-h-[54px] rounded-xl border"
+            className="sync-press flex flex-col items-center justify-center gap-1 px-1 py-1.5 min-h-[clamp(46px,3.1rem,56px)] rounded-xl border min-w-0"
             style={{
               backgroundColor:
                 climate.driverSeatCool > 0 ? 'var(--sync-cool)' : 'var(--sync-surface-subtle)',
@@ -127,8 +127,8 @@ export const ClimateScreen: React.FC = () => {
               color: climate.driverSeatCool > 0 ? '#ffffff' : 'var(--sync-ink)',
             }}
           >
-            <Snowflake className="w-4 h-4" />
-            <span className="text-[11px] font-semibold">{t.climate.cool}</span>
+            <Snowflake className="w-4 h-4 shrink-0" />
+            <span className="text-[11px] font-semibold truncate max-w-full">{t.climate.cool}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
@@ -150,21 +150,21 @@ export const ClimateScreen: React.FC = () => {
       </section>
 
       {/* CENTER HVAC CONTROLS & AIRFLOW */}
-      <section className="sync-panel md:col-span-6 rounded-xl p-3 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+      <section className="sync-panel md:col-span-6 rounded-xl p-2.5 sm:p-3 flex flex-col justify-between gap-2 min-h-0 min-w-0 overflow-y-auto overscroll-contain touch-pan-y">
         {/* Top Row: Power, Auto, A/C, Max A/C, Dual */}
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-5 gap-1.5 min-w-0">
           <button
             type="button"
             onClick={() => updateClimate({ power: !climate.power })}
-            className="sync-press flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-xl border text-xs font-semibold"
+            className="sync-press flex flex-col items-center justify-center gap-0.5 px-1 min-h-[clamp(42px,2.85rem,50px)] rounded-xl border text-[clamp(10px,0.7rem,12px)] font-semibold min-w-0"
             style={{
               backgroundColor: climate.power ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
               borderColor: climate.power ? 'var(--sync-accent)' : 'var(--sync-border)',
               color: climate.power ? '#ffffff' : 'var(--sync-ink)',
             }}
           >
-            <Power className="w-4 h-4" />
-            <span>{t.climate.power}</span>
+            <Power className="w-4 h-4 shrink-0" />
+            <span className="truncate max-w-full">{t.climate.power}</span>
           </button>
 
           {(
@@ -196,23 +196,23 @@ export const ClimateScreen: React.FC = () => {
                     updateClimate({ power: true, [key]: !climate[key] });
                   }
                 }}
-                className="sync-press flex items-center justify-center min-h-[48px] rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap"
+                className="sync-press flex items-center justify-center px-1 min-h-[clamp(42px,2.85rem,50px)] rounded-xl border text-[clamp(10px,1.15vw,13px)] font-bold whitespace-nowrap min-w-0 overflow-hidden"
                 style={{
                   backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                   borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
                   color: active ? '#ffffff' : 'var(--sync-ink)',
                 }}
               >
-                {label}
+                <span className="truncate">{label}</span>
               </button>
             );
           })}
         </div>
 
         {/* Middle: Cabin Airflow Silhouette + Vent Zone Buttons */}
-        <div className="grid grid-cols-12 gap-2.5 items-center flex-1 min-h-0">
-          <div className="col-span-5 flex items-center justify-center">
-            <svg viewBox="0 0 180 140" className="w-36 h-28">
+        <div className="grid grid-cols-12 gap-2 items-center flex-1 min-h-0">
+          <div className="col-span-5 flex items-center justify-center min-w-0">
+            <svg viewBox="0 0 180 140" className="w-full max-w-[8.5rem] h-auto max-h-[6.5rem]">
               {/* Seated Driver Silhouette */}
               <circle cx="105" cy="36" r="14" fill="var(--sync-border-strong)" />
               <path
@@ -271,7 +271,7 @@ export const ClimateScreen: React.FC = () => {
                   key={key}
                   type="button"
                   onClick={() => updateClimate({ power: true, auto: false, [key]: !active })}
-                  className="sync-press flex items-center justify-center gap-1 px-2 min-h-[44px] rounded-xl border text-xs font-semibold whitespace-nowrap"
+                  className="sync-press flex items-center justify-center gap-1 px-1.5 min-h-[clamp(38px,2.55rem,46px)] rounded-xl border text-[clamp(10px,0.72rem,12px)] font-semibold whitespace-nowrap min-w-0 overflow-hidden"
                   style={{
                     backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                     borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -365,28 +365,28 @@ export const ClimateScreen: React.FC = () => {
       </section>
 
       {/* PASSENGER ZONE (Right) */}
-      <section className="sync-panel md:col-span-3 rounded-xl p-3 flex flex-col items-center justify-between gap-2 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
-        <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+      <section className="sync-panel md:col-span-3 rounded-xl p-2.5 sm:p-3 flex flex-col items-center justify-between gap-2 min-h-0 min-w-0 overflow-y-auto overscroll-contain touch-pan-y">
+        <span className="text-xs font-semibold truncate max-w-full" style={{ color: 'var(--sync-ink-muted)' }}>
           {t.climate.passengerZone}
         </span>
 
-        <div className="flex flex-col items-center gap-1.5 w-full max-w-[170px]">
+        <div className="flex flex-col items-center gap-1.5 w-full max-w-[170px] min-w-0">
           <button
             type="button"
             onClick={() => adjustTemp('passenger', 1)}
             aria-label="Increase passenger temperature"
-            className="sync-press w-full min-h-[48px] rounded-xl border flex items-center justify-center"
+            className="sync-press w-full min-h-[clamp(40px,2.75rem,50px)] rounded-xl border flex items-center justify-center"
             style={{
               backgroundColor: 'var(--sync-surface-subtle)',
               borderColor: 'var(--sync-border)',
               color: 'var(--sync-heat)',
             }}
           >
-            <ChevronUp className="w-7 h-7" strokeWidth={2.4} />
+            <ChevronUp className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={2.4} />
           </button>
 
           <div
-            className="font-display text-4xl sm:text-5xl font-bold tabular-nums py-0.5"
+            className="font-display text-[clamp(1.65rem,3.4vw,2.75rem)] leading-none font-bold tabular-nums py-1 whitespace-nowrap"
             style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
           >
             {climate.power ? formatTemp(climate.passengerTempF) : t.common.off}
@@ -396,19 +396,19 @@ export const ClimateScreen: React.FC = () => {
             type="button"
             onClick={() => adjustTemp('passenger', -1)}
             aria-label="Decrease passenger temperature"
-            className="sync-press w-full min-h-[48px] rounded-xl border flex items-center justify-center"
+            className="sync-press w-full min-h-[clamp(40px,2.75rem,50px)] rounded-xl border flex items-center justify-center"
             style={{
               backgroundColor: 'var(--sync-surface-subtle)',
               borderColor: 'var(--sync-border)',
               color: 'var(--sync-cool)',
             }}
           >
-            <ChevronDown className="w-7 h-7" strokeWidth={2.4} />
+            <ChevronDown className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={2.4} />
           </button>
         </div>
 
         {/* Passenger Heated & Cooled Seat Controls */}
-        <div className="grid grid-cols-2 gap-1.5 w-full">
+        <div className="grid grid-cols-2 gap-1.5 w-full min-w-0">
           <button
             type="button"
             onClick={() =>
@@ -417,7 +417,7 @@ export const ClimateScreen: React.FC = () => {
                 passengerSeatCool: 0,
               })
             }
-            className="sync-press flex flex-col items-center justify-center gap-1 py-2 min-h-[54px] rounded-xl border"
+            className="sync-press flex flex-col items-center justify-center gap-1 px-1 py-1.5 min-h-[clamp(46px,3.1rem,56px)] rounded-xl border min-w-0"
             style={{
               backgroundColor:
                 climate.passengerSeatHeat > 0 ? 'var(--sync-heat)' : 'var(--sync-surface-subtle)',
@@ -426,8 +426,8 @@ export const ClimateScreen: React.FC = () => {
               color: climate.passengerSeatHeat > 0 ? '#ffffff' : 'var(--sync-ink)',
             }}
           >
-            <Flame className="w-4 h-4" />
-            <span className="text-[11px] font-semibold">{t.climate.heat}</span>
+            <Flame className="w-4 h-4 shrink-0" />
+            <span className="text-[11px] font-semibold truncate max-w-full">{t.climate.heat}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
@@ -454,7 +454,7 @@ export const ClimateScreen: React.FC = () => {
                 passengerSeatHeat: 0,
               })
             }
-            className="sync-press flex flex-col items-center justify-center gap-1 py-2 min-h-[54px] rounded-xl border"
+            className="sync-press flex flex-col items-center justify-center gap-1 px-1 py-1.5 min-h-[clamp(46px,3.1rem,56px)] rounded-xl border min-w-0"
             style={{
               backgroundColor:
                 climate.passengerSeatCool > 0 ? 'var(--sync-cool)' : 'var(--sync-surface-subtle)',
@@ -463,8 +463,8 @@ export const ClimateScreen: React.FC = () => {
               color: climate.passengerSeatCool > 0 ? '#ffffff' : 'var(--sync-ink)',
             }}
           >
-            <Snowflake className="w-4 h-4" />
-            <span className="text-[11px] font-semibold">{t.climate.cool}</span>
+            <Snowflake className="w-4 h-4 shrink-0" />
+            <span className="text-[11px] font-semibold truncate max-w-full">{t.climate.cool}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span

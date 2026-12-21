@@ -36,7 +36,7 @@ export const BottomDock: React.FC = () => {
   return (
     <nav
       aria-label="Primary head unit navigation"
-      className="relative z-30 grid shrink-0 border-t overflow-visible h-[4.25rem]"
+      className="relative z-30 grid shrink-0 border-t overflow-visible h-[clamp(56px,3.9rem,70px)]"
       style={{
         gridTemplateColumns: `repeat(${visibleItems.length}, minmax(0, 1fr))`,
         background: 'var(--sync-dock-bg, var(--sync-bar))',
@@ -105,7 +105,7 @@ export const BottomDock: React.FC = () => {
             aria-current={isActive ? 'page' : undefined}
             className={`sync-press relative ${
               !useSlider && isActive ? 'z-20' : 'z-10'
-            } flex flex-col items-center justify-center min-h-[3.5rem] gap-1 px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
+            } flex flex-col items-center justify-center h-full min-h-0 gap-0.5 px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
             style={{
               background:
                 !useSlider && isActive
@@ -158,15 +158,15 @@ export const BottomDock: React.FC = () => {
                 />
               </>
             )}
-            <span className="flex items-center justify-center h-[1.75rem] shrink-0">
+            <span className="flex items-center justify-center h-[clamp(22px,1.6rem,28px)] shrink-0">
               <SyncTabIcon
                 name={id}
                 iconStyle={settings.iconStyle}
-                className={isMy20Icons ? 'w-[1.75rem] h-[1.75rem] shrink-0' : 'w-[1.375rem] h-[1.375rem] shrink-0'}
+                className={isMy20Icons ? 'w-[clamp(22px,1.6rem,28px)] h-[clamp(22px,1.6rem,28px)] shrink-0' : 'w-[clamp(18px,1.3rem,23px)] h-[clamp(18px,1.3rem,23px)] shrink-0'}
                 active={isActive}
               />
             </span>
-            <span className="text-[0.6875rem] sm:text-xs font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-none">
+            <span className="text-[clamp(10px,0.72rem,13px)] font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-none">
               {label}
             </span>
           </button>

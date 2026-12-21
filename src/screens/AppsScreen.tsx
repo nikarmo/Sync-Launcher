@@ -320,9 +320,9 @@ export const AppsScreen: React.FC = () => {
 
       {/* Add Apps from List Picker Modal */}
       {addModalOpen && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-3">
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/65 p-2.5 sm:p-3">
           <div
-            className="w-full h-full max-w-3xl max-h-[440px] rounded-2xl border p-4 shadow-2xl flex flex-col gap-3 overflow-hidden"
+            className="w-full h-full max-w-3xl max-h-[calc(100%-0.5rem)] rounded-2xl border p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 sm:gap-3 overflow-hidden"
             style={{
               backgroundColor: 'var(--sync-surface-raised)',
               borderColor: 'var(--sync-border-strong)',

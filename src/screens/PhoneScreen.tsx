@@ -104,7 +104,7 @@ export const PhoneScreen: React.FC = () => {
   return (
     <div className="h-full w-full p-2.5 sm:p-3 flex flex-col sm:flex-row gap-2.5 sm:gap-3 overflow-hidden">
       {/* Left Rail */}
-      <aside className="sync-panel sm:w-[144px] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto">
+      <aside className="sync-panel sm:w-[clamp(8rem,15.5vw,10.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto">
         {tabs.map(({ id, label, Icon }) => {
           const active = subTab === id && !activeCall;
           return (
@@ -112,7 +112,7 @@ export const PhoneScreen: React.FC = () => {
               key={id}
               type="button"
               onClick={() => setSubTab(id)}
-              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-3 min-h-[44px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-w-0"
               style={{
                 backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                 borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -120,7 +120,7 @@ export const PhoneScreen: React.FC = () => {
               }}
             >
               <Icon className="w-4 h-4 shrink-0" />
-              <span>{label}</span>
+              <span className="truncate">{label}</span>
             </button>
           );
         })}
@@ -132,7 +132,7 @@ export const PhoneScreen: React.FC = () => {
             updateSettings({ autoSwitchCallToSpeaker: !settings.autoSwitchCallToSpeaker })
           }
           title={t.phone.autoSpeakerDesc}
-          className="sync-press flex items-center justify-center sm:justify-between gap-2 px-3 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 sm:mt-1"
+          className="sync-press flex items-center justify-center sm:justify-between gap-1.5 px-2.5 min-h-[clamp(38px,2.45rem,46px)] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 sm:mt-1 min-w-0"
           style={{
             backgroundColor: settings.autoSwitchCallToSpeaker
               ? 'var(--sync-accent)'
@@ -181,10 +181,10 @@ export const PhoneScreen: React.FC = () => {
       </aside>
 
       {/* Main Panel */}
-      <section className="sync-panel flex-1 rounded-xl p-3 sm:p-4 flex flex-col min-w-0 overflow-y-auto">
+      <section className="sync-panel flex-1 rounded-xl p-3 sm:p-4 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         {activeCall ? (
           /* ACTIVE IN-CALL CONSOLE */
-          <div className="h-full flex flex-col items-center justify-between py-2 gap-4">
+          <div className="min-h-full flex flex-col items-center justify-between py-2 gap-4">
             <div className="flex flex-col items-center text-center gap-1.5">
               <div
                 className="w-16 h-16 rounded-full flex items-center justify-center font-display text-xl font-bold text-white"
@@ -290,7 +290,7 @@ export const PhoneScreen: React.FC = () => {
           </div>
         ) : subTab === 'keypad' ? (
           /* SYNC 3 DIAL PAD */
-          <div className="h-full grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div className="min-h-full grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-center">
             <div className="md:col-span-5 flex flex-col gap-2.5">
               <div
                 className="min-h-[54px] px-3.5 rounded-xl border flex items-center justify-between gap-2"
@@ -376,7 +376,7 @@ export const PhoneScreen: React.FC = () => {
                     playClickTone();
                     if (dialBuffer.length < 15) setDialBuffer((b) => b + digit);
                   }}
-                  className="sync-press flex flex-col items-center justify-center min-h-[54px] rounded-xl border"
+                  className="sync-press flex flex-col items-center justify-center min-h-[clamp(44px,3.1rem,56px)] rounded-xl border"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
