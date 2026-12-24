@@ -5,7 +5,31 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const pkgPath = path.resolve(__dirname, 'package.json');
+  let pkgVersion = '1.0.0';
+  try {
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8')) as {version?: string};
+    if (pkg.version && pkg.version.trim()) {
+      pkgVersion = pkg.version.trim();
+    }
+  } catch {
+    // Fallback to default SemVer
+  }
+
+  const appVersion = (process.env.VITE_APP_VERSION || pkgVersion).replace(/^v/i, '');
+  const appBuild = process.env.VITE_APP_BUILD || process.env.GITHUB_RUN_NUMBER || 'dev';
+  const appBuildDate = process.env.VITE_APP_BUILD_DATE || new Date().toISOString();
+  const appIsReleaseTag =
+    process.env.VITE_APP_IS_TAG === 'true' ||
+    Boolean(process.env.GITHUB_REF && process.env.GITHUB_REF.startsWith('refs/tags/v'));
+
   return {
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+      __APP_BUILD__: JSON.stringify(appBuild),
+      __APP_BUILD_DATE__: JSON.stringify(appBuildDate),
+      __APP_IS_RELEASE_TAG__: JSON.stringify(appIsReleaseTag),
+    },
     plugins: [
       react(),
       tailwindcss(),

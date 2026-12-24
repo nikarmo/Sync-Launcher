@@ -3,7 +3,13 @@ name: Build Sync 3 Launcher APK
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -19,9 +25,40 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
+      - name: Oblicz wersję aplikacji (SemVer + numer builda)
+        id: version
+        run: |
+          RUN_NUM="${{ github.run_number }}"
+          VERSION_CODE=$((100 + RUN_NUM))
+          BUILD_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            IS_TAG="true"
+            BASE_VERSION="${GITHUB_REF_NAME#v}"
+            VERSION_NAME="${BASE_VERSION}"
+            FILE_VERSION="v${BASE_VERSION}"
+          else
+            IS_TAG="false"
+            BASE_VERSION=$(node -p "require('./package.json').version || '1.0.0'")
+            VERSION_NAME="${BASE_VERSION}+b${RUN_NUM}"
+            FILE_VERSION="v${BASE_VERSION}-b${RUN_NUM}"
+          fi
+
+          echo "is_tag=${IS_TAG}" >> "$GITHUB_OUTPUT"
+          echo "base_version=${BASE_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "run_num=${RUN_NUM}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "file_version=${FILE_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "build_date=${BUILD_DATE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: versionCode=${VERSION_CODE} versionName=${VERSION_NAME} fileVersion=${FILE_VERSION}"
+
       - name: Install web dependencies & bundle assets for Android
         env:
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+          VITE_APP_VERSION: ${{ steps.version.outputs.base_version }}
+          VITE_APP_BUILD: ${{ steps.version.outputs.run_num }}
+          VITE_APP_BUILD_DATE: ${{ steps.version.outputs.build_date }}
+          VITE_APP_IS_TAG: ${{ steps.version.outputs.is_tag }}
         run: |
           npm install --legacy-peer-deps --no-audit --no-fund
           npm run sync:android
@@ -46,23 +83,37 @@ jobs:
             echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/android-launcher/sync3-signing.jks" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Launcher APK (permanent signing key & auto-incremented versionCode)
+      - name: Build Launcher APK (SemVer + run_number & permanent signing key)
         working-directory: android-launcher
         env:
-          RUN_NUMBER: ${{ github.run_number }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APP_VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          FILE_VERSION: ${{ steps.version.outputs.file_version }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          export APP_VERSION_CODE=$((100 + RUN_NUMBER))
-          export APP_VERSION_NAME="1.0.${APP_VERSION_CODE}"
           echo "Building Sync3Launcher versionCode=${APP_VERSION_CODE} versionName=${APP_VERSION_NAME}"
           gradle assembleDebug --console=plain
-          keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | head -n 12
+          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Sync3Launcher-${FILE_VERSION}-debug.apk"
+          keytool -printcert -jarfile "app/build/outputs/apk/debug/Sync3Launcher-${FILE_VERSION}-debug.apk" | head -n 12
 
       - name: Upload Sync 3 Launcher APK
         uses: actions/upload-artifact@v6
         with:
-          name: Sync3Launcher-v1.0.${{ github.run_number }}-apk
-          path: android-launcher/app/build/outputs/apk/debug/app-debug.apk
+          name: Sync3Launcher-android-${{ steps.version.outputs.file_version }}
+          path: android-launcher/app/build/outputs/apk/debug/Sync3Launcher-${{ steps.version.outputs.file_version }}-debug.apk
           retention-days: 30
+
+      - name: Attach APK to GitHub Release (v* tags)
+        if: steps.version.outputs.is_tag == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          APK_PATH: android-launcher/app/build/outputs/apk/debug/Sync3Launcher-${{ steps.version.outputs.file_version }}-debug.apk
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "$APK_PATH" --clobber
+          else
+            gh release create "$TAG_NAME" "$APK_PATH" --title "Sync 3 Launcher ${TAG_NAME}" --generate-notes
+          fi

@@ -4,7 +4,7 @@ plugins {
 }
 
 val ciVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 100
-val ciVersionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.100"
+val ciVersionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.0+dev"
 
 val customKeystorePath = System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
 val customKeystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
