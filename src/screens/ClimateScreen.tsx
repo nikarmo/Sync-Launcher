@@ -10,8 +10,15 @@ import {
   Wind,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { CarClimateView } from './CarClimateView';
 
 export const ClimateScreen: React.FC = () => {
+  const { isAndroidApk } = useLauncher();
+  return isAndroidApk ? <CarClimateView /> : <DemoClimateControls />;
+};
+
+/** Interactive mock-up for the browser preview; not connected to any car. */
+const DemoClimateControls: React.FC = () => {
   const { climate, updateClimate, adjustTemp, formatTemp, t } = useLauncher();
 
   const cycleSeat = (val: 0 | 1 | 2 | 3): 0 | 1 | 2 | 3 => {

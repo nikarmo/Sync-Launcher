@@ -5,7 +5,6 @@ import {
   AudioLines,
   Bluetooth,
   Briefcase,
-  Camera,
   Check,
   Clock,
   ExternalLink,
@@ -70,7 +69,6 @@ export const SettingsScreen: React.FC = () => {
     toggleDockTabVisible,
     resetAllDefaults,
     setCalmScreen,
-    setReverseCamOpen,
     setActiveTab,
     devices,
     connectDevice,
@@ -2439,26 +2437,6 @@ export const SettingsScreen: React.FC = () => {
                 )}
               </div>
             )}
-
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  {t.settings.reverseCameraFeed}
-                </div>
-                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  {t.settings.reverseCameraDesc}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReverseCamOpen(true)}
-                className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-semibold text-white whitespace-nowrap"
-                style={{ backgroundColor: 'var(--sync-accent)' }}
-              >
-                <Camera className="w-4 h-4" />
-                <span>{t.settings.testRearCamera}</span>
-              </button>
-            </div>
 
             <div
               className="p-4 rounded-xl border flex flex-col gap-2.5"

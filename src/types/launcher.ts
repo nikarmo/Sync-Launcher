@@ -199,7 +199,6 @@ export type BuiltinAppModule =
   | 'audio-spotify'
   | 'audio-fm'
   | 'audio-bt'
-  | 'reverse-cam'
   | 'settings';
 
 export interface AndroidAppItem {

@@ -41,13 +41,16 @@ import dalvik.system.PathClassLoader
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.Settings
+import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.util.Base64
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -56,6 +59,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -128,6 +132,9 @@ class MainActivity : AppCompatActivity() {
     private val autoStartHandler = Handler(Looper.getMainLooper())
 
     companion object {
+        // Survives activity recreation, so a crash loop is slowed down
+        @Volatile private var lastRendererCrashMs: Long = -60_000L
+
         private const val LAUNCHER_HOST = "appassets.androidplatform.net"
         private const val LAUNCHER_URL = "https://$LAUNCHER_HOST/index.html"
         private const val PERMISSIONS_REQUEST_CODE = 1001
@@ -449,6 +456,20 @@ class MainActivity : AppCompatActivity() {
                     return assetLoader.shouldInterceptRequest(uri)
                 }
 
+                @RequiresApi(Build.VERSION_CODES.O)
+                override fun onRenderProcessGone(
+                    view: WebView?,
+                    detail: RenderProcessGoneDetail?
+                ): Boolean {
+                    // Returning false would kill the whole launcher; rebuild just the page instead
+                    val nowMs = SystemClock.elapsedRealtime()
+                    val crashedRecently = nowMs - lastRendererCrashMs < 30_000L
+                    lastRendererCrashMs = nowMs
+                    destroyWebView()
+                    autoStartHandler.postDelayed({ recreate() }, if (crashedRecently) 5000L else 300L)
+                    return true
+                }
+
                 override fun shouldOverrideUrlLoading(
                     view: WebView?,
                     request: WebResourceRequest?
@@ -502,7 +523,8 @@ class MainActivity : AppCompatActivity() {
         registerSystemVolumeObserver()
         initBluetoothProxies()
         registerBtAndCanbusReceiver()
-        if (autoStartEnabled) {
+        // savedInstanceState is only set when Android recreates a running launcher, not after ignition
+        if (autoStartEnabled && savedInstanceState == null) {
             runAutoStartSequence(trigger = "COLD_BOOT", forceManual = false)
         }
 
@@ -521,7 +543,19 @@ class MainActivity : AppCompatActivity() {
         releaseBluetoothProxies()
         unregisterSystemVolumeObserver()
         unregisterSystemBrightnessObserver()
+        destroyWebView()
         super.onDestroy()
+    }
+
+    /** Without this an old WebView would keep playing radio and polling behind a recreated launcher. */
+    private fun destroyWebView() {
+        if (!::webView.isInitialized) return
+        try {
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.destroy()
+        } catch (_: Exception) {
+            // Already destroyed
+        }
     }
 
     override fun onResume() {
@@ -560,6 +594,20 @@ class MainActivity : AppCompatActivity() {
             try {
                 webView.evaluateJavascript(
                     "window.dispatchEvent(new CustomEvent('sync3-android-phone-updated'));",
+                    null
+                )
+            } catch (e: Exception) {
+                // Ignore if WebView is not ready
+            }
+        }
+    }
+
+    private fun notifyWebCallEnded() {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            try {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sync3-android-call-ended'));",
                     null
                 )
             } catch (e: Exception) {
@@ -834,6 +882,9 @@ class MainActivity : AppCompatActivity() {
             Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_PHONE_STATE
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            perms.add(Manifest.permission.ANSWER_PHONE_CALLS)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             perms.add(Manifest.permission.BLUETOOTH_CONNECT)
         }
@@ -860,6 +911,9 @@ class MainActivity : AppCompatActivity() {
             Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_PHONE_STATE
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            phonePerms.add(Manifest.permission.ANSWER_PHONE_CALLS)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             phonePerms.add(Manifest.permission.BLUETOOTH_CONNECT)
         }
@@ -1438,6 +1492,7 @@ class MainActivity : AppCompatActivity() {
                             maybeAutoSwitchCallToSpeaker("QF_PHONE_CALL_START")
                         }
                     }
+                    ACTION_QF_PHONE_CALL_END -> notifyWebCallEnded()
                     ACTION_QF_BT_CALL_STATE -> {
                         if (autoSwitchCallToSpeaker) {
                             val extras = intent.extras
@@ -1469,6 +1524,8 @@ class MainActivity : AppCompatActivity() {
                         val callState = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
                         if (callState == TelephonyManager.EXTRA_STATE_OFFHOOK && autoSwitchCallToSpeaker) {
                             maybeAutoSwitchCallToSpeaker("PHONE_STATE_OFFHOOK")
+                        } else if (callState == TelephonyManager.EXTRA_STATE_IDLE) {
+                            notifyWebCallEnded()
                         }
                     }
                     AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED -> {
@@ -1488,17 +1545,17 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     ACTION_HFP_CLIENT_CALL_CHANGED -> {
-                        if (autoSwitchCallToSpeaker) {
-                            try {
-                                val callObj = intent.extras?.get("android.bluetooth.headsetclient.extra.CALL")
-                                val stateVal = callObj?.javaClass?.getMethod("getState")?.invoke(callObj) as? Int
-                                // CALL_STATE_ACTIVE == 0 in BluetoothHeadsetClientCall
-                                if (stateVal == 0) {
-                                    maybeAutoSwitchCallToSpeaker("HFP_CALL_ACTIVE")
-                                }
-                            } catch (_: Exception) {
-                                // Ignore reflection error
+                        try {
+                            val callObj = intent.extras?.get("android.bluetooth.headsetclient.extra.CALL")
+                            val stateVal = callObj?.javaClass?.getMethod("getState")?.invoke(callObj) as? Int
+                            // BluetoothHeadsetClientCall: CALL_STATE_ACTIVE == 0, CALL_STATE_TERMINATED == 7
+                            if (stateVal == 0 && autoSwitchCallToSpeaker) {
+                                maybeAutoSwitchCallToSpeaker("HFP_CALL_ACTIVE")
+                            } else if (stateVal == 7) {
+                                notifyWebCallEnded()
                             }
+                        } catch (_: Exception) {
+                            // Ignore reflection error
                         }
                     }
                     ACTION_VOLUME_CHANGED,
@@ -1924,6 +1981,39 @@ class MainActivity : AppCompatActivity() {
         if (nowMs - lastAutoSpeakerSwitchMs < 2500L) return
         lastAutoSpeakerSwitchMs = nowMs
         transferCallAudioToPhoneSpeaker(reason = "AUTO:$reason", scheduleRetry = true)
+    }
+
+    /** Hangs up the current call. False means Android refused and the driver must use the phone app. */
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    internal fun endActiveCall(): Boolean {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            hasPermission(Manifest.permission.ANSWER_PHONE_CALLS)
+        ) {
+            try {
+                val telecom = getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+                if (telecom?.endCall() == true) return true
+            } catch (_: Exception) {
+                // Fall through to the Bluetooth profile
+            }
+        }
+
+        // Call on a phone paired over Bluetooth: hidden BluetoothHeadsetClient API, null = current call
+        val proxy = hfpClientProxy ?: return false
+        if (!hasBluetoothConnectPermission()) return false
+        return try {
+            val getCalls = proxy.javaClass.getMethod("getCurrentCalls", BluetoothDevice::class.java)
+            val terminate = proxy.javaClass.methods.first {
+                it.name == "terminateCall" && it.parameterTypes.size == 2
+            }
+            proxy.connectedDevices
+                .filter { dev -> (getCalls.invoke(proxy, dev) as? List<*>)?.isNotEmpty() == true }
+                .map { dev -> terminate.invoke(proxy, dev, null) == true }
+                .any { it }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -2854,6 +2944,9 @@ class MainActivity : AppCompatActivity() {
             if (sanitized.isBlank()) return false
             return activity.placeCallOrDial("tel:$sanitized")
         }
+
+        @JavascriptInterface
+        fun endActiveCall(): Boolean = activity.endActiveCall()
 
         @JavascriptInterface
         fun openBluetoothSettings(): Boolean = activity.openBluetoothSettingsScreen()

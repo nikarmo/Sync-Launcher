@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { useLauncher } from '../context/LauncherContext';
+import { useLauncher, useNav } from '../context/LauncherContext';
 
 interface SyncMapCanvasProps {
   compact?: boolean;
@@ -8,7 +8,8 @@ interface SyncMapCanvasProps {
 
 export const SyncMapCanvas: React.FC<SyncMapCanvasProps> = ({ compact = false, onMapClick }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const { nav, pois, isDark } = useLauncher();
+  const { pois, isDark } = useLauncher();
+  const { nav } = useNav();
 
   useEffect(() => {
     const canvas = canvasRef.current;

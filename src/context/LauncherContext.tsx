@@ -55,6 +55,7 @@ import {
   adjustNativeAndroidVolume,
   clearNativeAndroidBrightnessOverride,
   dialViaNativeAndroid,
+  endNativeCall,
   getInstalledNativeAndroidApps,
   getNativeAppIcon,
   getNativeBluetoothDevices,
@@ -72,6 +73,7 @@ import {
   launchNativeAndroidPackage,
   NativeAndroidAppInfo,
   NativeBrightnessStatus,
+  NativeCanbusClimate,
   NativeCellularStatus,
   NativeMediaSession,
   NativePhonePermissions,
@@ -98,6 +100,10 @@ import {
 import { CatalogAppEntry } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
 import { fetchRoadSpeedLimit } from '../services/speedLimit';
+import { haversineMeters, LatLng, nextWeatherAnchor, shouldQuerySpeedLimit } from '../lib/geo';
+import { isSameMediaSession } from '../lib/mediaSession';
+import { RADIO_STALL_TIMEOUT_MS, radioRetryDelayMs } from '../lib/radioRetry';
+import { startVisiblePoll } from '../lib/visiblePoll';
 
 const STORAGE_KEY = 'sync3_headunit_state_v1';
 
@@ -133,17 +139,6 @@ function parseIsoMinutes(iso: string | null): number | null {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
-function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371000;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
 export interface NativeMediaHistoryEntry {
   id: string;
   title: string;
@@ -157,7 +152,6 @@ export interface NativeMediaHistoryEntry {
 interface LauncherContextValue {
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
-  now: Date;
   isDark: boolean;
 
   // Settings & i18n
@@ -181,8 +175,6 @@ interface LauncherContextValue {
   toggleMute: () => void;
   calmScreen: boolean;
   setCalmScreen: (val: boolean) => void;
-  reverseCamOpen: boolean;
-  setReverseCamOpen: (val: boolean) => void;
   activeAppModal: BuiltinAppModule | null;
   setActiveAppModal: (mod: BuiltinAppModule | null) => void;
   launchAndroidApp: (app: AndroidAppItem) => void;
@@ -196,7 +188,6 @@ interface LauncherContextValue {
   tracks: MediaTrack[];
   currentTrackIndex: number;
   currentTrack: MediaTrack;
-  trackElapsedSec: number;
   seekTrack: (sec: number) => void;
   nextTrackOrStation: () => void;
   prevTrackOrStation: () => void;
@@ -237,6 +228,8 @@ interface LauncherContextValue {
 
   // Climate
   climate: ClimateState;
+  /** Values actually received from the car over CAN; null until the first one arrives */
+  carClimate: NativeCanbusClimate | null;
   updateClimate: (patch: Partial<ClimateState>) => void;
   adjustTemp: (zone: 'driver' | 'passenger', delta: number) => void;
 
@@ -267,9 +260,7 @@ interface LauncherContextValue {
   transferCallToPhoneSpeaker: () => boolean;
 
   // Navigation & Trip Computer
-  nav: NavState;
   pois: NavPOI[];
-  trip: TripComputerState;
   resetTrip: () => void;
   updateNav: (patch: Partial<NavState>) => void;
   startRouteTo: (poi: NavPOI) => void;
@@ -308,10 +299,17 @@ interface LauncherContextValue {
 
 const LauncherContext = createContext<LauncherContextValue | null>(null);
 
+// Values that change on their own while driving live in separate contexts, so a clock tick,
+// GPS fix or playback position only re-renders the components that show it.
+const ClockContext = createContext<Date | null>(null);
+const NavContext = createContext<{ nav: NavState; trip: TripComputerState } | null>(null);
+const PlaybackPositionContext = createContext<number>(0);
+
 export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persisted = useMemo(() => loadPersisted(), []);
 
   const [activeTab, setActiveTabRaw] = useState<TabId>('home');
+  // Minute resolution: `now` keeps its identity until the displayed minute changes
   const [now, setNow] = useState<Date>(() => new Date());
 
   const [settings, setSettings] = useState<LauncherSettings>(() => {
@@ -413,12 +411,16 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     ...DEFAULT_CLIMATE,
     ...(persisted.climate ?? {}),
   });
+  const [carClimate, setCarClimate] = useState<NativeCanbusClimate | null>(null);
   const [sound, setSound] = useState<SoundSettings>({
     ...DEFAULT_SOUND,
     ...(persisted.sound ?? {}),
   });
   const [presets, setPresets] = useState<RadioPreset[]>(persisted.presets ?? DEFAULT_PRESETS);
-  const [apps, setApps] = useState<AndroidAppItem[]>(persisted.apps ?? DEFAULT_ANDROID_APPS);
+  const [apps, setApps] = useState<AndroidAppItem[]>(() =>
+    // Drop the former rear camera tile, which only showed a static picture
+    (persisted.apps ?? DEFAULT_ANDROID_APPS).filter((a) => (a.module as string) !== 'reverse-cam')
+  );
   const [installedNativeApps, setInstalledNativeApps] = useState<NativeAndroidAppInfo[]>([]);
   const [nativeAppIcons, setNativeAppIcons] = useState<Record<string, string>>({});
   const [contacts, setContacts] = useState<Contact[]>(persisted.contacts ?? DEFAULT_CONTACTS);
@@ -432,7 +434,6 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [volumeOverlayVisible, setVolumeOverlayVisible] = useState<boolean>(false);
   const volumeTimerRef = useRef<number | null>(null);
   const [calmScreen, setCalmScreen] = useState<boolean>(false);
-  const [reverseCamOpen, setReverseCamOpen] = useState<boolean>(false);
   const [activeAppModal, setActiveAppModal] = useState<BuiltinAppModule | null>(null);
 
   // Audio state
@@ -534,6 +535,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [nativeWifiStatus, setNativeWifiStatus] = useState<NativeWifiStatus | null>(null);
   const [nativeCellularStatus, setNativeCellularStatus] = useState<NativeCellularStatus | null>(null);
   const [nativeMedia, setNativeMedia] = useState<NativeMediaSession | null>(null);
+  const [nativeMediaPositionSec, setNativeMediaPositionSec] = useState<number>(0);
   const [nativeMediaHistory, setNativeMediaHistory] = useState<NativeMediaHistoryEntry[]>([]);
   const [systemBrightness, setSystemBrightness] = useState<NativeBrightnessStatus | null>(null);
   const [devices, setDevices] = useState<PairedDevice[]>(DEFAULT_DEVICES);
@@ -545,24 +547,20 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     carX: 520,
     carY: 520,
     headingDeg: 0,
-    speedMph: 38,
-    currentStreet: 'Woodward Ave N',
+    speedMph: isAndroidApk ? 0 : 38,
+    currentStreet: isAndroidApk ? '' : 'Woodward Ave N',
     zoom: 1.15,
     mapZoom: 14,
     mapCenter: DEFAULT_MAP_CENTER,
     viewMode: '2d-heading',
     voiceGuidance: true,
-    drivingSim: true,
+    drivingSim: !isAndroidApk, // demo drive in the browser preview only
     activeDestination: null,
     activeMapDestination: null,
     routeSummary: null,
     routeProgress: 0,
     gpsCoords: null,
-    speedLimit: {
-      limitKmh: 50,
-      roadName: '',
-      isEstimated: true,
-    },
+    speedLimit: isAndroidApk ? null : { limitKmh: 50, roadName: '', isEstimated: true },
   });
 
   // GPS Trip Computer state & refs for speed smoothing / Haversine accumulation
@@ -575,7 +573,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }));
   const lastGpsFixRef = useRef<{ lat: number; lon: number; timestamp: number } | null>(null);
   const smoothedSpeedMphRef = useRef<number>(0);
-  const lastSpeedLimitQueryRef = useRef<{ lat: number; lon: number; ts: number } | null>(null);
+  const lastSpeedLimitQueryRef = useRef<(LatLng & { ts: number; ok: boolean }) | null>(null);
+  const speedLimitRequestRef = useRef<AbortController | null>(null);
 
   // Live Open-Meteo weather state
   const [weather, setWeather] = useState<LiveWeatherData | null>(null);
@@ -624,7 +623,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Clock tick
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
+    const id = window.setInterval(() => {
+      const next = new Date();
+      setNow((prev) =>
+        Math.floor(prev.getTime() / 60000) === Math.floor(next.getTime() / 60000) ? prev : next
+      );
+    }, 1000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -913,48 +917,61 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => navigator.geolocation.clearWatch(watchId);
   }, []);
 
-  // Fetch live road speed limit from OpenStreetMap Overpass API (throttled: >= 90m move & >= 10s)
+  // Fetch live road speed limit from OpenStreetMap Overpass API. The request deliberately
+  // outlives later GPS fixes: aborting it on every fix would starve it on a slow connection.
+  const hasSpeedLimitPosition = !isAndroidApk || nav.gpsCoords !== null;
   const speedLimitLat = nav.gpsCoords ? nav.gpsCoords.lat : nav.mapCenter.lat;
   const speedLimitLng = nav.gpsCoords ? nav.gpsCoords.lon : nav.mapCenter.lng;
 
   useEffect(() => {
-    if (settings.speedLimitMode === 'off') return;
-    const last = lastSpeedLimitQueryRef.current;
-    const nowTs = Date.now();
-    if (last) {
-      const movedM = haversineMeters(last.lat, last.lon, speedLimitLat, speedLimitLng);
-      const elapsedMs = nowTs - last.ts;
-      if (movedM < 90 || elapsedMs < 10000) return;
+    if (settings.speedLimitMode === 'off') {
+      speedLimitRequestRef.current?.abort();
+      return;
     }
+    if (!hasSpeedLimitPosition || speedLimitRequestRef.current || document.hidden) return;
+    const position = { lat: speedLimitLat, lng: speedLimitLng };
+    if (!shouldQuerySpeedLimit(lastSpeedLimitQueryRef.current, position, Date.now())) return;
 
-    lastSpeedLimitQueryRef.current = { lat: speedLimitLat, lon: speedLimitLng, ts: nowTs };
+    const query = { ...position, ts: Date.now(), ok: true };
+    lastSpeedLimitQueryRef.current = query;
     const controller = new AbortController();
+    speedLimitRequestRef.current = controller;
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
 
-    void fetchRoadSpeedLimit(speedLimitLat, speedLimitLng, controller.signal).then((info) => {
-      if (!info || controller.signal.aborted) return;
-      setNav((prev) => ({
-        ...prev,
-        speedLimit: info,
-        currentStreet: info.roadName || prev.currentStreet,
-      }));
-    });
+    fetchRoadSpeedLimit(position.lat, position.lng, controller.signal)
+      .then((info) => {
+        if (!info || controller.signal.aborted) return;
+        setNav((prev) => ({
+          ...prev,
+          speedLimit: info,
+          currentStreet: info.roadName || prev.currentStreet,
+        }));
+      })
+      .catch(() => {
+        query.ok = false;
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
+        speedLimitRequestRef.current = null;
+      });
+  }, [hasSpeedLimitPosition, speedLimitLat, speedLimitLng, settings.speedLimitMode]);
 
-    return () => controller.abort();
-  }, [speedLimitLat, speedLimitLng, settings.speedLimitMode]);
+  useEffect(() => () => speedLimitRequestRef.current?.abort(), []);
 
-  // Fetch live Open-Meteo weather whenever location changes, on manual refresh, or every 15 min
-  const activeWeatherLat =
-    settings.weatherLocation.useGps && nav.gpsCoords
-      ? nav.gpsCoords.lat
-      : settings.weatherLocation.lat;
-  const activeWeatherLng =
-    settings.weatherLocation.useGps && nav.gpsCoords
-      ? nav.gpsCoords.lon
-      : settings.weatherLocation.lng;
-  const activeWeatherName =
-    settings.weatherLocation.useGps && nav.gpsCoords
-      ? `${t.common.currentGps} (${nav.gpsCoords.lat.toFixed(2)}, ${nav.gpsCoords.lon.toFixed(2)})`
-      : settings.weatherLocation.name;
+  // Fetch live Open-Meteo weather after a few km of driving, on manual refresh, or every 15 min
+  const [weatherAnchor, setWeatherAnchor] = useState<LatLng | null>(null);
+  useEffect(() => {
+    if (!nav.gpsCoords) return;
+    const current = { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon };
+    setWeatherAnchor((prev) => nextWeatherAnchor(prev, current));
+  }, [nav.gpsCoords]);
+
+  const gpsWeatherPosition = settings.weatherLocation.useGps ? weatherAnchor : null;
+  const activeWeatherLat = gpsWeatherPosition?.lat ?? settings.weatherLocation.lat;
+  const activeWeatherLng = gpsWeatherPosition?.lng ?? settings.weatherLocation.lng;
+  const activeWeatherName = gpsWeatherPosition
+    ? `${t.common.currentGps} (${gpsWeatherPosition.lat.toFixed(2)}, ${gpsWeatherPosition.lng.toFixed(2)})`
+    : settings.weatherLocation.name;
 
   useEffect(() => {
     let cancelled = false;
@@ -1003,10 +1020,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!isAndroidApk) return;
     const media = getNativeMediaSession();
     if (media) {
-      setNativeMedia(media);
+      setNativeMedia((prev) => (isSameMediaSession(prev, media) ? prev : media));
+      setNativeMediaPositionSec(media.positionSec);
       if (media.active && media.title) {
         const entryId = `${media.packageName}|${media.title}|${media.artist}`;
         setNativeMediaHistory((prev) => {
+          if (prev[0]?.id === entryId && prev[0].artworkUrl === media.artworkDataUrl) return prev;
           const filtered = prev.filter((item) => item.id !== entryId);
           return [
             {
@@ -1090,6 +1109,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       data.dual !== undefined;
 
     if (hasClimateFields) {
+      // Each broadcast may carry only some fields, so keep the ones received earlier
+      const received = Object.fromEntries(
+        Object.entries(data).filter(([, v]) => v !== undefined)
+      ) as unknown as NativeCanbusClimate;
+      setCarClimate((prev) => ({ ...prev, ...received }));
       setClimate((prev) => ({
         ...prev,
         power: data.power !== undefined ? data.power : prev.power,
@@ -1123,12 +1147,14 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const handleNativeUpdate = () => {
       syncNativePhoneData();
     };
+    const handleCallEnded = () => setActiveCall(null);
     const handleClimateUpdate = () => {
       applyNativeCanbusClimate();
     };
     window.addEventListener('sync3-android-phone-updated', handleNativeUpdate);
     window.addEventListener('sync3-android-climate-updated', handleClimateUpdate);
-    const statusPollId = window.setInterval(() => {
+    window.addEventListener('sync3-android-call-ended', handleCallEnded);
+    const stopStatusPoll = startVisiblePoll(() => {
       const wifi = getNativeWifiStatus();
       if (wifi) setNativeWifiStatus(wifi);
       const cell = getNativeCellularStatus();
@@ -1137,14 +1163,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setDevices(getNativeBluetoothDevices());
       }
     }, 15000);
-    const mediaPollId = window.setInterval(() => {
-      refreshNativeMediaNow();
-    }, 2000);
+    const stopMediaPoll = startVisiblePoll(refreshNativeMediaNow, 2000);
     return () => {
       window.removeEventListener('sync3-android-phone-updated', handleNativeUpdate);
       window.removeEventListener('sync3-android-climate-updated', handleClimateUpdate);
-      window.clearInterval(statusPollId);
-      window.clearInterval(mediaPollId);
+      window.removeEventListener('sync3-android-call-ended', handleCallEnded);
+      stopStatusPoll();
+      stopMediaPoll();
     };
   }, [isAndroidApk, syncNativePhoneData, refreshNativeMediaNow, applyNativeCanbusClimate]);
 
@@ -1261,14 +1286,39 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return netAudioRef.current;
   }, []);
 
+  const mutedRef = useRef(muted);
+  const volumeRef = useRef(volume);
+  useEffect(() => {
+    mutedRef.current = muted;
+    volumeRef.current = volume;
+  }, [muted, volume]);
+
+  // Reconnect bookkeeping for the current listening session
+  const radioRetryRef = useRef({
+    count: 0,
+    failingSince: null as number | null,
+    hasPlayed: false,
+    stallTimer: undefined as number | undefined,
+    retryTimer: undefined as number | undefined,
+    pendingRetry: null as (() => void) | null,
+  });
+
+  const clearNetRadioTimers = useCallback(() => {
+    const retry = radioRetryRef.current;
+    window.clearTimeout(retry.stallTimer);
+    window.clearTimeout(retry.retryTimer);
+    retry.pendingRetry = null;
+  }, []);
+
   const stopNetRadioStream = useCallback(() => {
     netRadioAttemptRef.current += 1;
+    clearNetRadioTimers();
     const audio = netAudioRef.current;
     if (audio) {
       audio.onplaying = null;
       audio.onwaiting = null;
       audio.onerror = null;
-      audio.onpause = null;
+      audio.onended = null;
       try {
         audio.pause();
         audio.removeAttribute('src');
@@ -1278,10 +1328,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }
     setNetRadioStatus('idle');
-  }, []);
+  }, [clearNetRadioTimers]);
 
-  const startNetRadioStream = useCallback(
-    (station: InternetRadioStation, overrideStreamId?: string | null, streamIndex = 0) => {
+  const connectNetRadioStream = useCallback(
+    (station: InternetRadioStation, overrideStreamId: string | null | undefined, streamIndex: number) => {
+      const retry = radioRetryRef.current;
+      clearNetRadioTimers();
       const ordered = getOrderedStreamsForStation(station, overrideStreamId);
       const stream = ordered[streamIndex];
       if (!stream) {
@@ -1290,30 +1342,63 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
 
       const attemptId = ++netRadioAttemptRef.current;
+      const isCurrent = () => netRadioAttemptRef.current === attemptId;
       const audio = getOrCreateNetAudio();
-      audio.volume = muted ? 0 : isAndroidApk ? 1 : Math.max(0, Math.min(1, volume / 30));
+      audio.volume = mutedRef.current
+        ? 0
+        : isAndroidApk
+          ? 1
+          : Math.max(0, Math.min(1, volumeRef.current / 30));
 
       setActiveNetRadioStreamId(stream.id);
       setNetRadioStatus('connecting');
 
       const handleFailure = () => {
-        if (netRadioAttemptRef.current !== attemptId) return;
+        if (!isCurrent()) return;
+        // A single failure can surface as several events; only the first one counts
+        netRadioAttemptRef.current += 1;
+        clearNetRadioTimers();
+        const nowMs = Date.now();
+        retry.failingSince ??= nowMs;
         if (streamIndex + 1 < ordered.length) {
-          startNetRadioStream(station, overrideStreamId, streamIndex + 1);
-        } else {
-          setNetRadioStatus('error');
+          connectNetRadioStream(station, overrideStreamId, streamIndex + 1);
+          return;
         }
+        const delay = radioRetryDelayMs(retry.count, retry.hasPlayed, nowMs - retry.failingSince);
+        if (delay === null) {
+          setNetRadioStatus('error');
+          return;
+        }
+        retry.count += 1;
+        setNetRadioStatus('connecting');
+        retry.pendingRetry = () => connectNetRadioStream(station, overrideStreamId, 0);
+        retry.retryTimer = window.setTimeout(retry.pendingRetry, delay);
+      };
+
+      const armStallTimer = () => {
+        window.clearTimeout(retry.stallTimer);
+        retry.stallTimer = window.setTimeout(() => {
+          // Paused means Android took audio focus away, not that the stream died
+          if (!audio.paused) handleFailure();
+        }, RADIO_STALL_TIMEOUT_MS);
       };
 
       audio.onplaying = () => {
-        if (netRadioAttemptRef.current !== attemptId) return;
+        if (!isCurrent()) return;
+        window.clearTimeout(retry.stallTimer);
+        retry.count = 0;
+        retry.failingSince = null;
+        retry.hasPlayed = true;
         setNetRadioStatus('playing');
       };
       audio.onwaiting = () => {
-        if (netRadioAttemptRef.current !== attemptId) return;
+        if (!isCurrent()) return;
         setNetRadioStatus('connecting');
+        armStallTimer();
       };
       audio.onerror = handleFailure;
+      audio.onended = handleFailure;
+      armStallTimer();
 
       try {
         audio.removeAttribute('crossorigin');
@@ -1322,8 +1407,14 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const playPromise = audio.play();
         if (playPromise && typeof playPromise.catch === 'function') {
           playPromise.catch((err) => {
-            if (netRadioAttemptRef.current !== attemptId) return;
+            if (!isCurrent()) return;
             if (err && err.name === 'AbortError') return;
+            if (err && err.name === 'NotAllowedError') {
+              // Browser wants a tap first; retrying on our own cannot help
+              clearNetRadioTimers();
+              setNetRadioStatus('error');
+              return;
+            }
             handleFailure();
           });
         }
@@ -1331,8 +1422,31 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         handleFailure();
       }
     },
-    [getOrderedStreamsForStation, getOrCreateNetAudio, muted, isAndroidApk, volume]
+    [clearNetRadioTimers, getOrderedStreamsForStation, getOrCreateNetAudio, isAndroidApk]
   );
+
+  const startNetRadioStream = useCallback(
+    (station: InternetRadioStation, overrideStreamId?: string | null, streamIndex = 0) => {
+      const retry = radioRetryRef.current;
+      retry.count = 0;
+      retry.failingSince = null;
+      retry.hasPlayed = false;
+      connectNetRadioStream(station, overrideStreamId, streamIndex);
+    },
+    [connectNetRadioStream]
+  );
+
+  // Do not sit out the backoff once the network is back
+  useEffect(() => {
+    const onOnline = () => {
+      const { pendingRetry, retryTimer } = radioRetryRef.current;
+      if (!pendingRetry) return;
+      window.clearTimeout(retryTimer);
+      pendingRetry();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
 
   // Live Now Playing track / show metadata polling for active Polish station
   useEffect(() => {
@@ -1360,7 +1474,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
 
     void pollNowPlaying();
-    const timer = window.setInterval(() => {
+    const stopPoll = startVisiblePoll(() => {
       if (netRadioStatus === 'playing' || netRadioStatus === 'connecting') {
         void pollNowPlaying();
       }
@@ -1368,7 +1482,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stopPoll();
     };
   }, [audioSource, activeNetRadioStation, activeNetRadioStream.url, netRadioStatus]);
 
@@ -1458,7 +1572,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         : isPlaying;
   const effectiveElapsedSec =
     useLiveNativeMedia && nativeMedia
-      ? Math.min(currentTrack.durationSec, nativeMedia.positionSec)
+      ? Math.min(currentTrack.durationSec, nativeMediaPositionSec)
       : trackElapsedSec;
 
   useEffect(() => {
@@ -1671,10 +1785,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
     window.addEventListener('sync3-android-volume', handleNativeVolume);
-    const volPollId = window.setInterval(syncOnce, 1500);
+    const stopVolumePoll = startVisiblePoll(syncOnce, 1500);
     return () => {
       window.removeEventListener('sync3-android-volume', handleNativeVolume);
-      window.clearInterval(volPollId);
+      stopVolumePoll();
     };
   }, [isAndroidApk, showVolumeRing]);
 
@@ -2074,7 +2188,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           document.body.removeChild(link);
         }
       }
-      const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const timeStr = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       setActiveCall({
         name: name || phone,
         phone,
@@ -2095,13 +2209,17 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ]);
       setActiveTabRaw('phone');
     },
-    [now, playClickTone, settings.nativeDialerHandoff]
+    [playClickTone, settings.nativeDialerHandoff]
   );
 
   const endCall = useCallback(() => {
     playClickTone();
+    // If this head unit does not let us hang up, bring up its own phone app to do it there
+    if (isAndroidApk && !endNativeCall()) {
+      openNativePhoneApp();
+    }
     setActiveCall(null);
-  }, [playClickTone]);
+  }, [isAndroidApk, playClickTone]);
 
   const toggleCallFlag = useCallback(
     (flag: 'muted' | 'onHold' | 'privacyHandset') => {
@@ -2137,10 +2255,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ...prev,
         activeDestination: poi,
         routeProgress: 0.05,
-        drivingSim: true,
+        drivingSim: !isAndroidApk,
       }));
     },
-    [playClickTone]
+    [isAndroidApk, playClickTone]
   );
 
   const setMapDestination = useCallback(
@@ -2376,9 +2494,6 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           setActiveTabRaw('audio');
           setActiveAppModal(null);
           break;
-        case 'reverse-cam':
-          setReverseCamOpen(true);
-          break;
         case 'settings':
           setActiveTabRaw('settings');
           setActiveAppModal(null);
@@ -2600,10 +2715,64 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [settings.units]
   );
 
-  const value: LauncherContextValue = {
+  const selectAudioSource = useCallback((src: AudioSource) => {
+    if (settings.enabledAudioSources[src] === false) return;
+    playClickTone();
+    setAudioSource(src);
+    if (src === 'netradio') {
+      startNetRadioStream(netRadioStationRef.current);
+    }
+  }, [playClickTone, settings.enabledAudioSources, startNetRadioStream]);
+
+  const seekTrack = useCallback((sec: number) => {
+    const clamped = Math.max(0, Math.min(currentTrack.durationSec, sec));
+    if (useLiveNativeMedia) {
+      seekNativeMediaTo(clamped);
+      window.setTimeout(refreshNativeMediaNow, 250);
+    } else {
+      setTrackElapsedSec(clamped);
+    }
+  }, [currentTrack.durationSec, refreshNativeMediaNow, useLiveNativeMedia]);
+
+  const selectTrack = useCallback((idx: number) => {
+    playClickTone();
+    setCurrentTrackIndex(idx);
+    setTrackElapsedSec(0);
+    setIsPlaying(true);
+  }, [playClickTone]);
+
+  const changeShuffle = useCallback((v: boolean) => {
+    playClickTone();
+    setShuffle(v);
+  }, [playClickTone]);
+
+  const changeRepeat = useCallback((v: boolean) => {
+    playClickTone();
+    setRepeat(v);
+  }, [playClickTone]);
+
+  const skipNativeQueueItem = useCallback((queueId: string) => {
+    playClickTone();
+    if (useLiveNativeMedia && queueId) {
+      skipNativeMediaQueueItem(queueId);
+      window.setTimeout(refreshNativeMediaNow, 250);
+      window.setTimeout(refreshNativeMediaNow, 750);
+    }
+  }, [playClickTone, refreshNativeMediaNow, useLiveNativeMedia]);
+
+  const openActiveMediaApp = useCallback(() => {
+    playClickTone();
+    const pkg =
+      nativeMedia?.packageName ||
+      (audioSource === 'spotify' ? 'com.spotify.music' : '');
+    if (pkg && isAndroidApk) {
+      launchNativeAndroidPackage(pkg);
+    }
+  }, [audioSource, isAndroidApk, nativeMedia?.packageName, playClickTone]);
+
+  const currentValue: LauncherContextValue = {
     activeTab,
     setActiveTab,
-    now,
     isDark,
     lang,
     t,
@@ -2623,44 +2792,21 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toggleMute,
     calmScreen,
     setCalmScreen,
-    reverseCamOpen,
-    setReverseCamOpen,
     activeAppModal,
     setActiveAppModal,
     launchAndroidApp,
     audioSource,
-    setAudioSource: (src) => {
-      if (settings.enabledAudioSources[src] === false) return;
-      playClickTone();
-      setAudioSource(src);
-      if (src === 'netradio') {
-        startNetRadioStream(netRadioStationRef.current);
-      }
-    },
+    setAudioSource: selectAudioSource,
     toggleAudioSourceEnabled,
     isPlaying: effectiveIsPlaying,
     togglePlay,
     tracks: DEFAULT_TRACKS,
     currentTrackIndex,
     currentTrack,
-    trackElapsedSec: effectiveElapsedSec,
-    seekTrack: (sec) => {
-      const clamped = Math.max(0, Math.min(currentTrack.durationSec, sec));
-      if (useLiveNativeMedia) {
-        seekNativeMediaTo(clamped);
-        window.setTimeout(refreshNativeMediaNow, 250);
-      } else {
-        setTrackElapsedSec(clamped);
-      }
-    },
+    seekTrack,
     nextTrackOrStation,
     prevTrackOrStation,
-    selectTrack: (idx) => {
-      playClickTone();
-      setCurrentTrackIndex(idx);
-      setTrackElapsedSec(0);
-      setIsPlaying(true);
-    },
+    selectTrack,
     fmFreq,
     amFreq,
     tuneFm,
@@ -2682,15 +2828,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     selectNetRadioStream,
     saveCurrentNetRadioPreset,
     shuffle,
-    setShuffle: (v) => {
-      playClickTone();
-      setShuffle(v);
-    },
+    setShuffle: changeShuffle,
     repeat,
-    setRepeat: (v) => {
-      playClickTone();
-      setRepeat(v);
-    },
+    setRepeat: changeRepeat,
     sound,
     updateSound,
     dspBands,
@@ -2701,6 +2841,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     runAutoStartNow,
     toggleAutoStartPackage,
     climate,
+    carClimate,
     updateClimate,
     adjustTemp,
     isAndroidApk,
@@ -2709,23 +2850,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     cellularStatus,
     nativeMedia,
     nativeMediaHistory,
-    skipNativeQueueItem: (queueId: string) => {
-      playClickTone();
-      if (useLiveNativeMedia && queueId) {
-        skipNativeMediaQueueItem(queueId);
-        window.setTimeout(refreshNativeMediaNow, 250);
-        window.setTimeout(refreshNativeMediaNow, 750);
-      }
-    },
-    openActiveMediaApp: () => {
-      playClickTone();
-      const pkg =
-        nativeMedia?.packageName ||
-        (audioSource === 'spotify' ? 'com.spotify.music' : '');
-      if (pkg && isAndroidApk) {
-        launchNativeAndroidPackage(pkg);
-      }
-    },
+    skipNativeQueueItem,
+    openActiveMediaApp,
     openAndroidMediaAccessSettings,
     syncNativePhoneData,
     requestAndroidPhonePermissions,
@@ -2742,9 +2868,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     endCall,
     toggleCallFlag,
     transferCallToPhoneSpeaker,
-    nav,
     pois: DEFAULT_POIS,
-    trip,
     resetTrip,
     updateNav,
     startRouteTo,
@@ -2775,11 +2899,46 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     playClickTone,
   };
 
-  return <LauncherContext.Provider value={value}>{children}</LauncherContext.Provider>;
+  // The key set is fixed, so the values themselves can serve as the dependency list:
+  // consumers re-render only when something in the context really changed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const value = useMemo(() => currentValue, Object.values(currentValue));
+  const navValue = useMemo(() => ({ nav, trip }), [nav, trip]);
+
+  return (
+    <LauncherContext.Provider value={value}>
+      <ClockContext.Provider value={now}>
+        <NavContext.Provider value={navValue}>
+          <PlaybackPositionContext.Provider value={effectiveElapsedSec}>
+            {children}
+          </PlaybackPositionContext.Provider>
+        </NavContext.Provider>
+      </ClockContext.Provider>
+    </LauncherContext.Provider>
+  );
 };
 
 export function useLauncher(): LauncherContextValue {
   const ctx = useContext(LauncherContext);
   if (!ctx) throw new Error('useLauncher must be used within LauncherProvider');
   return ctx;
+}
+
+/** Current time, updated once a minute. */
+export function useClock(): Date {
+  const ctx = useContext(ClockContext);
+  if (!ctx) throw new Error('useClock must be used within LauncherProvider');
+  return ctx;
+}
+
+/** Position, speed, route and trip data; changes with every GPS fix. */
+export function useNav(): { nav: NavState; trip: TripComputerState } {
+  const ctx = useContext(NavContext);
+  if (!ctx) throw new Error('useNav must be used within LauncherProvider');
+  return ctx;
+}
+
+/** Elapsed seconds of the current track. */
+export function usePlaybackPosition(): number {
+  return useContext(PlaybackPositionContext);
 }

@@ -50,13 +50,6 @@ export interface TranslationBundle {
     mute: string;
     unmute: string;
     tapToWake: string;
-    checkSurroundings: string;
-    normalView: string;
-    hitchZoom: string;
-    exitReverse: string;
-    parkAid: string;
-    clear: string;
-    steeringWheel: string;
   };
   // Home Screen & Weather Tile
   home: {
@@ -191,6 +184,9 @@ export interface TranslationBundle {
     recirculate: string;
     maxDefrost: string;
     heatedWheel: string;
+    fan: string;
+    viewOnly: string;
+    noCarData: string;
   };
   // Phone Screen
   phone: {
@@ -211,7 +207,7 @@ export interface TranslationBundle {
     switchToPhoneNow: string;
     switchedToPhone: string;
     handset: string;
-    openNativeDialer: string;
+    openPhoneApp: string;
     endCall: string;
     enterNumber: string;
     call: string;
@@ -379,9 +375,6 @@ export interface TranslationBundle {
     simBars: string;
     noSimDetected: string;
     grantPhoneState: string;
-    reverseCameraFeed: string;
-    reverseCameraDesc: string;
-    testRearCamera: string;
     canBusTitle: string;
     canVolUp: string;
     canVolDown: string;
@@ -579,13 +572,6 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       mute: 'Wycisz',
       unmute: 'Odcisz',
       tapToWake: 'Dotknij dowolnego miejsca, aby wybudzić ekran',
-      checkSurroundings: 'Sprawdź otoczenie ze względów bezpieczeństwa',
-      normalView: 'Widok normalny',
-      hitchZoom: 'Zbliżenie haka',
-      exitReverse: 'Zamknij kamerę',
-      parkAid: 'Czujniki',
-      clear: 'Czysto',
-      steeringWheel: 'Kierownica',
     },
     home: {
       navi: 'Nawi',
@@ -717,6 +703,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       recirculate: 'Obieg zamk.',
       maxDefrost: 'Max odszr.',
       heatedWheel: 'Kierownica',
+      fan: 'Nawiew',
+      viewOnly: 'Tylko podgląd danych z auta. Klimatyzacją steruj z panelu samochodu.',
+      noCarData: 'Brak danych z auta. Klimatyzacją steruj z panelu samochodu.',
     },
     phone: {
       keypad: 'Klawiatura',
@@ -737,7 +726,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       switchToPhoneNow: 'Przełącz BT → Telefon',
       switchedToPhone: 'Wysłano przełączenie',
       handset: 'Telefon',
-      openNativeDialer: 'Otwórz dialer Android',
+      openPhoneApp: 'Otwórz aplikację telefonu',
       endCall: 'Zakończ',
       enterNumber: 'Wpisz numer',
       call: 'Zadzwoń',
@@ -826,7 +815,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         clock: 'Język, Zegar i Jednostki',
         audio: 'Dźwięk i Dotyk',
         connectivity: 'Bluetooth i Wi-Fi',
-        vehicle: 'Radio i Kamera',
+        vehicle: 'Radio i Pojazd',
         diagnostics: 'Diagnostyka CAN/BT',
       },
       themeModes: {
@@ -917,9 +906,6 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       simBars: 'kresek',
       noSimDetected: 'Nie wykryto aktywnej karty SIM w radiu',
       grantPhoneState: 'Przyznaj uprawnienie Stan telefonu, aby odczytywać zasięg SIM',
-      reverseCameraFeed: 'Podgląd kamery cofania',
-      reverseCameraDesc: 'Podgląd obrazu z kamery wstecznej z dynamicznymi liniami skrętu',
-      testRearCamera: 'Test kamery cofania',
       canBusTitle: 'CAN-Bus i przyciski z kierownicy',
       canVolUp: 'Ctrl / Alt + Góra: Głośniej',
       canVolDown: 'Ctrl / Alt + Dół: Ciszej',
@@ -948,7 +934,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       masterResetDesc: 'Przywróć domyślne stacje, motyw, klimatyzację i skróty Androida',
       confirmReset: 'Potwierdź reset',
       resetDefaults: 'Przywróć domyślne',
-      vehicleSubtitle: 'Kamera, SWC i Reset',
+      vehicleSubtitle: 'SIM, SWC i Reset',
       speedCompShort: 'Głośn. prędk.',
       beepShort: 'Dźwięk',
       autoTwilightPrefix: 'Auto (GPS)',
@@ -1127,13 +1113,6 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       mute: 'Mute',
       unmute: 'Unmute',
       tapToWake: 'Tap anywhere to wake display',
-      checkSurroundings: 'Check surroundings for safety',
-      normalView: 'Normal View',
-      hitchZoom: 'Hitch Zoom',
-      exitReverse: 'Exit Reverse',
-      parkAid: 'Park Aid',
-      clear: 'Clear',
-      steeringWheel: 'Steering Wheel',
     },
     home: {
       navi: 'Navi',
@@ -1265,6 +1244,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       recirculate: 'Recirculate',
       maxDefrost: 'Max Defrost',
       heatedWheel: 'Heated Wheel',
+      fan: 'Fan',
+      viewOnly: 'Read-only data from the car. Use the car panel to control climate.',
+      noCarData: 'No data from the car. Use the car panel to control climate.',
     },
     phone: {
       keypad: 'Keypad',
@@ -1285,7 +1267,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       switchToPhoneNow: 'Switch BT → Phone',
       switchedToPhone: 'Switch sent',
       handset: 'Handset',
-      openNativeDialer: 'Open Native Dialer',
+      openPhoneApp: 'Open Phone App',
       endCall: 'End Call',
       enterNumber: 'Enter Number',
       call: 'Call',
@@ -1374,7 +1356,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         clock: 'Language, Clock & Units',
         audio: 'Sound & Touch',
         connectivity: 'Bluetooth & Wi-Fi',
-        vehicle: 'Head Unit & Camera',
+        vehicle: 'Head Unit & Vehicle',
         diagnostics: 'CAN/BT Diagnostics',
       },
       themeModes: {
@@ -1465,9 +1447,6 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       simBars: 'bars',
       noSimDetected: 'No active SIM card detected in head unit',
       grantPhoneState: 'Grant Phone State permission to read head-unit SIM signal',
-      reverseCameraFeed: 'Reverse Camera Feed',
-      reverseCameraDesc: 'Preview backup camera input with dynamic steering guide lines',
-      testRearCamera: 'Test Rear Camera',
       canBusTitle: 'CAN-Bus & Steering Wheel Key Bindings',
       canVolUp: 'Ctrl / Alt + Up: Volume Up',
       canVolDown: 'Ctrl / Alt + Down: Volume Down',
@@ -1496,7 +1475,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       masterResetDesc: 'Restore default presets, theme, climate, and Android shortcuts',
       confirmReset: 'Confirm Reset',
       resetDefaults: 'Reset Defaults',
-      vehicleSubtitle: 'Rear Cam, SWC & Reset',
+      vehicleSubtitle: 'SIM, SWC & Reset',
       speedCompShort: 'Speed Comp',
       beepShort: 'Beep',
       autoTwilightPrefix: 'Auto (GPS)',

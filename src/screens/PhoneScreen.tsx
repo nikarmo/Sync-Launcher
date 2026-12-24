@@ -22,6 +22,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { CallTimer } from '../components/CallTimer';
 
 type PhoneTab = 'keypad' | 'recents' | 'contacts' | 'favorites' | 'devices';
 
@@ -42,7 +43,6 @@ const DIAL_KEYS: Array<{ digit: string; letters: string }> = [
 
 export const PhoneScreen: React.FC = () => {
   const {
-    now,
     isAndroidApk,
     phonePermissions,
     syncNativePhoneData,
@@ -76,13 +76,6 @@ export const PhoneScreen: React.FC = () => {
     setSwitchSentToast(true);
     window.setTimeout(() => setSwitchSentToast(false), 2000);
   };
-
-  const callElapsed = activeCall
-    ? Math.max(0, Math.floor((now.getTime() - activeCall.startedAt) / 1000))
-    : 0;
-  const callTimer = `${Math.floor(callElapsed / 60)
-    .toString()
-    .padStart(2, '0')}:${(callElapsed % 60).toString().padStart(2, '0')}`;
 
   const filteredContacts = useMemo(() => {
     const base = subTab === 'favorites' ? contacts.filter((c) => c.favorite) : contacts;
@@ -206,43 +199,48 @@ export const PhoneScreen: React.FC = () => {
                   className="font-mono-tabular font-semibold"
                   style={{ color: activeCall.onHold ? 'var(--sync-heat)' : 'var(--sync-success)' }}
                 >
-                  {activeCall.onHold ? t.phone.onHold : callTimer}
+                  {activeCall.onHold ? t.phone.onHold : <CallTimer startedAt={activeCall.startedAt} />}
                 </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 w-full max-w-md">
-              <button
-                type="button"
-                onClick={() => toggleCallFlag('muted')}
-                className="sync-press flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border text-xs font-semibold"
-                style={{
-                  backgroundColor: activeCall.muted
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: activeCall.muted ? 'var(--sync-accent)' : 'var(--sync-border)',
-                  color: activeCall.muted ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                {activeCall.muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-                <span>{activeCall.muted ? t.phone.muted : t.phone.mute}</span>
-              </button>
+            <div className={`grid gap-3 w-full max-w-md ${isAndroidApk ? 'grid-cols-1' : 'grid-cols-3'}`}>
+              {/* The launcher cannot mute or hold a real call, so in the car these stay hidden */}
+              {!isAndroidApk && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => toggleCallFlag('muted')}
+                    className="sync-press flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border text-xs font-semibold"
+                    style={{
+                      backgroundColor: activeCall.muted
+                        ? 'var(--sync-accent)'
+                        : 'var(--sync-surface-subtle)',
+                      borderColor: activeCall.muted ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: activeCall.muted ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    {activeCall.muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                    <span>{activeCall.muted ? t.phone.muted : t.phone.mute}</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => toggleCallFlag('onHold')}
-                className="sync-press flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border text-xs font-semibold"
-                style={{
-                  backgroundColor: activeCall.onHold
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: activeCall.onHold ? 'var(--sync-accent)' : 'var(--sync-border)',
-                  color: activeCall.onHold ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                <Pause className="w-5 h-5" />
-                <span>{activeCall.onHold ? t.phone.resume : t.phone.hold}</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleCallFlag('onHold')}
+                    className="sync-press flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border text-xs font-semibold"
+                    style={{
+                      backgroundColor: activeCall.onHold
+                        ? 'var(--sync-accent)'
+                        : 'var(--sync-surface-subtle)',
+                      borderColor: activeCall.onHold ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: activeCall.onHold ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    <Pause className="w-5 h-5" />
+                    <span>{activeCall.onHold ? t.phone.resume : t.phone.hold}</span>
+                  </button>
+                </>
+              )}
 
               <button
                 type="button"
@@ -264,8 +262,9 @@ export const PhoneScreen: React.FC = () => {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full max-w-md">
-              <a
-                href={`tel:${activeCall.phone.replace(/[^0-9+*#]/g, '')}`}
+              <button
+                type="button"
+                onClick={openAndroidPhoneApp}
                 className="sync-press flex items-center justify-center gap-2 w-full min-h-[54px] rounded-xl border text-sm font-semibold whitespace-nowrap"
                 style={{
                   backgroundColor: 'var(--sync-surface-subtle)',
@@ -274,8 +273,8 @@ export const PhoneScreen: React.FC = () => {
                 }}
               >
                 <PhoneCall className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                <span>{t.phone.openNativeDialer}</span>
-              </a>
+                <span>{t.phone.openPhoneApp}</span>
+              </button>
 
               <button
                 type="button"

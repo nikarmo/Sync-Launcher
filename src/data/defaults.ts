@@ -308,16 +308,6 @@ export const DEFAULT_ANDROID_APPS: AndroidAppItem[] = [
     pinnedToHome: false,
   },
   {
-    id: 'app-backup',
-    name: 'Rear Camera',
-    packageName: 'com.android.car.rearcam',
-    category: 'Vehicle',
-    accentColor: '#334155',
-    iconKey: 'camera',
-    module: 'reverse-cam',
-    pinnedToHome: false,
-  },
-  {
     id: 'app-bt',
     name: 'BT Audio',
     packageName: 'com.android.car.btmusic',

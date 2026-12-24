@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
-import { useLauncher } from '../context/LauncherContext';
+import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY } from '../components/SyncGoogleMap';
 import { SyncMapView } from '../components/SyncMapView';
 import { NavHandoffButtons } from '../components/NavHandoffButtons';
@@ -473,8 +473,6 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
 export const NavigationScreen: React.FC = () => {
   const {
-    nav,
-    trip,
     resetTrip,
     updateNav,
     cancelRoute,
@@ -483,12 +481,13 @@ export const NavigationScreen: React.FC = () => {
     startQuickPlaceRoute,
     formatSpeed,
     formatDistance,
-    now,
     settings,
     updateSettings,
     lang,
     t,
   } = useLauncher();
+  const now = useClock();
+  const { nav, trip } = useNav();
 
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);

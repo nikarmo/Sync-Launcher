@@ -17,6 +17,8 @@ This directory wraps the Sync 3 web launcher into a native **Android Home Launch
 3. Open the **Actions** tab → **Build Sync 3 Launcher APK** → download `Sync3Launcher-debug-apk` (`app-debug.apk`).
 
 ### Option 2: Build Locally in Android Studio
+The web bundle in `app/src/main/assets` is generated and not stored in git, so step 1 is required.
+
 1. From the project root, bundle the latest web build into Android assets:
    ```bash
    npm install
