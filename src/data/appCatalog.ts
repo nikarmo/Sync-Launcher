@@ -209,14 +209,6 @@ export const POPULAR_ANDROID_APPS: CatalogAppEntry[] = [
     module: 'dashcam',
   },
   {
-    name: 'Rear Camera',
-    packageName: 'com.android.car.rearcam',
-    category: 'Vehicle',
-    accentColor: '#334155',
-    iconKey: 'camera',
-    module: 'reverse-cam',
-  },
-  {
     name: 'TPMS Monitor',
     packageName: 'com.android.car.tpms',
     category: 'Vehicle',

@@ -25,7 +25,8 @@ import {
   Smartphone,
   Video,
 } from 'lucide-react';
-import { useLauncher } from '../context/LauncherContext';
+import { useLauncher, useNav } from '../context/LauncherContext';
+import { TrackProgressBar } from '../components/PlaybackProgress';
 import { SyncMapView } from '../components/SyncMapView';
 import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
 import { PolishRadioLogo } from '../components/PolishRadioLogo';
@@ -75,14 +76,11 @@ export const HomeScreen: React.FC = () => {
     setActiveTab,
     settings,
     updateSettings,
-    nav,
-    trip,
     startQuickPlaceRoute,
     audioSource,
     isPlaying,
     togglePlay,
     currentTrack,
-    trackElapsedSec,
     nextTrackOrStation,
     prevTrackOrStation,
     fmFreq,
@@ -106,6 +104,7 @@ export const HomeScreen: React.FC = () => {
     formatDistance,
     t,
   } = useLauncher();
+  const { nav, trip } = useNav();
 
   const [showTripBadge, setShowTripBadge] = useState<boolean>(false);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -209,8 +208,6 @@ export const HomeScreen: React.FC = () => {
               : audioSource === 'bluetooth'
                 ? t.home.btAudio
                 : t.home.usbMedia;
-
-  const progressPct = Math.min(100, (trackElapsedSec / Math.max(1, currentTrack.durationSec)) * 100);
 
   return (
     <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 overflow-y-auto md:overflow-hidden">
@@ -600,13 +597,7 @@ export const HomeScreen: React.FC = () => {
                     className="w-full h-[2.5px] rounded-full"
                     style={{ backgroundColor: 'var(--sync-progress-track)' }}
                   />
-                  <div
-                    className="pointer-events-none absolute left-0 h-[5px] rounded-full transition-[width] duration-150"
-                    style={{
-                      width: `${progressPct}%`,
-                      backgroundColor: 'var(--sync-progress-fill)',
-                    }}
-                  />
+                  <TrackProgressBar />
                 </div>
               </button>
             </div>

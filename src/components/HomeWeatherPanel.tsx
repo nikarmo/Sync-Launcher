@@ -8,7 +8,7 @@ import {
   Snowflake,
   Wind,
 } from 'lucide-react';
-import { useLauncher } from '../context/LauncherContext';
+import { useLauncher, useNav } from '../context/LauncherContext';
 import {
   describeRainSummary,
   describeWmoCode,
@@ -29,7 +29,6 @@ interface HomeWeatherPanelProps {
 export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle }) => {
   const {
     settings,
-    nav,
     weather,
     weatherLoading,
     weatherError,
@@ -40,6 +39,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
     lang,
     t,
   } = useLauncher();
+  const { nav } = useNav();
 
   const [stripMode, setStripMode] = useState<'rain' | 'hourly'>('rain');
   const overspeed =

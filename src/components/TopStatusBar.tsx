@@ -9,7 +9,7 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react';
-import { useLauncher } from '../context/LauncherContext';
+import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 import { SpeedLimitSign } from './SpeedLimitSign';
 import { SyncTabIcon } from './SyncIcons';
 import { isOverSpeedLimit } from '../services/speedLimit';
@@ -79,18 +79,36 @@ const PhoneBatteryIcon: React.FC<{ percent: number; className?: string }> = ({
   );
 };
 
+const TopBarSpeedLimit: React.FC = () => {
+  const { settings, t } = useLauncher();
+  const { nav } = useNav();
+  if (!nav.speedLimit) return null;
+  return (
+    <div className="flex-1 h-full flex items-center justify-center px-1 min-w-0">
+      <SpeedLimitSign
+        limitKmh={nav.speedLimit.limitKmh}
+        units={settings.units}
+        overspeed={isOverSpeedLimit(nav.speedMph, nav.speedLimit.limitKmh)}
+        size="xs"
+        roadName={nav.speedLimit.roadName}
+        titlePrefix={t.nav.speedLimit}
+      />
+    </div>
+  );
+};
+
 export const TopStatusBar: React.FC = () => {
   const {
     activeTab,
     setActiveTab,
-    now,
     isDark,
     lang,
     t,
     settings,
     updateSettings,
     climate,
-    nav,
+    carClimate,
+    isAndroidApk,
     connectedDevice,
     wifiStatus,
     cellularStatus,
@@ -103,6 +121,12 @@ export const TopStatusBar: React.FC = () => {
     setCalmScreen,
     setActiveAppModal,
   } = useLauncher();
+  const now = useClock();
+  // In the car only show cabin temperatures the car has actually reported
+  const showDriverTemp =
+    settings.showClimateTemps && (!isAndroidApk || carClimate?.driverTempC !== undefined);
+  const showPassengerTemp =
+    settings.showClimateTemps && (!isAndroidApk || carClimate?.passengerTempC !== undefined);
 
   const timeString = now.toLocaleTimeString(lang === 'pl' ? 'pl-PL' : 'en-US', {
     hour: settings.clock24h ? '2-digit' : 'numeric',
@@ -204,7 +228,7 @@ export const TopStatusBar: React.FC = () => {
             )}
           </button>
 
-          {settings.showClimateTemps && (
+          {showDriverTemp && (
             <button
               type="button"
               onClick={() => setActiveTab('climate')}
@@ -258,18 +282,7 @@ export const TopStatusBar: React.FC = () => {
         </div>
 
         {/* Mathematically centered in the gap between Outside Temp and Centered Clock */}
-        {settings.speedLimitMode === 'topbar' && nav.speedLimit && (
-          <div className="flex-1 h-full flex items-center justify-center px-1 min-w-0">
-            <SpeedLimitSign
-              limitKmh={nav.speedLimit.limitKmh}
-              units={settings.units}
-              overspeed={isOverSpeedLimit(nav.speedMph, nav.speedLimit.limitKmh)}
-              size="xs"
-              roadName={nav.speedLimit.roadName}
-              titlePrefix={t.nav.speedLimit}
-            />
-          </div>
-        )}
+        {settings.speedLimitMode === 'topbar' && <TopBarSpeedLimit />}
       </div>
 
       {/* Center Zone: Iconic Sync 3 Centered Clock & Active Call Banner */}
@@ -401,7 +414,7 @@ export const TopStatusBar: React.FC = () => {
           {isDark ? <Sun className="w-[1.125rem] h-[1.125rem]" /> : <Moon className="w-[1.125rem] h-[1.125rem]" />}
         </button>
 
-        {settings.showClimateTemps && (
+        {showPassengerTemp && (
           <button
             type="button"
             onClick={() => setActiveTab('climate')}

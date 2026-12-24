@@ -8,7 +8,10 @@ import {
   useMap,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
-import { useLauncher } from '../context/LauncherContext';
+import { useLauncher, useNav } from '../context/LauncherContext';
+import { useTrackedRoute } from '../hooks/useTrackedRoute';
+import { haversineMeters } from '../lib/geo';
+import { createTrackedRoute } from '../lib/routeProgress';
 import { SyncMapCanvas } from './SyncMapCanvas';
 import { isGmpQuotaError, isGmpQuotaExceeded, notifyGmpQuotaExceeded } from '../utils/navHandoff';
 import { RouteSummary } from '../types/launcher';
@@ -64,8 +67,8 @@ type ComputeRoutesPromise = ReturnType<typeof google.maps.routes.Route.computeRo
  * Uses strict primitive dependencies, inFlightRef sharing, and latched error handling.
  */
 const LiveRouteOverlay: React.FC<RouteOverlayProps> = ({
-  originLat,
-  originLng,
+  originLat: carLat,
+  originLng: carLng,
   destLat,
   destLng,
   onSummary,
@@ -85,8 +88,13 @@ const LiveRouteOverlay: React.FC<RouteOverlayProps> = ({
     onErrorRef.current = onError;
   });
 
-  const originKey = `${originLat.toFixed(5)},${originLng.toFixed(5)}`;
   const destKey = `${destLat.toFixed(5)},${destLng.toFixed(5)}`;
+  const {
+    origin: { lat: originLat, lng: originLng },
+    setRoute,
+  } = useTrackedRoute({ lat: carLat, lng: carLng }, destKey, onSummary);
+  const framedDestRef = useRef<string | null>(null);
+  const originKey = `${originLat.toFixed(5)},${originLng.toFixed(5)}`;
 
   useEffect(() => {
     if (!routesLib || !map) {
@@ -151,22 +159,40 @@ const LiveRouteOverlay: React.FC<RouteOverlayProps> = ({
         });
         polylinesRef.current = newPolylines;
 
-        if (primaryRoute.viewport) {
+        // Frame the whole route once; a reroute must not undo the driver's zoom
+        if (primaryRoute.viewport && framedDestRef.current !== destKey) {
+          framedDestRef.current = destKey;
           map.fitBounds(primaryRoute.viewport, 60);
         }
 
-        onSummaryRef.current({
-          distanceMeters: primaryRoute.distanceMeters ?? 0,
-          durationMillis: primaryRoute.durationMillis ?? 0,
-        });
+        const distanceMeters = primaryRoute.distanceMeters ?? 0;
+        const durationMillis = primaryRoute.durationMillis ?? 0;
+        const points = (primaryRoute.path ?? []).map((p): [number, number] => [p.lat, p.lng]);
+        if (points.length >= 2) {
+          setRoute(createTrackedRoute(points, distanceMeters, durationMillis));
+        } else {
+          onSummaryRef.current({ distanceMeters, durationMillis });
+        }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
         if (inFlightRef.current?.key === requestKey) {
           inFlightRef.current = null;
         }
-        lastFetchedKeyRef.current = requestKey;
-        onSummaryRef.current(null);
+        lastFetchedKeyRef.current = null;
+        // Rough estimate for now; useTrackedRoute asks again after a while
+        const estimateMeters = haversineMeters(originLat, originLng, destLat, destLng) * 1.25;
+        setRoute(
+          createTrackedRoute(
+            [
+              [originLat, originLng],
+              [destLat, destLng],
+            ],
+            estimateMeters,
+            (estimateMeters / 13.5) * 1000,
+            true
+          )
+        );
         if (isGmpQuotaError(err)) {
           notifyGmpQuotaExceeded();
         }
@@ -179,7 +205,7 @@ const LiveRouteOverlay: React.FC<RouteOverlayProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [routesLib, map, originKey, destKey, originLat, originLng, destLat, destLng]);
+  }, [routesLib, map, originKey, destKey, originLat, originLng, destLat, destLng, setRoute]);
 
   useEffect(() => {
     return () => {
@@ -231,7 +257,8 @@ const SyncGoogleMapInner: React.FC<SyncGoogleMapProps & { quotaExceeded: boolean
   onRouteError,
   quotaExceeded,
 }) => {
-  const { nav, isDark, updateNav, setRouteSummary } = useLauncher();
+  const { isDark, updateNav, setRouteSummary } = useLauncher();
+  const { nav } = useNav();
   const loadingStatus = useApiLoadingStatus();
   const [hasDragged, setHasDragged] = useState(false);
 

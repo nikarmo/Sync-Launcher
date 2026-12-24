@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useLauncher } from '../context/LauncherContext';
+import { useLauncher, useNav } from '../context/LauncherContext';
+import { useTrackedRoute } from '../hooks/useTrackedRoute';
+import { haversineMeters } from '../lib/geo';
+import { createTrackedRoute, TrackedRoute } from '../lib/routeProgress';
 
 interface SyncOsmMapProps {
   compact?: boolean;
@@ -21,17 +24,6 @@ function escapeHtml(text: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371000;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function createVehicleIcon(): L.DivIcon {
@@ -72,7 +64,8 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
   onMapClick,
   onRouteError,
 }) => {
-  const { nav, isDark, updateNav, setRouteSummary } = useLauncher();
+  const { isDark, updateNav, setRouteSummary } = useLauncher();
+  const { nav } = useNav();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -85,13 +78,11 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
   const [hasDragged, setHasDragged] = useState(false);
 
   const updateNavRef = useRef(updateNav);
-  const setRouteSummaryRef = useRef(setRouteSummary);
   const onRouteErrorRef = useRef(onRouteError);
   const navZoomRef = useRef(nav.mapZoom);
 
   useEffect(() => {
     updateNavRef.current = updateNav;
-    setRouteSummaryRef.current = setRouteSummary;
     onRouteErrorRef.current = onRouteError;
     navZoomRef.current = nav.mapZoom;
   });
@@ -102,6 +93,14 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
   const destName = nav.activeMapDestination?.name ?? null;
   const destLat = nav.activeMapDestination?.lat ?? null;
   const destLng = nav.activeMapDestination?.lng ?? null;
+
+  const destKey = destId === null ? null : `${destId}:${destLat},${destLng}`;
+  const { origin: routeOrigin, setRoute } = useTrackedRoute(
+    { lat: originLat, lng: originLng },
+    destKey,
+    setRouteSummary
+  );
+  const shownRouteRef = useRef<{ destKey: string | null; route: TrackedRoute } | null>(null);
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -167,6 +166,7 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
       destMarkerRef.current = null;
       routeCasingRef.current = null;
       routeLineRef.current = null;
+      shownRouteRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compact]);
@@ -229,6 +229,7 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
         destMarkerRef.current = null;
       }
       clearRouteLayers();
+      shownRouteRef.current = null;
       return;
     }
 
@@ -247,7 +248,11 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
     let cancelled = false;
     onRouteErrorRef.current?.(null);
 
-    const drawRoute = (coords: [number, number][]) => {
+    const showRoute = (route: TrackedRoute) => {
+      const coords = route.points;
+      const isNewDestination = shownRouteRef.current?.destKey !== destKey;
+      shownRouteRef.current = { destKey, route };
+      setRoute(route);
       clearRouteLayers();
       if (!mapRef.current || coords.length < 2) return;
 
@@ -267,6 +272,8 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
         lineCap: 'round',
       }).addTo(mapRef.current);
 
+      // Frame the whole route once; a reroute must not undo the driver's zoom
+      if (!isNewDestination) return;
       const bounds = L.latLngBounds(coords);
       mapRef.current.fitBounds(bounds, {
         padding: compact ? [28, 28] : [56, 56],
@@ -274,7 +281,7 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
       });
     };
 
-    const url = `https://router.project-osrm.org/route/v1/driving/${originLng.toFixed(5)},${originLat.toFixed(5)};${destLng.toFixed(5)},${destLat.toFixed(5)}?overview=full&geometries=geojson`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${routeOrigin.lng.toFixed(5)},${routeOrigin.lat.toFixed(5)};${destLng.toFixed(5)},${destLat.toFixed(5)}?overview=full&geometries=geojson`;
 
     fetch(url, { signal: controller.signal })
       .then((res) => {
@@ -289,33 +296,50 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
           throw new Error('No OSRM route');
         }
         const latLngs: [number, number][] = geoCoords.map(([lon, lat]) => [lat, lon]);
-        drawRoute(latLngs);
-        setRouteSummaryRef.current({
-          distanceMeters: primary.distance ?? haversineMeters(originLat, originLng, destLat, destLng),
-          durationMillis: (primary.duration ?? 0) * 1000,
-        });
+        showRoute(
+          createTrackedRoute(
+            latLngs,
+            primary.distance ??
+              haversineMeters(routeOrigin.lat, routeOrigin.lng, destLat, destLng),
+            (primary.duration ?? 0) * 1000
+          )
+        );
       })
       .catch((err: unknown) => {
         if (cancelled || (err instanceof DOMException && err.name === 'AbortError')) return;
+        // Rerouting failed (e.g. no signal): keep the route we already have
+        const shown = shownRouteRef.current;
+        if (shown && shown.destKey === destKey && !shown.route.isEstimate) {
+          setRoute(shown.route);
+          return;
+        }
         // Fallback direct line & estimated road distance if OSRM server is temporarily busy
-        const straightDist = haversineMeters(originLat, originLng, destLat, destLng);
+        const straightDist = haversineMeters(
+          routeOrigin.lat,
+          routeOrigin.lng,
+          destLat,
+          destLng
+        );
         const estRoadDist = straightDist * 1.25;
         const estDurationMs = (estRoadDist / 13.5) * 1000;
-        drawRoute([
-          [originLat, originLng],
-          [destLat, destLng],
-        ]);
-        setRouteSummaryRef.current({
-          distanceMeters: estRoadDist,
-          durationMillis: estDurationMs,
-        });
+        showRoute(
+          createTrackedRoute(
+            [
+              [routeOrigin.lat, routeOrigin.lng],
+              [destLat, destLng],
+            ],
+            estRoadDist,
+            estDurationMs,
+            true
+          )
+        );
       });
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [originLat, originLng, destId, destName, destLat, destLng, compact]);
+  }, [routeOrigin, setRoute, destKey, destName, destLat, destLng, compact]);
 
   return (
     <div

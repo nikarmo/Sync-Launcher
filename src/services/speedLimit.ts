@@ -149,6 +149,7 @@ export function isOverSpeedLimit(
   return speedKmh > limitKmh + 5;
 }
 
+/** Resolves to null when no road is nearby; rejects when the lookup itself failed. */
 export async function fetchRoadSpeedLimit(
   lat: number,
   lng: number,
@@ -171,12 +172,13 @@ export async function fetchRoadSpeedLimit(
       data = (await res.json()) as OverpassResponse;
       if (data?.elements) break;
     } catch (err) {
-      if (signal?.aborted) return null;
+      if (signal?.aborted) throw err;
       // Try next Overpass mirror
     }
   }
+  if (!data?.elements) throw new Error('Overpass unavailable');
 
-  const ways = (data?.elements ?? []).filter(
+  const ways = data.elements.filter(
     (el) => el.tags?.highway && DRIVABLE_HIGHWAYS.has(el.tags.highway)
   );
   if (ways.length === 0) return null;

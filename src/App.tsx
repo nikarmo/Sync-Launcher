@@ -10,7 +10,6 @@ import { TopStatusBar } from './components/TopStatusBar';
 import { BottomDock } from './components/BottomDock';
 import {
   CalmScreenOverlay,
-  ReverseCameraOverlay,
   VolumeRingOverlay,
 } from './components/Overlays';
 import { AppModuleModal } from './components/AppModuleModal';
@@ -140,7 +139,6 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
 
       <VolumeRingOverlay />
       <CalmScreenOverlay />
-      <ReverseCameraOverlay />
 
       {/* Backlight Dimmer Layer */}
       {dimOpacity > 0.01 && (

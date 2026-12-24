@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { TrackElapsed, TrackProgressBar } from '../components/PlaybackProgress';
 import { AudioSource, InternetRadioCategory, InternetRadioStation } from '../types/launcher';
 import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
 import { PolishRadioLogo } from '../components/PolishRadioLogo';
@@ -51,8 +52,6 @@ export const AudioScreen: React.FC = () => {
     tracks,
     currentTrackIndex,
     currentTrack,
-    trackElapsedSec,
-    seekTrack,
     nextTrackOrStation,
     prevTrackOrStation,
     selectTrack,
@@ -106,10 +105,6 @@ export const AudioScreen: React.FC = () => {
   const sources = visibleSources.length > 0 ? visibleSources : [allSources[0]];
 
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
-  const progressPct = Math.min(
-    100,
-    Math.max(0, (trackElapsedSec / Math.max(1, currentTrack.durationSec)) * 100)
-  );
   const [storeMode, setStoreMode] = useState<boolean>(false);
   const [directTuneOpen, setDirectTuneOpen] = useState<boolean>(false);
   const [directInput, setDirectInput] = useState<string>('');
@@ -1684,28 +1679,13 @@ export const AudioScreen: React.FC = () => {
                     className="w-full h-[3px] rounded-full"
                     style={{ backgroundColor: 'var(--sync-progress-track)' }}
                   />
-                  <div
-                    className="pointer-events-none absolute left-0 h-[6px] rounded-full transition-[width] duration-150"
-                    style={{
-                      width: `${progressPct}%`,
-                      backgroundColor: 'var(--sync-progress-fill)',
-                    }}
-                  />
-                  <input
-                    type="range"
-                    min={0}
-                    max={currentTrack.durationSec}
-                    value={trackElapsedSec}
-                    onChange={(e) => seekTrack(Number(e.target.value))}
-                    aria-label="Track playback position"
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  />
+                  <TrackProgressBar seekable />
                 </div>
                 <div
                   className="flex items-center justify-between text-xs font-mono-tabular mt-0.5"
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
-                  <span>{formatSec(trackElapsedSec)}</span>
+                  <TrackElapsed format={formatSec} />
                   <span style={{ color: 'var(--sync-ink)' }}>
                     {(() => {
                       if (isAndroidApk && nativeMedia?.active) {

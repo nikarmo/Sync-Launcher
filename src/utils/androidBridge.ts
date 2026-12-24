@@ -81,6 +81,7 @@ export interface Sync3AndroidBridge {
   launchPackage?: (packageName: string) => boolean;
   openUrl?: (url: string) => boolean;
   dialNumber?: (phone: string) => boolean;
+  endActiveCall?: () => boolean;
   openBluetoothSettings?: () => boolean;
   openNativePhoneApp?: () => boolean;
   openMediaAccessSettings?: () => boolean;
@@ -659,6 +660,15 @@ export function setNativeAutoSwitchCallToSpeaker(enabled: boolean): void {
     window.Sync3Android?.setAutoSwitchCallToSpeaker?.(enabled);
   } catch {
     // Ignore outside Android APK
+  }
+}
+
+/** Returns false when the head unit did not let the launcher hang up. */
+export function endNativeCall(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.endActiveCall?.());
+  } catch {
+    return false;
   }
 }
 
