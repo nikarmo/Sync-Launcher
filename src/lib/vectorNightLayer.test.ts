@@ -1,0 +1,32 @@
+import type { StyleSpecification } from 'maplibre-gl';
+import { describe, expect, it } from 'vitest';
+import { adaptStyle } from './vectorNightLayer';
+
+const style = {
+  version: 8,
+  sources: {},
+  layers: [
+    { id: 'highway_minor', type: 'line', source: 'm', paint: { 'line-color': '#181818', 'line-width': 2 } },
+    { id: 'landcover_wood', type: 'fill', source: 'm', paint: { 'fill-pattern': 'wood' } },
+    {
+      id: 'place_city',
+      type: 'symbol',
+      source: 'm',
+      layout: { 'text-field': ['coalesce', ['get', 'name_en'], ['get', 'name']] },
+    },
+  ],
+} as unknown as StyleSpecification;
+
+describe('adaptStyle', () => {
+  const [road, wood, city] = adaptStyle(style, 'navy', 'pl').layers;
+
+  it('recolours the roads and keeps their width', () => {
+    expect(road.paint).toMatchObject({ 'line-color': '#2c4365', 'line-width': 2 });
+  });
+  it('drops patterns, which would cover the colour', () => {
+    expect(wood.paint).not.toHaveProperty('fill-pattern');
+  });
+  it("prefers names in the launcher's language", () => {
+    expect(city.layout).toEqual({ 'text-field': ['coalesce', ['get', 'name:pl'], ['get', 'name']] });
+  });
+});

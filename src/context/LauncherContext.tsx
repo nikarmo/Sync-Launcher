@@ -469,6 +469,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       homeAppsInWindow:
         persisted.settings?.homeAppsInWindow ?? DEFAULT_SETTINGS.homeAppsInWindow,
       appWindowSide: persisted.settings?.appWindowSide ?? DEFAULT_SETTINGS.appWindowSide,
+      nightMap: persisted.settings?.nightMap ?? DEFAULT_SETTINGS.nightMap,
       autoSwitchCallToSpeaker:
         persisted.settings?.autoSwitchCallToSpeaker ?? DEFAULT_SETTINGS.autoSwitchCallToSpeaker,
       autoStartEnabled:

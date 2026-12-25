@@ -292,6 +292,8 @@ export interface LauncherSettings {
   homeAppsInWindow: boolean;
   /** Half of the Navigation screen used by a floating app window. */
   appWindowSide: 'left' | 'right';
+  /** Look of the map at night: the day map darkened, or a map made dark */
+  nightMap: 'dimmed' | 'black' | 'navy';
   resumeRadioAfterIgnition: boolean;
   /** How far above the limit still counts as fine */
   overspeedToleranceKmh: number;

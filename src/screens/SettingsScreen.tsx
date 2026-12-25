@@ -354,6 +354,38 @@ export const SettingsScreen: React.FC = () => {
               </div>
             </div>
 
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.nightMap}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.nightMapDesc}
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['dimmed', 'black', 'navy'] as const).map((look) => (
+                  <button
+                    key={look}
+                    type="button"
+                    onClick={() => updateSettings({ nightMap: look })}
+                    className="sync-press px-3 min-h-[44px] rounded-lg border text-sm font-semibold"
+                    style={{
+                      backgroundColor:
+                        settings.nightMap === look
+                          ? 'var(--sync-accent)'
+                          : 'var(--sync-surface-subtle)',
+                      borderColor:
+                        settings.nightMap === look ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: settings.nightMap === look ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    {t.settings.nightMaps[look]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div
               className="flex flex-col gap-3 pt-3 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
