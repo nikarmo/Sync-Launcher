@@ -71,7 +71,7 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
           ))}
         </div>
         <div
-          className={`flex-1 ${compact ? 'min-h-[58px]' : 'min-h-[76px]'} w-full rounded-lg opacity-50`}
+          className={`flex-1 ${compact ? 'min-h-[58px] short:min-h-[40px]' : 'min-h-[76px]'} w-full rounded-lg opacity-50`}
           style={{ backgroundColor: 'var(--sync-surface)' }}
         />
         <div className="grid grid-cols-8 shrink-0">
@@ -144,7 +144,7 @@ export const RainTempChart: React.FC<RainTempChartProps> = ({
 
       {/* Row 2: Full-Height Combined Rain/Snow Bars + Temperature Curve Overlay */}
       <div
-        className={`relative flex-1 ${compact ? 'min-h-[58px]' : 'min-h-[76px]'} w-full rounded-lg overflow-hidden`}
+        className={`relative flex-1 ${compact ? 'min-h-[58px] short:min-h-[40px]' : 'min-h-[76px]'} w-full rounded-lg overflow-hidden`}
         style={{ backgroundColor: 'var(--sync-surface)' }}
       >
         {/* Subtle horizontal reference gridlines */}

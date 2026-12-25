@@ -2,6 +2,11 @@
 @import "./fonts.css";
 
 /* The smallest text has to be readable from the driver's seat */
+/* Compact head units: 800x480, and very low screens such as 833x385 */
+@custom-variant short (@media (max-height: 540px));
+@custom-variant low (@media (max-height: 440px));
+@custom-variant narrow (@media (max-width: 900px));
+
 @theme {
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.125rem;
