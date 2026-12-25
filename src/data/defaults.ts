@@ -425,6 +425,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   homeQuickTile: 'contacts',
   homeAppsInWindow: false,
   appWindowSide: 'right',
+  nightMap: 'navy',
   resumeRadioAfterIgnition: true,
   autoSwitchCallToSpeaker: false,
   autoStartEnabled: false,

@@ -5,6 +5,7 @@ import { useLauncher, useNav } from '../context/LauncherContext';
 import { useTrackedRoute } from '../hooks/useTrackedRoute';
 import { haversineMeters } from '../lib/geo';
 import { createOfflineTileLayer } from '../lib/tileCache';
+import { createVectorNightLayer } from '../lib/vectorNightLayer';
 import { createTrackedRoute, TrackedRoute } from '../lib/routeProgress';
 
 interface SyncOsmMapProps {
@@ -15,6 +16,8 @@ interface SyncOsmMapProps {
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
+
+const VECTOR_ATTRIBUTION = `<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> &copy; OpenMapTiles ${ATTRIBUTION}`;
 
 function escapeHtml(text: string): string {
   return text
@@ -62,12 +65,11 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
   onMapClick,
   onRouteError,
 }) => {
-  const { isDark, updateNav, setRouteSummary } = useLauncher();
+  const { isDark, settings, lang, updateNav, setRouteSummary } = useLauncher();
   const { nav } = useNav();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const vehicleMarkerRef = useRef<L.Marker | null>(null);
   const destMarkerRef = useRef<L.Marker | null>(null);
   const routeCasingRef = useRef<L.Polyline | null>(null);
@@ -124,12 +126,6 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
       .attribution({ prefix: false, position: compact ? 'bottomleft' : 'bottomright' })
       .addTo(map);
 
-    const tileLayer = createOfflineTileLayer(TILE_URL, {
-      attribution: ATTRIBUTION,
-      maxZoom: 19,
-      night: isDark,
-    }).addTo(map);
-
     const vehicleMarker = L.marker([originLat, originLng], {
       icon: createVehicleIcon(),
       interactive: false,
@@ -147,7 +143,6 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
     }
 
     mapRef.current = map;
-    tileLayerRef.current = tileLayer;
     vehicleMarkerRef.current = vehicleMarker;
 
     const resizeObserver = new ResizeObserver(() => {
@@ -159,7 +154,6 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
       resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
-      tileLayerRef.current = null;
       vehicleMarkerRef.current = null;
       destMarkerRef.current = null;
       routeCasingRef.current = null;
@@ -169,19 +163,43 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compact]);
 
-  // Swap Day/Night OSM tiles smoothly
+  const vectorLook = isDark && settings.nightMap !== 'dimmed' ? settings.nightMap : null;
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current);
+    let disposed = false;
+    let layer: L.Layer | null = null;
+    const tryAgain = () => setRetry((n) => n + 1);
+
+    const showTiles = () => {
+      layer = createOfflineTileLayer(TILE_URL, {
+        attribution: ATTRIBUTION,
+        maxZoom: 19,
+        night: isDark,
+      }).addTo(map);
+    };
+    if (vectorLook) {
+      createVectorNightLayer(vectorLook, lang, VECTOR_ATTRIBUTION)
+        .then((vector) => {
+          if (!disposed) layer = vector.addTo(map);
+        })
+        .catch(() => {
+          if (disposed) return;
+          showTiles();
+          // The car's connection often comes up only after the launcher
+          window.addEventListener('online', tryAgain, { once: true });
+        });
+    } else {
+      showTiles();
     }
-    tileLayerRef.current = createOfflineTileLayer(TILE_URL, {
-      attribution: ATTRIBUTION,
-      maxZoom: 19,
-      night: isDark,
-    }).addTo(map);
-  }, [isDark]);
+
+    return () => {
+      disposed = true;
+      window.removeEventListener('online', tryAgain);
+      layer?.remove();
+    };
+  }, [isDark, vectorLook, lang, compact, retry]);
 
   // Update vehicle GPS marker & camera center
   useEffect(() => {
