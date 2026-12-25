@@ -2356,7 +2356,7 @@ export const SettingsScreen: React.FC = () => {
                 );
               })()}
 
-              {/* Return to Sync 3 Launcher Toggle & Delay */}
+              {/* Return to Sync Launcher Toggle & Delay */}
               <div
                 className="flex flex-col gap-2.5 pt-3 border-t"
                 style={{ borderColor: 'var(--sync-border)' }}

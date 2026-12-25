@@ -36,4 +36,4 @@ The web bundle in `app/src/main/assets` is generated and not stored in git, so s
 2. Open the `android-launcher/` folder in **Android Studio**.
 3. Wait for Gradle Sync to complete, then click **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 4. Copy `android-launcher/app/build/outputs/apk/debug/app-debug.apk` to a USB drive and install it on your Android head unit.
-5. Press the Home button on your head unit and choose **Sync 3 Launcher → Always**.
+5. Press the Home button on your head unit and choose **Sync Launcher → Always**.

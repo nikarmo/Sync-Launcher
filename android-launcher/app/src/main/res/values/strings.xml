@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Sync 3 Launcher</string>
+    <string name="app_name">Sync Launcher</string>
     <string name="radio_channel_name">Radio internetowe</string>
     <string name="call_incoming">Połączenie przychodzące</string>
     <string name="call_unknown">Numer nieznany</string>
