@@ -12,11 +12,10 @@ import { useLauncher, useNav } from '../context/LauncherContext';
 import { useTrackedRoute } from '../hooks/useTrackedRoute';
 import { haversineMeters } from '../lib/geo';
 import { createTrackedRoute } from '../lib/routeProgress';
-import { SyncMapCanvas } from './SyncMapCanvas';
+import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
+import { SyncOsmMap } from './SyncOsmMap';
 import { isGmpQuotaError, isGmpQuotaExceeded, notifyGmpQuotaExceeded } from '../utils/navHandoff';
 import { RouteSummary } from '../types/launcher';
-
-export const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim() || '';
 
 interface GoogleMapErrorBoundaryProps {
   fallback: React.ReactNode;
@@ -273,14 +272,16 @@ const SyncGoogleMapInner: React.FC<SyncGoogleMapProps & { quotaExceeded: boolean
     [compact, nav.mapZoom, updateNav]
   );
 
-  const fallbackCanvas = <SyncMapCanvas compact={compact} onMapClick={onMapClick} />;
+  const fallbackMap = (
+    <SyncOsmMap compact={compact} onMapClick={onMapClick} onRouteError={onRouteError} />
+  );
 
   if (
     quotaExceeded ||
     loadingStatus === APILoadingStatus.AUTH_FAILURE ||
     loadingStatus === APILoadingStatus.FAILED
   ) {
-    return fallbackCanvas;
+    return fallbackMap;
   }
 
   const originLat = nav.gpsCoords?.lat ?? nav.mapCenter.lat;
@@ -289,7 +290,7 @@ const SyncGoogleMapInner: React.FC<SyncGoogleMapProps & { quotaExceeded: boolean
   const canRenderMarkers = loadingStatus === APILoadingStatus.LOADED && !quotaExceeded;
 
   return (
-    <GoogleMapErrorBoundary fallback={fallbackCanvas}>
+    <GoogleMapErrorBoundary fallback={fallbackMap}>
       <div
         className="relative w-full h-full"
         onClick={compact && onMapClick ? onMapClick : undefined}
@@ -383,7 +384,7 @@ export const SyncGoogleMap: React.FC<SyncGoogleMapProps> = ({
   }, []);
 
   if (!GOOGLE_MAPS_API_KEY || quotaExceeded) {
-    return <SyncMapCanvas compact={compact} onMapClick={onMapClick} />;
+    return <SyncOsmMap compact={compact} onMapClick={onMapClick} onRouteError={onRouteError} />;
   }
 
   return (

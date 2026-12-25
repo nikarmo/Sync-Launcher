@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { useLauncher, useClock, useNav } from '../context/LauncherContext';
-import { GOOGLE_MAPS_API_KEY } from '../components/SyncGoogleMap';
+import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import { SyncMapView } from '../components/SyncMapView';
 import { NavHandoffButtons } from '../components/NavHandoffButtons';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
@@ -802,7 +802,9 @@ export const NavigationScreen: React.FC = () => {
       </div>
 
       {/* Right-Side Sync 3 Map Controls Stack */}
-      <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5 z-10">
+      <div className="absolute top-2.5 right-2.5 flex flex-col [@media(max-height:540px)]:flex-row-reverse gap-1.5 z-10">
+        <div className="flex flex-col gap-1.5">
+        {GOOGLE_MAPS_API_KEY && (
         <button
           type="button"
           onClick={() =>
@@ -811,7 +813,7 @@ export const NavigationScreen: React.FC = () => {
             })
           }
           title={t.settings.mapProviderTitle}
-          className="sync-press flex flex-col items-center justify-center min-w-12 px-1.5 h-12 rounded-xl border shadow-md"
+          className="sync-press flex flex-col items-center justify-center w-14 h-12 rounded-xl border shadow-md"
           style={{
             backgroundColor: 'var(--sync-surface-raised)',
             borderColor: 'var(--sync-border-strong)',
@@ -823,11 +825,12 @@ export const NavigationScreen: React.FC = () => {
             {settings.mapProvider === 'osm' ? 'OSM' : 'Google'}
           </span>
         </button>
+        )}
 
         <button
           type="button"
           onClick={cycleViewMode}
-          className="sync-press flex flex-col items-center justify-center min-w-12 px-1.5 h-12 rounded-xl border shadow-md"
+          className="sync-press flex flex-col items-center justify-center w-14 h-12 rounded-xl border shadow-md"
           style={{
             backgroundColor: 'var(--sync-surface-raised)',
             borderColor: 'var(--sync-border-strong)',
@@ -854,7 +857,7 @@ export const NavigationScreen: React.FC = () => {
               })
             }
             aria-label="Zoom in"
-            className="sync-press flex items-center justify-center w-12 h-11 border-b"
+            className="sync-press flex items-center justify-center w-14 h-11 border-b"
             style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink)' }}
           >
             <Plus className="w-5 h-5" />
@@ -868,18 +871,20 @@ export const NavigationScreen: React.FC = () => {
               })
             }
             aria-label="Zoom out"
-            className="sync-press flex items-center justify-center w-12 h-11"
+            className="sync-press flex items-center justify-center w-14 h-11"
             style={{ color: 'var(--sync-ink)' }}
           >
             <Minus className="w-5 h-5" />
           </button>
         </div>
+        </div>
 
+        <div className="flex flex-col gap-1.5">
         <button
           type="button"
           onClick={() => updateNav({ voiceGuidance: !nav.voiceGuidance })}
           aria-label="Toggle voice guidance"
-          className="sync-press flex items-center justify-center w-12 h-11 rounded-xl border shadow-md"
+          className="sync-press flex items-center justify-center w-14 h-11 rounded-xl border shadow-md"
           style={{
             backgroundColor: 'var(--sync-surface-raised)',
             borderColor: 'var(--sync-border-strong)',
@@ -894,7 +899,7 @@ export const NavigationScreen: React.FC = () => {
           onClick={requestRealGps}
           title="Center on device GPS"
           aria-label="Center on device GPS"
-          className="sync-press flex items-center justify-center w-12 h-11 rounded-xl border shadow-md"
+          className="sync-press flex items-center justify-center w-14 h-11 rounded-xl border shadow-md"
           style={{
             backgroundColor: 'var(--sync-surface-raised)',
             borderColor: 'var(--sync-border-strong)',
@@ -903,6 +908,7 @@ export const NavigationScreen: React.FC = () => {
         >
           <Crosshair className="w-4 h-4" />
         </button>
+        </div>
       </div>
 
       {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}

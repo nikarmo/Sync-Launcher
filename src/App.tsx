@@ -16,7 +16,7 @@ import { IncomingCallOverlay } from './components/IncomingCallOverlay';
 import { UpdateBanner } from './components/UpdateBanner';
 import { AppUpdateProvider } from './context/AppUpdateContext';
 import { AppModuleModal } from './components/AppModuleModal';
-import { GOOGLE_MAPS_API_KEY } from './components/SyncGoogleMap';
+import { GOOGLE_MAPS_API_KEY } from './lib/mapsKey';
 import { isGmpQuotaExceeded } from './utils/navHandoff';
 import { HomeScreen } from './screens/HomeScreen';
 import { AudioScreen } from './screens/AudioScreen';

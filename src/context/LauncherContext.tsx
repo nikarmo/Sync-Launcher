@@ -128,6 +128,7 @@ import {
   shouldQuerySpeedLimit,
 } from '../lib/geo';
 import { loadLastPosition, loadSavedWeather, saveLastPosition, saveWeather } from '../lib/offlineStore';
+import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import { findContactByPhone } from '../lib/contacts';
 import { isSameMediaSession } from '../lib/mediaSession';
 import { RADIO_STALL_TIMEOUT_MS, radioRetryDelayMs } from '../lib/radioRetry';
@@ -416,7 +417,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           : DEFAULT_SETTINGS.dockSlideDurationMs,
       homeContactsCollapsed:
         persisted.settings?.homeContactsCollapsed ?? DEFAULT_SETTINGS.homeContactsCollapsed,
-      mapProvider: persisted.settings?.mapProvider ?? DEFAULT_SETTINGS.mapProvider,
+      mapProvider: GOOGLE_MAPS_API_KEY
+        ? persisted.settings?.mapProvider ?? DEFAULT_SETTINGS.mapProvider
+        : 'osm',
       volumeControlMode:
         persisted.settings?.volumeControlMode === 'system'
           ? 'system'

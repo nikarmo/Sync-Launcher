@@ -25,6 +25,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import {
   AppLanguage,
   AudioSource,
@@ -2394,7 +2395,8 @@ export const SettingsScreen: React.FC = () => {
               </div>
             </div>
 
-            {/* Map Provider Selector (OpenStreetMap vs Google Maps) */}
+            {/* Map Provider Selector (only when this build can show Google Maps) */}
+            {GOOGLE_MAPS_API_KEY && (
             <div
               className="p-4 rounded-xl border flex flex-col gap-3"
               style={{
@@ -2456,6 +2458,7 @@ export const SettingsScreen: React.FC = () => {
                 })}
               </div>
             </div>
+            )}
 
             <div className="flex items-center justify-between gap-3">
               <div>
