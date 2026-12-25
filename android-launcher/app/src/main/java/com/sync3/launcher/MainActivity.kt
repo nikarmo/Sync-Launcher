@@ -663,6 +663,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Android reports only changes and may miss one; asked anew, it tells when nothing covers the launcher. */
+    internal fun checkUncovered() = runOnUiThread { if (isInFront) watchCovered(true) }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         watchCovered(true)
@@ -3312,6 +3315,9 @@ class MainActivity : AppCompatActivity() {
             right: Double,
             bottom: Double
         ): Boolean = activity.openAppInWindow(packageName, uri, left, top, right, bottom)
+
+        @JavascriptInterface
+        fun checkUncovered() = activity.checkUncovered()
 
         @JavascriptInterface
         fun getWindowSupport(): String = AppWindow.support(activity)

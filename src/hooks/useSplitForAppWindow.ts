@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { checkLauncherUncovered } from '../utils/androidBridge';
 
 /** A touch this close to the focus change means the driver tapped the launcher, not the window's X. */
 const TOUCH_WINDOW_MS = 700;
@@ -12,13 +13,16 @@ interface CoveredDetail {
 const LOADING_MS = 3000;
 /** Lets the button under the finger get its click before the layout changes. */
 const AFTER_TOUCH_MS = 350;
+/** Must leave Android the half second it needs to answer. */
+const CHECK_MS = 1500;
 
 /**
  * Tracks the app shown in a floating window, so the screen can make room for it.
  *
  * Android does not report when another app's window closes, so there are two signs of it:
  * - the launcher was covered by a window and is not any more (Android 15+ reports it by itself,
- *   Android 10+ with each touch);
+ *   Android 10+ with each touch). Android sometimes skips a window that opens right after another
+ *   one closed, so it is also asked again and again while the window is open;
  * - the launcher got the focus back without a touch on the launcher itself.
  */
 export function useSplitForAppWindow(
@@ -44,6 +48,7 @@ export function useSplitForAppWindow(
   // Tracked also before a window opens: Android reports only changes
   const coveredRef = useRef(false);
   const reportsAloneRef = useRef(false);
+  const openedAtRef = useRef(0);
 
   useEffect(() => {
     const onCovered = (e: Event) => {
@@ -57,6 +62,7 @@ export function useSplitForAppWindow(
 
   const open = (name: string) => {
     confirmedRef.current = false;
+    openedAtRef.current = performance.now();
     startLoading();
     setPackageName(name);
   };
@@ -68,11 +74,16 @@ export function useSplitForAppWindow(
     let timer: number | undefined;
     let gone: number | undefined;
     let wasCovered = coveredRef.current;
+    const isOpening = () => performance.now() - openedAtRef.current < LOADING_MS;
+    const checks = window.setInterval(() => {
+      if (!isOpening()) checkLauncherUncovered();
+    }, CHECK_MS);
     const windowClosed = () => {
       window.clearTimeout(timer);
       window.clearTimeout(gone);
       confirmedRef.current = false;
       wasCovered = false;
+      openedAtRef.current = performance.now();
       if (onClosedRef.current(packageName)) startLoading();
       else setPackageName(null);
     };
@@ -101,7 +112,8 @@ export function useSplitForAppWindow(
       }
       const onWindowHalf = touchX !== null && (side === 'right' ? touchX >= 0.5 : touchX < 0.5);
       // The window's half has its own buttons for a window hidden behind the launcher
-      if (!wasCovered || onWindowHalf) return;
+      const seenOpen = wasCovered || (touchX === null && !isOpening());
+      if (!seenOpen || onWindowHalf) return;
       gone = window.setTimeout(windowClosed, touchX === null ? 0 : AFTER_TOUCH_MS);
     };
 
@@ -110,6 +122,7 @@ export function useSplitForAppWindow(
     window.addEventListener('sync3-android-app-window', onResult);
     window.addEventListener('sync3-android-window-focus', onFocus);
     return () => {
+      window.clearInterval(checks);
       window.clearTimeout(timer);
       window.clearTimeout(gone);
       window.removeEventListener('sync3-android-covered', onCovered);

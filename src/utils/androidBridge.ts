@@ -95,6 +95,7 @@ export interface Sync3AndroidBridge {
     right: number,
     bottom: number
   ) => boolean;
+  checkUncovered?: () => void;
   getWindowSupport?: () => string;
   openDeveloperOptions?: () => boolean;
   openUrl?: (url: string) => boolean;
@@ -275,6 +276,15 @@ export function openAppInWindow(packageName: string, target: Element, uri = ''):
     );
   } catch {
     return false;
+  }
+}
+
+/** Asks Android to report again when no other app's window covers the launcher (Android 15+). */
+export function checkLauncherUncovered(): void {
+  try {
+    window.Sync3Android?.checkUncovered?.();
+  } catch {
+    // The next touch tells it as well
   }
 }
 
