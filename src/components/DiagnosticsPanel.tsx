@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Activity, Check, Copy, Pin, PinOff, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { ErrorLogPanel } from './ErrorLogPanel';
 import {
   addNativeDiagnosticAction,
   clearNativeDiagnosticLog,
@@ -216,6 +217,8 @@ export const DiagnosticsPanel: React.FC = () => {
           </button>
         </form>
       )}
+
+      <ErrorLogPanel />
 
       {/* Live Captured Events Panel */}
       <div

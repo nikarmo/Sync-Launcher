@@ -41,6 +41,30 @@ const DIAL_KEYS: Array<{ digit: string; letters: string }> = [
   { digit: '#', letters: '' },
 ];
 
+const AccessPrompt: React.FC<{ text: string; action: string; onAllow: () => void }> = ({
+  text,
+  action,
+  onAllow,
+}) => (
+  <div
+    className="flex-1 flex flex-col items-center justify-center gap-4 p-6 rounded-xl border text-center"
+    style={{ backgroundColor: 'var(--sync-surface-subtle)', borderColor: 'var(--sync-border)' }}
+  >
+    <ShieldCheck className="w-9 h-9" style={{ color: 'var(--sync-accent)' }} />
+    <div className="text-sm sm:text-base font-semibold max-w-md" style={{ color: 'var(--sync-ink)' }}>
+      {text}
+    </div>
+    <button
+      type="button"
+      onClick={onAllow}
+      className="sync-press px-6 min-h-[52px] rounded-lg text-base font-semibold text-white"
+      style={{ backgroundColor: 'var(--sync-accent)' }}
+    >
+      {action}
+    </button>
+  </div>
+);
+
 export const PhoneScreen: React.FC = () => {
   const {
     isAndroidApk,
@@ -436,7 +460,7 @@ export const PhoneScreen: React.FC = () => {
               )}
             </div>
 
-            {isAndroidApk && !phonePermissions.callLog && (
+            {isAndroidApk && !phonePermissions.callLog && recents.length > 0 && (
               <div
                 className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border shrink-0"
                 style={{
@@ -462,7 +486,13 @@ export const PhoneScreen: React.FC = () => {
             )}
 
             <div className="flex flex-col gap-2 overflow-y-auto pr-1 flex-1">
-              {recents.length === 0 ? (
+              {isAndroidApk && !phonePermissions.callLog && recents.length === 0 ? (
+                <AccessPrompt
+                  text={t.phone.allowCallLogBanner}
+                  action={t.common.allowAccess}
+                  onAllow={requestAndroidPhonePermissions}
+                />
+              ) : recents.length === 0 ? (
                 <div
                   className="flex-1 flex flex-col items-center justify-center gap-3 p-6 rounded-xl border text-center"
                   style={{
@@ -783,7 +813,7 @@ export const PhoneScreen: React.FC = () => {
               </div>
             </div>
 
-            {isAndroidApk && !phonePermissions.contacts && (
+            {isAndroidApk && !phonePermissions.contacts && contacts.length > 0 && (
               <div
                 className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border shrink-0"
                 style={{
@@ -809,7 +839,13 @@ export const PhoneScreen: React.FC = () => {
             )}
 
             <div className="flex flex-col gap-2 overflow-y-auto pr-1 flex-1">
-              {filteredContacts.length === 0 ? (
+              {isAndroidApk && !phonePermissions.contacts && contacts.length === 0 ? (
+                <AccessPrompt
+                  text={t.phone.allowContactsBanner}
+                  action={t.common.allowAccess}
+                  onAllow={requestAndroidPhonePermissions}
+                />
+              ) : filteredContacts.length === 0 ? (
                 <div
                   className="flex-1 flex flex-col items-center justify-center gap-3 p-6 rounded-xl border text-center"
                   style={{

@@ -8,6 +8,10 @@ This directory wraps the Sync 3 web launcher into a native **Android Home Launch
 - **Native App Discovery & Launch**: Automatically lists and opens real installed head-unit apps (`PackageManager`) from the Apps drawer.
 - **Native Handoffs**: Direct Android `ACTION_DIAL` phone dialer handoff plus native Waze and Google Maps app launch intents.
 - **Hardware Controls**: Syncs screen brightness and media volume (`AudioManager`) with the head unit.
+- **Background Radio**: Internet radio runs in its own service, so it keeps playing under other apps, reconnects after a lost signal and reacts to steering wheel media keys.
+- **Incoming Calls**: Shows the caller with Answer / Decline while the launcher is on screen (needs phone permissions; depends on the head unit).
+- **Updates**: Looks for a newer APK in this repository's GitHub Releases (`v*` tags) and installs it after you confirm.
+- **Error Log**: Crashes are saved on the device; read or share them in **Settings → CAN/BT Diagnostics**.
 
 ## How to Build the `.apk`
 

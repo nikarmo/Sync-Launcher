@@ -1,4 +1,10 @@
-import { CallRecord, Contact, PairedDevice } from '../types/launcher';
+import {
+  CallRecord,
+  Contact,
+  InternetRadioStation,
+  InternetRadioStatus,
+  PairedDevice,
+} from '../types/launcher';
 
 export interface NativeAndroidAppInfo {
   name: string;
@@ -82,6 +88,17 @@ export interface Sync3AndroidBridge {
   openUrl?: (url: string) => boolean;
   dialNumber?: (phone: string) => boolean;
   endActiveCall?: () => boolean;
+  answerRingingCall?: () => boolean;
+  rejectRingingCall?: () => boolean;
+  playRadio?: (requestJson: string) => void;
+  controlRadio?: (action: 'pause' | 'resume' | 'stop') => void;
+  setRadioMuted?: (muted: boolean) => void;
+  getRadioStateJson?: () => string;
+  installUpdate?: (url: string) => void;
+  getErrorLog?: () => string;
+  logError?: (message: string) => void;
+  clearErrorLog?: () => void;
+  shareErrorLog?: () => boolean;
   openBluetoothSettings?: () => boolean;
   openNativePhoneApp?: () => boolean;
   openMediaAccessSettings?: () => boolean;
@@ -134,6 +151,73 @@ declare global {
 export function isRunningInAndroidApk(): boolean {
   try {
     return Boolean(window.Sync3Android?.isAndroidLauncher?.());
+  } catch {
+    return false;
+  }
+}
+
+export interface NativeRadioState {
+  status: InternetRadioStatus;
+  stationId: string;
+  streamUrl: string;
+}
+
+export interface NativeIncomingCall {
+  phone: string;
+  name: string;
+}
+
+export interface NativeUpdateState {
+  state: 'downloading' | 'installing' | 'needs-permission' | 'not-newer' | 'error';
+  percent: number;
+}
+
+/** False in the browser preview, where the page plays internet radio itself. */
+export function hasNativeRadio(): boolean {
+  return typeof window.Sync3Android?.playRadio === 'function';
+}
+
+/** Hands the whole station list over, so steering wheel keys can change stations on their own. */
+export function playNativeRadio(
+  stationId: string,
+  stations: Array<{ station: InternetRadioStation; streamUrls: string[] }>
+): void {
+  window.Sync3Android?.playRadio?.(
+    JSON.stringify({
+      stationId,
+      stations: stations.map(({ station, streamUrls }) => ({
+        id: station.id,
+        name: station.name,
+        streams: streamUrls,
+      })),
+    })
+  );
+}
+
+export function controlNativeRadio(action: 'pause' | 'resume' | 'stop'): void {
+  window.Sync3Android?.controlRadio?.(action);
+}
+
+export function getNativeRadioState(): NativeRadioState | null {
+  try {
+    const raw = window.Sync3Android?.getRadioStateJson?.();
+    return raw ? (JSON.parse(raw) as NativeRadioState) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function answerNativeCall(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.answerRingingCall?.());
+  } catch {
+    return false;
+  }
+}
+
+export function rejectNativeCall(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.rejectRingingCall?.());
   } catch {
     return false;
   }

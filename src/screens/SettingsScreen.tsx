@@ -44,6 +44,7 @@ import {
   SyncMy20SettingsTileIcon,
   SyncTabIcon,
 } from '../components/SyncIcons';
+import { UpdateCard } from '../components/UpdateBanner';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
 import { getNativeDiagnosticsState } from '../utils/androidBridge';
 
@@ -1987,6 +1988,7 @@ export const SettingsScreen: React.FC = () => {
           </div>
         )}
 
+        {section === 'vehicle' && <UpdateCard />}
         {section === 'vehicle' && (
           <div className="max-w-2xl mx-auto flex flex-col gap-5">
             {/* Ignition / Wake Auto-Start */}

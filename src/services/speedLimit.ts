@@ -1,3 +1,5 @@
+import { LatLng } from '../lib/geo';
+
 export interface SpeedLimitInfo {
   limitKmh: number;
   roadName: string;
@@ -9,44 +11,24 @@ const OVERPASS_ENDPOINTS = [
   'https://overpass.kumi.systems/api/interpreter',
 ];
 
-const DRIVABLE_HIGHWAYS = new Set([
-  'motorway',
-  'motorway_link',
-  'trunk',
-  'trunk_link',
-  'primary',
-  'primary_link',
-  'secondary',
-  'secondary_link',
-  'tertiary',
-  'tertiary_link',
-  'unclassified',
-  'residential',
-  'living_street',
-  'service',
-]);
+const ROAD_FILTER =
+  '^((motorway|trunk|primary|secondary|tertiary)(_link)?|unclassified|residential|living_street|service)$';
 
-const HIGHWAY_PRIORITY: Record<string, number> = {
-  motorway: 10,
-  trunk: 9,
-  primary: 8,
-  secondary: 7,
-  tertiary: 6,
-  unclassified: 5,
-  residential: 4,
-  motorway_link: 4,
-  trunk_link: 4,
-  primary_link: 4,
-  secondary_link: 3,
-  tertiary_link: 3,
-  living_street: 2,
-  service: 1,
-};
+/** Radius of one download; the car is matched to these roads until it nears the edge. */
+export const ROADS_RADIUS_M = 300;
+/** Farther than this from every road the car is on a car park or an unmapped road. */
+const MAX_ROAD_DISTANCE_M = 40;
+
+export interface Road {
+  id: number;
+  tags: Record<string, string>;
+  points: LatLng[];
+}
 
 interface OverpassWay {
   id: number;
   tags?: Record<string, string>;
-  center?: { lat: number; lon: number };
+  geometry?: Array<{ lat: number; lon: number } | null>;
 }
 
 interface OverpassResponse {
@@ -127,12 +109,6 @@ function estimateSpeedFromHighway(tags: Record<string, string>): number | null {
   }
 }
 
-function approxDistSq(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const dLat = lat1 - lat2;
-  const dLon = (lon1 - lon2) * Math.cos((lat1 * Math.PI) / 180);
-  return dLat * dLat + dLon * dLon;
-}
-
 export function formatSpeedLimitValue(limitKmh: number, units: 'metric' | 'imperial'): number {
   if (units === 'metric') return Math.round(limitKmh);
   const mph = limitKmh / 1.60934;
@@ -149,15 +125,14 @@ export function isOverSpeedLimit(
   return speedKmh > limitKmh + 5;
 }
 
-/** Resolves to null when no road is nearby; rejects when the lookup itself failed. */
-export async function fetchRoadSpeedLimit(
+/** Roads around a position. Rejects when the lookup itself failed. */
+export async function fetchRoadsNearby(
   lat: number,
   lng: number,
   signal?: AbortSignal
-): Promise<SpeedLimitInfo | null> {
-  const query = `[out:json][timeout:6];way(around:45,${lat.toFixed(5)},${lng.toFixed(5)})["highway"];out tags center 12;`;
+): Promise<Road[]> {
+  const query = `[out:json][timeout:8];way(around:${ROADS_RADIUS_M},${lat.toFixed(5)},${lng.toFixed(5)})["highway"~"${ROAD_FILTER}"];out tags geom;`;
 
-  let data: OverpassResponse | null = null;
   for (const endpoint of OVERPASS_ENDPOINTS) {
     try {
       const res = await fetch(endpoint, {
@@ -169,48 +144,109 @@ export async function fetchRoadSpeedLimit(
         signal,
       });
       if (!res.ok) continue;
-      data = (await res.json()) as OverpassResponse;
-      if (data?.elements) break;
+      const data = (await res.json()) as OverpassResponse;
+      if (!data?.elements) continue;
+      return data.elements.flatMap((el) => {
+        const points = (el.geometry ?? []).flatMap((p) => (p ? [{ lat: p.lat, lng: p.lon }] : []));
+        return el.tags?.highway && points.length >= 2 ? [{ id: el.id, tags: el.tags, points }] : [];
+      });
     } catch (err) {
       if (signal?.aborted) throw err;
       // Try next Overpass mirror
     }
   }
-  if (!data?.elements) throw new Error('Overpass unavailable');
+  throw new Error('Overpass unavailable');
+}
 
-  const ways = data.elements.filter(
-    (el) => el.tags?.highway && DRIVABLE_HIGHWAYS.has(el.tags.highway)
-  );
-  if (ways.length === 0) return null;
+export interface CarPosition extends LatLng {
+  /** Direction of travel; null when standing or unknown. */
+  headingDeg: number | null;
+}
 
-  // Score candidate ways: prefer explicit maxspeed, closer center, and higher road class
-  let best: { info: SpeedLimitInfo; score: number } | null = null;
+/** Smallest angle between two directions, 0..180. */
+function angleBetween(a: number, b: number): number {
+  const diff = Math.abs(a - b) % 360;
+  return diff > 180 ? 360 - diff : diff;
+}
 
-  for (const way of ways) {
-    const tags = way.tags ?? {};
-    const explicit = parseOsmMaxSpeed(tags.maxspeed, tags);
-    const limitKmh = explicit ?? estimateSpeedFromHighway(tags);
-    if (!limitKmh) continue;
+interface SegmentMatch {
+  distanceM: number;
+  /** Direction in which the road is drawn, 0 = north. */
+  bearingDeg: number;
+}
 
-    const roadName = tags.name || tags.ref || '';
-    const distScore = way.center
-      ? Math.sqrt(approxDistSq(lat, lng, way.center.lat, way.center.lon)) * 111000
-      : 45;
-    const priority = HIGHWAY_PRIORITY[tags.highway] ?? 1;
-    // Lower score is better
-    const score = distScore - (explicit ? 40 : 0) - priority * 3;
+/** Distance from the car to every piece of the road, on a local flat grid in metres. */
+function matchSegments(points: LatLng[], car: LatLng): SegmentMatch[] {
+  const mPerLat = 111320;
+  const mPerLng = mPerLat * Math.cos((car.lat * Math.PI) / 180);
+  const matches: SegmentMatch[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const ax = (points[i].lng - car.lng) * mPerLng;
+    const ay = (points[i].lat - car.lat) * mPerLat;
+    const dx = (points[i + 1].lng - points[i].lng) * mPerLng;
+    const dy = (points[i + 1].lat - points[i].lat) * mPerLat;
+    const lengthSq = dx * dx + dy * dy;
+    if (lengthSq === 0) continue;
+    const along = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lengthSq));
+    matches.push({
+      distanceM: Math.hypot(ax + along * dx, ay + along * dy),
+      bearingDeg: ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360,
+    });
+  }
+  return matches;
+}
 
-    if (!best || score < best.score) {
-      best = {
-        score,
-        info: {
-          limitKmh,
-          roadName,
-          isEstimated: explicit === null,
-        },
-      };
+/** Extra metres for a road that does not run the way the car is going. */
+function directionPenalty(bearingDeg: number, headingDeg: number | null, oneway?: string): number {
+  if (headingDeg === null) return 0;
+  const diff = angleBetween(bearingDeg, headingDeg);
+  if (oneway === 'yes' && diff > 120) return 60;
+  if (oneway === '-1' && diff < 60) return 60;
+  const offAxis = Math.min(diff, 180 - diff);
+  if (offAxis <= 25) return 0;
+  return offAxis >= 60 ? 60 : offAxis - 25;
+}
+
+/**
+ * Finds the road the car is on: the nearest one that runs in the direction of travel.
+ * The road matched last time gets a small bonus, so GPS drift does not make the sign flicker.
+ */
+export function matchRoad(
+  roads: Road[],
+  car: CarPosition,
+  previousRoadId: number | null
+): { roadId: number; info: SpeedLimitInfo } | null {
+  let best: { road: Road; score: number; sameDirection: boolean } | null = null;
+
+  for (const road of roads) {
+    const roadBias =
+      (road.id === previousRoadId ? -8 : 0) + (road.tags.highway === 'service' ? 8 : 0);
+    for (const segment of matchSegments(road.points, car)) {
+      if (segment.distanceM > MAX_ROAD_DISTANCE_M) continue;
+      const score =
+        segment.distanceM +
+        directionPenalty(segment.bearingDeg, car.headingDeg, road.tags.oneway) +
+        roadBias;
+      if (!best || score < best.score) {
+        best = {
+          road,
+          score,
+          sameDirection:
+            car.headingDeg === null || angleBetween(segment.bearingDeg, car.headingDeg) <= 90,
+        };
+      }
     }
   }
+  if (!best) return null;
 
-  return best ? best.info : null;
+  const { road, sameDirection } = best;
+  const { tags } = road;
+  const directional = tags[sameDirection ? 'maxspeed:forward' : 'maxspeed:backward'];
+  const explicit = parseOsmMaxSpeed(directional ?? tags.maxspeed, tags);
+  const limitKmh = explicit ?? estimateSpeedFromHighway(tags);
+  if (!limitKmh) return null;
+  return {
+    roadId: road.id,
+    info: { limitKmh, roadName: tags.name || tags.ref || '', isEstimated: explicit === null },
+  };
 }

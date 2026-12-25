@@ -23,7 +23,7 @@ export function nextWeatherAnchor(prev: LatLng | null, current: LatLng): LatLng 
   return moved >= WEATHER_REFRESH_DISTANCE_M ? current : prev;
 }
 
-export const SPEED_LIMIT_MIN_MOVE_M = 90;
+export const SPEED_LIMIT_MIN_MOVE_M = 150;
 export const SPEED_LIMIT_MIN_INTERVAL_MS = 10000;
 
 export function shouldQuerySpeedLimit(
@@ -36,4 +36,11 @@ export function shouldQuerySpeedLimit(
   // After a failed lookup retry on time alone, even if the car barely moved
   if (!last.ok) return true;
   return haversineMeters(last.lat, last.lng, current.lat, current.lng) >= SPEED_LIMIT_MIN_MOVE_M;
+}
+
+/** Direction from one point to another, 0 = north, clockwise. */
+export function bearingDeg(from: LatLng, to: LatLng): number {
+  const dx = (to.lng - from.lng) * Math.cos((from.lat * Math.PI) / 180);
+  const dy = to.lat - from.lat;
+  return ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360;
 }

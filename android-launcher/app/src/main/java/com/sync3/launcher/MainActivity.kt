@@ -62,6 +62,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -89,6 +90,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private val appIconCache = HashMap<String, String>()
+    internal val appUpdater by lazy {
+        AppUpdater(this) { state, percent ->
+            dispatchToWeb(
+                "sync3-android-update",
+                JSONObject().put("state", state).put("percent", percent).toString()
+            )
+        }
+    }
+    private val radioListener: (String) -> Unit = { dispatchToWeb("sync3-android-radio-state", it) }
+    /** Last call state sent to the web UI, so repeated broadcasts stay quiet. */
+    private var ringingNumber: String? = null
+    private var ringingOverBluetooth = false
+    private var settingsForDeniedPermissions = false
     private var brightnessObserver: ContentObserver? = null
     private var volumeObserver: ContentObserver? = null
     @Volatile private var lastReportedVolLevel: Int = -1
@@ -142,6 +156,7 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_USE_SYSTEM_VOLUME_UI = "use_system_volume_ui"
         private const val KEY_AUTO_SWITCH_CALL_SPEAKER = "auto_switch_call_to_speaker"
         private const val KEY_AUTOSTART_JSON = "auto_start_config_json"
+        private const val KEY_PERMISSIONS_ASKED = "permissions_asked"
 
         // Android hidden head-unit Bluetooth profiles (Sink / HFP Client)
         private const val PROFILE_A2DP_SINK = 11
@@ -465,6 +480,7 @@ class MainActivity : AppCompatActivity() {
                     val nowMs = SystemClock.elapsedRealtime()
                     val crashedRecently = nowMs - lastRendererCrashMs < 30_000L
                     lastRendererCrashMs = nowMs
+                    ErrorLog.write("WEBVIEW", "Page process gone, crashed=${detail?.didCrash()}")
                     destroyWebView()
                     autoStartHandler.postDelayed({ recreate() }, if (crashedRecently) 5000L else 300L)
                     return true
@@ -517,6 +533,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(webView)
+        RadioPlaybackService.onStateChanged = radioListener
         webView.loadUrl(LAUNCHER_URL)
 
         registerSystemBrightnessObserver()
@@ -537,6 +554,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (RadioPlaybackService.onStateChanged === radioListener) {
+            RadioPlaybackService.onStateChanged = null
+        }
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
         unregisterBtAndCanbusReceiver()
@@ -583,8 +603,36 @@ class MainActivity : AppCompatActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == PERMISSIONS_REQUEST_CODE) {
+            // Android stops asking after repeated refusals; the app settings are then the only way
+            val denied = permissions.filterIndexed { i, _ ->
+                grantResults.getOrNull(i) != PackageManager.PERMISSION_GRANTED
+            }
+            if (
+                settingsForDeniedPermissions &&
+                denied.isNotEmpty() &&
+                denied.none { ActivityCompat.shouldShowRequestPermissionRationale(this, it) }
+            ) {
+                openAppSettingsScreen()
+            }
+            settingsForDeniedPermissions = false
             initBluetoothProxies()
             notifyWebPhoneDataUpdated()
+            startupPermissionsAsked = true
+        }
+    }
+
+    /** Sends a DOM event to the launcher page; [detailJson] must be valid JSON. */
+    private fun dispatchToWeb(event: String, detailJson: String) {
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            try {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('$event', { detail: $detailJson }));",
+                    null
+                )
+            } catch (_: Exception) {
+                // Page is not ready
+            }
         }
     }
 
@@ -602,7 +650,44 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** A call is ringing. Broadcasts repeat, and only some of them carry the number. */
+    private fun onCallRinging(number: String?, contactName: String? = null, overBluetooth: Boolean) {
+        val known = number?.trim().orEmpty().ifEmpty { ringingNumber.orEmpty() }
+        if (ringingNumber == known) return
+        ringingNumber = known
+        ringingOverBluetooth = overBluetooth
+        dispatchToWeb(
+            "sync3-android-call-ringing",
+            JSONObject()
+                .put("phone", known)
+                .put("name", contactName?.takeIf { it.isNotBlank() } ?: lookUpContactName(known))
+                .toString()
+        )
+    }
+
+    private fun onCallActive() {
+        if (ringingNumber == null) return
+        ringingNumber = null
+        dispatchToWeb("sync3-android-call-answered", "{}")
+    }
+
+    private fun lookUpContactName(number: String): String {
+        if (number.isEmpty() || !hasPermission(Manifest.permission.READ_CONTACTS)) return ""
+        return try {
+            contentResolver.query(
+                Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { if (it.moveToFirst()) it.getString(0).orEmpty() else "" }.orEmpty()
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
     private fun notifyWebCallEnded() {
+        ringingNumber = null
         if (!::webView.isInitialized) return
         runOnUiThread {
             try {
@@ -891,6 +976,23 @@ class MainActivity : AppCompatActivity() {
         return perms
     }
 
+    /** True once Android has shown our permission request at least once on this device. */
+    private var startupPermissionsAsked: Boolean
+        get() = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_PERMISSIONS_ASKED, false)
+        set(value) = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_PERMISSIONS_ASKED, value).apply()
+
+    private fun openAppSettingsScreen() {
+        try {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            )
+        } catch (_: Exception) {
+            // Not available on this head unit
+        }
+    }
+
     private fun requestStartupPermissionsIfNeeded() {
         val missing = requiredRuntimePermissions().filter { perm ->
             ContextCompat.checkSelfPermission(this, perm) != PackageManager.PERMISSION_GRANTED
@@ -922,6 +1024,9 @@ class MainActivity : AppCompatActivity() {
         }
         if (missing.isNotEmpty()) {
             runOnUiThread {
+                settingsForDeniedPermissions = missing.none {
+                    ActivityCompat.shouldShowRequestPermissionRationale(this, it)
+                } && startupPermissionsAsked
                 ActivityCompat.requestPermissions(
                     this,
                     missing.toTypedArray(),
@@ -1139,7 +1244,9 @@ class MainActivity : AppCompatActivity() {
                 getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
                     ?: return null
             val component = ComponentName(this, Sync3MediaListenerService::class.java)
+            // Our own internet radio is controlled directly, not as "another media app"
             val controllers = manager.getActiveSessions(component)
+                .filter { it.packageName != packageName }
             if (controllers.isEmpty()) return null
             controllers.firstOrNull { ctrl ->
                 ctrl.playbackState?.state == PlaybackState.STATE_PLAYING
@@ -1494,6 +1601,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     ACTION_QF_PHONE_CALL_END -> notifyWebCallEnded()
                     ACTION_QF_BT_CALL_STATE -> {
+                        handleQfCallState(intent.extras)
                         if (autoSwitchCallToSpeaker) {
                             val extras = intent.extras
                             val stateRaw = extras?.let {
@@ -1522,6 +1630,15 @@ class MainActivity : AppCompatActivity() {
                     }
                     TelephonyManager.ACTION_PHONE_STATE_CHANGED -> {
                         val callState = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
+                        if (callState == TelephonyManager.EXTRA_STATE_RINGING) {
+                            @Suppress("DEPRECATION")
+                            onCallRinging(
+                                intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER),
+                                overBluetooth = false
+                            )
+                        } else if (callState == TelephonyManager.EXTRA_STATE_OFFHOOK) {
+                            onCallActive()
+                        }
                         if (callState == TelephonyManager.EXTRA_STATE_OFFHOOK && autoSwitchCallToSpeaker) {
                             maybeAutoSwitchCallToSpeaker("PHONE_STATE_OFFHOOK")
                         } else if (callState == TelephonyManager.EXTRA_STATE_IDLE) {
@@ -1548,7 +1665,13 @@ class MainActivity : AppCompatActivity() {
                         try {
                             val callObj = intent.extras?.get("android.bluetooth.headsetclient.extra.CALL")
                             val stateVal = callObj?.javaClass?.getMethod("getState")?.invoke(callObj) as? Int
-                            // BluetoothHeadsetClientCall: CALL_STATE_ACTIVE == 0, CALL_STATE_TERMINATED == 7
+                            // BluetoothHeadsetClientCall: CALL_STATE_ACTIVE == 0, INCOMING == 4, TERMINATED == 7
+                            if (stateVal == 4) {
+                                val number = callObj.javaClass.getMethod("getNumber").invoke(callObj) as? String
+                                onCallRinging(number, overBluetooth = true)
+                            } else if (stateVal == 0) {
+                                onCallActive()
+                            }
                             if (stateVal == 0 && autoSwitchCallToSpeaker) {
                                 maybeAutoSwitchCallToSpeaker("HFP_CALL_ACTIVE")
                             } else if (stateVal == 7) {
@@ -1983,21 +2106,89 @@ class MainActivity : AppCompatActivity() {
         transferCallAudioToPhoneSpeaker(reason = "AUTO:$reason", scheduleRetry = true)
     }
 
-    /** Hangs up the current call. False means Android refused and the driver must use the phone app. */
+    /** Vendor broadcast; only textual states are understood, because the numeric codes are not documented. */
+    private fun handleQfCallState(extras: Bundle?) {
+        if (extras == null) return
+        val state = extractFirstExtra(
+            extras,
+            arrayOf("state", "callState", "call_state", "status", "hfpState", "value")
+        )?.toString()?.uppercase(Locale.ROOT) ?: return
+        if (state.contains("INCOMING") || state.contains("RINGING")) {
+            onCallRinging(
+                extractFirstExtra(extras, arrayOf("number", "phoneNumber", "phone", "callNumber"))?.toString(),
+                extractFirstExtra(extras, arrayOf("name", "contactName", "callName"))?.toString(),
+                overBluetooth = true
+            )
+        }
+    }
+
+    /** Answers the ringing call. False means Android refused and the driver must use the phone app. */
+    internal fun answerRingingCall(): Boolean =
+        if (ringingOverBluetooth) {
+            invokeOnRingingBluetoothCall("acceptCall", 0) || acceptTelecomCall()
+        } else {
+            acceptTelecomCall() || invokeOnRingingBluetoothCall("acceptCall", 0)
+        }
+
+    internal fun rejectRingingCall(): Boolean {
+        if (ringingOverBluetooth && invokeOnRingingBluetoothCall("rejectCall")) return true
+        return endTelecomCall() || invokeOnRingingBluetoothCall("rejectCall")
+    }
+
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
-    internal fun endActiveCall(): Boolean {
+    private fun acceptTelecomCall(): Boolean {
         if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-            hasPermission(Manifest.permission.ANSWER_PHONE_CALLS)
-        ) {
-            try {
-                val telecom = getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
-                if (telecom?.endCall() == true) return true
-            } catch (_: Exception) {
-                // Fall through to the Bluetooth profile
-            }
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            !hasPermission(Manifest.permission.ANSWER_PHONE_CALLS)
+        ) return false
+        return try {
+            val telecom = getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+            // acceptRingingCall() reports nothing back, so first make sure Android knows this call
+            if (telecom == null || !telecom.isInCall) return false
+            telecom.acceptRingingCall()
+            true
+        } catch (_: Exception) {
+            false
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
+    private fun endTelecomCall(): Boolean {
+        if (
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
+            !hasPermission(Manifest.permission.ANSWER_PHONE_CALLS)
+        ) return false
+        return try {
+            (getSystemService(Context.TELECOM_SERVICE) as? TelecomManager)?.endCall() == true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Hidden BluetoothHeadsetClient calls: acceptCall(device, flag) and rejectCall(device). */
+    @SuppressLint("MissingPermission")
+    private fun invokeOnRingingBluetoothCall(method: String, vararg args: Any): Boolean {
+        val proxy = hfpClientProxy ?: return false
+        if (!hasBluetoothConnectPermission()) return false
+        return try {
+            val getCalls = proxy.javaClass.getMethod("getCurrentCalls", BluetoothDevice::class.java)
+            val target = proxy.javaClass.methods.first {
+                it.name == method && it.parameterTypes.size == args.size + 1
+            }
+            proxy.connectedDevices
+                .filter { dev -> (getCalls.invoke(proxy, dev) as? List<*>)?.isNotEmpty() == true }
+                .any { dev -> target.invoke(proxy, dev, *args) == true }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Hangs up the current call. False means Android refused and the driver must use the phone app. */
+    @SuppressLint("MissingPermission")
+    internal fun endActiveCall(): Boolean {
+        if (endTelecomCall()) return true
 
         // Call on a phone paired over Bluetooth: hidden BluetoothHeadsetClient API, null = current call
         val proxy = hfpClientProxy ?: return false
@@ -2883,6 +3074,21 @@ class MainActivity : AppCompatActivity() {
         return sb.toString()
     }
 
+    internal fun shareErrorLog(): Boolean {
+        val log = ErrorLog.file?.takeIf { it.exists() } ?: return false
+        return try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.files", log)
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(Intent.createChooser(send, null))
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     internal fun copyTextToClipboardCompat(text: String): Boolean {
         return try {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
@@ -2947,6 +3153,51 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun endActiveCall(): Boolean = activity.endActiveCall()
+
+        @JavascriptInterface
+        fun answerRingingCall(): Boolean = activity.answerRingingCall()
+
+        @JavascriptInterface
+        fun rejectRingingCall(): Boolean = activity.rejectRingingCall()
+
+        @JavascriptInterface
+        fun playRadio(requestJson: String) {
+            activity.runOnUiThread { RadioPlaybackService.play(activity, requestJson) }
+        }
+
+        @JavascriptInterface
+        fun controlRadio(action: String) {
+            activity.runOnUiThread {
+                when (action) {
+                    "pause" -> RadioPlaybackService.pause()
+                    "resume" -> RadioPlaybackService.resume()
+                    "stop" -> RadioPlaybackService.stop()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setRadioMuted(muted: Boolean) {
+            activity.runOnUiThread { RadioPlaybackService.setMuted(muted) }
+        }
+
+        @JavascriptInterface
+        fun getRadioStateJson(): String = RadioPlaybackService.lastStateJson
+
+        @JavascriptInterface
+        fun installUpdate(url: String) = activity.appUpdater.start(url)
+
+        @JavascriptInterface
+        fun getErrorLog(): String = ErrorLog.readTail()
+
+        @JavascriptInterface
+        fun logError(message: String) = ErrorLog.write("UI", message)
+
+        @JavascriptInterface
+        fun clearErrorLog() = ErrorLog.clear()
+
+        @JavascriptInterface
+        fun shareErrorLog(): Boolean = activity.shareErrorLog()
 
         @JavascriptInterface
         fun openBluetoothSettings(): Boolean = activity.openBluetoothSettingsScreen()

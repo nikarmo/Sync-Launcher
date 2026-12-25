@@ -74,6 +74,9 @@ function renderShortcutIcon(key: string) {
 export const HomeScreen: React.FC = () => {
   const {
     setActiveTab,
+    isAndroidApk,
+    phonePermissions,
+    requestAndroidPhonePermissions,
     settings,
     updateSettings,
     startQuickPlaceRoute,
@@ -150,6 +153,7 @@ export const HomeScreen: React.FC = () => {
       : recents.length > 0
       ? recents.slice(0, 2)
       : contacts.slice(0, 2);
+  const needsContactsAccess = isAndroidApk && !phonePermissions.contacts;
   const isRadio = audioSource === 'fm' || audioSource === 'am';
   const isNetRadio = audioSource === 'netradio';
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
@@ -789,7 +793,7 @@ export const HomeScreen: React.FC = () => {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setActiveTab('phone')}
+                    onClick={needsContactsAccess ? requestAndroidPhonePermissions : () => setActiveTab('phone')}
                     className="sync-press w-full flex items-center justify-center gap-2 px-3 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
@@ -798,7 +802,7 @@ export const HomeScreen: React.FC = () => {
                     }}
                   >
                     <Phone className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                    <span>{t.home.openPhoneSync}</span>
+                    <span>{needsContactsAccess ? t.home.allowContacts : t.home.openPhoneSync}</span>
                   </button>
                 )
               ) : null}
