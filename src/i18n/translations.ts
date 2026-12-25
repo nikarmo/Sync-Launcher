@@ -419,8 +419,8 @@ export interface TranslationBundle {
     diagSnifferStart: string;
     diagSnifferStop: string;
     diagCopyAll: string;
+    diagShareAll: string;
     diagCopied: string;
-    diagClearLog: string;
     diagCustomActionPlaceholder: string;
     diagAddAction: string;
     diagLiveEventsTitle: string;
@@ -979,15 +979,15 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagScanBtn: 'Skanuj radio',
       diagSnifferStart: 'Start nasłuchu',
       diagSnifferStop: 'Stop nasłuchu',
-      diagCopyAll: 'Kopiuj raport',
+      diagCopyAll: 'Kopiuj całość',
+      diagShareAll: 'Udostępnij całość',
       diagCopied: 'Skopiowano!',
-      diagClearLog: 'Wyczyść log',
       diagCustomActionPlaceholder: 'Własna akcja Intent (np. com.qf.canbus.air)',
       diagAddAction: 'Dodaj',
       diagLiveEventsTitle: 'Przechwycone zdarzenia na żywo',
       diagSystemScanTitle: 'Raport systemu (Bluetooth, pakiety CAN, getprop, Settings)',
       diagNoEventsYet: 'Brak zdarzeń — włącz nasłuch i przekręć pokrętło klimatyzacji albo połącz telefon.',
-      diagHint: 'Kliknij „Skanuj radio”, opcjonalnie włącz nasłuch i pokręć temperaturą klimatyzacji, a potem kliknij „Kopiuj raport” i wklej mi wynik.',
+      diagHint: 'Kliknij „Skanuj radio”, opcjonalnie włącz nasłuch i pokręć temperaturą klimatyzacji, a potem kliknij „Kopiuj całość” lub „Udostępnij całość”.',
       diagBrowserNotice: 'Podgląd w przeglądarce — pełny skaner CAN-Bus i Bluetooth działa w aplikacji APK na radiu.',
       diagPinDock: 'Przypnij do paska',
       diagUnpinDock: 'Odepnij z paska',
@@ -1550,15 +1550,15 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagScanBtn: 'Scan Head Unit',
       diagSnifferStart: 'Start Sniffer',
       diagSnifferStop: 'Stop Sniffer',
-      diagCopyAll: 'Copy Report',
+      diagCopyAll: 'Copy All',
+      diagShareAll: 'Share All',
       diagCopied: 'Copied!',
-      diagClearLog: 'Clear Log',
       diagCustomActionPlaceholder: 'Custom Intent action (e.g. com.qf.canbus.air)',
       diagAddAction: 'Add',
       diagLiveEventsTitle: 'Captured Live Events',
       diagSystemScanTitle: 'System Scan (Bluetooth, CAN Packages, getprop, Settings)',
       diagNoEventsYet: 'No events yet — start the sniffer and turn the climate dial or connect your phone.',
-      diagHint: 'Tap "Scan Head Unit", optionally enable live sniffer and turn the A/C dial, then tap "Copy Report" and paste the output.',
+      diagHint: 'Tap "Scan Head Unit", optionally enable live sniffer and turn the A/C dial, then tap "Copy All" or "Share All".',
       diagBrowserNotice: 'Browser preview mode — full CAN-Bus & Bluetooth scanning runs inside the Android APK on your head unit.',
       diagPinDock: 'Pin to Dock',
       diagUnpinDock: 'Unpin from Dock',
