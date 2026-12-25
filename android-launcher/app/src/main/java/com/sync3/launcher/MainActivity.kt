@@ -630,6 +630,13 @@ class MainActivity : AppCompatActivity() {
         if (hasFocus) {
             enableFullscreenImmersiveMode()
         }
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('sync3-android-window-focus'," +
+                    "{detail:{focused:$hasFocus}}));",
+                null
+            )
+        }
     }
 
     override fun onRequestPermissionsResult(

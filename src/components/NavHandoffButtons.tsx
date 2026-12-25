@@ -12,6 +12,8 @@ interface NavHandoffButtonsProps {
   variant: 'home' | 'nav-bar';
   /** Set while floating windows are on; returns false when the app is not installed */
   openInWindow?: (packageName: string, uri: string) => boolean;
+  /** Icons only, for the half-width map */
+  compact?: boolean;
   /** Adds a switch for floating windows at the end of the strip */
   windowSwitch?: { enabled: boolean; label: string; onToggle: () => void };
 }
@@ -88,6 +90,7 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
   variant,
   openInWindow,
   windowSwitch,
+  compact = false,
 }) => {
   const isHome = variant === 'home';
 
@@ -164,7 +167,7 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
             }}
           >
             <Icon className={iconClass} />
-            <span>{label}</span>
+            <span className={compact ? 'sr-only' : ''}>{label}</span>
           </a>
         );
       })}
