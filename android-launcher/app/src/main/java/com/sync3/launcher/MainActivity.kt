@@ -641,31 +641,35 @@ class MainActivity : AppCompatActivity() {
 
     private val uncoveredListener = Consumer<Boolean> { uncovered -> notifyWebCovered(!uncovered) }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        // Android 15+ reports it without a touch; older versions only mark the touches
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            try {
-                windowManager.registerTrustedPresentationListener(
-                    window.decorView.windowToken,
-                    TrustedPresentationThresholds(0.9f, UNCOVERED_FRACTION, 300),
-                    mainExecutor,
-                    uncoveredListener
-                )
-            } catch (e: Exception) {
-                ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
-            }
+    /** Android 15+ reports it without a touch; older versions only mark the touches. */
+    private fun watchCovered(watch: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        try {
+            windowManager.unregisterTrustedPresentationListener(uncoveredListener)
+        } catch (_: Exception) {
+            // It was not registered
+        }
+        val token = window.decorView.windowToken
+        if (!watch || token == null) return
+        try {
+            windowManager.registerTrustedPresentationListener(
+                token,
+                TrustedPresentationThresholds(0.9f, UNCOVERED_FRACTION, 300),
+                mainExecutor,
+                uncoveredListener
+            )
+        } catch (e: Exception) {
+            ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        watchCovered(true)
+    }
+
     override fun onDetachedFromWindow() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            try {
-                windowManager.unregisterTrustedPresentationListener(uncoveredListener)
-            } catch (_: Exception) {
-                // It was never registered
-            }
-        }
+        watchCovered(false)
         super.onDetachedFromWindow()
     }
 
@@ -686,6 +690,8 @@ class MainActivity : AppCompatActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             enableFullscreenImmersiveMode()
+            // Registering again makes Android report once more that nothing covers the launcher
+            watchCovered(true)
         }
         if (::webView.isInitialized) {
             webView.evaluateJavascript(

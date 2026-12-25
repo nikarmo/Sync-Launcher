@@ -483,6 +483,7 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
 /** Lets Android finish closing a window before the same app opens again. */
 const REOPEN_DELAY_MS = 500;
+const REOPEN_RETRY_MS = 2000;
 
 /** Shared look of everything floating on the map: one panel, equal cells, thin dividers. */
 const mapPanelClass =
@@ -525,7 +526,13 @@ export const NavigationScreen: React.FC = () => {
       setSwapPending(false);
       updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' });
     });
-    window.setTimeout(() => appWindow.openPackage(packageName), REOPEN_DELAY_MS);
+    window.setTimeout(() => {
+      appWindow.openPackage(packageName);
+      // Android sometimes drops a start that comes while the old window is still closing
+      window.setTimeout(() => {
+        if (splitWindow.isWindowMissing(packageName)) appWindow.openPackage(packageName);
+      }, REOPEN_RETRY_MS);
+    }, REOPEN_DELAY_MS);
     return true;
   });
   const appWindow = useAppWindow(windowAreaRef, splitWindow.open);
