@@ -1,14 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Bluetooth,
   Briefcase,
-  Calculator,
-  Camera,
   ChevronDown,
   ChevronUp,
   CloudSun,
   CornerUpRight,
-  Gauge,
   Home,
   LayoutGrid,
   Music2,
@@ -18,14 +14,11 @@ import {
   PhoneCall,
   Play,
   Radio,
-  Settings,
   SkipBack,
   SkipForward,
-  Sliders,
-  Smartphone,
-  Video,
 } from 'lucide-react';
 import { useLauncher, useNav } from '../context/LauncherContext';
+import { useAppWindow } from '../hooks/useAppWindow';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CoverArt } from '../components/CoverArt';
 import { TrackProgressBar } from '../components/PlaybackProgress';
@@ -34,50 +27,16 @@ import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../comp
 import { PolishRadioLogo } from '../components/PolishRadioLogo';
 import { HomeWeatherPanel } from '../components/HomeWeatherPanel';
 import { NavHandoffButtons } from '../components/NavHandoffButtons';
+import { AppShortcutIcon } from '../components/AppShortcutIcon';
+import { AppWindowNotice } from '../components/AppWindowNotice';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { AndroidAppItem } from '../types/launcher';
-import {
-  canOpenAppsInWindow,
-  getAppWindowSupport,
-  openAppInWindow,
-  openNativeDeveloperOptions,
-} from '../utils/androidBridge';
 import {
   buildGoogleMapsUrl,
   buildWazeUrl,
   buildYanosikUrl,
 } from '../utils/navHandoff';
-
-function renderShortcutIcon(key: string) {
-  const cls = 'w-5 h-5';
-  switch (key) {
-    case 'navigation':
-      return <Navigation className={cls} />;
-    case 'music':
-      return <Music2 className={cls} />;
-    case 'gauge':
-      return <Gauge className={cls} />;
-    case 'sliders':
-      return <Sliders className={cls} />;
-    case 'video':
-      return <Video className={cls} />;
-    case 'cloud':
-      return <CloudSun className={cls} />;
-    case 'radio':
-      return <Radio className={cls} />;
-    case 'camera':
-      return <Camera className={cls} />;
-    case 'bluetooth':
-      return <Bluetooth className={cls} />;
-    case 'calculator':
-      return <Calculator className={cls} />;
-    case 'settings':
-      return <Settings className={cls} />;
-    default:
-      return <Smartphone className={cls} />;
-  }
-}
 
 export const HomeScreen: React.FC = () => {
   const {
@@ -244,18 +203,7 @@ export const HomeScreen: React.FC = () => {
 
   // Floating app windows over the map tile (only where Android itself supports them)
   const leftTileRef = useRef<HTMLElement>(null);
-  const windowsAvailable = canOpenAppsInWindow();
-  const [windowRefused, setWindowRefused] = useState(false);
-  useEffect(() => {
-    const onResult = (e: Event) =>
-      setWindowRefused(!(e as CustomEvent<{ windowed: boolean }>).detail.windowed);
-    window.addEventListener('sync3-android-app-window', onResult);
-    return () => window.removeEventListener('sync3-android-app-window', onResult);
-  }, []);
-  const openInWindow = (packageName: string, uri = '') =>
-    settings.homeAppsInWindow &&
-    windowsAvailable &&
-    Boolean(leftTileRef.current && openAppInWindow(packageName, leftTileRef.current, uri));
+  const appWindow = useAppWindow(leftTileRef);
 
   const quickDial =
     quickDialEntries.length > 0 ? (
@@ -308,44 +256,7 @@ export const HomeScreen: React.FC = () => {
         aria-label={showWeather ? 'Weather widget' : 'Navigation preview'}
         className="sync-panel relative md:col-span-7 rounded-xl overflow-hidden flex flex-col min-h-[200px] md:min-h-0 md:h-full"
       >
-        {windowRefused && (
-          <div
-            role="status"
-            className="absolute inset-x-2.5 top-1/2 -translate-y-1/2 z-30 rounded-xl border p-3 shadow-lg"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: 'var(--sync-border-strong)',
-            }}
-          >
-            <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
-              {t.home.windowNotSupported}
-            </div>
-            <div className="text-xs mt-1" style={{ color: 'var(--sync-ink-muted)' }}>
-              {t.home.windowNotSupportedHint}
-            </div>
-            <div className="text-xs mt-1" style={{ color: 'var(--sync-ink-muted)' }}>
-              {getAppWindowSupport()}
-            </div>
-            <div className="flex gap-2 mt-2">
-              <button
-                type="button"
-                onClick={openNativeDeveloperOptions}
-                className="sync-press flex-1 min-h-[2.5rem] rounded-lg border text-xs font-semibold"
-                style={musicChoiceStyle}
-              >
-                {t.home.developerOptions}
-              </button>
-              <button
-                type="button"
-                onClick={() => setWindowRefused(false)}
-                className="sync-press flex-1 min-h-[2.5rem] rounded-lg border text-xs font-semibold"
-                style={musicChoiceStyle}
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        )}
+        <AppWindowNotice />
         {(() => {
           const modeSwitch = (
             <div
@@ -483,14 +394,13 @@ export const HomeScreen: React.FC = () => {
                 mapsLabel={t.home.maps}
                 activeDestination={nav.activeMapDestination}
                 variant="home"
-                appWindow={
-                  windowsAvailable
+                openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
+                windowSwitch={
+                  appWindow.available
                     ? {
-                        enabled: settings.homeAppsInWindow,
+                        enabled: appWindow.enabled,
                         label: t.home.appsInWindow,
-                        onToggle: () =>
-                          updateSettings({ homeAppsInWindow: !settings.homeAppsInWindow }),
-                        open: openInWindow,
+                        onToggle: appWindow.toggle,
                       }
                     : undefined
                 }
@@ -1018,35 +928,18 @@ export const HomeScreen: React.FC = () => {
                 </button>
               )}
               {pinnedApps.map((app) => {
-                const nativeIcon = getAppIconUrl(app.packageName);
                 return (
                   <button
                     key={app.id}
                     type="button"
-                    onClick={() => {
-                      const windowed = app.module !== 'equalizer' && openInWindow(app.packageName);
-                      if (!windowed) launchAndroidApp(app);
-                    }}
+                    onClick={() => appWindow.openApp(app)}
                     className="sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[3.25rem] rounded-lg border"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
                       borderColor: 'var(--sync-border)',
                     }}
                   >
-                    {nativeIcon ? (
-                      <img
-                        src={nativeIcon}
-                        alt={app.name}
-                        className="w-9 h-9 rounded-md object-contain"
-                      />
-                    ) : (
-                      <span
-                        className="flex items-center justify-center w-9 h-9 rounded-md text-white"
-                        style={{ backgroundColor: app.accentColor }}
-                      >
-                        {renderShortcutIcon(app.iconKey)}
-                      </span>
-                    )}
+                    <AppShortcutIcon app={app} />
                     <span
                       className="text-xs font-semibold truncate max-w-full"
                       style={{ color: 'var(--sync-ink)' }}

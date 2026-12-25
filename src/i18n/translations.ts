@@ -54,6 +54,9 @@ export interface TranslationBundle {
   // Home Screen & Weather Tile
   home: {
     appsInWindow: string;
+    favoriteApps: string;
+    inWindow: string;
+    moreApps: string;
     windowNotSupported: string;
     windowNotSupportedHint: string;
     developerOptions: string;
@@ -621,9 +624,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     home: {
       appsInWindow: 'Otwieraj aplikacje w okienku',
+      favoriteApps: 'Ulubione aplikacje',
+      inWindow: 'W okienku',
+      moreApps: 'Więcej',
       windowNotSupported: 'Radio otworzyło aplikację na pełnym ekranie',
       windowNotSupportedHint:
-        'W opcjach programisty włącz „okna o dowolnym rozmiarze” i wymuszanie zmiany rozmiaru aplikacji, potem uruchom radio ponownie.',
+        'Nie każda aplikacja pozwala na okienko. Pomaga wymuszanie zmiany rozmiaru aplikacji w opcjach programisty i ponowne uruchomienie radia.',
       developerOptions: 'Opcje programisty',
       navi: 'Nawi',
       weather: 'Pogoda',
@@ -1208,9 +1214,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     home: {
       appsInWindow: 'Open apps in a window',
+      favoriteApps: 'Favourite apps',
+      inWindow: 'In a window',
+      moreApps: 'More',
       windowNotSupported: 'The head unit opened the app full screen',
       windowNotSupportedHint:
-        'In developer options turn on freeform windows and forced resizable activities, then restart the head unit.',
+        'Not every app allows a window. Forcing activities to be resizable in developer options and restarting the head unit helps.',
       developerOptions: 'Developer options',
       navi: 'Navi',
       weather: 'Weather',

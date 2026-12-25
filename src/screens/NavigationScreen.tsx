@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   Briefcase,
   Check,
@@ -7,6 +7,7 @@ import {
   Crosshair,
   Home,
   Layers,
+  LayoutGrid,
   Loader2,
   MapPin,
   Minus,
@@ -22,8 +23,11 @@ import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import { SyncMapView } from '../components/SyncMapView';
 import { NavHandoffButtons } from '../components/NavHandoffButtons';
+import { AppWindowNotice } from '../components/AppWindowNotice';
+import { FavoriteAppsPopup } from '../components/FavoriteAppsPopup';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
+import { useAppWindow } from '../hooks/useAppWindow';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
 import { useOsmSearch } from '../hooks/useOsmSearch';
 import { MapDestination } from '../types/launcher';
@@ -490,6 +494,9 @@ export const NavigationScreen: React.FC = () => {
   const { nav, trip } = useNav();
 
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
+  const [appsOpen, setAppsOpen] = useState<boolean>(false);
+  const windowAreaRef = useRef<HTMLDivElement>(null);
+  const appWindow = useAppWindow(windowAreaRef);
   const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);
   const [query, setQuery] = useState<string>('');
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -558,6 +565,23 @@ export const NavigationScreen: React.FC = () => {
   return (
     <div className="relative h-full w-full overflow-hidden">
       <SyncMapView onRouteError={setRouteError} />
+
+      {/* Where floating app windows open: the right side, so the map and route stay visible */}
+      <div
+        ref={windowAreaRef}
+        aria-hidden="true"
+        className="absolute top-2.5 right-2.5 bottom-[4rem] low:bottom-2.5 w-[48%] pointer-events-none"
+      />
+      <AppWindowNotice />
+      {appsOpen && (
+        <FavoriteAppsPopup
+          windowsAvailable={appWindow.available}
+          windowsEnabled={appWindow.enabled}
+          onToggleWindows={appWindow.toggle}
+          onOpen={appWindow.openApp}
+          onClose={() => setAppsOpen(false)}
+        />
+      )}
 
       {/* Top-Left Destination Search / Active Route Card */}
       <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(260px,36vw,360px)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10">
@@ -904,7 +928,7 @@ export const NavigationScreen: React.FC = () => {
       {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
       <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
         {/* Native Android Head Unit Navigation App Handoff Strip */}
-        <div className={`pointer-events-auto shrink-0 ${searchOpen ? 'short:invisible' : ''}`}>
+        <div className={`pointer-events-auto shrink-0 flex items-stretch gap-1.5 ${searchOpen ? 'short:invisible' : ''}`}>
           <NavHandoffButtons
             yanosikUrl={yanosikUrl}
             wazeUrl={wazeUrl}
@@ -912,7 +936,22 @@ export const NavigationScreen: React.FC = () => {
             mapsLabel={t.home.maps}
             activeDestination={nav.activeMapDestination}
             variant="nav-bar"
+            openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
           />
+          <button
+            type="button"
+            onClick={() => setAppsOpen((v) => !v)}
+            aria-expanded={appsOpen}
+            aria-label={t.home.favoriteApps}
+            className="sync-press flex items-center justify-center w-11 rounded-xl border shadow-md"
+            style={{
+              backgroundColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
+              borderColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
+              color: appsOpen ? 'var(--sync-accent-ink)' : 'var(--sync-accent)',
+            }}
+          >
+            <LayoutGrid className="w-5 h-5" />
+          </button>
         </div>
 
         <div className="flex items-center gap-2 pointer-events-auto min-w-0">
