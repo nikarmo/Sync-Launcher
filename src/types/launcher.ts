@@ -288,7 +288,7 @@ export interface LauncherSettings {
   homeHidePhoneCard: boolean;
   /** Very low screens show either favourite contacts or app shortcuts on Home */
   homeQuickTile: 'contacts' | 'apps';
-  /** Open apps from Home in a floating window over the map instead of full screen */
+  /** Open apps from Home and the map in a floating window instead of full screen */
   homeAppsInWindow: boolean;
   resumeRadioAfterIgnition: boolean;
   /** How far above the limit still counts as fine */
