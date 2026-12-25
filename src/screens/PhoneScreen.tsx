@@ -47,7 +47,7 @@ const AccessPrompt: React.FC<{ text: string; action: string; onAllow: () => void
   onAllow,
 }) => (
   <div
-    className="flex-1 flex flex-col items-center justify-center gap-4 p-6 rounded-xl border text-center"
+    className="flex-1 flex flex-col items-center justify-center gap-4 low:gap-2 p-6 low:p-3 low:[&>svg]:hidden rounded-xl border text-center"
     style={{ backgroundColor: 'var(--sync-surface-subtle)', borderColor: 'var(--sync-border)' }}
   >
     <ShieldCheck className="w-9 h-9" style={{ color: 'var(--sync-accent)' }} />
@@ -492,7 +492,7 @@ export const PhoneScreen: React.FC = () => {
                 />
               ) : recents.length === 0 ? (
                 <div
-                  className="flex-1 flex flex-col items-center justify-center gap-3 p-6 rounded-xl border text-center"
+                  className="flex-1 flex flex-col items-center justify-center gap-3 low:gap-2 p-6 low:p-3 low:[&>svg]:hidden rounded-xl border text-center"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
@@ -688,7 +688,7 @@ export const PhoneScreen: React.FC = () => {
             <div className="flex flex-col gap-2.5 overflow-y-auto pr-1 flex-1">
               {devices.length === 0 ? (
                 <div
-                  className="flex-1 flex flex-col items-center justify-center gap-3 p-6 rounded-xl border text-center"
+                  className="flex-1 flex flex-col items-center justify-center gap-3 low:gap-2 p-6 low:p-3 low:[&>svg]:hidden rounded-xl border text-center"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
@@ -845,7 +845,7 @@ export const PhoneScreen: React.FC = () => {
                 />
               ) : filteredContacts.length === 0 ? (
                 <div
-                  className="flex-1 flex flex-col items-center justify-center gap-3 p-6 rounded-xl border text-center"
+                  className="flex-1 flex flex-col items-center justify-center gap-3 low:gap-2 p-6 low:p-3 low:[&>svg]:hidden rounded-xl border text-center"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
