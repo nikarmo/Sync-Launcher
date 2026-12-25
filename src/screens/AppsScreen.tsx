@@ -150,7 +150,7 @@ export const AppsScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative h-full w-full p-3 sm:p-4 flex flex-col gap-3 overflow-hidden">
+    <div className="relative h-full w-full p-3 sm:p-4 low:p-2 flex flex-col gap-3 low:gap-2 overflow-hidden">
       {/* Toolbar: Filter Tabs + Edit/Pin + Add App from List */}
       <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div
@@ -231,19 +231,19 @@ export const AppsScreen: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 low:gap-2">
             {filteredApps.map((app) => (
               <div
                 key={app.id}
-                className="sync-panel relative rounded-xl p-3 flex flex-col items-center justify-center gap-2 min-h-[112px]"
+                className="sync-panel relative rounded-xl p-3 low:p-1.5 flex flex-col items-center justify-center gap-2 min-h-[112px] low:min-h-[88px]"
               >
                 {editMode ? (
-                  <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                  <div className="absolute top-1.5 inset-x-1.5 flex items-center justify-between pointer-events-none">
                     <button
                       type="button"
                       onClick={() => togglePinApp(app.id)}
                       aria-label={app.pinnedToHome ? 'Unpin from Home' : 'Pin to Home'}
-                      className="sync-press flex items-center justify-center w-8 h-8 rounded-lg border"
+                      className="sync-press pointer-events-auto flex items-center justify-center w-8 h-8 rounded-lg border"
                       style={{
                         backgroundColor: app.pinnedToHome
                           ? 'var(--sync-accent)'
@@ -258,7 +258,7 @@ export const AppsScreen: React.FC = () => {
                       type="button"
                       onClick={() => removeApp(app.id)}
                       aria-label={`Remove ${app.name}`}
-                      className="sync-press flex items-center justify-center w-8 h-8 rounded-lg text-white"
+                      className="sync-press pointer-events-auto flex items-center justify-center w-8 h-8 rounded-lg text-white"
                       style={{ backgroundColor: 'var(--sync-danger)' }}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -267,10 +267,13 @@ export const AppsScreen: React.FC = () => {
                 ) : (
                   app.pinnedToHome && (
                     <span
-                      className="absolute top-2 right-2.5 text-xs font-semibold"
+                      role="img"
+                      aria-label={t.apps.pinned}
+                      title={t.apps.pinned}
+                      className="absolute top-2.5 right-2.5"
                       style={{ color: 'var(--sync-accent)' }}
                     >
-                      {t.apps.pinned}
+                      <Pin className="w-4 h-4" />
                     </span>
                   )
                 )}
@@ -278,7 +281,7 @@ export const AppsScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => (editMode ? togglePinApp(app.id) : launchAndroidApp(app))}
-                  className="sync-press w-full flex flex-col items-center justify-center gap-2 text-center"
+                  className="sync-press w-full flex flex-col items-center justify-center gap-2 low:gap-1 text-center"
                 >
                   {(() => {
                     const nativeIcon = getAppIconUrl(app.packageName);
@@ -286,11 +289,11 @@ export const AppsScreen: React.FC = () => {
                       <img
                         src={nativeIcon}
                         alt={app.name}
-                        className="w-12 h-12 rounded-xl object-contain shadow-sm"
+                        className="w-12 h-12 low:w-10 low:h-10 rounded-xl object-contain shadow-sm"
                       />
                     ) : (
                       <div
-                        className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-sm"
+                        className="w-12 h-12 low:w-10 low:h-10 rounded-xl flex items-center justify-center text-white shadow-sm"
                         style={{ backgroundColor: app.accentColor }}
                       >
                         {renderAppIcon(app.iconKey)}
@@ -305,7 +308,7 @@ export const AppsScreen: React.FC = () => {
                       {app.name}
                     </div>
                     <div
-                      className="text-xs font-medium truncate mt-0.5"
+                      className="text-xs font-medium truncate mt-0.5 low:hidden"
                       style={{ color: 'var(--sync-ink-subtle)' }}
                     >
                       {t.apps.categories[app.category]}

@@ -146,7 +146,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
   return (
     <div
-      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] overflow-y-auto"
+      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[50vh] overflow-y-auto"
       style={{
         backgroundColor: 'var(--sync-surface-raised)',
         borderColor: 'var(--sync-border-strong)',
@@ -336,7 +336,7 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
   return (
     <div
-      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] overflow-y-auto"
+      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[50vh] overflow-y-auto"
       style={{
         backgroundColor: 'var(--sync-surface-raised)',
         borderColor: 'var(--sync-border-strong)',
@@ -592,9 +592,9 @@ export const NavigationScreen: React.FC = () => {
               </button>
             </div>
 
-            <div className="px-3.5 py-2 flex flex-col gap-2">
+            <div className={`px-3.5 narrow:px-2.5 py-2 flex flex-col gap-2 ${searchOpen ? 'low:hidden' : ''}`}>
               <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                <div className="flex items-center gap-2.5 tabular-nums min-w-0">
+                <div className="flex items-center gap-2.5 narrow:gap-2 tabular-nums whitespace-nowrap min-w-0">
                   {durationMin != null && distanceMiles != null ? (
                     <>
                       <span className="font-bold" style={{ color: 'var(--sync-ink)' }}>
@@ -604,11 +604,11 @@ export const NavigationScreen: React.FC = () => {
                         {formatDistance(distanceMiles)}
                       </span>
                       {arrivalTime && (
-                        <span style={{ color: 'var(--sync-ink-muted)' }}>{t.nav.eta} {arrivalTime}</span>
+                        <span style={{ color: 'var(--sync-ink-muted)' }}><span className="narrow:hidden">{t.nav.eta} </span>{arrivalTime}</span>
                       )}
                     </>
                   ) : (
-                    <span style={{ color: 'var(--sync-ink-muted)' }}>
+                    <span className="whitespace-normal" style={{ color: 'var(--sync-ink-muted)' }}>
                       {routeError || t.nav.calculatingRoute}
                     </span>
                   )}
@@ -633,7 +633,7 @@ export const NavigationScreen: React.FC = () => {
                   onClick={() =>
                     nav.activeMapDestination && saveQuickPlace('home', nav.activeMapDestination)
                   }
-                  className="sync-press flex-1 flex items-center justify-center gap-1 min-h-[32px] px-2 rounded-lg border text-xs font-semibold"
+                  className="sync-press flex-auto min-w-0 flex items-center justify-center gap-1 min-h-[32px] px-2 narrow:px-1.5 rounded-lg border text-xs font-semibold"
                   style={{
                     backgroundColor: isSavedAsHome
                       ? 'var(--sync-accent-soft)'
@@ -656,7 +656,7 @@ export const NavigationScreen: React.FC = () => {
                   onClick={() =>
                     nav.activeMapDestination && saveQuickPlace('work', nav.activeMapDestination)
                   }
-                  className="sync-press flex-1 flex items-center justify-center gap-1 min-h-[32px] px-2 rounded-lg border text-xs font-semibold"
+                  className="sync-press flex-auto min-w-0 flex items-center justify-center gap-1 min-h-[32px] px-2 narrow:px-1.5 rounded-lg border text-xs font-semibold"
                   style={{
                     backgroundColor: isSavedAsWork
                       ? 'var(--sync-accent-soft)'
@@ -677,14 +677,16 @@ export const NavigationScreen: React.FC = () => {
               </div>
 
               {/* Direct Android App Handoff Row for Active Destination */}
-              <NavHandoffButtons
-                yanosikUrl={yanosikUrl}
-                wazeUrl={wazeUrl}
-                googleMapsUrl={googleMapsUrl}
-                mapsLabel={t.home.maps}
-                activeDestination={nav.activeMapDestination}
-                variant="route-card"
-              />
+              <div className="short:hidden">
+                <NavHandoffButtons
+                  yanosikUrl={yanosikUrl}
+                  wazeUrl={wazeUrl}
+                  googleMapsUrl={googleMapsUrl}
+                  mapsLabel={t.home.maps}
+                  activeDestination={nav.activeMapDestination}
+                  variant="route-card"
+                />
+              </div>
             </div>
           </div>
         ) : (
@@ -706,7 +708,7 @@ export const NavigationScreen: React.FC = () => {
               <span className="text-sm font-semibold truncate">{t.nav.searchDestination}</span>
             </button>
 
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className={`grid grid-cols-2 gap-1.5 ${searchOpen ? 'low:hidden' : ''}`}>
               <button
                 type="button"
                 onClick={() => handleQuickPlaceTap('home')}
@@ -914,7 +916,7 @@ export const NavigationScreen: React.FC = () => {
       {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
       <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
         {/* Native Android Head Unit Navigation App Handoff Strip */}
-        <div className="pointer-events-auto shrink-0">
+        <div className={`pointer-events-auto shrink-0 ${searchOpen ? 'short:invisible' : ''}`}>
           <NavHandoffButtons
             yanosikUrl={yanosikUrl}
             wazeUrl={wazeUrl}

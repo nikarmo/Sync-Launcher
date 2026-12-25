@@ -246,23 +246,23 @@ export const SettingsScreen: React.FC = () => {
   if (!section) {
     return (
       <div className="h-full w-full p-2.5 sm:p-3 overflow-y-auto">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 auto-rows-fr gap-2.5 sm:gap-3 min-h-full">
+        <div className="grid grid-cols-2 sm:grid-cols-3 sm:short:grid-cols-4 lg:grid-cols-4 auto-rows-fr gap-2.5 sm:gap-3 min-h-full">
           {tiles.map(({ id, title, subtitle }) => (
             <button
               key={id}
               type="button"
               onClick={() => setSection(id)}
-              className="sync-panel sync-press rounded-xl p-3.5 sm:p-4 flex flex-col items-center justify-center gap-3 text-center min-h-[8rem]"
+              className="sync-panel sync-press rounded-xl p-3.5 sm:p-4 low:p-2 flex flex-col items-center justify-center gap-3 low:gap-1.5 text-center min-h-[8rem] low:min-h-[7rem]"
             >
               <div
                 className="flex items-center justify-center"
                 style={{ color: isDark ? 'var(--sync-ink)' : 'var(--sync-accent)' }}
               >
-                <SyncMy20SettingsTileIcon id={id} className="w-12 h-12" />
+                <SyncMy20SettingsTileIcon id={id} className="w-12 h-12 low:w-8 low:h-8" />
               </div>
               <div>
                 <div
-                  className="font-display text-sm sm:text-base font-bold"
+                  className="font-display text-sm sm:text-base low:text-sm font-bold"
                   style={{ color: 'var(--sync-ink)' }}
                 >
                   {title}
@@ -282,7 +282,7 @@ export const SettingsScreen: React.FC = () => {
   }
 
   return (
-    <div className="h-full w-full p-3 sm:p-4 flex flex-col gap-3 overflow-hidden">
+    <div className="h-full w-full p-3 sm:p-4 low:p-2 flex flex-col gap-3 low:gap-2 overflow-hidden">
       <div className="flex items-center justify-between gap-3 shrink-0">
         <button
           type="button"
@@ -306,7 +306,7 @@ export const SettingsScreen: React.FC = () => {
         <div className="w-24 hidden sm:block" />
       </div>
 
-      <section className="sync-panel flex-1 rounded-xl p-4 sm:p-6 overflow-y-auto">
+      <section className="sync-panel flex-1 rounded-xl p-4 sm:p-6 low:p-3 overflow-y-auto">
         {section === 'display' && (
           <div className="max-w-2xl mx-auto flex flex-col gap-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

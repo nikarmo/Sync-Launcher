@@ -193,7 +193,7 @@ export const HomeScreen: React.FC = () => {
     }
     window.addEventListener('resize', updateSize);
     return () => window.removeEventListener('resize', updateSize);
-  }, [expandedAudioArt, audioSource, settings.uiScale, isLowScreen]);
+  }, [expandedAudioArt, audioSource, settings.uiScale, isLowScreen, nothingPlaying]);
 
   const originCenter = nav.gpsCoords
     ? { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon }

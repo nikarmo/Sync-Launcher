@@ -134,11 +134,11 @@ export const AppModuleModal: React.FC = () => {
 
   return (
     <div
-      className="absolute inset-0 z-20 flex flex-col p-3 sm:p-4 overflow-hidden"
+      className="absolute inset-0 z-20 flex flex-col p-3 sm:p-4 low:p-2 overflow-hidden"
       style={{ backgroundColor: 'var(--sync-canvas)' }}
     >
       {/* Module Header */}
-      <div className="flex items-center justify-between gap-3 mb-3 shrink-0">
+      <div className="flex items-center justify-between gap-3 mb-3 low:mb-2 shrink-0">
         <button
           type="button"
           onClick={() => setActiveAppModal(null)}
@@ -164,7 +164,7 @@ export const AppModuleModal: React.FC = () => {
       </div>
 
       {/* Module Body */}
-      <div className="sync-panel flex-1 rounded-xl p-4 sm:p-5 overflow-y-auto">
+      <div className="sync-panel flex-1 rounded-xl p-4 sm:p-5 low:p-2.5 overflow-y-auto">
         {activeAppModal === 'obd2' && (
           <div className="h-full flex flex-col justify-between gap-5">
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -693,7 +693,7 @@ export const AppModuleModal: React.FC = () => {
         )}
 
         {activeAppModal === 'calculator' && (
-          <div className="max-w-lg mx-auto flex flex-col gap-4 py-2">
+          <div className="max-w-lg mx-auto flex flex-col gap-4 low:gap-3 py-2 low:py-0">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                 {t.modals.calc.distance} ({isMetric ? 'km' : 'mi'})
@@ -742,7 +742,7 @@ export const AppModuleModal: React.FC = () => {
             </div>
 
             <div
-              className="grid grid-cols-2 gap-4 p-5 rounded-xl border"
+              className="grid grid-cols-2 gap-4 p-5 low:p-3 rounded-xl border"
               style={{
                 backgroundColor: 'var(--sync-surface-subtle)',
                 borderColor: 'var(--sync-border)',
