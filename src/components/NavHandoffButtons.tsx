@@ -8,7 +8,7 @@ interface NavHandoffButtonsProps {
   googleMapsUrl: string;
   mapsLabel: string;
   activeDestination: MapDestination | null;
-  variant: 'home' | 'nav-bar' | 'route-card';
+  variant: 'home' | 'nav-bar';
 }
 
 const YanosikIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
@@ -82,7 +82,6 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
   activeDestination,
   variant,
 }) => {
-  const isRouteCard = variant === 'route-card';
   const isHome = variant === 'home';
 
   const items: Array<{
@@ -116,42 +115,6 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
       Icon: GoogleMapsIcon,
     },
   ];
-
-  if (isRouteCard) {
-    return (
-      <div
-        className="grid grid-cols-3 pt-1.5 border-t"
-        style={{ borderColor: 'var(--sync-border)' }}
-      >
-        {items.map(({ id, label, href, Icon, onClick }, idx) => {
-          const radiusClass =
-            idx === 0
-              ? 'rounded-l-lg'
-              : idx === items.length - 1
-                ? 'rounded-r-lg -ml-px'
-                : 'rounded-none -ml-px';
-          return (
-            <a
-              key={id}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onClick}
-              className={`sync-press flex items-center justify-center gap-1.5 min-h-[38px] px-2 border text-xs font-semibold whitespace-nowrap ${radiusClass}`}
-              style={{
-                backgroundColor: 'var(--sync-surface-subtle)',
-                borderColor: 'var(--sync-border)',
-                color: 'var(--sync-ink)',
-              }}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{label}</span>
-            </a>
-          );
-        })}
-      </div>
-    );
-  }
 
   // Unified OEM floating segmented strip for Home mini-map & Navigation map bar
   const heightClass = isHome ? 'min-h-[2.5rem] px-2.5 text-xs' : 'min-h-[44px] px-3 text-xs sm:text-sm';

@@ -570,7 +570,7 @@ export const NavigationScreen: React.FC = () => {
             }}
           >
             <div
-              className="flex items-center gap-2.5 px-3.5 py-2.5 text-white"
+              className="sync-my20-header flex items-center gap-2.5 px-3.5 py-2.5 text-white"
               style={{ backgroundColor: 'var(--sync-accent)' }}
             >
               <CornerUpRight className="w-6 h-6 shrink-0" />
@@ -674,18 +674,6 @@ export const NavigationScreen: React.FC = () => {
                     {isSavedAsWork ? t.nav.savedAsWork : t.nav.saveAsWork}
                   </span>
                 </button>
-              </div>
-
-              {/* Direct Android App Handoff Row for Active Destination */}
-              <div className="short:hidden">
-                <NavHandoffButtons
-                  yanosikUrl={yanosikUrl}
-                  wazeUrl={wazeUrl}
-                  googleMapsUrl={googleMapsUrl}
-                  mapsLabel={t.home.maps}
-                  activeDestination={nav.activeMapDestination}
-                  variant="route-card"
-                />
               </div>
             </div>
           </div>

@@ -121,7 +121,7 @@ export const PhoneScreen: React.FC = () => {
   return (
     <div className="h-full w-full p-2.5 sm:p-3 flex flex-col sm:flex-row gap-2.5 sm:gap-3 overflow-hidden">
       {/* Left Rail */}
-      <aside className="sync-panel sm:w-[clamp(9.75rem,15.5vw,10.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto">
+      <aside className="sync-panel sync-my20-list sm:w-[clamp(9.75rem,15.5vw,10.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto">
         {tabs.map(({ id, label, Icon }) => {
           const active = subTab === id && !activeCall;
           return (
@@ -388,7 +388,7 @@ export const PhoneScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="md:col-span-7 grid grid-cols-3 gap-2 max-w-md w-full mx-auto">
+            <div className="md:col-span-7 md:self-stretch md:auto-rows-fr grid grid-cols-3 gap-2 max-w-md md:max-w-xl w-full mx-auto">
               {DIAL_KEYS.map(({ digit, letters }) => (
                 <button
                   key={digit}

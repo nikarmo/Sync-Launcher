@@ -227,7 +227,7 @@ export const AppModuleModal: React.FC = () => {
                 max={100}
                 value={throttle}
                 onChange={(e) => setThrottle(Number(e.target.value))}
-                className="flex-1 min-w-[180px] accent-[#105dab]"
+                className="flex-1 min-w-[180px] accent-[var(--sync-accent)]"
               />
               <span className="font-mono-tabular text-sm font-bold w-12 text-right" style={{ color: 'var(--sync-accent)' }}>
                 {throttle}%
@@ -270,7 +270,7 @@ export const AppModuleModal: React.FC = () => {
                       value={dspBands[idx]}
                       onChange={(e) => setDspBand(idx, Number(e.target.value))}
                       aria-label={`${freq} Hz`}
-                      className="w-32 -rotate-90 accent-[#105dab]"
+                      className="w-32 -rotate-90 accent-[var(--sync-accent)]"
                     />
                   </div>
                   <span className="font-mono-tabular text-xs font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
