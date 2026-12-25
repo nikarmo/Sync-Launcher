@@ -1,58 +1,192 @@
 import React from 'react';
-import { Info } from 'lucide-react';
+import { Fan, Info } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+
+/** Temperature range shown on the cold-to-warm scale under each zone. */
+const SCALE_MIN_C = 16;
+const SCALE_MAX_C = 28;
+
+const ZoneReadout: React.FC<{ label: string; celsius?: number; metric: boolean; dimmed: boolean }> = ({
+  label,
+  celsius,
+  metric,
+  dimmed,
+}) => {
+  const known = celsius !== undefined;
+  const value = !known
+    ? '—'
+    : metric
+      ? `${Number(celsius.toFixed(1))}`
+      : `${Math.round((celsius * 9) / 5 + 32)}`;
+  const position = known
+    ? Math.max(0, Math.min(1, (celsius - SCALE_MIN_C) / (SCALE_MAX_C - SCALE_MIN_C))) * 100
+    : 0;
+
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 low:gap-2 px-3 min-w-0">
+      <span
+        className="text-sm font-semibold truncate max-w-full"
+        style={{ color: 'var(--sync-ink-muted)' }}
+      >
+        {label}
+      </span>
+      <div
+        className="font-display text-[clamp(3rem,8.5vw,6.5rem)] leading-none font-medium tabular-nums whitespace-nowrap"
+        style={{
+          color: known ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)',
+          opacity: dimmed ? 0.45 : 1,
+        }}
+      >
+        {value}
+        {known && <span className="align-top text-[0.5em] leading-none">°</span>}
+      </div>
+      {known && (
+        <div
+          className="relative w-full max-w-[9rem] h-1 rounded-full"
+          style={{
+            background: 'linear-gradient(90deg, var(--sync-cool), var(--sync-heat))',
+            opacity: dimmed ? 0.35 : 1,
+          }}
+        >
+          <span
+            className="absolute top-1/2 w-3 h-3 rounded-full border-2 -translate-x-1/2 -translate-y-1/2"
+            style={{
+              left: `${position}%`,
+              backgroundColor: 'var(--sync-ink)',
+              borderColor: 'var(--sync-surface)',
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
 
 /** What the car reports over CAN. No controls: the launcher cannot send climate commands. */
 export const CarClimateView: React.FC = () => {
   const { carClimate, settings, t } = useLauncher();
 
-  const temp = (celsius?: number) => {
-    if (celsius === undefined) return '—';
-    return settings.units === 'metric'
-      ? `${Number(celsius.toFixed(1))}°`
-      : `${Math.round((celsius * 9) / 5 + 32)}°`;
-  };
-  const onOff = (value?: boolean) =>
-    value === undefined ? '—' : value ? t.common.on : t.common.off;
+  if (!carClimate) {
+    return (
+      <div className="h-full w-full p-2.5 sm:p-3">
+        <section className="sync-panel h-full rounded-xl p-4 flex flex-col items-center justify-center gap-4 text-center">
+          <Fan className="w-14 h-14" strokeWidth={1.4} style={{ color: 'var(--sync-ink-subtle)' }} />
+          <p className="text-base font-semibold max-w-md" style={{ color: 'var(--sync-ink-muted)' }}>
+            {t.climate.noCarData}
+          </p>
+        </section>
+      </div>
+    );
+  }
 
-  const tiles = [
-    { label: t.climate.driverZone, value: temp(carClimate?.driverTempC) },
-    { label: t.climate.passengerZone, value: temp(carClimate?.passengerTempC) },
-    { label: t.climate.fan, value: carClimate?.fanSpeed?.toString() ?? '—' },
-    { label: t.climate.power, value: onOff(carClimate?.power) },
-    { label: 'A/C', value: onOff(carClimate?.ac) },
-    { label: 'DUAL', value: onOff(carClimate?.dual) },
+  const { driverTempC, passengerTempC, fanSpeed, power, ac, dual } = carClimate;
+  const metric = settings.units === 'metric';
+  const isOff = power === false;
+  const fanLevel = isOff ? 0 : (fanSpeed ?? 0);
+  const fanSteps = Math.max(7, fanSpeed ?? 0);
+
+  const indicators = [
+    { label: t.climate.power, value: power },
+    { label: 'A/C', value: ac },
+    { label: 'DUAL', value: dual },
   ];
 
   return (
-    <div className="h-full w-full p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 overflow-y-auto">
-      <div className="flex-1 grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 min-h-0">
-        {tiles.map(({ label, value }) => (
-          <section
-            key={label}
-            className="sync-panel rounded-xl p-3 flex flex-col items-center justify-center gap-2 min-w-0"
+    <div className="h-full w-full p-2.5 sm:p-3 flex flex-col gap-2 overflow-hidden">
+      <section className="sync-panel flex-1 min-h-0 rounded-xl flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 grid grid-cols-[1fr_1.15fr_1fr] py-3 low:py-1">
+          <ZoneReadout
+            label={t.climate.driverZone}
+            celsius={driverTempC}
+            metric={metric}
+            dimmed={isOff}
+          />
+
+          <div
+            className="flex flex-col items-center justify-center gap-4 low:gap-2 px-4 border-x min-w-0"
+            style={{ borderColor: 'var(--sync-border)' }}
           >
-            <span
-              className="text-sm font-semibold truncate max-w-full"
-              style={{ color: 'var(--sync-ink-muted)' }}
-            >
-              {label}
+            <span className="text-sm font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+              {t.climate.fan}
             </span>
-            <span
-              className="font-display text-4xl font-bold tabular-nums"
-              style={{ color: value === '—' ? 'var(--sync-ink-subtle)' : 'var(--sync-ink)' }}
+            <div className="flex items-center gap-3">
+              <Fan
+                className="w-12 h-12 low:w-8 low:h-8 shrink-0"
+                strokeWidth={1.5}
+                style={{ color: fanLevel > 0 ? 'var(--sync-accent)' : 'var(--sync-ink-subtle)' }}
+              />
+              <span
+                className="font-display text-4xl low:text-3xl leading-none font-semibold tabular-nums"
+                style={{ color: fanLevel > 0 ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
+              >
+                {isOff ? t.common.off : (fanSpeed ?? '—')}
+              </span>
+            </div>
+            <div className="flex items-end gap-1.5 w-full max-w-[15rem] h-12 low:h-8" aria-hidden="true">
+              {Array.from({ length: fanSteps }, (_, i) => {
+                const lit = i < fanLevel;
+                return (
+                  <span
+                    key={i}
+                    className="flex-1"
+                    style={{
+                      height: `${30 + (70 * (i + 1)) / fanSteps}%`,
+                      background: lit ? 'var(--sync-accent)' : 'var(--sync-progress-track)',
+                      opacity: lit ? 1 : 0.45,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          <ZoneReadout
+            label={t.climate.passengerZone}
+            celsius={passengerTempC}
+            metric={metric}
+            dimmed={isOff}
+          />
+        </div>
+
+        {/* Status lamps: a lit bar under the label means on, as on the Sync 3.4 climate buttons */}
+        <div
+          className="grid grid-cols-3 border-t shrink-0"
+          style={{ borderColor: 'var(--sync-border)' }}
+        >
+          {indicators.map(({ label, value }, i) => (
+            <div
+              key={label}
+              className={`flex flex-col items-center justify-center gap-2 low:gap-1.5 py-3 low:py-2 ${i > 0 ? 'border-l' : ''}`}
+              style={{ borderColor: 'var(--sync-border)' }}
             >
-              {value}
-            </span>
-          </section>
-        ))}
-      </div>
+              <span
+                className="text-base font-bold"
+                style={{ color: value ? 'var(--sync-ink)' : 'var(--sync-ink-muted)' }}
+              >
+                {label}
+                <span className="font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {' · '}
+                  {value === undefined ? '—' : value ? t.common.on : t.common.off}
+                </span>
+              </span>
+              <span
+                className="w-16 h-1"
+                style={{
+                  background: value ? 'var(--sync-accent)' : 'var(--sync-progress-track)',
+                  opacity: value ? 1 : 0.45,
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
       <p
-        className="flex items-center gap-2 px-1 text-sm shrink-0"
+        className="flex items-center gap-2 px-1 text-xs shrink-0"
         style={{ color: 'var(--sync-ink-muted)' }}
       >
         <Info className="w-4 h-4 shrink-0" />
-        <span>{carClimate ? t.climate.viewOnly : t.climate.noCarData}</span>
+        <span>{t.climate.viewOnly}</span>
       </p>
     </div>
   );
