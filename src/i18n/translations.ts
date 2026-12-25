@@ -278,6 +278,8 @@ export interface TranslationBundle {
   };
   // Navigation Screen
   nav: {
+    showAppWindow: string;
+    fullMap: string;
     searchPlaceholder: string;
     searchingPlaces: string;
     noCoordinatesErr: string;
@@ -845,6 +847,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       refresh: 'Odśwież',
     },
     nav: {
+      showAppWindow: 'Pokaż okienko',
+      fullMap: 'Cała mapa',
       searchPlaceholder: 'Szukaj adresu, miasta lub miejsca...',
       searchingPlaces: 'Szukam w Google Places...',
       noCoordinatesErr: 'Wybrane miejsce nie posiada współrzędnych na mapie.',
@@ -1435,6 +1439,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       refresh: 'Refresh',
     },
     nav: {
+      showAppWindow: 'Show window',
+      fullMap: 'Full map',
       searchPlaceholder: 'Search address, city, or place...',
       searchingPlaces: 'Searching Google Places...',
       noCoordinatesErr: 'Selected place does not have map coordinates.',

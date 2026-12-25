@@ -10,7 +10,9 @@ import {
   LayoutGrid,
   Loader2,
   MapPin,
+  Maximize2,
   Minus,
+  PictureInPicture2,
   Plus,
   RotateCcw,
   Search,
@@ -23,11 +25,13 @@ import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import { SyncMapView } from '../components/SyncMapView';
 import { NavHandoffButtons } from '../components/NavHandoffButtons';
+import { AppShortcutIcon } from '../components/AppShortcutIcon';
 import { AppWindowNotice } from '../components/AppWindowNotice';
 import { FavoriteAppsPopup } from '../components/FavoriteAppsPopup';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { useAppWindow } from '../hooks/useAppWindow';
+import { useSplitForAppWindow } from '../hooks/useSplitForAppWindow';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
 import { useOsmSearch } from '../hooks/useOsmSearch';
 import { MapDestination } from '../types/launcher';
@@ -487,6 +491,7 @@ export const NavigationScreen: React.FC = () => {
     formatDistance,
     settings,
     updateSettings,
+    apps,
     lang,
     t,
   } = useLauncher();
@@ -496,7 +501,10 @@ export const NavigationScreen: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [appsOpen, setAppsOpen] = useState<boolean>(false);
   const windowAreaRef = useRef<HTMLDivElement>(null);
-  const appWindow = useAppWindow(windowAreaRef);
+  const splitWindow = useSplitForAppWindow();
+  const appWindow = useAppWindow(windowAreaRef, splitWindow.open);
+  const split = splitWindow.packageName !== null;
+  const splitApp = apps.find((app) => app.packageName === splitWindow.packageName);
   const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);
   const [query, setQuery] = useState<string>('');
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -564,479 +572,522 @@ export const NavigationScreen: React.FC = () => {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      <SyncMapView onRouteError={setRouteError} />
+      {/* The map with all its controls; it moves to the left half while an app window is open */}
+      <div className={`relative h-full overflow-hidden ${split ? 'w-1/2' : 'w-full'}`}>
+        <SyncMapView onRouteError={setRouteError} />
 
-      {/* Where floating app windows open: the right side, so the map and route stay visible */}
-      <div
-        ref={windowAreaRef}
-        aria-hidden="true"
-        className="absolute top-2.5 right-2.5 bottom-[4rem] low:bottom-2.5 w-[48%] pointer-events-none"
-      />
-      <AppWindowNotice />
-      {appsOpen && (
-        <FavoriteAppsPopup
-          windowsAvailable={appWindow.available}
-          windowsEnabled={appWindow.enabled}
-          onToggleWindows={appWindow.toggle}
-          onOpen={appWindow.openApp}
-          onClose={() => setAppsOpen(false)}
-        />
-      )}
+        <AppWindowNotice />
+        {appsOpen && (
+          <FavoriteAppsPopup
+            windowsAvailable={appWindow.available}
+            windowsEnabled={appWindow.enabled}
+            onToggleWindows={appWindow.toggle}
+            onOpen={appWindow.openApp}
+            onClose={() => setAppsOpen(false)}
+          />
+        )}
 
-      {/* Top-Left Destination Search / Active Route Card */}
-      <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(260px,36vw,360px)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10">
-        {nav.activeMapDestination ? (
-          <div
-            className="rounded-xl overflow-hidden shadow-lg border"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: 'var(--sync-border-strong)',
-            }}
-          >
+        {/* Top-Left Destination Search / Active Route Card */}
+        <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(260px,36vw,360px)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10">
+          {nav.activeMapDestination ? (
             <div
-              className="sync-my20-header flex items-center gap-2.5 px-3.5 py-2.5 text-white"
-              style={{ backgroundColor: 'var(--sync-accent)' }}
-            >
-              <CornerUpRight className="w-6 h-6 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-medium opacity-90 truncate">
-                  {nav.activeMapDestination.address || t.nav.activeRouteFallback}
-                </div>
-                <div className="text-sm sm:text-base font-bold truncate">
-                  {nav.activeMapDestination.name}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSearchOpen((s) => !s)}
-                aria-label={t.nav.searchDestination}
-                className="sync-press flex items-center justify-center w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 shrink-0"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className={`px-3.5 narrow:px-2.5 py-2 flex flex-col gap-2 ${searchOpen ? 'low:hidden' : ''}`}>
-              <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                <div className="flex items-center gap-2.5 narrow:gap-2 tabular-nums whitespace-nowrap min-w-0">
-                  {durationMin != null && distanceMiles != null ? (
-                    <>
-                      <span className="font-bold" style={{ color: 'var(--sync-ink)' }}>
-                        {durationMin} min
-                      </span>
-                      <span style={{ color: 'var(--sync-ink-muted)' }}>
-                        {formatDistance(distanceMiles)}
-                      </span>
-                      {arrivalTime && (
-                        <span style={{ color: 'var(--sync-ink-muted)' }}><span className="narrow:hidden">{t.nav.eta} </span>{arrivalTime}</span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="whitespace-normal" style={{ color: 'var(--sync-ink-muted)' }}>
-                      {routeError || t.nav.calculatingRoute}
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRouteError(null);
-                    cancelRoute();
-                  }}
-                  className="sync-press px-2.5 min-h-[34px] rounded-lg text-xs font-semibold text-white shrink-0"
-                  style={{ backgroundColor: 'var(--sync-danger)' }}
-                >
-                  {t.nav.end}
-                </button>
-              </div>
-
-              {/* Save active destination as Home / Work */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    nav.activeMapDestination && saveQuickPlace('home', nav.activeMapDestination)
-                  }
-                  className="sync-press flex-auto min-w-0 flex items-center justify-center gap-1 min-h-[32px] px-2 narrow:px-1.5 rounded-lg border text-xs font-semibold"
-                  style={{
-                    backgroundColor: isSavedAsHome
-                      ? 'var(--sync-accent-soft)'
-                      : 'var(--sync-surface-subtle)',
-                    borderColor: isSavedAsHome ? 'var(--sync-accent)' : 'var(--sync-border)',
-                    color: isSavedAsHome ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
-                  }}
-                >
-                  {isSavedAsHome ? (
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    <Home className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span className="truncate">
-                    {isSavedAsHome ? t.nav.savedAsHome : t.nav.saveAsHome}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    nav.activeMapDestination && saveQuickPlace('work', nav.activeMapDestination)
-                  }
-                  className="sync-press flex-auto min-w-0 flex items-center justify-center gap-1 min-h-[32px] px-2 narrow:px-1.5 rounded-lg border text-xs font-semibold"
-                  style={{
-                    backgroundColor: isSavedAsWork
-                      ? 'var(--sync-accent-soft)'
-                      : 'var(--sync-surface-subtle)',
-                    borderColor: isSavedAsWork ? 'var(--sync-accent)' : 'var(--sync-border)',
-                    color: isSavedAsWork ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
-                  }}
-                >
-                  {isSavedAsWork ? (
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    <Briefcase className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span className="truncate">
-                    {isSavedAsWork ? t.nav.savedAsWork : t.nav.saveAsWork}
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setAssignSlot(null);
-                setSearchOpen((s) => !s);
-              }}
-              className="sync-press flex items-center gap-2.5 px-3.5 min-h-[46px] rounded-xl border shadow-md text-left"
+              className="rounded-xl overflow-hidden shadow-lg border"
               style={{
                 backgroundColor: 'var(--sync-surface-raised)',
                 borderColor: 'var(--sync-border-strong)',
-                color: 'var(--sync-ink)',
               }}
             >
-              <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-              <span className="text-sm font-semibold truncate">{t.nav.searchDestination}</span>
-            </button>
-
-            <div className={`grid grid-cols-2 gap-1.5 ${searchOpen ? 'low:hidden' : ''}`}>
-              <button
-                type="button"
-                onClick={() => handleQuickPlaceTap('home')}
-                className="sync-press flex items-center gap-2 px-3 min-h-[40px] rounded-xl border shadow-sm text-left min-w-0"
-                style={{
-                  backgroundColor: 'var(--sync-surface-raised)',
-                  borderColor: settings.savedPlaces.home
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-border-strong)',
-                }}
+              <div
+                className="sync-my20-header flex items-center gap-2.5 px-3.5 py-2.5 text-white"
+                style={{ backgroundColor: 'var(--sync-accent)' }}
               >
-                <Home className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-                <div className="min-w-0">
-                  <div
-                    className="text-xs font-bold truncate"
-                    style={{ color: 'var(--sync-ink)' }}
-                  >
-                    {settings.savedPlaces.home ? t.nav.homePlace : t.nav.setHome}
+                <CornerUpRight className="w-6 h-6 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium opacity-90 truncate">
+                    {nav.activeMapDestination.address || t.nav.activeRouteFallback}
                   </div>
-                  {settings.savedPlaces.home && (
-                    <div
-                      className="text-xs truncate"
-                      style={{ color: 'var(--sync-ink-muted)' }}
-                    >
-                      {settings.savedPlaces.home.name}
-                    </div>
-                  )}
+                  <div className="text-sm sm:text-base font-bold truncate">
+                    {nav.activeMapDestination.name}
+                  </div>
                 </div>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen((s) => !s)}
+                  aria-label={t.nav.searchDestination}
+                  className="sync-press flex items-center justify-center w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 shrink-0"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => handleQuickPlaceTap('work')}
-                className="sync-press flex items-center gap-2 px-3 min-h-[40px] rounded-xl border shadow-sm text-left min-w-0"
-                style={{
-                  backgroundColor: 'var(--sync-surface-raised)',
-                  borderColor: settings.savedPlaces.work
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-border-strong)',
-                }}
-              >
-                <Briefcase className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-                <div className="min-w-0">
-                  <div
-                    className="text-xs font-bold truncate"
-                    style={{ color: 'var(--sync-ink)' }}
-                  >
-                    {settings.savedPlaces.work ? t.nav.workPlace : t.nav.setWork}
+              <div className={`px-3.5 narrow:px-2.5 py-2 flex flex-col gap-2 ${searchOpen ? 'low:hidden' : ''}`}>
+                <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                  <div className="flex items-center gap-2.5 narrow:gap-2 tabular-nums whitespace-nowrap min-w-0">
+                    {durationMin != null && distanceMiles != null ? (
+                      <>
+                        <span className="font-bold" style={{ color: 'var(--sync-ink)' }}>
+                          {durationMin} min
+                        </span>
+                        <span style={{ color: 'var(--sync-ink-muted)' }}>
+                          {formatDistance(distanceMiles)}
+                        </span>
+                        {arrivalTime && (
+                          <span style={{ color: 'var(--sync-ink-muted)' }}><span className="narrow:hidden">{t.nav.eta} </span>{arrivalTime}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="whitespace-normal" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {routeError || t.nav.calculatingRoute}
+                      </span>
+                    )}
                   </div>
-                  {settings.savedPlaces.work && (
-                    <div
-                      className="text-xs truncate"
-                      style={{ color: 'var(--sync-ink-muted)' }}
-                    >
-                      {settings.savedPlaces.work.name}
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRouteError(null);
+                      cancelRoute();
+                    }}
+                    className="sync-press px-2.5 min-h-[34px] rounded-lg text-xs font-semibold text-white shrink-0"
+                    style={{ backgroundColor: 'var(--sync-danger)' }}
+                  >
+                    {t.nav.end}
+                  </button>
                 </div>
-              </button>
+
+                {/* Save active destination as Home / Work */}
+                <div className={`flex items-center gap-1.5 ${split ? 'short:hidden' : ''}`}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      nav.activeMapDestination && saveQuickPlace('home', nav.activeMapDestination)
+                    }
+                    className="sync-press flex-auto min-w-0 flex items-center justify-center gap-1 min-h-[32px] px-2 narrow:px-1.5 rounded-lg border text-xs font-semibold"
+                    style={{
+                      backgroundColor: isSavedAsHome
+                        ? 'var(--sync-accent-soft)'
+                        : 'var(--sync-surface-subtle)',
+                      borderColor: isSavedAsHome ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: isSavedAsHome ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
+                    }}
+                  >
+                    {isSavedAsHome ? (
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <Home className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {isSavedAsHome ? t.nav.savedAsHome : t.nav.saveAsHome}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      nav.activeMapDestination && saveQuickPlace('work', nav.activeMapDestination)
+                    }
+                    className="sync-press flex-auto min-w-0 flex items-center justify-center gap-1 min-h-[32px] px-2 narrow:px-1.5 rounded-lg border text-xs font-semibold"
+                    style={{
+                      backgroundColor: isSavedAsWork
+                        ? 'var(--sync-accent-soft)'
+                        : 'var(--sync-surface-subtle)',
+                      borderColor: isSavedAsWork ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: isSavedAsWork ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
+                    }}
+                  >
+                    {isSavedAsWork ? (
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <Briefcase className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {isSavedAsWork ? t.nav.savedAsWork : t.nav.saveAsWork}
+                    </span>
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAssignSlot(null);
+                  setSearchOpen((s) => !s);
+                }}
+                className="sync-press flex items-center gap-2.5 px-3.5 min-h-[46px] rounded-xl border shadow-md text-left"
+                style={{
+                  backgroundColor: 'var(--sync-surface-raised)',
+                  borderColor: 'var(--sync-border-strong)',
+                  color: 'var(--sync-ink)',
+                }}
+              >
+                <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                <span className="text-sm font-semibold truncate">{t.nav.searchDestination}</span>
+              </button>
 
-        {searchOpen && settings.mapProvider === 'osm' && (
-          <OsmSearchDrawer
-            query={query}
-            onQueryChange={setQuery}
-            onClose={() => {
-              setSearchOpen(false);
-              setAssignSlot(null);
-            }}
-            biasLat={originCenter.lat}
-            biasLng={originCenter.lng}
-            assignSlot={assignSlot}
-            onAssignComplete={() => setAssignSlot(null)}
-          />
-        )}
+              <div className={`grid grid-cols-2 gap-1.5 ${searchOpen ? 'low:hidden' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() => handleQuickPlaceTap('home')}
+                  className="sync-press flex items-center gap-2 px-3 min-h-[40px] rounded-xl border shadow-sm text-left min-w-0"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-raised)',
+                    borderColor: settings.savedPlaces.home
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border-strong)',
+                  }}
+                >
+                  <Home className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <div className="min-w-0">
+                    <div
+                      className="text-xs font-bold truncate"
+                      style={{ color: 'var(--sync-ink)' }}
+                    >
+                      {settings.savedPlaces.home ? t.nav.homePlace : t.nav.setHome}
+                    </div>
+                    {settings.savedPlaces.home && (
+                      <div
+                        className="text-xs truncate"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {settings.savedPlaces.home.name}
+                      </div>
+                    )}
+                  </div>
+                </button>
 
-        {searchOpen && settings.mapProvider === 'google' && GOOGLE_MAPS_API_KEY && !isGmpQuotaExceeded() && (
-          <PlacesSearchDrawer
-            query={query}
-            onQueryChange={setQuery}
-            onClose={() => {
-              setSearchOpen(false);
-              setAssignSlot(null);
-            }}
-            biasLat={originCenter.lat}
-            biasLng={originCenter.lng}
-            assignSlot={assignSlot}
-            onAssignComplete={() => setAssignSlot(null)}
-          />
-        )}
-      </div>
+                <button
+                  type="button"
+                  onClick={() => handleQuickPlaceTap('work')}
+                  className="sync-press flex items-center gap-2 px-3 min-h-[40px] rounded-xl border shadow-sm text-left min-w-0"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-raised)',
+                    borderColor: settings.savedPlaces.work
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border-strong)',
+                  }}
+                >
+                  <Briefcase className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <div className="min-w-0">
+                    <div
+                      className="text-xs font-bold truncate"
+                      style={{ color: 'var(--sync-ink)' }}
+                    >
+                      {settings.savedPlaces.work ? t.nav.workPlace : t.nav.setWork}
+                    </div>
+                    {settings.savedPlaces.work && (
+                      <div
+                        className="text-xs truncate"
+                        style={{ color: 'var(--sync-ink-muted)' }}
+                      >
+                        {settings.savedPlaces.work.name}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
 
-      {/* Right-Side Sync 3 Map Controls Stack */}
-      <div className="absolute top-2.5 right-2.5 flex flex-col [@media(max-height:540px)]:flex-row-reverse gap-1.5 z-10">
-        <div className="flex flex-col gap-1.5">
-        {GOOGLE_MAPS_API_KEY && (
-        <button
-          type="button"
-          onClick={() =>
-            updateSettings({
-              mapProvider: settings.mapProvider === 'osm' ? 'google' : 'osm',
-            })
-          }
-          title={t.settings.mapProviderTitle}
-          className="sync-press flex flex-col items-center justify-center w-14 h-12 rounded-xl border shadow-md"
-          style={{
-            backgroundColor: 'var(--sync-surface-raised)',
-            borderColor: 'var(--sync-border-strong)',
-            color: 'var(--sync-ink)',
-          }}
-        >
-          <Layers className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-          <span className="text-xs font-bold mt-0.5 whitespace-nowrap">
-            {settings.mapProvider === 'osm' ? 'OSM' : 'Google'}
-          </span>
-        </button>
-        )}
+          {searchOpen && settings.mapProvider === 'osm' && (
+            <OsmSearchDrawer
+              query={query}
+              onQueryChange={setQuery}
+              onClose={() => {
+                setSearchOpen(false);
+                setAssignSlot(null);
+              }}
+              biasLat={originCenter.lat}
+              biasLng={originCenter.lng}
+              assignSlot={assignSlot}
+              onAssignComplete={() => setAssignSlot(null)}
+            />
+          )}
 
-        <button
-          type="button"
-          onClick={cycleViewMode}
-          className="sync-press flex flex-col items-center justify-center w-14 h-12 rounded-xl border shadow-md"
-          style={{
-            backgroundColor: 'var(--sync-surface-raised)',
-            borderColor: 'var(--sync-border-strong)',
-            color: 'var(--sync-ink)',
-          }}
-        >
-          <Compass className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-          <span className="text-xs font-bold mt-0.5 whitespace-nowrap">{viewModeLabel}</span>
-        </button>
+          {searchOpen && settings.mapProvider === 'google' && GOOGLE_MAPS_API_KEY && !isGmpQuotaExceeded() && (
+            <PlacesSearchDrawer
+              query={query}
+              onQueryChange={setQuery}
+              onClose={() => {
+                setSearchOpen(false);
+                setAssignSlot(null);
+              }}
+              biasLat={originCenter.lat}
+              biasLng={originCenter.lng}
+              assignSlot={assignSlot}
+              onAssignComplete={() => setAssignSlot(null)}
+            />
+          )}
+        </div>
 
-        <div
-          className="flex flex-col rounded-xl border shadow-md overflow-hidden"
-          style={{
-            backgroundColor: 'var(--sync-surface-raised)',
-            borderColor: 'var(--sync-border-strong)',
-          }}
-        >
+        {/* Right-Side Sync 3 Map Controls Stack */}
+        <div className="absolute top-2.5 right-2.5 flex flex-col [@media(max-height:540px)]:flex-row-reverse gap-1.5 z-10">
+          <div className="flex flex-col gap-1.5">
+          {GOOGLE_MAPS_API_KEY && (
           <button
             type="button"
             onClick={() =>
-              updateNav({
-                mapZoom: Math.min(20, nav.mapZoom + 1),
-                zoom: Math.min(2.1, Number((nav.zoom + 0.25).toFixed(2))),
+              updateSettings({
+                mapProvider: settings.mapProvider === 'osm' ? 'google' : 'osm',
               })
             }
-            aria-label="Zoom in"
-            className="sync-press flex items-center justify-center w-14 h-11 border-b"
-            style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink)' }}
-          >
-            <Plus className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              updateNav({
-                mapZoom: Math.max(4, nav.mapZoom - 1),
-                zoom: Math.max(0.75, Number((nav.zoom - 0.25).toFixed(2))),
-              })
-            }
-            aria-label="Zoom out"
-            className="sync-press flex items-center justify-center w-14 h-11"
-            style={{ color: 'var(--sync-ink)' }}
-          >
-            <Minus className="w-5 h-5" />
-          </button>
-        </div>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-        <button
-          type="button"
-          onClick={() => updateNav({ voiceGuidance: !nav.voiceGuidance })}
-          aria-label="Toggle voice guidance"
-          className="sync-press flex items-center justify-center w-14 h-11 rounded-xl border shadow-md"
-          style={{
-            backgroundColor: 'var(--sync-surface-raised)',
-            borderColor: 'var(--sync-border-strong)',
-            color: nav.voiceGuidance ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
-          }}
-        >
-          {nav.voiceGuidance ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-        </button>
-
-        <button
-          type="button"
-          onClick={requestRealGps}
-          title="Center on device GPS"
-          aria-label="Center on device GPS"
-          className="sync-press flex items-center justify-center w-14 h-11 rounded-xl border shadow-md"
-          style={{
-            backgroundColor: 'var(--sync-surface-raised)',
-            borderColor: 'var(--sync-border-strong)',
-            color: nav.gpsCoords ? 'var(--sync-success)' : 'var(--sync-ink)',
-          }}
-        >
-          <Crosshair className="w-4 h-4" />
-        </button>
-        </div>
-      </div>
-
-      {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
-      <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
-        {/* Native Android Head Unit Navigation App Handoff Strip */}
-        <div className={`pointer-events-auto shrink-0 flex items-stretch gap-1.5 ${searchOpen ? 'short:invisible' : ''}`}>
-          <NavHandoffButtons
-            yanosikUrl={yanosikUrl}
-            wazeUrl={wazeUrl}
-            googleMapsUrl={googleMapsUrl}
-            mapsLabel={t.home.maps}
-            activeDestination={nav.activeMapDestination}
-            variant="nav-bar"
-            openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
-          />
-          <button
-            type="button"
-            onClick={() => setAppsOpen((v) => !v)}
-            aria-expanded={appsOpen}
-            aria-label={t.home.favoriteApps}
-            className="sync-press flex items-center justify-center w-11 rounded-xl border shadow-md"
+            title={t.settings.mapProviderTitle}
+            className="sync-press flex flex-col items-center justify-center w-14 h-12 rounded-xl border shadow-md"
             style={{
-              backgroundColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
-              borderColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
-              color: appsOpen ? 'var(--sync-accent-ink)' : 'var(--sync-accent)',
+              backgroundColor: 'var(--sync-surface-raised)',
+              borderColor: 'var(--sync-border-strong)',
+              color: 'var(--sync-ink)',
             }}
           >
-            <LayoutGrid className="w-5 h-5" />
+            <Layers className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+            <span className="text-xs font-bold mt-0.5 whitespace-nowrap">
+              {settings.mapProvider === 'osm' ? 'OSM' : 'Google'}
+            </span>
           </button>
-        </div>
+          )}
 
-        <div className="flex items-center gap-2 pointer-events-auto min-w-0">
+          <button
+            type="button"
+            onClick={cycleViewMode}
+            className="sync-press flex flex-col items-center justify-center w-14 h-12 rounded-xl border shadow-md"
+            style={{
+              backgroundColor: 'var(--sync-surface-raised)',
+              borderColor: 'var(--sync-border-strong)',
+              color: 'var(--sync-ink)',
+            }}
+          >
+            <Compass className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+            <span className="text-xs font-bold mt-0.5 whitespace-nowrap">{viewModeLabel}</span>
+          </button>
+
           <div
-            className="hidden sm:flex items-center gap-3 pl-3 pr-[5px] h-[44px] rounded-xl border shadow-md"
+            className="flex flex-col rounded-xl border shadow-md overflow-hidden"
             style={{
               backgroundColor: 'var(--sync-surface-raised)',
               borderColor: 'var(--sync-border-strong)',
             }}
           >
-            <div className="flex items-center gap-3 text-sm leading-tight">
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
-                  {t.nav.tripDistance}
-                </div>
-                <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  {formatDistance(tripMiles)}
-                </div>
-              </div>
-              <div className="h-6 w-px" style={{ backgroundColor: 'var(--sync-border)' }} />
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
-                  {t.nav.tripTime}
-                </div>
-                <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  {tripTimeLabel}
-                </div>
-              </div>
-              <div className="h-6 w-px hidden md:block" style={{ backgroundColor: 'var(--sync-border)' }} />
-              <div className="hidden md:block">
-                <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
-                  {t.nav.tripAvg}
-                </div>
-                <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  {avgSpeed.value} {avgSpeed.unit}
-                </div>
-              </div>
-            </div>
-
             <button
               type="button"
-              onClick={resetTrip}
-              title={t.nav.resetTrip}
-              aria-label={t.nav.resetTrip}
-              className="sync-press flex items-center justify-center w-8 h-8 rounded-lg border shrink-0"
+              onClick={() =>
+                updateNav({
+                  mapZoom: Math.min(20, nav.mapZoom + 1),
+                  zoom: Math.min(2.1, Number((nav.zoom + 0.25).toFixed(2))),
+                })
+              }
+              aria-label="Zoom in"
+              className="sync-press flex items-center justify-center w-14 h-11 border-b"
+              style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink)' }}
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                updateNav({
+                  mapZoom: Math.max(4, nav.mapZoom - 1),
+                  zoom: Math.max(0.75, Number((nav.zoom - 0.25).toFixed(2))),
+                })
+              }
+              aria-label="Zoom out"
+              className="sync-press flex items-center justify-center w-14 h-11"
+              style={{ color: 'var(--sync-ink)' }}
+            >
+              <Minus className="w-5 h-5" />
+            </button>
+          </div>
+          </div>
+
+          <div className={`flex flex-col gap-1.5 ${split ? 'short:hidden' : ''}`}>
+          <button
+            type="button"
+            onClick={() => updateNav({ voiceGuidance: !nav.voiceGuidance })}
+            aria-label="Toggle voice guidance"
+            className="sync-press flex items-center justify-center w-14 h-11 rounded-xl border shadow-md"
+            style={{
+              backgroundColor: 'var(--sync-surface-raised)',
+              borderColor: 'var(--sync-border-strong)',
+              color: nav.voiceGuidance ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
+            }}
+          >
+            {nav.voiceGuidance ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={requestRealGps}
+            title="Center on device GPS"
+            aria-label="Center on device GPS"
+            className="sync-press flex items-center justify-center w-14 h-11 rounded-xl border shadow-md"
+            style={{
+              backgroundColor: 'var(--sync-surface-raised)',
+              borderColor: 'var(--sync-border-strong)',
+              color: nav.gpsCoords ? 'var(--sync-success)' : 'var(--sync-ink)',
+            }}
+          >
+            <Crosshair className="w-4 h-4" />
+          </button>
+          </div>
+        </div>
+
+        {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
+          {/* Native Android Head Unit Navigation App Handoff Strip */}
+          <div className={`pointer-events-auto shrink-0 flex items-stretch gap-1.5 ${searchOpen ? 'short:invisible' : ''}`}>
+            <NavHandoffButtons
+              yanosikUrl={yanosikUrl}
+              wazeUrl={wazeUrl}
+              googleMapsUrl={googleMapsUrl}
+              mapsLabel={t.home.maps}
+              activeDestination={nav.activeMapDestination}
+              variant="nav-bar"
+              compact={split}
+              openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
+            />
+            <button
+              type="button"
+              onClick={() => setAppsOpen((v) => !v)}
+              aria-expanded={appsOpen}
+              aria-label={t.home.favoriteApps}
+              className="sync-press flex items-center justify-center w-11 rounded-xl border shadow-md"
               style={{
-                backgroundColor: 'var(--sync-surface-subtle)',
-                borderColor: 'var(--sync-border)',
-                color: 'var(--sync-ink-muted)',
+                backgroundColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
+                borderColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
+                color: appsOpen ? 'var(--sync-accent-ink)' : 'var(--sync-accent)',
               }}
             >
-              <RotateCcw className="w-4 h-4" />
+              <LayoutGrid className="w-5 h-5" />
             </button>
           </div>
 
-          <div
-            className="flex items-baseline gap-1.5 px-3 py-2 rounded-xl border shadow-md shrink-0"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
-            }}
-          >
-            <span
-              className="font-mono-tabular text-2xl font-bold leading-none"
-              style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
+          <div className="flex items-center gap-2 pointer-events-auto min-w-0">
+            <div
+              className={`${split ? 'hidden' : 'hidden sm:flex'} items-center gap-3 pl-3 pr-[5px] h-[44px] rounded-xl border shadow-md`}
+              style={{
+                backgroundColor: 'var(--sync-surface-raised)',
+                borderColor: 'var(--sync-border-strong)',
+              }}
             >
-              {speed.value}
-            </span>
-            <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-              {speed.unit}
-            </span>
-          </div>
+              <div className="flex items-center gap-3 text-sm leading-tight">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
+                    {t.nav.tripDistance}
+                  </div>
+                  <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {formatDistance(tripMiles)}
+                  </div>
+                </div>
+                <div className="h-6 w-px" style={{ backgroundColor: 'var(--sync-border)' }} />
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
+                    {t.nav.tripTime}
+                  </div>
+                  <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {tripTimeLabel}
+                  </div>
+                </div>
+                <div className="h-6 w-px hidden md:block" style={{ backgroundColor: 'var(--sync-border)' }} />
+                <div className="hidden md:block">
+                  <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
+                    {t.nav.tripAvg}
+                  </div>
+                  <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {avgSpeed.value} {avgSpeed.unit}
+                  </div>
+                </div>
+              </div>
 
-          {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
-            <SpeedLimitSign
-              limitKmh={nav.speedLimit.limitKmh}
-              units={settings.units}
-              overspeed={overspeed}
-              size="lg"
-              roadName={nav.speedLimit.roadName}
-              titlePrefix={t.nav.speedLimit}
-            />
-          )}
+              <button
+                type="button"
+                onClick={resetTrip}
+                title={t.nav.resetTrip}
+                aria-label={t.nav.resetTrip}
+                className="sync-press flex items-center justify-center w-8 h-8 rounded-lg border shrink-0"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                  color: 'var(--sync-ink-muted)',
+                }}
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div
+              className="flex items-baseline gap-1.5 px-3 py-2 rounded-xl border shadow-md shrink-0"
+              style={{
+                backgroundColor: 'var(--sync-surface-raised)',
+                borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
+              }}
+            >
+              <span
+                className="font-mono-tabular text-2xl font-bold leading-none"
+                style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
+              >
+                {speed.value}
+              </span>
+              <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                {speed.unit}
+              </span>
+            </div>
+
+            {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
+              <SpeedLimitSign
+                limitKmh={nav.speedLimit.limitKmh}
+                units={settings.units}
+                overspeed={overspeed}
+                size="lg"
+                roadName={nav.speedLimit.roadName}
+                titlePrefix={t.nav.speedLimit}
+              />
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Where floating app windows open */}
+      <div
+        ref={windowAreaRef}
+        aria-hidden="true"
+        className="absolute inset-y-2.5 right-2.5 w-[calc(50%-1.25rem)] pointer-events-none"
+      />
+
+      {/* Lies under the app window; seen when Android hides the window behind the launcher */}
+      {split && (
+        <div className="absolute inset-y-2.5 right-2.5 w-[calc(50%-1.25rem)] sync-panel rounded-xl p-4 flex flex-col items-center justify-center gap-3">
+          {splitApp && (
+            <div
+              className="flex items-center gap-2.5 max-w-full text-base font-bold"
+              style={{ color: 'var(--sync-ink)' }}
+            >
+              <AppShortcutIcon app={splitApp} />
+              <span className="truncate">{splitApp.name}</span>
+            </div>
+          )}
+          {[
+            {
+              label: t.nav.showAppWindow,
+              Icon: PictureInPicture2,
+              onClick: () => appWindow.openPackage(splitWindow.packageName ?? ''),
+            },
+            { label: t.nav.fullMap, Icon: Maximize2, onClick: splitWindow.close },
+          ].map(({ label, Icon, onClick }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={onClick}
+              className="sync-press w-full max-w-[16rem] flex items-center justify-center gap-2 px-3 min-h-[3rem] rounded-xl border text-sm font-semibold"
+              style={{
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: 'var(--sync-border)',
+                color: 'var(--sync-ink)',
+              }}
+            >
+              <Icon className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
