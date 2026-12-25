@@ -6,7 +6,7 @@
     android:viewportHeight="108">
     <!-- The Sync 3.4 MY20 navigation icon, see Sync34My20NavSvg in SyncIcons.tsx -->
     <path
-        android:strokeWidth="4.49"
+        android:strokeWidth="2.78"
         android:strokeLineJoin="round"
         android:pathData="M31,54a23,23 0 1,0 46,0a23,23 0 1,0 -46,0ZM54,40.25L64.84,65.37L54,59.55L43.16,65.37Z">
         <aapt:attr name="android:strokeColor">

@@ -16,13 +16,9 @@
                 android:endY="108" />
         </aapt:attr>
     </path>
-    <path
-        android:strokeColor="#CBD3DE"
-        android:strokeWidth="0.35"
-        android:pathData="M0,90L18,108M108,90L90,108M0,70L38,108M108,70L70,108M0,50L58,108M108,50L50,108M0,30L78,108M108,30L30,108M0,10L98,108M108,10L10,108M10,0L108,98M98,0L0,98M30,0L108,78M78,0L0,78M50,0L108,58M58,0L0,58M70,0L108,38M38,0L0,38M90,0L108,18M18,0L0,18" />
     <!-- The Sync 3.4 MY20 navigation icon, see Sync34My20NavSvg in SyncIcons.tsx -->
     <path
-        android:strokeWidth="6.64"
+        android:strokeWidth="4.1"
         android:strokeLineJoin="round"
         android:pathData="M20,54a34,34 0 1,0 68,0a34,34 0 1,0 -68,0ZM54,33.68L70.02,70.8L54,62.21L37.98,70.8Z">
         <aapt:attr name="android:strokeColor">
