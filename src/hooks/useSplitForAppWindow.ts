@@ -8,6 +8,8 @@ interface CoveredDetail {
   touchX: number | null;
 }
 
+/** Long enough for most apps to cover the panel under their window. */
+const LOADING_MS = 3000;
 /** Lets the button under the finger get its click before the layout changes. */
 const AFTER_TOUCH_MS = 350;
 
@@ -24,6 +26,15 @@ export function useSplitForAppWindow(
   /** Returns true to keep the room, because the app is about to open again. */
   onClosed: (packageName: string) => boolean
 ) {
+  const [loading, setLoading] = useState(false);
+  const loadingTimerRef = useRef<number | undefined>(undefined);
+  const startLoading = () => {
+    window.clearTimeout(loadingTimerRef.current);
+    setLoading(true);
+    loadingTimerRef.current = window.setTimeout(() => setLoading(false), LOADING_MS);
+  };
+  useEffect(() => () => window.clearTimeout(loadingTimerRef.current), []);
+
   const onClosedRef = useRef(onClosed);
   onClosedRef.current = onClosed;
   const [packageName, setPackageName] = useState<string | null>(null);
@@ -46,6 +57,7 @@ export function useSplitForAppWindow(
 
   const open = (name: string) => {
     confirmedRef.current = false;
+    startLoading();
     setPackageName(name);
   };
   const close = () => setPackageName(null);
@@ -61,7 +73,8 @@ export function useSplitForAppWindow(
       window.clearTimeout(gone);
       confirmedRef.current = false;
       wasCovered = false;
-      if (!onClosedRef.current(packageName)) setPackageName(null);
+      if (onClosedRef.current(packageName)) startLoading();
+      else setPackageName(null);
     };
 
     const onTouch = () => {
@@ -113,5 +126,5 @@ export function useSplitForAppWindow(
   const isWindowMissing = (name: string) =>
     packageRef.current === name && reportsAloneRef.current && !coveredRef.current;
 
-  return { packageName, open, close, isWindowMissing };
+  return { packageName, loading, open, close, isWindowMissing };
 }
