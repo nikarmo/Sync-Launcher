@@ -3,10 +3,15 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- The Sync 3.4 MY20 navigation icon, see Sync34My20NavSvg in SyncIcons.tsx -->
     <path
-        android:fillColor="#105DAB"
-        android:pathData="M28,54a26,26 0 1,0 52,0a26,26 0 1,0 -52,0Z" />
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.83"
+        android:strokeLineJoin="round"
+        android:pathData="M31,54a23,23 0 1,0 46,0a23,23 0 1,0 -46,0Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,35.1L67.44,70.38L54,61.98L40.56,70.38Z" />
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.83"
+        android:strokeLineJoin="round"
+        android:pathData="M54,40.25L64.84,65.37L54,59.55L43.16,65.37Z" />
 </vector>
