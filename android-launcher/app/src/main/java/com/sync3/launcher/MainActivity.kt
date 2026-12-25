@@ -19,6 +19,7 @@ import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.media.AudioManager
@@ -160,6 +161,7 @@ class MainActivity : AppCompatActivity() {
         // Survives activity recreation, so a crash loop is slowed down
         @Volatile private var lastRendererCrashMs: Long = -60_000L
 
+        private const val APP_WINDOW_CHECK_MS = 2_500L
         private const val LAUNCHER_HOST = "appassets.androidplatform.net"
         private const val LAUNCHER_URL = "https://$LAUNCHER_HOST/index.html"
         private const val PERMISSIONS_REQUEST_CODE = 1001
@@ -1139,6 +1141,56 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             false
         }
+    }
+
+    /** Edges are fractions (0..1) of the launcher screen. False when the app is not installed. */
+    internal fun openAppInWindow(
+        packageName: String,
+        uri: String,
+        left: Double,
+        top: Double,
+        right: Double,
+        bottom: Double
+    ): Boolean {
+        val intent = AppWindow.intentFor(this, packageName, uri) ?: return false
+        runOnUiThread {
+            val origin = IntArray(2).also(webView::getLocationOnScreen)
+            val bounds = Rect(
+                origin[0] + (left * webView.width).toInt(),
+                origin[1] + (top * webView.height).toInt(),
+                origin[0] + (right * webView.width).toInt(),
+                origin[1] + (bottom * webView.height).toInt()
+            )
+            try {
+                startActivity(intent, AppWindow.options(bounds))
+            } catch (e: Exception) {
+                ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    return@runOnUiThread
+                }
+            }
+            // A full-screen app stops the launcher; behind a floating window it stays visible
+            webView.postDelayed({
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sync3-android-app-window'," +
+                        "{detail:{windowed:$isInFront}}));",
+                    null
+                )
+            }, APP_WINDOW_CHECK_MS)
+        }
+        return true
+    }
+
+    internal fun openDeveloperOptions(): Boolean = try {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    } catch (e: Exception) {
+        false
     }
 
     internal fun openExternalUri(uri: Uri): Boolean {
@@ -3180,6 +3232,22 @@ class MainActivity : AppCompatActivity() {
                 false
             }
         }
+
+        @JavascriptInterface
+        fun openInWindow(
+            packageName: String,
+            uri: String,
+            left: Double,
+            top: Double,
+            right: Double,
+            bottom: Double
+        ): Boolean = activity.openAppInWindow(packageName, uri, left, top, right, bottom)
+
+        @JavascriptInterface
+        fun getWindowSupport(): String = AppWindow.support(activity)
+
+        @JavascriptInterface
+        fun openDeveloperOptions(): Boolean = activity.openDeveloperOptions()
 
         @JavascriptInterface
         fun openUrl(url: String): Boolean {

@@ -1,6 +1,7 @@
 import React from 'react';
+import { PictureInPicture2 } from 'lucide-react';
 import { MapDestination } from '../types/launcher';
-import { tryLaunchYanosikNative } from '../utils/navHandoff';
+import { NAV_PACKAGES, tryLaunchYanosikNative } from '../utils/navHandoff';
 
 interface NavHandoffButtonsProps {
   yanosikUrl: string;
@@ -9,6 +10,13 @@ interface NavHandoffButtonsProps {
   mapsLabel: string;
   activeDestination: MapDestination | null;
   variant: 'home' | 'nav-bar';
+  /** Floating windows: adds a switch, and while it is on the apps open through `open` */
+  appWindow?: {
+    enabled: boolean;
+    label: string;
+    onToggle: () => void;
+    open: (packageName: string, uri: string) => boolean;
+  };
 }
 
 const YanosikIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
@@ -81,6 +89,7 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
   mapsLabel,
   activeDestination,
   variant,
+  appWindow,
 }) => {
   const isHome = variant === 'home';
 
@@ -132,7 +141,7 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
         const edgeClass =
           idx === 0
             ? firstRadius
-            : idx === items.length - 1
+            : idx === items.length - 1 && !appWindow
               ? `${lastRadius} -ml-px`
               : 'rounded-none -ml-px';
         return (
@@ -141,7 +150,14 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={onClick}
+            onClick={(e) => {
+              // Without a route the apps open as they were left, with no map link
+              if (appWindow?.enabled && appWindow.open(NAV_PACKAGES[id], activeDestination ? href : '')) {
+                e.preventDefault();
+                return;
+              }
+              onClick?.(e);
+            }}
             className={`sync-press flex items-center justify-center gap-1.5 border font-semibold whitespace-nowrap backdrop-blur-md ${heightClass} ${edgeClass}`}
             style={{
               backgroundColor: 'var(--sync-surface-raised)',
@@ -154,6 +170,23 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
           </a>
         );
       })}
+      {appWindow && (
+        <button
+          type="button"
+          onClick={appWindow.onToggle}
+          aria-pressed={appWindow.enabled}
+          aria-label={appWindow.label}
+          title={appWindow.label}
+          className={`sync-press flex items-center justify-center border -ml-px ${heightClass} ${lastRadius}`}
+          style={{
+            backgroundColor: appWindow.enabled ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
+            borderColor: appWindow.enabled ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
+            color: appWindow.enabled ? 'var(--sync-accent-ink)' : 'var(--sync-ink-muted)',
+          }}
+        >
+          <PictureInPicture2 className={iconClass} />
+        </button>
+      )}
     </div>
   );
 };

@@ -87,6 +87,16 @@ export interface NativeDiagnosticsState {
 export interface Sync3AndroidBridge {
   isAndroidLauncher?: () => boolean;
   launchPackage?: (packageName: string) => boolean;
+  openInWindow?: (
+    packageName: string,
+    uri: string,
+    left: number,
+    top: number,
+    right: number,
+    bottom: number
+  ) => boolean;
+  getWindowSupport?: () => string;
+  openDeveloperOptions?: () => boolean;
   openUrl?: (url: string) => boolean;
   dialNumber?: (phone: string) => boolean;
   endActiveCall?: () => boolean;
@@ -248,6 +258,39 @@ export function launchNativeAndroidPackage(packageName: string): boolean {
     return Boolean(window.Sync3Android?.launchPackage?.(packageName));
   } catch {
     return false;
+  }
+}
+
+export function canOpenAppsInWindow(): boolean {
+  return typeof window.Sync3Android?.openInWindow === 'function';
+}
+
+/** Opens an installed app in a floating window placed over the given element. */
+export function openAppInWindow(packageName: string, target: Element, uri = ''): boolean {
+  const { left, top, right, bottom } = target.getBoundingClientRect();
+  const { innerWidth: w, innerHeight: h } = window;
+  try {
+    return Boolean(
+      window.Sync3Android?.openInWindow?.(packageName, uri, left / w, top / h, right / w, bottom / h)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function getAppWindowSupport(): string {
+  try {
+    return window.Sync3Android?.getWindowSupport?.() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function openNativeDeveloperOptions(): void {
+  try {
+    window.Sync3Android?.openDeveloperOptions?.();
+  } catch {
+    // The settings page is missing on some head units
   }
 }
 

@@ -38,6 +38,12 @@ import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { AndroidAppItem } from '../types/launcher';
 import {
+  canOpenAppsInWindow,
+  getAppWindowSupport,
+  openAppInWindow,
+  openNativeDeveloperOptions,
+} from '../utils/androidBridge';
+import {
   buildGoogleMapsUrl,
   buildWazeUrl,
   buildYanosikUrl,
@@ -236,6 +242,21 @@ export const HomeScreen: React.FC = () => {
                 ? t.home.btAudio
                 : t.home.usbMedia;
 
+  // Floating app windows over the map tile (only where Android itself supports them)
+  const leftTileRef = useRef<HTMLElement>(null);
+  const windowsAvailable = canOpenAppsInWindow();
+  const [windowRefused, setWindowRefused] = useState(false);
+  useEffect(() => {
+    const onResult = (e: Event) =>
+      setWindowRefused(!(e as CustomEvent<{ windowed: boolean }>).detail.windowed);
+    window.addEventListener('sync3-android-app-window', onResult);
+    return () => window.removeEventListener('sync3-android-app-window', onResult);
+  }, []);
+  const openInWindow = (packageName: string, uri = '') =>
+    settings.homeAppsInWindow &&
+    windowsAvailable &&
+    Boolean(leftTileRef.current && openAppInWindow(packageName, leftTileRef.current, uri));
+
   const quickDial =
     quickDialEntries.length > 0 ? (
       <div className="grid grid-cols-2 gap-2 low:gap-1.5 low:flex-1 low:auto-rows-fr">
@@ -283,9 +304,48 @@ export const HomeScreen: React.FC = () => {
     <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 overflow-y-auto md:overflow-hidden">
       {/* LEFT HALF (Iconic Sync 3 Primary Tile — Toggleable between Live Navi & Weather) */}
       <section
+        ref={leftTileRef}
         aria-label={showWeather ? 'Weather widget' : 'Navigation preview'}
         className="sync-panel relative md:col-span-7 rounded-xl overflow-hidden flex flex-col min-h-[200px] md:min-h-0 md:h-full"
       >
+        {windowRefused && (
+          <div
+            role="status"
+            className="absolute inset-x-2.5 top-1/2 -translate-y-1/2 z-30 rounded-xl border p-3 shadow-lg"
+            style={{
+              backgroundColor: 'var(--sync-surface-raised)',
+              borderColor: 'var(--sync-border-strong)',
+            }}
+          >
+            <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+              {t.home.windowNotSupported}
+            </div>
+            <div className="text-xs mt-1" style={{ color: 'var(--sync-ink-muted)' }}>
+              {t.home.windowNotSupportedHint}
+            </div>
+            <div className="text-xs mt-1" style={{ color: 'var(--sync-ink-muted)' }}>
+              {getAppWindowSupport()}
+            </div>
+            <div className="flex gap-2 mt-2">
+              <button
+                type="button"
+                onClick={openNativeDeveloperOptions}
+                className="sync-press flex-1 min-h-[2.5rem] rounded-lg border text-xs font-semibold"
+                style={musicChoiceStyle}
+              >
+                {t.home.developerOptions}
+              </button>
+              <button
+                type="button"
+                onClick={() => setWindowRefused(false)}
+                className="sync-press flex-1 min-h-[2.5rem] rounded-lg border text-xs font-semibold"
+                style={musicChoiceStyle}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        )}
         {(() => {
           const modeSwitch = (
             <div
@@ -423,6 +483,17 @@ export const HomeScreen: React.FC = () => {
                 mapsLabel={t.home.maps}
                 activeDestination={nav.activeMapDestination}
                 variant="home"
+                appWindow={
+                  windowsAvailable
+                    ? {
+                        enabled: settings.homeAppsInWindow,
+                        label: t.home.appsInWindow,
+                        onToggle: () =>
+                          updateSettings({ homeAppsInWindow: !settings.homeAppsInWindow }),
+                        open: openInWindow,
+                      }
+                    : undefined
+                }
               />
             </div>
 
@@ -952,7 +1023,10 @@ export const HomeScreen: React.FC = () => {
                   <button
                     key={app.id}
                     type="button"
-                    onClick={() => launchAndroidApp(app)}
+                    onClick={() => {
+                      const windowed = app.module !== 'equalizer' && openInWindow(app.packageName);
+                      if (!windowed) launchAndroidApp(app);
+                    }}
                     className="sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[3.25rem] rounded-lg border"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
