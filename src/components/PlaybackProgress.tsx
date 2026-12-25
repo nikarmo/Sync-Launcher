@@ -16,7 +16,7 @@ export const TrackProgressBar: React.FC<{ seekable?: boolean }> = ({ seekable = 
         }`}
         style={{ width: `${pct}%`, backgroundColor: 'var(--sync-progress-fill)' }}
       />
-      {seekable && (
+      {seekable && currentTrack.durationSec > 0 && (
         <input
           type="range"
           min={0}

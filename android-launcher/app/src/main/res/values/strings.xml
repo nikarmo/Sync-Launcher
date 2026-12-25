@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">Sync 3 Launcher</string>
     <string name="radio_channel_name">Radio internetowe</string>
+    <string name="call_incoming">Połączenie przychodzące</string>
+    <string name="call_unknown">Numer nieznany</string>
+    <string name="call_answer">Odbierz</string>
+    <string name="call_reject">Odrzuć</string>
 </resources>

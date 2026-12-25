@@ -12,6 +12,54 @@
   </head>
   <body class="overflow-hidden select-none antialiased">
     <div id="root"></div>
+    <script>
+      /* Old Android WebViews cannot run or style the launcher. Must stay ES5 with inline styles. */
+      (function () {
+        var bridge = window.Sync3Android;
+        var shown = false;
+        function show() {
+          if (shown) return;
+          shown = true;
+          var version = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || '?';
+          var box = document.createElement('div');
+          box.style.cssText =
+            'position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;overflow:auto;padding:32px;' +
+            'background:#0b1220;color:#fff;font:20px/1.5 sans-serif;text-align:center';
+          box.innerHTML =
+            '<h1 style="font-size:28px;margin:0 0 12px">Zaktualizuj Android System WebView</h1>' +
+            '<p style="margin:0 auto 24px;max-width:640px">To radio ma WebView w wersji ' + version +
+            ', a launcher potrzebuje co najmniej 111. Po aktualizacji uruchom launcher ponownie.</p>';
+          function button(label, color, action) {
+            var el = document.createElement('button');
+            el.textContent = label;
+            el.style.cssText =
+              'margin:8px;padding:16px 24px;border:0;border-radius:12px;color:#fff;' +
+              'font:bold 20px sans-serif;background:' + color;
+            el.onclick = action;
+            box.appendChild(el);
+          }
+          if (bridge) {
+            button('Aktualizuj WebView', '#105dab', function () {
+              var id = 'com.google.android.webview';
+              if (!bridge.openUrl('market://details?id=' + id)) {
+                bridge.openUrl('https://play.google.com/store/apps/details?id=' + id);
+              }
+            });
+            button('Ustawienia Androida', '#334155', function () {
+              bridge.launchPackage('com.android.settings');
+            });
+          }
+          document.body.appendChild(box);
+        }
+        window.addEventListener('error', function (event) {
+          if (/SyntaxError/.test(event.message || '')) show();
+        });
+        /* CSS cascade layers (Chrome 99) carry all the styles; color-mix came with Chrome 111 */
+        if (!window.CSSLayerBlockRule || !CSS.supports('color', 'color-mix(in srgb, red, blue)')) {
+          show();
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

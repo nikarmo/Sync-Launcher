@@ -1,4 +1,5 @@
 import { AndroidAppItem, BuiltinAppModule } from '../types/launcher';
+import type { NativeAndroidAppInfo } from '../utils/androidBridge';
 
 export type CatalogAppEntry = Omit<AndroidAppItem, 'id' | 'pinnedToHome'>;
 
@@ -408,4 +409,52 @@ export function classifyNativeAndroidApp(name: string, packageName: string): Cat
     iconKey: 'smartphone',
     module: fallbackModule,
   };
+}
+
+// Head units ship these under vendor names, so a default tile looks for whatever is installed
+const FM_RADIO_PACKAGE =
+  /^com\.(android|qf|syu|fyt|tw|microntek|hct|ts|xyauto|mediatek|caf|navimods|goodocom)\..*(radio|\.fm)/i;
+const REAL_APP_PATTERNS: Partial<Record<BuiltinAppModule, RegExp>> = {
+  dashcam: /dvr|dashcam|carcam/i,
+  obd2: /torque|obd|carscanner|elm327/i,
+  'audio-fm': FM_RADIO_PACKAGE,
+};
+
+/** The tuner app of the head unit. Internet radio apps (RMF FM, TuneIn) do not count. */
+export function findFmRadioApp(installed: NativeAndroidAppInfo[]): NativeAndroidAppInfo | null {
+  return installed.find((app) => FM_RADIO_PACKAGE.test(app.packageName)) ?? null;
+}
+
+/** Tiles that do something real on this head unit: installed apps and the launcher's own tools. */
+export function realAppTiles(
+  tiles: AndroidAppItem[],
+  installed: NativeAndroidAppInfo[],
+  hasDspApp: boolean
+): AndroidAppItem[] {
+  const isInstalled = (pkg: string) =>
+    installed.some((app) => app.packageName.toLowerCase() === pkg.toLowerCase());
+  const used = new Set(tiles.map((tile) => tile.packageName.toLowerCase()));
+  const result: AndroidAppItem[] = [];
+  for (const tile of tiles) {
+    if (
+      isInstalled(tile.packageName) ||
+      tile.module === 'weather' ||
+      tile.module === 'calculator' ||
+      (tile.module === 'equalizer' && hasDspApp)
+    ) {
+      result.push(tile);
+      continue;
+    }
+    const pattern = REAL_APP_PATTERNS[tile.module];
+    const real =
+      pattern &&
+      installed.find(
+        (app) => pattern.test(app.packageName) && !used.has(app.packageName.toLowerCase())
+      );
+    if (real) {
+      used.add(real.packageName.toLowerCase());
+      result.push({ ...tile, name: real.name, packageName: real.packageName });
+    }
+  }
+  return result;
 }

@@ -284,7 +284,10 @@ export interface LauncherSettings {
   enabledAudioSources: Record<AudioSource, boolean>;
   visibleDockTabs: Record<DockTabId, boolean>;
   homeHidePhoneCard: boolean;
-  autoResumeNetRadio: boolean;
+  resumeRadioAfterIgnition: boolean;
+  /** How far above the limit still counts as fine */
+  overspeedToleranceKmh: number;
+  overspeedSound: boolean;
   autoSwitchCallToSpeaker: boolean;
   autoStartEnabled: boolean;
   autoStartPackages: string[];

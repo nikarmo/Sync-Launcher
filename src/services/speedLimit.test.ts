@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchRoadsNearby, isOverSpeedLimit, matchRoad, Road } from './speedLimit';
+import { fetchRoadsNearby, isOverSpeedLimit, matchRoad, nextOverspeedAlert, Road } from './speedLimit';
 
 const LAT = 52;
 const LNG = 21;
@@ -101,4 +101,22 @@ it('warns only above a 5 km/h tolerance', () => {
   expect(isOverSpeedLimit(54 / 1.60934, 50)).toBe(false);
   expect(isOverSpeedLimit(57 / 1.60934, 50)).toBe(true);
   expect(isOverSpeedLimit(100, undefined)).toBe(false);
+});
+
+it('the overspeed sound plays once until the car slows down', () => {
+  let state = { armed: true, lastAlertMs: -Infinity };
+  const drive = (kmh: number, second: number) => {
+    const next = nextOverspeedAlert(state, kmh / 1.60934, 50, 10, second * 1000);
+    state = next.state;
+    return next.alert;
+  };
+  expect(drive(60, 0)).toBe(false);
+  expect(drive(62, 1)).toBe(true);
+  expect(drive(65, 2)).toBe(false);
+  expect(drive(59, 20)).toBe(false); // hovering around the threshold is not a new exceedance
+  expect(drive(62, 21)).toBe(false);
+  expect(drive(50, 30)).toBe(false);
+  expect(drive(62, 31)).toBe(true);
+  expect(drive(50, 33)).toBe(false);
+  expect(drive(62, 34)).toBe(false); // too soon after the previous sound
 });

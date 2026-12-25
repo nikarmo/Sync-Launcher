@@ -58,6 +58,7 @@ class RadioPlaybackService : Service() {
 
     // Reconnect bookkeeping for the current listening session
     private var wantsToPlay = false
+    private var pausedAtMs = 0L
     private var gaveUp = false
     private var hasPlayed = false
     private var retryCount = 0
@@ -155,6 +156,8 @@ class RadioPlaybackService : Service() {
             val index = stations.indexOfFirst { it.id == request.getString("stationId") }
             if (index < 0) return
             startStation(index)
+            // The car's internet connection can take minutes to come back after ignition
+            hasPlayed = request.optBoolean("afterIgnition")
         } catch (e: Exception) {
             ErrorLog.write("RADIO", "Bad play request", e)
         }
@@ -167,6 +170,10 @@ class RadioPlaybackService : Service() {
 
     private fun pause() {
         // Also between reconnect attempts, when the player itself is already stopped
+        if (wantsToPlay) {
+            pausedAtMs = SystemClock.elapsedRealtime()
+            rememberPlaying(this, false)
+        }
         wantsToPlay = false
         handler.removeCallbacks(stallTimeout)
         cancelReconnect()
@@ -182,6 +189,7 @@ class RadioPlaybackService : Service() {
         resetSession()
         stationIndex = index
         wantsToPlay = true
+        rememberPlaying(this, true)
         connect()
         publishState()
     }
@@ -426,6 +434,9 @@ class RadioPlaybackService : Service() {
         private val RETRY_DELAYS_MS = longArrayOf(3_000, 5_000, 10_000, 15_000, 30_000)
         private const val GIVE_UP_AFTER_PLAYING_MS = 10 * 60_000L
         private const val GIVE_UP_NEVER_PLAYED_MS = 2 * 60_000L
+        private const val CAR_OFF_PAUSE_MS = 5_000L
+        private const val KEY_PLAYING = "playing"
+        private const val KEY_RESUME_ENABLED = "resume_enabled"
 
         // All of this is touched on the main thread only, except the readable state
         private var instance: RadioPlaybackService? = null
@@ -467,6 +478,7 @@ class RadioPlaybackService : Service() {
         /** Gives up the media session too, so steering wheel keys go to the newly chosen player. */
         fun stop() {
             val service = instance ?: return
+            rememberPlaying(service, false)
             instance = null // A play request from now on must start a fresh service
             service.wantsToPlay = false
             service.resetSession()
@@ -476,6 +488,30 @@ class RadioPlaybackService : Service() {
             service.session.isActive = false
             service.stopSelf()
         }
+
+        /** Some head units pause playback themselves just before switching off; that is not the driver. */
+        fun onCarOff() {
+            val service = instance ?: return
+            val pausedNow = service.pausedAtMs > 0L &&
+                SystemClock.elapsedRealtime() - service.pausedAtMs < CAR_OFF_PAUSE_MS
+            if (pausedNow) rememberPlaying(service, true)
+        }
+
+        /** The radio was on when the car was switched off, and the driver wants it back. */
+        fun shouldResume(context: Context): Boolean = prefs(context).let {
+            it.getBoolean(KEY_RESUME_ENABLED, true) && it.getBoolean(KEY_PLAYING, false)
+        }
+
+        fun setResumeEnabled(context: Context, enabled: Boolean) {
+            prefs(context).edit().putBoolean(KEY_RESUME_ENABLED, enabled).apply()
+        }
+
+        private fun rememberPlaying(context: Context, playing: Boolean) {
+            prefs(context).edit().putBoolean(KEY_PLAYING, playing).apply()
+        }
+
+        private fun prefs(context: Context) =
+            context.getSharedPreferences("sync3_radio", Context.MODE_PRIVATE)
 
         fun setMuted(value: Boolean) {
             muted = value

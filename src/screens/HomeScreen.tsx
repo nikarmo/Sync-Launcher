@@ -26,6 +26,7 @@ import {
   Video,
 } from 'lucide-react';
 import { useLauncher, useNav } from '../context/LauncherContext';
+import { CoverArt } from '../components/CoverArt';
 import { TrackProgressBar } from '../components/PlaybackProgress';
 import { SyncMapView } from '../components/SyncMapView';
 import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
@@ -144,7 +145,11 @@ export const HomeScreen: React.FC = () => {
 
   const speed = formatSpeed(nav.speedMph);
   const overspeed =
-    settings.speedLimitMode !== 'off' && isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
+    settings.speedLimitMode !== 'off' && isOverSpeedLimit(
+      nav.speedMph,
+      nav.speedLimit?.limitKmh,
+      settings.overspeedToleranceKmh
+    );
   const pinnedApps: AndroidAppItem[] = apps.filter((a) => a.pinnedToHome);
   const favContacts = contacts.filter((c) => c.favorite).slice(0, 2);
   const quickDialEntries: Array<{ id: string; name: string; phone: string }> =
@@ -572,12 +577,7 @@ export const HomeScreen: React.FC = () => {
                   backgroundColor: 'var(--sync-surface-subtle)',
                 }}
               >
-                <img
-                  src={currentTrack.coverUrl}
-                  alt={currentTrack.album}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+                <CoverArt track={currentTrack} />
               </button>
               <button
                 type="button"
@@ -594,7 +594,10 @@ export const HomeScreen: React.FC = () => {
                   className="font-medium mt-0.5 truncate text-xs leading-snug"
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
-                  {currentTrack.artist}
+                  {currentTrack.artist ||
+                    (isAndroidApk && !phonePermissions.mediaListener
+                      ? t.audio.enableNotifBanner
+                      : t.audio.waitingForApp)}
                 </div>
                 <div className="relative mt-2 flex items-center h-[6px] w-full">
                   <div

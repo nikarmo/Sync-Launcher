@@ -43,7 +43,11 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
 
   const [stripMode, setStripMode] = useState<'rain' | 'hourly'>('rain');
   const overspeed =
-    settings.speedLimitMode !== 'off' && isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
+    settings.speedLimitMode !== 'off' && isOverSpeedLimit(
+      nav.speedMph,
+      nav.speedLimit?.limitKmh,
+      settings.overspeedToleranceKmh
+    );
 
   const currentTempF = weather?.current.tempF ?? settings.outsideTempF;
   const feelsLikeF = weather?.current.feelsLikeF ?? currentTempF;

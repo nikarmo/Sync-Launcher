@@ -496,7 +496,11 @@ export const NavigationScreen: React.FC = () => {
 
   const speed = formatSpeed(nav.speedMph);
   const overspeed =
-    settings.speedLimitMode !== 'off' && isOverSpeedLimit(nav.speedMph, nav.speedLimit?.limitKmh);
+    settings.speedLimitMode !== 'off' && isOverSpeedLimit(
+      nav.speedMph,
+      nav.speedLimit?.limitKmh,
+      settings.overspeedToleranceKmh
+    );
   const originCenter = nav.gpsCoords
     ? { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon }
     : nav.mapCenter;

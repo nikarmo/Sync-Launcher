@@ -8,8 +8,10 @@ This directory wraps the Sync 3 web launcher into a native **Android Home Launch
 - **Native App Discovery & Launch**: Automatically lists and opens real installed head-unit apps (`PackageManager`) from the Apps drawer.
 - **Native Handoffs**: Direct Android `ACTION_DIAL` phone dialer handoff plus native Waze and Google Maps app launch intents.
 - **Hardware Controls**: Syncs screen brightness and media volume (`AudioManager`) with the head unit.
-- **Background Radio**: Internet radio runs in its own service, so it keeps playing under other apps, reconnects after a lost signal and reacts to steering wheel media keys.
-- **Incoming Calls**: Shows the caller with Answer / Decline while the launcher is on screen (needs phone permissions; depends on the head unit).
+- **Background Radio**: Internet radio runs in its own service, so it keeps playing under other apps, reconnects after a lost signal and reacts to steering wheel media keys. If it was playing when the car was switched off, it comes back with the ignition.
+- **Incoming Calls**: Shows the caller with Answer / Decline, also on top of Waze and other apps once you allow it in **Settings → Bluetooth & Wi-Fi** (needs phone permissions; depends on the head unit).
+- **Speed Warning**: The speed readout turns red above the limit plus your tolerance, with an optional sound.
+- **Android System WebView 111+** is required; older versions get a screen that says so.
 - **Updates**: Looks for a newer build on the [download page](https://nikarmo.github.io/Sync-Launcher/) and installs it after you confirm.
 - **Error Log**: Crashes are saved on the device; copy or share them, alone or with the full report, in **Settings → CAN/BT Diagnostics**.
 
