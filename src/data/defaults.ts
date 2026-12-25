@@ -421,6 +421,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
     diagnostics: false,
   },
   homeHidePhoneCard: false,
+  homeQuickTile: 'contacts',
   resumeRadioAfterIgnition: true,
   autoSwitchCallToSpeaker: false,
   autoStartEnabled: false,

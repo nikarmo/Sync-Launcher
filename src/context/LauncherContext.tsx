@@ -451,6 +451,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       })(),
       homeHidePhoneCard:
         persisted.settings?.homeHidePhoneCard ?? DEFAULT_SETTINGS.homeHidePhoneCard,
+      homeQuickTile: persisted.settings?.homeQuickTile ?? DEFAULT_SETTINGS.homeQuickTile,
       autoSwitchCallToSpeaker:
         persisted.settings?.autoSwitchCallToSpeaker ?? DEFAULT_SETTINGS.autoSwitchCallToSpeaker,
       autoStartEnabled:
