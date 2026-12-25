@@ -20,6 +20,7 @@ test('camera, OBD2 and radio tiles open the app this head unit really has', () =
   const pkg = (id: string) => tiles.find((tile) => tile.id === id)?.packageName;
   expect(pkg('app-radio')).toBe('com.qf.radio');
   expect(pkg('app-dashcam')).toBe('com.ankai.cardvr');
+  expect(tiles.find((tile) => tile.id === 'app-radio')?.name).toBe('Radio');
   expect(pkg('app-obd')).toBe('com.ovz.carscanner');
 });
 

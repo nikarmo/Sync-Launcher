@@ -221,6 +221,10 @@ interface LauncherContextValue {
   /** Sources that really work here; FM only when the head unit has a radio app to open */
   availableAudioSources: AudioSource[];
   openOverlayPermission: () => void;
+  /** Climate joins the dock once the car has reported any climate data */
+  availableDockTabs: DockTabId[];
+  /** In the car: a media source is selected, but no app is playing or paused */
+  nothingPlaying: boolean;
   isPlaying: boolean;
   togglePlay: () => void;
   tracks: MediaTrack[];
@@ -347,6 +351,8 @@ const ClockContext = createContext<Date | null>(null);
 const NavContext = createContext<{ nav: NavState; trip: TripComputerState } | null>(null);
 const PlaybackPositionContext = createContext<number>(0);
 
+const CAR_CLIMATE_SEEN_KEY = 'sync3_car_climate_seen';
+
 const readInstalledApps = () =>
   getInstalledNativeAndroidApps().sort((a, b) => a.name.localeCompare(b.name));
 
@@ -465,6 +471,18 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     ...(persisted.climate ?? {}),
   });
   const [carClimate, setCarClimate] = useState<NativeCanbusClimate | null>(null);
+  const [carReportsClimate, setCarReportsClimate] = useState<boolean>(
+    () => !isAndroidApk || localStorage.getItem(CAR_CLIMATE_SEEN_KEY) === '1'
+  );
+  useEffect(() => {
+    if (!carClimate || !isAndroidApk) return;
+    setCarReportsClimate(true);
+    localStorage.setItem(CAR_CLIMATE_SEEN_KEY, '1');
+  }, [carClimate, isAndroidApk]);
+  const availableDockTabs = useMemo(
+    () => DOCK_TAB_ORDER.filter((id) => id !== 'climate' || carReportsClimate),
+    [carReportsClimate]
+  );
   const [sound, setSound] = useState<SoundSettings>({
     ...DEFAULT_SOUND,
     ...(persisted.sound ?? {}),
@@ -1850,7 +1868,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (isAndroidApk) {
       return {
         id: 'nothing-playing',
-        title: t.audio.nothingPlaying,
+        title: t.audio.chooseMusic,
         artist: '',
         album: '',
         durationSec: 0,
@@ -1860,6 +1878,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     return demoTrack;
   }, [useLiveNativeMedia, nativeMedia, demoTrack, audioSource, isAndroidApk, t]);
+
+  const nothingPlaying = isAndroidApk && audioSource !== 'netradio' && !useLiveNativeMedia;
 
   const effectiveIsPlaying =
     audioSource === 'netradio'
@@ -2833,13 +2853,17 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [isAndroidApk, playClickTone, settings.enabledAudioSources]
   );
 
-  const visibleApps = useMemo(
-    () =>
+  const visibleApps = useMemo(() => {
+    const tiles =
       isAndroidApk && installedNativeApps.length > 0
         ? realAppTiles(apps, installedNativeApps, Boolean(nativeDspPackage))
-        : apps,
-    [apps, installedNativeApps, isAndroidApk, nativeDspPackage]
-  );
+        : apps;
+    const ownTools: Record<string, string> = {
+      'app-weather': t.apps.weatherTool,
+      'app-calc': t.apps.fuelTool,
+    };
+    return tiles.map((tile) => (ownTools[tile.id] ? { ...tile, name: ownTools[tile.id] } : tile));
+  }, [apps, installedNativeApps, isAndroidApk, nativeDspPackage, t]);
 
   const togglePinApp = useCallback(
     (id: string) => {
@@ -3230,6 +3254,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     useGpsForWeather,
     apps: visibleApps,
     availableAudioSources,
+    availableDockTabs,
+    nothingPlaying,
     openOverlayPermission,
     installedNativeApps,
     getAppIconUrl,

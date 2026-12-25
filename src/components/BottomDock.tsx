@@ -1,13 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { useLauncher } from '../context/LauncherContext';
-import { DOCK_TAB_ORDER } from '../data/defaults';
 import { DockTabId } from '../types/launcher';
 import { SyncTabIcon } from './SyncIcons';
 
 export const BottomDock: React.FC = () => {
-  const { activeTab, setActiveTab, settings, t } = useLauncher();
+  const { activeTab, setActiveTab, settings, availableDockTabs, t } = useLauncher();
 
-  const visibleItems: DockTabId[] = DOCK_TAB_ORDER.filter(
+  const visibleItems: DockTabId[] = availableDockTabs.filter(
     (id) => id === 'settings' || settings.visibleDockTabs[id] !== false
   );
 
@@ -166,7 +165,7 @@ export const BottomDock: React.FC = () => {
                 active={isActive}
               />
             </span>
-            <span className="text-[clamp(10px,0.72rem,13px)] font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-none">
+            <span className="text-[clamp(12px,0.8125rem,16px)] font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-none">
               {label}
             </span>
           </button>

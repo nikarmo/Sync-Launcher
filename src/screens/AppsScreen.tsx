@@ -267,7 +267,7 @@ export const AppsScreen: React.FC = () => {
                 ) : (
                   app.pinnedToHome && (
                     <span
-                      className="absolute top-2 right-2.5 text-[10px] font-semibold"
+                      className="absolute top-2 right-2.5 text-xs font-semibold"
                       style={{ color: 'var(--sync-accent)' }}
                     >
                       {t.apps.pinned}
@@ -305,7 +305,7 @@ export const AppsScreen: React.FC = () => {
                       {app.name}
                     </div>
                     <div
-                      className="text-[11px] font-medium truncate mt-0.5"
+                      className="text-xs font-medium truncate mt-0.5"
                       style={{ color: 'var(--sync-ink-subtle)' }}
                     >
                       {t.apps.categories[app.category]}
@@ -471,7 +471,7 @@ export const AppsScreen: React.FC = () => {
                               {entry.name}
                             </div>
                             <div
-                              className="text-[11px] font-medium truncate"
+                              className="text-xs font-medium truncate"
                               style={{ color: 'var(--sync-ink-muted)' }}
                             >
                               {t.apps.categories[entry.category]}

@@ -80,7 +80,7 @@ export const ReportSection: React.FC<ReportSectionProps> = ({
         </div>
       </div>
       <pre
-        className="p-3 text-[11px] leading-relaxed font-mono overflow-auto max-h-[16rem] whitespace-pre-wrap break-all select-text"
+        className="p-3 text-xs leading-relaxed font-mono overflow-auto max-h-[16rem] whitespace-pre-wrap break-all select-text"
         style={{ color: 'var(--sync-ink-muted)' }}
       >
         {text || emptyText}

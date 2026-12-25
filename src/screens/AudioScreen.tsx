@@ -90,6 +90,7 @@ export const AudioScreen: React.FC = () => {
     openAndroidMediaAccessSettings,
     openNativeDspEq,
     availableAudioSources,
+    nothingPlaying,
     nativeDspPackage,
     settings,
     t,
@@ -508,16 +509,16 @@ export const AudioScreen: React.FC = () => {
                     className="absolute inset-y-4 left-1/2 w-px"
                     style={{ backgroundColor: 'var(--sync-border)' }}
                   />
-                  <span className="absolute top-1.5 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                  <span className="absolute top-1.5 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                     {t.audio.front}
                   </span>
-                  <span className="absolute bottom-1.5 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                  <span className="absolute bottom-1.5 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                     {t.audio.rear}
                   </span>
-                  <span className="absolute left-2 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                  <span className="absolute left-2 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                     L
                   </span>
-                  <span className="absolute right-2 text-[11px] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                  <span className="absolute right-2 text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                     P
                   </span>
 
@@ -751,7 +752,7 @@ export const AudioScreen: React.FC = () => {
                       <span className="font-display text-[clamp(1rem,1.4vw,1.25rem)] font-bold tabular-nums leading-tight">
                         {preset.band === 'fm' ? preset.frequency.toFixed(1) : preset.frequency}
                       </span>
-                      <span className="text-[11px] font-semibold opacity-75 shrink-0">P{preset.slot}</span>
+                      <span className="text-xs font-semibold opacity-75 shrink-0">P{preset.slot}</span>
                     </div>
                     <span className="text-xs font-medium opacity-85 truncate max-w-full">
                       {storeMode ? t.audio.tapToOverwrite : `${preset.callsign} · ${preset.genre}`}
@@ -942,7 +943,7 @@ export const AudioScreen: React.FC = () => {
                                   </span>
                                   {st.isCustom && (
                                     <span
-                                      className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0"
+                                      className="px-1.5 py-0.5 rounded text-xs font-bold uppercase shrink-0"
                                       style={{
                                         backgroundColor: isCurrent
                                           ? 'rgba(255,255,255,0.2)'
@@ -954,10 +955,10 @@ export const AudioScreen: React.FC = () => {
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-[11px] opacity-80 truncate mt-0.5">
+                                <div className="text-xs opacity-80 truncate mt-0.5">
                                   {st.genre}
                                 </div>
-                                <div className="text-[10px] opacity-70 truncate tabular-nums">
+                                <div className="text-xs opacity-70 truncate tabular-nums">
                                   {st.city}
                                   {bestStStream
                                     ? ` · ${bestStStream.bitrateKbps} kbps ${bestStStream.codec}`
@@ -1094,13 +1095,13 @@ export const AudioScreen: React.FC = () => {
                                   {st.name}
                                 </div>
                                 <div
-                                  className="text-[11px] truncate mt-0.5"
+                                  className="text-xs truncate mt-0.5"
                                   style={{ color: 'var(--sync-ink-muted)' }}
                                 >
                                   {st.genre}
                                 </div>
                                 <div
-                                  className="text-[10px] truncate tabular-nums"
+                                  className="text-xs truncate tabular-nums"
                                   style={{ color: 'var(--sync-ink-subtle)' }}
                                 >
                                   {st.city}
@@ -1300,7 +1301,7 @@ export const AudioScreen: React.FC = () => {
                   {/* Top: Full-Width Fluid Station & Live Now Playing Info */}
                   <div className="min-w-0">
                     <div
-                      className="text-[clamp(11px,1.05vw,13px)] leading-tight font-semibold truncate tabular-nums"
+                      className="text-[clamp(13px,1.2vw,16px)] leading-tight font-semibold truncate tabular-nums"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {t.audio.netRadioTitle} · {activeNetRadioStream.bitrateKbps} kbps{' '}
@@ -1314,14 +1315,14 @@ export const AudioScreen: React.FC = () => {
                       {activeNetRadioStation.name}
                     </h2>
                     <div
-                      className="text-[clamp(13px,1.35vw,16px)] leading-snug font-bold truncate mt-0.5"
+                      className="text-[clamp(15px,1.45vw,18px)] leading-snug font-bold truncate mt-0.5"
                       style={{ color: 'var(--sync-ink)' }}
                     >
                       {nowPlayingLine ??
                         `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
                     </div>
                     <div
-                      className="text-[clamp(11px,1.1vw,13px)] leading-snug font-medium truncate"
+                      className="text-[clamp(13px,1.2vw,16px)] leading-snug font-medium truncate"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {netRadioNowPlaying?.nextTrack
@@ -1566,14 +1567,14 @@ export const AudioScreen: React.FC = () => {
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-1">
-                            <span className="font-display text-[clamp(12px,1.2vw,15px)] font-bold truncate leading-tight">
+                            <span className="font-display text-[clamp(15px,1.45vw,18px)] font-bold truncate leading-tight">
                               {presetStation.shortName}
                             </span>
-                            <span className="text-[10px] sm:text-[11px] font-semibold opacity-75 tabular-nums shrink-0">
+                            <span className="text-xs font-semibold opacity-75 tabular-nums shrink-0">
                               P{idx + 1}
                             </span>
                           </div>
-                          <div className="text-[10px] sm:text-[11px] font-medium opacity-85 truncate mt-0.5">
+                          <div className="text-xs font-medium opacity-85 truncate mt-0.5">
                             {storeMode ? t.audio.tapToOverwrite : presetStation.genre}
                           </div>
                         </div>
@@ -1671,7 +1672,7 @@ export const AudioScreen: React.FC = () => {
               </div>
 
               {/* Full-width Scrubber directly above transport bar (dot-free OEM Sync 3.4 style) */}
-              <div className="shrink-0">
+              <div className={`shrink-0 ${nothingPlaying ? 'invisible' : ''}`}>
                 <div className="relative flex items-center h-5 select-none">
                   <div
                     className="w-full h-[3px] rounded-full"
@@ -1869,7 +1870,7 @@ export const AudioScreen: React.FC = () => {
                                 <div className="text-xs opacity-80 truncate">{qItem.artist}</div>
                               )}
                             </div>
-                            <span className="text-[11px] font-mono-tabular opacity-70 shrink-0">
+                            <span className="text-xs font-mono-tabular opacity-70 shrink-0">
                               {idx + 1}
                             </span>
                           </button>
@@ -1951,7 +1952,7 @@ export const AudioScreen: React.FC = () => {
                           );
                         })}
                         <div
-                          className="text-[11px] leading-snug pt-1 px-0.5"
+                          className="text-xs leading-snug pt-1 px-0.5"
                           style={{ color: 'var(--sync-ink-subtle)' }}
                         >
                           {t.audio.queueUnavailable}

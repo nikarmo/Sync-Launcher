@@ -273,7 +273,7 @@ export const AppModuleModal: React.FC = () => {
                       className="w-32 -rotate-90 accent-[#105dab]"
                     />
                   </div>
-                  <span className="font-mono-tabular text-[11px] font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
+                  <span className="font-mono-tabular text-xs font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
                     {freq}
                   </span>
                 </div>

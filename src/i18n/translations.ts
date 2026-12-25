@@ -120,7 +120,8 @@ export interface TranslationBundle {
     queueUnavailable: string;
     recentTracks: string;
     waitingForApp: string;
-    nothingPlaying: string;
+    chooseMusic: string;
+    showWhatPlays: string;
     enterFrequency: string;
     fmStereo: string;
     amClear: string;
@@ -306,6 +307,8 @@ export interface TranslationBundle {
     editApps: string;
     addApp: string;
     noAppsInCategory: string;
+    weatherTool: string;
+    fuelTool: string;
     addFromList: string;
     pinned: string;
     addInstalledTitle: string;
@@ -622,7 +625,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       endCall: 'Zakończ',
       openPhoneSync: 'Otwórz Telefon i synchronizuj kontakty',
       androidApps: 'Aplikacje Android',
-      allApps: 'Wszystkie',
+      allApps: 'Wszystkie aplikacje',
       fmRadio: 'Radio FM',
       amRadio: 'Radio AM',
       btAudio: 'Audio Bluetooth',
@@ -677,7 +680,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       queueUnavailable: 'Ta aplikacja nie udostępnia kolejki przez Android MediaSession.',
       recentTracks: 'Ostatnio grane w tej sesji',
       waitingForApp: 'Uruchom muzykę w Spotify lub innej aplikacji, aby zobaczyć odtwarzacz.',
-      nothingPlaying: 'Nic nie gra',
+      chooseMusic: 'Wybierz muzykę',
+      showWhatPlays: 'Pokazuj, co gra w Spotify',
       enterFrequency: 'Zatwierdź częstotliwość',
       fmStereo: 'FM Stereo · RDS',
       amClear: 'AM Długie / Średnie',
@@ -865,6 +869,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       editApps: 'Edytuj',
       addApp: 'Dodaj',
       noAppsInCategory: 'Brak aplikacji w tej kategorii',
+      weatherTool: 'Radar pogodowy',
+      fuelTool: 'Kalkulator paliwa',
       addFromList: 'Dodaj z listy aplikacji',
       pinned: 'Przypięta',
       addInstalledTitle: 'Dodaj zainstalowane aplikacje',
@@ -1254,7 +1260,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       queueUnavailable: 'This app does not expose its Up Next queue via Android MediaSession.',
       recentTracks: 'Recently played this session',
       waitingForApp: 'Start playback in Spotify or another media app to view live controls.',
-      nothingPlaying: 'Nothing playing',
+      chooseMusic: 'Choose music',
+      showWhatPlays: 'Show what Spotify plays',
       enterFrequency: 'Enter Frequency',
       fmStereo: 'FM Stereo · HD1',
       amClear: 'AM Clear Channel',
@@ -1442,6 +1449,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       editApps: 'Edit Apps',
       addApp: 'Add App',
       noAppsInCategory: 'No apps in this category yet',
+      weatherTool: 'Weather radar',
+      fuelTool: 'Fuel calculator',
       addFromList: 'Add from App List',
       pinned: 'Pinned',
       addInstalledTitle: 'Add Installed Head-Unit Apps',

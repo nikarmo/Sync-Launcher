@@ -160,14 +160,12 @@ export const PhoneScreen: React.FC = () => {
             color: settings.autoSwitchCallToSpeaker ? '#ffffff' : 'var(--sync-ink)',
           }}
         >
-          <span className="flex items-center gap-1.5 min-w-0">
-            <Volume2 className="w-4 h-4 shrink-0" />
-            <span className="truncate">{t.phone.autoSpeakerShort}</span>
-          </span>
-          <span
-            className="text-[10px] font-bold uppercase tracking-wide shrink-0 opacity-90"
-          >
-            {settings.autoSwitchCallToSpeaker ? t.common.on : t.common.off}
+          <Volume2 className="w-4 h-4 shrink-0" />
+          <span className="flex-1 min-w-0 text-left leading-tight py-1">
+            <span className="block truncate">{t.phone.autoSpeakerShort}</span>
+            <span className="block opacity-90">
+              {settings.autoSwitchCallToSpeaker ? t.common.on : t.common.off}
+            </span>
           </span>
         </button>
 
@@ -409,7 +407,7 @@ export const PhoneScreen: React.FC = () => {
                   <span className="font-display text-xl sm:text-2xl font-bold leading-none">{digit}</span>
                   {letters && (
                     <span
-                      className="text-[10px] font-semibold tracking-widest mt-0.5"
+                      className="text-xs font-semibold tracking-widest mt-0.5"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {letters}

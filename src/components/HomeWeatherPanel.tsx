@@ -66,7 +66,6 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
     weather?.current.windCompass ?? 'SW',
     settings.units
   );
-  const humidityPct = weather?.current.humidityPct ?? 0;
   const precipProbNow = weather?.current.precipProbNow ?? 0;
   const precipMmNow = weather?.current.precipMmNow ?? 0;
   const snowfallCmNow = weather?.current.snowfallCmNow ?? 0;
@@ -186,7 +185,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
                 className="text-xs sm:text-sm font-semibold tabular-nums"
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
-                {t.home.feelsLike} {formatWeatherTemp(feelsLikeF)} · {t.home.rh} {humidityPct}%
+                {t.home.feelsLike} {formatWeatherTemp(feelsLikeF)}
               </span>
             </div>
             <div
@@ -371,7 +370,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
                         {formatWeatherTemp(slot.tempF)}
                       </span>
                       <span
-                        className="text-[11px] font-semibold tabular-nums truncate max-w-full"
+                        className="text-xs font-semibold tabular-nums truncate max-w-full"
                         style={{
                           color: hasSnow
                             ? '#0284c7'
@@ -398,7 +397,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
                       borderColor: 'var(--sync-border)',
                     }}
                   >
-                    <span className="text-[10px]" style={{ color: 'var(--sync-ink-muted)' }}>
+                    <span className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
                       {weatherLoading ? t.common.loading : '--'}
                     </span>
                     <span className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
