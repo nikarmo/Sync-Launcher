@@ -25,6 +25,7 @@ export function useQueueCovers(queue: NativeMediaQueueItem[]): (item: CoverQuery
     let retryTimer: number | undefined;
     const lookUp = async () => {
       const known = loadCoverCache();
+      let failedInRow = 0;
       for (const query of JSON.parse(wantedKey) as CoverQuery[]) {
         const key = coverKey(query);
         if (key in known) continue;
@@ -33,9 +34,14 @@ export function useQueueCovers(queue: NativeMediaQueueItem[]): (item: CoverQuery
         if (cancelled) return;
         const cover = parseCoverSearch(answer?.apiBody, query);
         if (cover === null) {
+          window.clearTimeout(retryTimer);
           retryTimer = window.setTimeout(() => setRetry((n) => n + 1), RETRY_MS);
-          return;
+          failedInRow += 1;
+          // One odd answer must not hold up the rest, but without internet there is no point going on
+          if (failedInRow >= 2) return;
+          continue;
         }
+        failedInRow = 0;
         known[key] = cover;
         saveCoverCache(known);
         setCovers({ ...known });

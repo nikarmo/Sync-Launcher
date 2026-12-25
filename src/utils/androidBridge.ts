@@ -669,8 +669,8 @@ export function fetchNativeRadioMetadata(
 ): Promise<NativeRadioMetadataResult | null> {
   return new Promise((resolve) => {
     try {
-      const fn = window.Sync3Android?.requestRadioMetadataAsync;
-      if (!fn) {
+      const bridge = window.Sync3Android;
+      if (!bridge?.requestRadioMetadataAsync) {
         resolve(null);
         return;
       }
@@ -698,7 +698,8 @@ export function fetchNativeRadioMetadata(
       }, 5500);
 
       window.addEventListener('sync3-radio-meta', onEvent);
-      fn(reqId, streamUrl, apiUrl);
+      // Android refuses bridge functions that are called detached from their object
+      bridge.requestRadioMetadataAsync(reqId, streamUrl, apiUrl);
     } catch {
       resolve(null);
     }
