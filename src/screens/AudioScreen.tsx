@@ -154,10 +154,10 @@ export const AudioScreen: React.FC = () => {
       if (!el) return;
       const rect = el.getBoundingClientRect();
       if (rect.width < 120 || rect.height < 40) return;
-      const byHeight = Math.floor(rect.height - 2);
+      const byHeight = Math.floor(rect.height);
       const byWidth = Math.floor(rect.width * 0.28);
       const next = Math.max(72, Math.min(168, byHeight, byWidth));
-      setNetLogoPx((prev) => (Math.abs(prev - next) >= 2 ? next : prev));
+      setNetLogoPx(next);
     };
 
     const updateMediaArt = () => {
@@ -165,10 +165,11 @@ export const AudioScreen: React.FC = () => {
       if (!el) return;
       const rect = el.getBoundingClientRect();
       if (rect.width < 120 || rect.height < 40) return;
-      const byHeight = Math.floor(rect.height - 2);
+      // The full height, so that the cover keeps the same distance to the frame on every side
+      const byHeight = Math.floor(rect.height);
       const byWidth = Math.floor(rect.width * 0.42);
       const next = Math.max(72, Math.min(192, byHeight, byWidth));
-      setMediaArtPx((prev) => (Math.abs(prev - next) >= 2 ? next : prev));
+      setMediaArtPx(next);
     };
 
     updateNetLogo();
@@ -1292,6 +1293,8 @@ export const AudioScreen: React.FC = () => {
                   style={{
                     width: `${netLogoPx}px`,
                     height: `${netLogoPx}px`,
+                    // Takes up less room than it fills, so that it can shrink again with the stage
+                    margin: '-1px 0',
                     borderColor: 'var(--sync-border-strong)',
                     backgroundColor: 'var(--sync-surface-subtle)',
                   }}
@@ -1824,7 +1827,7 @@ export const AudioScreen: React.FC = () => {
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
-                    <div className="sync-my20-list flex flex-col gap-1.5 overflow-y-auto pr-1 flex-1 min-h-0">
+                    <div className="sync-my20-list flex flex-col gap-1.5 overflow-y-auto flex-1 min-h-0">
                       {nativeMedia.queue.map((qItem, idx) => {
                         const isActive =
                           (Boolean(nativeMedia.activeQueueId) &&
