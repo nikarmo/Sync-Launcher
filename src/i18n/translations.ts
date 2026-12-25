@@ -120,6 +120,7 @@ export interface TranslationBundle {
     queueUnavailable: string;
     recentTracks: string;
     waitingForApp: string;
+    nothingPlaying: string;
     enterFrequency: string;
     fmStereo: string;
     amClear: string;
@@ -467,6 +468,11 @@ export interface TranslationBundle {
     speedLimitOff: string;
     speedLimitWidgets: string;
     speedLimitTopBar: string;
+    overspeedTitle: string;
+    overspeedDesc: string;
+    overspeedSound: string;
+    callOverlayTitle: string;
+    callOverlayDesc: string;
     iconStyleTitle: string;
     iconStyleDesc: string;
     iconStyleModern: string;
@@ -671,6 +677,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       queueUnavailable: 'Ta aplikacja nie udostępnia kolejki przez Android MediaSession.',
       recentTracks: 'Ostatnio grane w tej sesji',
       waitingForApp: 'Uruchom muzykę w Spotify lub innej aplikacji, aby zobaczyć odtwarzacz.',
+      nothingPlaying: 'Nic nie gra',
       enterFrequency: 'Zatwierdź częstotliwość',
       fmStereo: 'FM Stereo · RDS',
       amClear: 'AM Długie / Średnie',
@@ -945,8 +952,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       audioSourcesDesc: 'Włącz lub ukryj źródła widoczne w zakładce Audio',
       audioSourcesMinHint: 'Co najmniej jedno źródło musi pozostać aktywne',
       audioSourcesShort: 'źródeł',
-      autoResumeRadioTitle: 'Wznawiaj radio po starcie',
-      autoResumeRadioDesc: 'Automatycznie uruchamia ostatnio słuchaną stację internetową po włączeniu launchera',
+      autoResumeRadioTitle: 'Wznawiaj radio po zapłonie',
+      autoResumeRadioDesc: 'Radio internetowe wraca na ostatnią stację, jeśli grało przed wyłączeniem auta',
       dockTabsTitle: 'Zakładki dolnego paska',
       dockTabsDesc: 'Ukryj nieużywane zakładki (np. Klimatyzację), aby powiększyć pozostałe przyciski',
       dockTabsLockedHint: 'Ustawienia zawsze pozostają widoczne',
@@ -1028,6 +1035,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       speedLimitOff: 'Wyłączony',
       speedLimitWidgets: 'Na kafelkach',
       speedLimitTopBar: 'Górny pasek',
+      overspeedTitle: 'Ostrzeżenie o prędkości',
+      overspeedDesc: 'O ile km/h ponad limit licznik ma zmienić kolor. Dźwięk działa, gdy launcher jest na ekranie',
+      overspeedSound: 'Dźwięk',
+      callOverlayTitle: 'Połączenia nad innymi aplikacjami',
+      callOverlayDesc: 'Przyciski „Odbierz” i „Odrzuć” także nad Waze i Yanosikiem. Wymaga zgody Androida na wyświetlanie nad innymi aplikacjami',
       iconStyleTitle: 'Styl ikon paska nawigacji',
       iconStyleDesc: 'Przełączaj między domyślnymi ikonami a zestawem wzorowanym na Ford Sync 3.4 OEM',
       iconStyleModern: 'Domyślne',
@@ -1242,6 +1254,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       queueUnavailable: 'This app does not expose its Up Next queue via Android MediaSession.',
       recentTracks: 'Recently played this session',
       waitingForApp: 'Start playback in Spotify or another media app to view live controls.',
+      nothingPlaying: 'Nothing playing',
       enterFrequency: 'Enter Frequency',
       fmStereo: 'FM Stereo · HD1',
       amClear: 'AM Clear Channel',
@@ -1516,8 +1529,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       audioSourcesDesc: 'Enable or hide sources shown in the Audio tab',
       audioSourcesMinHint: 'At least one audio source must stay enabled',
       audioSourcesShort: 'sources',
-      autoResumeRadioTitle: 'Auto-Resume Internet Radio',
-      autoResumeRadioDesc: 'Automatically start playing your last station when the launcher opens',
+      autoResumeRadioTitle: 'Resume radio after ignition',
+      autoResumeRadioDesc: 'Internet radio returns to the last station if it was playing when the car was switched off',
       dockTabsTitle: 'Bottom Dock Tabs',
       dockTabsDesc: 'Hide unused tabs (such as Climate) to make remaining buttons wider',
       dockTabsLockedHint: 'Settings always remains visible',
@@ -1599,6 +1612,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       speedLimitOff: 'Off',
       speedLimitWidgets: 'On Widgets',
       speedLimitTopBar: 'Top Bar',
+      overspeedTitle: 'Speed warning',
+      overspeedDesc: 'How many km/h over the limit turn the readout red. The sound works while the launcher is on screen',
+      overspeedSound: 'Sound',
+      callOverlayTitle: 'Calls over other apps',
+      callOverlayDesc: 'Answer and Reject buttons on top of Waze too. Needs Android’s permission to display over other apps',
       iconStyleTitle: 'Navigation Icon Set',
       iconStyleDesc: 'Switch between default icons and authentic Ford Sync 3.4 OEM-styled icons',
       iconStyleModern: 'Default',

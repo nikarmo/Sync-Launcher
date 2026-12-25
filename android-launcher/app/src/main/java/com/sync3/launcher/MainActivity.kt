@@ -103,6 +103,16 @@ class MainActivity : AppCompatActivity() {
     /** Last call state sent to the web UI, so repeated broadcasts stay quiet. */
     private var ringingNumber: String? = null
     private var ringingOverBluetooth = false
+    private var isInFront = false
+    private val callOverlay by lazy {
+        CallOverlay(this, onAnswer = {
+            // Android refused: the launcher's own call screen offers the phone app instead
+            if (!answerRingingCall()) bringToFront()
+        }, onReject = {
+            if (!rejectRingingCall()) bringToFront()
+        })
+    }
+    private var ringingName = ""
     private var settingsForDeniedPermissions = false
     private var brightnessObserver: ContentObserver? = null
     private var volumeObserver: ContentObserver? = null
@@ -353,7 +363,8 @@ class MainActivity : AppCompatActivity() {
         if (!forceManual && !autoStartEnabled) return false
         if (autoStartInProgress) return false
         val pkgs = autoStartPackages
-        val resumeMedia = autoStartResumeMedia
+        // Internet radio that comes back on its own must not be talked over by another player
+        val resumeMedia = autoStartResumeMedia && !RadioPlaybackService.shouldResume(this)
         val returnToLauncher = autoStartReturnToLauncher
         val returnDelayMs = autoStartReturnDelaySec.coerceIn(1, 15) * 1000L
         if (pkgs.isEmpty() && !resumeMedia) return false
@@ -405,14 +416,7 @@ class MainActivity : AppCompatActivity() {
         if (launchedCount > 0 && returnToLauncher) {
             autoStartHandler.postDelayed({
                 try {
-                    val backIntent = Intent(this, MainActivity::class.java).apply {
-                        addFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
-                                Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        )
-                    }
-                    startActivity(backIntent)
+                    bringToFront()
                 } catch (_: Exception) {}
                 autoStartInProgress = false
             }, finishDelay)
@@ -422,6 +426,22 @@ class MainActivity : AppCompatActivity() {
             }, finishDelay)
         }
         return true
+    }
+
+    private fun bringToFront() {
+        startActivity(
+            Intent(this, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+        )
+    }
+
+    /** The launcher shows its own call screen; the overlay is only for calls over other apps. */
+    private fun updateCallOverlay() {
+        val number = ringingNumber
+        if (number != null && !isInFront) callOverlay.show(ringingName, number) else callOverlay.hide()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -558,6 +578,7 @@ class MainActivity : AppCompatActivity() {
         if (RadioPlaybackService.onStateChanged === radioListener) {
             RadioPlaybackService.onStateChanged = null
         }
+        callOverlay.hide()
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
         unregisterBtAndCanbusReceiver()
@@ -577,6 +598,18 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             // Already destroyed
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isInFront = true
+        updateCallOverlay()
+    }
+
+    override fun onStop() {
+        isInFront = false
+        updateCallOverlay()
+        super.onStop()
     }
 
     override fun onResume() {
@@ -657,11 +690,13 @@ class MainActivity : AppCompatActivity() {
         if (ringingNumber == known) return
         ringingNumber = known
         ringingOverBluetooth = overBluetooth
+        ringingName = contactName?.takeIf { it.isNotBlank() } ?: lookUpContactName(known)
+        updateCallOverlay()
         dispatchToWeb(
             "sync3-android-call-ringing",
             JSONObject()
                 .put("phone", known)
-                .put("name", contactName?.takeIf { it.isNotBlank() } ?: lookUpContactName(known))
+                .put("name", ringingName)
                 .toString()
         )
     }
@@ -669,6 +704,7 @@ class MainActivity : AppCompatActivity() {
     private fun onCallActive() {
         if (ringingNumber == null) return
         ringingNumber = null
+        updateCallOverlay()
         dispatchToWeb("sync3-android-call-answered", "{}")
     }
 
@@ -689,6 +725,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun notifyWebCallEnded() {
         ringingNumber = null
+        updateCallOverlay()
         if (!::webView.isInitialized) return
         runOnUiThread {
             try {
@@ -1528,6 +1565,7 @@ class MainActivity : AppCompatActivity() {
                     "com.qf.action.READY_GO_SLEEP",
                     "com.qf.action.SCREEN_OFF" -> {
                         lastScreenOffMs = System.currentTimeMillis()
+                        RadioPlaybackService.onCarOff()
                     }
                     Intent.ACTION_SCREEN_ON,
                     "com.qf.action.ACC_ON",
@@ -1540,6 +1578,7 @@ class MainActivity : AppCompatActivity() {
                         if (autoStartEnabled && sleptMs >= 12_000L && sinceLastRun >= 45_000L) {
                             runAutoStartSequence(trigger = "WAKE:$action", forceManual = false)
                         }
+                        dispatchToWeb("sync3-android-wake", "{}")
                     }
                     ACTION_QF_VOLUME_CHANGED,
                     ACTION_QF_CANSET_VOL -> {
@@ -3189,6 +3228,16 @@ class MainActivity : AppCompatActivity() {
         fun getRadioStateJson(): String = RadioPlaybackService.lastStateJson
 
         @JavascriptInterface
+        fun setRadioResumeEnabled(enabled: Boolean) =
+            RadioPlaybackService.setResumeEnabled(activity, enabled)
+
+        @JavascriptInterface
+        fun shouldResumeRadio(): Boolean = RadioPlaybackService.shouldResume(activity)
+
+        @JavascriptInterface
+        fun openOverlayPermission(): Boolean = CallOverlay.openPermissionScreen(activity)
+
+        @JavascriptInterface
         fun installUpdate(url: String) = activity.appUpdater.start(url)
 
         @JavascriptInterface
@@ -3226,6 +3275,7 @@ class MainActivity : AppCompatActivity() {
                 put("callPhone", activity.hasPermission(Manifest.permission.CALL_PHONE))
                 put("phoneState", activity.hasPermission(Manifest.permission.READ_PHONE_STATE))
                 put("mediaListener", activity.hasMediaListenerAccess())
+                put("overlay", CallOverlay.isAllowed(activity))
             }.toString()
         }
 

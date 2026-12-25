@@ -90,6 +90,9 @@ import {
   openNativeMediaAccessSettings,
   openNativePhoneApp,
   openNativeWriteSettingsPermission,
+  openNativeOverlayPermission,
+  setNativeRadioResumeEnabled,
+  shouldResumeNativeRadio,
   playNativeRadio,
   rejectNativeCall,
   requestNativePhonePermissions,
@@ -106,9 +109,17 @@ import {
   transferNativeCallAudioToSpeaker,
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
-import { CatalogAppEntry } from '../data/appCatalog';
+import { CatalogAppEntry, findFmRadioApp, realAppTiles } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
-import { CarPosition, fetchRoadsNearby, matchRoad, Road, ROADS_RADIUS_M } from '../services/speedLimit';
+import {
+  CarPosition,
+  fetchRoadsNearby,
+  matchRoad,
+  nextOverspeedAlert,
+  OverspeedAlertState,
+  Road,
+  ROADS_RADIUS_M,
+} from '../services/speedLimit';
 import {
   bearingDeg,
   haversineMeters,
@@ -207,6 +218,9 @@ interface LauncherContextValue {
   audioSource: AudioSource;
   setAudioSource: (src: AudioSource) => void;
   toggleAudioSourceEnabled: (src: AudioSource) => void;
+  /** Sources that really work here; FM only when the head unit has a radio app to open */
+  availableAudioSources: AudioSource[];
+  openOverlayPermission: () => void;
   isPlaying: boolean;
   togglePlay: () => void;
   tracks: MediaTrack[];
@@ -333,6 +347,13 @@ const ClockContext = createContext<Date | null>(null);
 const NavContext = createContext<{ nav: NavState; trip: TripComputerState } | null>(null);
 const PlaybackPositionContext = createContext<number>(0);
 
+const readInstalledApps = () =>
+  getInstalledNativeAndroidApps().sort((a, b) => a.name.localeCompare(b.name));
+
+/** The launcher has no access to the FM/AM tuner, so in the car another app plays those. */
+const playableSources = (isAndroidApk: boolean): AudioSource[] =>
+  isAndroidApk ? AUDIO_SOURCE_ORDER.filter((src) => src !== 'fm' && src !== 'am') : AUDIO_SOURCE_ORDER;
+
 export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persisted = useMemo(() => loadPersisted(), []);
   const isAndroidApk = useMemo(() => isRunningInAndroidApk(), []);
@@ -406,7 +427,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...DEFAULT_SETTINGS.enabledAudioSources,
           ...(persisted.settings?.enabledAudioSources ?? {}),
         };
-        if (!AUDIO_SOURCE_ORDER.some((src) => merged[src])) {
+        if (!playableSources(isAndroidApk).some((src) => merged[src])) {
           merged.spotify = true;
         }
         return merged;
@@ -421,8 +442,6 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       })(),
       homeHidePhoneCard:
         persisted.settings?.homeHidePhoneCard ?? DEFAULT_SETTINGS.homeHidePhoneCard,
-      autoResumeNetRadio:
-        persisted.settings?.autoResumeNetRadio ?? DEFAULT_SETTINGS.autoResumeNetRadio,
       autoSwitchCallToSpeaker:
         persisted.settings?.autoSwitchCallToSpeaker ?? DEFAULT_SETTINGS.autoSwitchCallToSpeaker,
       autoStartEnabled:
@@ -455,7 +474,14 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     // Drop the former rear camera tile, which only showed a static picture
     (persisted.apps ?? DEFAULT_ANDROID_APPS).filter((a) => (a.module as string) !== 'reverse-cam')
   );
-  const [installedNativeApps, setInstalledNativeApps] = useState<NativeAndroidAppInfo[]>([]);
+  const [installedNativeApps, setInstalledNativeApps] = useState<NativeAndroidAppInfo[]>(() =>
+    isAndroidApk ? readInstalledApps() : []
+  );
+  const fmRadioApp = useMemo(() => findFmRadioApp(installedNativeApps), [installedNativeApps]);
+  const availableAudioSources = useMemo(
+    () => (fmRadioApp ? ['fm' as AudioSource, ...playableSources(true)] : playableSources(isAndroidApk)),
+    [fmRadioApp, isAndroidApk]
+  );
   const [nativeAppIcons, setNativeAppIcons] = useState<Record<string, string>>({});
   const [contacts, setContacts] = useState<Contact[]>(() =>
     initialContacts(persisted.contacts, isAndroidApk)
@@ -484,12 +510,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [audioSource, setAudioSource] = useState<AudioSource>(() => {
     if (nativeRadioAtStart) return 'netradio';
     const saved = persisted.lastAudioSource;
-    if (saved && settings.enabledAudioSources[saved] !== false) {
+    const playable = playableSources(isAndroidApk);
+    if (saved && playable.includes(saved) && settings.enabledAudioSources[saved] !== false) {
       return saved;
     }
     return settings.enabledAudioSources.spotify
       ? 'spotify'
-      : AUDIO_SOURCE_ORDER.find((src) => settings.enabledAudioSources[src]) ?? 'spotify';
+      : playable.find((src) => settings.enabledAudioSources[src]) ?? 'spotify';
   });
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
@@ -558,7 +585,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     initialAllStations.find((s) => s.id === netRadioStationId) ?? getPolishStationById(netRadioStationId)
   );
   const netRadioPreferredStreamsRef = useRef<Record<string, string>>(netRadioPreferredStreams);
-  const autoResumedOnceRef = useRef<boolean>(false);
+  const radioResumeCheckedRef = useRef<boolean>(false);
   const [shuffle, setShuffle] = useState<boolean>(false);
   const [repeat, setRepeat] = useState<boolean>(false);
 
@@ -574,6 +601,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     callPhone: false,
     phoneState: false,
     mediaListener: false,
+    overlay: false,
   });
   const [nativeWifiStatus, setNativeWifiStatus] = useState<NativeWifiStatus | null>(null);
   const [nativeCellularStatus, setNativeCellularStatus] = useState<NativeCellularStatus | null>(null);
@@ -658,6 +686,30 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Audio context unavailable
     }
   }, [settings.touchBeep]);
+
+  /** Two clear beeps, noticeable over the radio. */
+  const playOverspeedTone = useCallback(() => {
+    try {
+      const ctx = (audioCtxRef.current ??= new AudioContext());
+      if (ctx.state === 'suspended') void ctx.resume();
+      for (const offset of [0, 0.22]) {
+        const start = ctx.currentTime + offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = 988;
+        gain.gain.setValueAtTime(0.35, start);
+        gain.gain.setValueAtTime(0.35, start + 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.16);
+      }
+    } catch {
+      // Audio context unavailable
+    }
+  }, []);
 
   const setActiveTab = useCallback(
     (tab: TabId) => {
@@ -848,14 +900,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const refreshInstalledApps = useCallback(() => {
     if (!isAndroidApk) return;
-    const nativeApps = getInstalledNativeAndroidApps();
-    nativeApps.sort((a, b) => a.name.localeCompare(b.name));
-    setInstalledNativeApps(nativeApps);
+    setInstalledNativeApps(readInstalledApps());
   }, [isAndroidApk]);
-
-  useEffect(() => {
-    refreshInstalledApps();
-  }, [refreshInstalledApps]);
 
   // Cache real Android launcher icons (72x72 PNG data URLs) on demand when running inside APK
   useEffect(() => {
@@ -1002,6 +1048,28 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setNav((prev) => (prev.speedLimit ? { ...prev, speedLimit: null } : prev));
     }
   }, []);
+
+  // Overspeed sound; the sign itself turns red in the components
+  const overspeedAlertRef = useRef<OverspeedAlertState>({ armed: true, lastAlertMs: -Infinity });
+  const alertLimitKmh = settings.speedLimitMode === 'off' ? null : nav.speedLimit?.limitKmh;
+  useEffect(() => {
+    if (!settings.overspeedSound || document.hidden) return;
+    const { state, alert } = nextOverspeedAlert(
+      overspeedAlertRef.current,
+      nav.speedMph,
+      alertLimitKmh,
+      settings.overspeedToleranceKmh,
+      Date.now()
+    );
+    overspeedAlertRef.current = state;
+    if (alert) playOverspeedTone();
+  }, [
+    alertLimitKmh,
+    nav.speedMph,
+    playOverspeedTone,
+    settings.overspeedSound,
+    settings.overspeedToleranceKmh,
+  ]);
 
   // The download deliberately outlives later GPS fixes: aborting it on every fix would starve it
   // on a slow connection.
@@ -1152,12 +1220,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (wifi) {
       setNativeWifiStatus(wifi);
       setSettings((prev) =>
-        prev.wifiConnected === wifi.connected && prev.wifiSsid === (wifi.ssid || prev.wifiSsid)
+        prev.wifiConnected === wifi.connected && prev.wifiSsid === (wifi.ssid || 'Wi-Fi')
           ? prev
           : {
               ...prev,
               wifiConnected: wifi.connected,
-              wifiSsid: wifi.ssid || prev.wifiSsid,
+              wifiSsid: wifi.ssid || 'Wi-Fi',
             }
       );
     }
@@ -1578,7 +1646,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   const startNetRadioStream = useCallback(
-    (station: InternetRadioStation, overrideStreamId?: string | null, streamIndex = 0) => {
+    (
+      station: InternetRadioStation,
+      overrideStreamId?: string | null,
+      streamIndex = 0,
+      afterIgnition = false
+    ) => {
       if (hasNativeRadio()) {
         const known = allNetRadioStationsRef.current;
         const list = known.some((s) => s.id === station.id) ? known : [station, ...known];
@@ -1591,7 +1664,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               chosen ? overrideStreamId : undefined
             );
             return { station: item, streamUrls: streams.map((stream) => stream.url) };
-          })
+          }),
+          afterIgnition
         );
         setNetRadioStatus('connecting');
         return;
@@ -1708,12 +1782,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Auto-switch away if the currently active audio source gets disabled in Settings
   useEffect(() => {
     if (!settings.enabledAudioSources[audioSource]) {
-      const fallback = AUDIO_SOURCE_ORDER.find((src) => settings.enabledAudioSources[src]);
+      const fallback = playableSources(isAndroidApk).find((src) => settings.enabledAudioSources[src]);
       if (fallback) {
         setAudioSource(fallback);
       }
     }
-  }, [audioSource, settings.enabledAudioSources]);
+  }, [audioSource, isAndroidApk, settings.enabledAudioSources]);
 
   // Auto-switch away if the currently active dock tab gets hidden in Settings
   useEffect(() => {
@@ -1722,22 +1796,28 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [activeTab, settings.visibleDockTabs]);
 
-  // Auto-resume last internet radio station on startup when enabled in Settings
+  // Radio that was playing when the car was switched off comes back with the ignition, both after
+  // a cold start and after the head unit wakes up from sleep
   useEffect(() => {
-    if (autoResumedOnceRef.current) return;
-    if (!settings.autoResumeNetRadio) return;
-    if (settings.enabledAudioSources.netradio === false) return;
-    if (activeCall) return;
-    autoResumedOnceRef.current = true;
-    if (nativeRadioAtStart) return;
-    setAudioSource('netradio');
-    startNetRadioStream(netRadioStationRef.current);
-  }, [
-    settings.autoResumeNetRadio,
-    settings.enabledAudioSources.netradio,
-    activeCall,
-    startNetRadioStream,
-  ]);
+    setNativeRadioResumeEnabled(settings.resumeRadioAfterIgnition);
+  }, [settings.resumeRadioAfterIgnition]);
+
+  const netRadioEnabled = settings.enabledAudioSources.netradio !== false;
+  useEffect(() => {
+    if (!hasNativeRadio() || !netRadioEnabled) return;
+    const resume = () => {
+      const status = getNativeRadioState()?.status;
+      if (status === 'playing' || status === 'connecting' || !shouldResumeNativeRadio()) return;
+      setAudioSource('netradio');
+      startNetRadioStream(netRadioStationRef.current, null, 0, true);
+    };
+    if (!radioResumeCheckedRef.current) {
+      radioResumeCheckedRef.current = true;
+      resume();
+    }
+    window.addEventListener('sync3-android-wake', resume);
+    return () => window.removeEventListener('sync3-android-wake', resume);
+  }, [netRadioEnabled, startNetRadioStream]);
 
   // Cleanup audio element on unmount; the native player outlives this page on purpose
   useEffect(() => {
@@ -1762,27 +1842,40 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         title: nativeMedia.title || 'Now Playing',
         artist: nativeMedia.artist || nativeMedia.appName || 'Android Media',
         album: nativeMedia.album || nativeMedia.appName || '',
-        durationSec: nativeMedia.durationSec > 0 ? nativeMedia.durationSec : 180,
-        coverUrl: nativeMedia.artworkDataUrl || demoTrack.coverUrl,
+        durationSec: Math.max(0, nativeMedia.durationSec),
+        coverUrl: nativeMedia.artworkDataUrl,
         source: audioSource === 'bluetooth' ? 'bluetooth' : audioSource === 'usb' ? 'usb' : 'spotify',
       };
     }
+    if (isAndroidApk) {
+      return {
+        id: 'nothing-playing',
+        title: t.audio.nothingPlaying,
+        artist: '',
+        album: '',
+        durationSec: 0,
+        coverUrl: '',
+        source: 'spotify',
+      };
+    }
     return demoTrack;
-  }, [useLiveNativeMedia, nativeMedia, demoTrack, audioSource]);
+  }, [useLiveNativeMedia, nativeMedia, demoTrack, audioSource, isAndroidApk, t]);
 
   const effectiveIsPlaying =
     audioSource === 'netradio'
       ? netRadioStatus === 'playing' || netRadioStatus === 'connecting'
       : useLiveNativeMedia && nativeMedia
         ? nativeMedia.isPlaying
-        : isPlaying;
+        : !isAndroidApk && isPlaying;
   const effectiveElapsedSec =
     useLiveNativeMedia && nativeMedia
-      ? Math.min(currentTrack.durationSec, nativeMediaPositionSec)
-      : trackElapsedSec;
+      ? Math.min(currentTrack.durationSec || Infinity, nativeMediaPositionSec)
+      : isAndroidApk
+        ? 0
+        : trackElapsedSec;
 
   useEffect(() => {
-    if (useLiveNativeMedia) return;
+    if (isAndroidApk) return;
     if (!isPlaying || audioSource === 'fm' || audioSource === 'am' || audioSource === 'netradio' || activeCall) return;
     const id = window.setInterval(() => {
       setTrackElapsedSec((prev) => {
@@ -1797,7 +1890,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [useLiveNativeMedia, isPlaying, audioSource, activeCall, demoTrack.durationSec, repeat, shuffle]);
+  }, [isAndroidApk, isPlaying, audioSource, activeCall, demoTrack.durationSec, repeat, shuffle]);
 
   // Simulated GPS road cruise loop
   useEffect(() => {
@@ -2372,6 +2465,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     openNativeMediaAccessSettings();
   }, [playClickTone]);
 
+  const openOverlayPermission = useCallback(() => {
+    playClickTone();
+    openNativeOverlayPermission();
+  }, [playClickTone]);
+
   const toggleFavoriteContact = useCallback(
     (id: string) => {
       playClickTone();
@@ -2693,6 +2791,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (isRunningInAndroidApk() && app.packageName && launchNativeAndroidPackage(app.packageName)) {
         return;
       }
+      // The remaining modules are only samples for the browser preview
+      if (isAndroidApk && !['weather', 'calculator', 'equalizer'].includes(app.module)) return;
       switch (app.module) {
         case 'nav':
           setActiveTabRaw('nav');
@@ -2730,7 +2830,15 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           break;
       }
     },
-    [playClickTone, settings.enabledAudioSources]
+    [isAndroidApk, playClickTone, settings.enabledAudioSources]
+  );
+
+  const visibleApps = useMemo(
+    () =>
+      isAndroidApk && installedNativeApps.length > 0
+        ? realAppTiles(apps, installedNativeApps, Boolean(nativeDspPackage))
+        : apps,
+    [apps, installedNativeApps, isAndroidApk, nativeDspPackage]
   );
 
   const togglePinApp = useCallback(
@@ -2818,9 +2926,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setSettings((prev) => {
         const current = prev.enabledAudioSources;
         const currentlyOn = current[src] !== false;
-        const enabledCount = AUDIO_SOURCE_ORDER.filter((id) => current[id] !== false).length;
+        const playable = playableSources(isAndroidApk);
         // Keep at least one audio source enabled
-        if (currentlyOn && enabledCount <= 1) {
+        if (currentlyOn && !playable.some((id) => id !== src && current[id] !== false)) {
           return prev;
         }
         return {
@@ -2832,7 +2940,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         };
       });
     },
-    [playClickTone]
+    [isAndroidApk, playClickTone]
   );
 
   const toggleDockTabVisible = useCallback(
@@ -2946,11 +3054,15 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const selectAudioSource = useCallback((src: AudioSource) => {
     if (settings.enabledAudioSources[src] === false) return;
     playClickTone();
+    if (isAndroidApk && src === 'fm') {
+      if (fmRadioApp) launchNativeAndroidPackage(fmRadioApp.packageName);
+      return;
+    }
     setAudioSource(src);
     if (src === 'netradio') {
       startNetRadioStream(netRadioStationRef.current);
     }
-  }, [playClickTone, settings.enabledAudioSources, startNetRadioStream]);
+  }, [fmRadioApp, isAndroidApk, playClickTone, settings.enabledAudioSources, startNetRadioStream]);
 
   const seekTrack = useCallback((sec: number) => {
     const clamped = Math.max(0, Math.min(currentTrack.durationSec, sec));
@@ -3116,7 +3228,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     refreshWeather,
     setWeatherCity,
     useGpsForWeather,
-    apps,
+    apps: visibleApps,
+    availableAudioSources,
+    openOverlayPermission,
     installedNativeApps,
     getAppIconUrl,
     refreshInstalledApps,

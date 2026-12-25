@@ -240,7 +240,7 @@ const CalmScreen: React.FC = () => {
         : `${activeNetRadioStation.name} · ${activeNetRadioStation.genre}`
       : audioSource === 'fm' || audioSource === 'am'
         ? `${audioSource === 'fm' ? `${fmFreq.toFixed(1)} FM` : `${amFreq} AM`} · ${stationInfo.callsign}`
-        : `${currentTrack.title} · ${currentTrack.artist}`;
+        : [currentTrack.title, currentTrack.artist].filter(Boolean).join(' · ');
 
   return (
     <button

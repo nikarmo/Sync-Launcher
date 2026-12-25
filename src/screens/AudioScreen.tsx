@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { CoverArt } from '../components/CoverArt';
 import { TrackElapsed, TrackProgressBar } from '../components/PlaybackProgress';
 import { AudioSource, InternetRadioCategory, InternetRadioStation } from '../types/launcher';
 import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
@@ -88,21 +89,23 @@ export const AudioScreen: React.FC = () => {
     openActiveMediaApp,
     openAndroidMediaAccessSettings,
     openNativeDspEq,
+    availableAudioSources,
     nativeDspPackage,
     settings,
     t,
   } = useLauncher();
 
   const allSources: Array<{ id: AudioSource; label: string; Icon: React.FC<{ className?: string }> }> = [
-    { id: 'fm', label: 'FM', Icon: Radio },
+    { id: 'fm', label: isAndroidApk ? 'Radio FM' : 'FM', Icon: Radio },
     { id: 'am', label: 'AM', Icon: Radio },
     { id: 'netradio', label: t.audio.netRadioSource, Icon: Globe },
     { id: 'spotify', label: 'Spotify', Icon: Music2 },
     { id: 'bluetooth', label: 'Bluetooth', Icon: Bluetooth },
     { id: 'usb', label: 'USB', Icon: Usb },
   ];
-  const visibleSources = allSources.filter((s) => settings.enabledAudioSources[s.id] !== false);
-  const sources = visibleSources.length > 0 ? visibleSources : [allSources[0]];
+  const sources = allSources.filter(
+    (s) => availableAudioSources.includes(s.id) && settings.enabledAudioSources[s.id] !== false
+  );
 
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const [storeMode, setStoreMode] = useState<boolean>(false);
@@ -1630,12 +1633,7 @@ export const AudioScreen: React.FC = () => {
                     backgroundColor: 'var(--sync-surface-subtle)',
                   }}
                 >
-                  <img
-                    src={currentTrack.coverUrl}
-                    alt={currentTrack.album}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
+                  <CoverArt track={currentTrack} />
                 </div>
                 <div className="min-w-0 flex-1 flex flex-col justify-center gap-1">
                   <div
@@ -1704,7 +1702,7 @@ export const AudioScreen: React.FC = () => {
                       return `${currentTrackIndex + 1}/${tracks.length}`;
                     })()}
                   </span>
-                  <span>{formatSec(currentTrack.durationSec)}</span>
+                  <span>{currentTrack.durationSec > 0 ? formatSec(currentTrack.durationSec) : ''}</span>
                 </div>
               </div>
 

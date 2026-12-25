@@ -18,6 +18,8 @@ export interface NativePhonePermissions {
   callPhone: boolean;
   phoneState: boolean;
   mediaListener: boolean;
+  /** May draw over other apps, needed to show an incoming call on top of Waze */
+  overlay: boolean;
 }
 
 export interface NativeWifiStatus {
@@ -94,6 +96,9 @@ export interface Sync3AndroidBridge {
   controlRadio?: (action: 'pause' | 'resume' | 'stop') => void;
   setRadioMuted?: (muted: boolean) => void;
   getRadioStateJson?: () => string;
+  setRadioResumeEnabled?: (enabled: boolean) => void;
+  shouldResumeRadio?: () => boolean;
+  openOverlayPermission?: () => boolean;
   installUpdate?: (url: string) => void;
   getErrorLog?: () => string;
   logError?: (message: string) => void;
@@ -180,11 +185,13 @@ export function hasNativeRadio(): boolean {
 /** Hands the whole station list over, so steering wheel keys can change stations on their own. */
 export function playNativeRadio(
   stationId: string,
-  stations: Array<{ station: InternetRadioStation; streamUrls: string[] }>
+  stations: Array<{ station: InternetRadioStation; streamUrls: string[] }>,
+  afterIgnition = false
 ): void {
   window.Sync3Android?.playRadio?.(
     JSON.stringify({
       stationId,
+      afterIgnition,
       stations: stations.map(({ station, streamUrls }) => ({
         id: station.id,
         name: station.name,
@@ -205,6 +212,19 @@ export function getNativeRadioState(): NativeRadioState | null {
   } catch {
     return null;
   }
+}
+
+/** True when the radio was playing as the car was switched off, and has not been resumed yet. */
+export function shouldResumeNativeRadio(): boolean {
+  return Boolean(window.Sync3Android?.shouldResumeRadio?.());
+}
+
+export function setNativeRadioResumeEnabled(enabled: boolean): void {
+  window.Sync3Android?.setRadioResumeEnabled?.(enabled);
+}
+
+export function openNativeOverlayPermission(): boolean {
+  return Boolean(window.Sync3Android?.openOverlayPermission?.());
 }
 
 export function answerNativeCall(): boolean {
@@ -282,6 +302,7 @@ export function getNativePhonePermissions(): NativePhonePermissions {
         callPhone: false,
         phoneState: false,
         mediaListener: false,
+      overlay: false,
       };
     }
     const parsed = JSON.parse(raw);
@@ -292,6 +313,7 @@ export function getNativePhonePermissions(): NativePhonePermissions {
       callPhone: Boolean(parsed?.callPhone),
       phoneState: Boolean(parsed?.phoneState),
       mediaListener: Boolean(parsed?.mediaListener),
+      overlay: Boolean(parsed?.overlay),
     };
   } catch {
     return {
@@ -301,6 +323,7 @@ export function getNativePhonePermissions(): NativePhonePermissions {
       callPhone: false,
       phoneState: false,
       mediaListener: false,
+      overlay: false,
     };
   }
 }

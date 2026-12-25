@@ -38,7 +38,7 @@ import {
   ThemeMode,
   UiScaleOption,
 } from '../types/launcher';
-import { AUDIO_SOURCE_ORDER, DOCK_TAB_ORDER } from '../data/defaults';
+import { DOCK_TAB_ORDER } from '../data/defaults';
 import {
   SettingsTileIconId,
   SyncMy20SettingsTileIcon,
@@ -77,6 +77,8 @@ export const SettingsScreen: React.FC = () => {
     sound,
     updateSound,
     toggleAudioSourceEnabled,
+    availableAudioSources,
+    openOverlayPermission,
     nativeDspPackage,
     openNativeDspEq,
     runAutoStartNow,
@@ -219,7 +221,7 @@ export const SettingsScreen: React.FC = () => {
     {
       id: 'audio',
       title: t.settings.tiles.audio,
-      subtitle: `${AUDIO_SOURCE_ORDER.filter((src) => settings.enabledAudioSources[src] !== false).length}/${AUDIO_SOURCE_ORDER.length} ${t.settings.audioSourcesShort} · ${t.settings.beepShort}: ${settings.touchBeep ? t.common.on : t.common.off}`,
+      subtitle: `${availableAudioSources.filter((src) => settings.enabledAudioSources[src] !== false).length}/${availableAudioSources.length} ${t.settings.audioSourcesShort} · ${t.settings.beepShort}: ${settings.touchBeep ? t.common.on : t.common.off}`,
     },
     {
       id: 'connectivity',
@@ -890,6 +892,64 @@ export const SettingsScreen: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            {settings.speedLimitMode !== 'off' && (
+              <div
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t"
+                style={{ borderColor: 'var(--sync-border)' }}
+              >
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.overspeedTitle}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.overspeedDesc}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 shrink-0">
+                  {[0, 5, 10, 15, 20].map((kmh) => {
+                    const active = settings.overspeedToleranceKmh === kmh;
+                    return (
+                      <button
+                        key={kmh}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => updateSettings({ overspeedToleranceKmh: kmh })}
+                        className="sync-press w-11 min-h-[42px] rounded-lg border text-xs font-semibold"
+                        style={{
+                          backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
+                          borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                          color: active ? '#ffffff' : 'var(--sync-ink)',
+                        }}
+                      >
+                        +{kmh}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    aria-pressed={settings.overspeedSound}
+                    onClick={() => updateSettings({ overspeedSound: !settings.overspeedSound })}
+                    className="sync-press flex items-center gap-1.5 px-3 min-h-[42px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+                    style={{
+                      backgroundColor: settings.overspeedSound
+                        ? 'var(--sync-accent)'
+                        : 'var(--sync-surface-subtle)',
+                      borderColor: settings.overspeedSound
+                        ? 'var(--sync-accent)'
+                        : 'var(--sync-border)',
+                      color: settings.overspeedSound ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    <Volume2 className="w-4 h-4" />
+                    <span>
+                      {t.settings.overspeedSound}:{' '}
+                      {settings.overspeedSound ? t.common.on : t.common.off}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div
               className="flex items-center justify-between pt-3 border-t"
@@ -1594,7 +1654,7 @@ export const SettingsScreen: React.FC = () => {
                 bluetooth: { label: 'Bluetooth', Icon: Bluetooth },
                 usb: { label: 'USB', Icon: Usb },
               };
-              const enabledCount = AUDIO_SOURCE_ORDER.filter(
+              const enabledCount = availableAudioSources.filter(
                 (src) => settings.enabledAudioSources[src] !== false
               ).length;
               return (
@@ -1612,11 +1672,11 @@ export const SettingsScreen: React.FC = () => {
                       className="text-xs font-semibold tabular-nums shrink-0"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
-                      {enabledCount}/{AUDIO_SOURCE_ORDER.length}
+                      {enabledCount}/{availableAudioSources.length}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {AUDIO_SOURCE_ORDER.map((srcId) => {
+                    {availableAudioSources.map((srcId) => {
                       const { label, Icon } = sourceMeta[srcId];
                       const enabled = settings.enabledAudioSources[srcId] !== false;
                       const isLastEnabled = enabled && enabledCount <= 1;
@@ -1691,20 +1751,20 @@ export const SettingsScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() =>
-                  updateSettings({ autoResumeNetRadio: !settings.autoResumeNetRadio })
+                  updateSettings({ resumeRadioAfterIgnition: !settings.resumeRadioAfterIgnition })
                 }
                 className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                 style={{
-                  backgroundColor: settings.autoResumeNetRadio
+                  backgroundColor: settings.resumeRadioAfterIgnition
                     ? 'var(--sync-accent)'
                     : 'var(--sync-surface-subtle)',
-                  borderColor: settings.autoResumeNetRadio
+                  borderColor: settings.resumeRadioAfterIgnition
                     ? 'var(--sync-accent)'
                     : 'var(--sync-border)',
-                  color: settings.autoResumeNetRadio ? '#ffffff' : 'var(--sync-ink)',
+                  color: settings.resumeRadioAfterIgnition ? '#ffffff' : 'var(--sync-ink)',
                 }}
               >
-                {settings.autoResumeNetRadio ? t.common.enabled : t.common.disabled}
+                {settings.resumeRadioAfterIgnition ? t.common.enabled : t.common.disabled}
               </button>
             </div>
 
@@ -1889,6 +1949,35 @@ export const SettingsScreen: React.FC = () => {
                 {settings.wifiConnected ? t.settings.wifiOn : t.settings.wifiOff}
               </button>
             </div>
+
+            {isAndroidApk && (
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.callOverlayTitle}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.callOverlayDesc}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={openOverlayPermission}
+                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                  style={{
+                    backgroundColor: phonePermissions.overlay
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface-subtle)',
+                    borderColor: phonePermissions.overlay
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-border)',
+                    color: phonePermissions.overlay ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  {phonePermissions.overlay ? t.common.enabled : t.common.enable}
+                </button>
+              </div>
+            )}
 
             {/* Auto-switch Bluetooth calls from car mic to phone speaker */}
             <div

@@ -88,7 +88,11 @@ const TopBarSpeedLimit: React.FC = () => {
       <SpeedLimitSign
         limitKmh={nav.speedLimit.limitKmh}
         units={settings.units}
-        overspeed={isOverSpeedLimit(nav.speedMph, nav.speedLimit.limitKmh)}
+        overspeed={isOverSpeedLimit(
+          nav.speedMph,
+          nav.speedLimit.limitKmh,
+          settings.overspeedToleranceKmh
+        )}
         size="xs"
         roadName={nav.speedLimit.roadName}
         titlePrefix={t.nav.speedLimit}

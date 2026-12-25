@@ -117,12 +117,38 @@ export function formatSpeedLimitValue(limitKmh: number, units: 'metric' | 'imper
 
 export function isOverSpeedLimit(
   speedMph: number,
-  limitKmh: number | null | undefined
+  limitKmh: number | null | undefined,
+  toleranceKmh = 5
 ): boolean {
   if (!limitKmh || limitKmh <= 0) return false;
-  const speedKmh = speedMph * 1.60934;
-  // 5 km/h tolerance to avoid flashing on minor GPS jitter
-  return speedKmh > limitKmh + 5;
+  // Rounded like the speed on screen, so the warning never contradicts the number
+  return Math.round(speedMph * 1.60934) > limitKmh + toleranceKmh;
+}
+
+export interface OverspeedAlertState {
+  armed: boolean;
+  lastAlertMs: number;
+}
+
+const OVERSPEED_REARM_KMH = 3;
+const OVERSPEED_ALERT_GAP_MS = 15000;
+
+/** One sound per exceedance: it is armed again only after clearly slowing down. */
+export function nextOverspeedAlert(
+  state: OverspeedAlertState,
+  speedMph: number,
+  limitKmh: number | null | undefined,
+  toleranceKmh: number,
+  nowMs: number
+): { state: OverspeedAlertState; alert: boolean } {
+  if (!isOverSpeedLimit(speedMph, limitKmh, toleranceKmh)) {
+    const slowedDown = !isOverSpeedLimit(speedMph, limitKmh, toleranceKmh - OVERSPEED_REARM_KMH);
+    return { state: slowedDown ? { ...state, armed: true } : state, alert: false };
+  }
+  if (!state.armed || nowMs - state.lastAlertMs < OVERSPEED_ALERT_GAP_MS) {
+    return { state, alert: false };
+  }
+  return { state: { armed: false, lastAlertMs: nowMs }, alert: true };
 }
 
 /** Roads around a position. Rejects when the lookup itself failed. */
