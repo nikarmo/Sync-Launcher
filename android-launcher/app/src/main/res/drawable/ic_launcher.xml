@@ -8,10 +8,10 @@
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="linear"
-                android:startColor="#FFFFFF"
+                android:startColor="#0B3B7A"
                 android:startX="0"
                 android:startY="0"
-                android:endColor="#E3E8EF"
+                android:endColor="#041328"
                 android:endX="108"
                 android:endY="108" />
         </aapt:attr>
@@ -24,10 +24,10 @@
         <aapt:attr name="android:strokeColor">
             <gradient
                 android:type="linear"
-                android:startColor="#3C8DE0"
+                android:startColor="#FFFFFF"
                 android:startX="24.42"
                 android:startY="83.58"
-                android:endColor="#003478"
+                android:endColor="#B9D6F5"
                 android:endX="83.58"
                 android:endY="24.42" />
         </aapt:attr>
