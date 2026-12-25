@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useEffect, useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   Briefcase,
@@ -481,6 +481,9 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
   );
 };
 
+/** Lets Android finish closing a window before the same app opens again. */
+const REOPEN_DELAY_MS = 500;
+
 /** Shared look of everything floating on the map: one panel, equal cells, thin dividers. */
 const mapPanelClass =
   'flex flex-col rounded-xl border shadow-md overflow-hidden divide-y divide-[var(--sync-border)]';
@@ -513,15 +516,23 @@ export const NavigationScreen: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [appsOpen, setAppsOpen] = useState<boolean>(false);
   const windowAreaRef = useRef<HTMLDivElement>(null);
-  const splitWindow = useSplitForAppWindow(settings.appWindowSide);
+  const [swapPending, setSwapPending] = useState(false);
+  const windowOnLeft = settings.appWindowSide === 'left';
+  // Android places a window only when it opens, so the sides change once the old one is closed
+  const splitWindow = useSplitForAppWindow(settings.appWindowSide, (packageName) => {
+    if (!swapPending) return false;
+    flushSync(() => {
+      setSwapPending(false);
+      updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' });
+    });
+    window.setTimeout(() => appWindow.openPackage(packageName), REOPEN_DELAY_MS);
+    return true;
+  });
   const appWindow = useAppWindow(windowAreaRef, splitWindow.open);
   const split = splitWindow.packageName !== null;
-  const windowOnLeft = settings.appWindowSide === 'left';
-  const swapSides = () => {
-    // The window's new place has to be laid out before Android gets its bounds
-    flushSync(() => updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' }));
-    appWindow.openPackage(splitWindow.packageName ?? '');
-  };
+  useEffect(() => {
+    if (!split) setSwapPending(false);
+  }, [split]);
   const splitApp = apps.find((app) => app.packageName === splitWindow.packageName);
   const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);
   const [query, setQuery] = useState<string>('');
@@ -917,6 +928,16 @@ export const NavigationScreen: React.FC = () => {
           </div>
         </div>
 
+        {swapPending && (
+          <div
+            role="status"
+            className="absolute left-2.5 bottom-[4rem] z-10 max-w-[calc(100%-1.25rem)] rounded-xl border shadow-md px-3 py-2 text-sm font-semibold"
+            style={mapPanelStyle}
+          >
+            {t.nav.swapHint}
+          </div>
+        )}
+
         {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
         <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
           {/* Native Android Head Unit Navigation App Handoff Strip */}
@@ -948,11 +969,16 @@ export const NavigationScreen: React.FC = () => {
             {split && (
               <button
                 type="button"
-                onClick={swapSides}
+                onClick={() => setSwapPending((v) => !v)}
+                aria-pressed={swapPending}
                 aria-label={t.nav.swapSides}
                 title={t.nav.swapSides}
                 className="sync-press flex items-center justify-center w-11 rounded-xl border shadow-md"
-                style={{ ...mapPanelStyle, color: 'var(--sync-accent)' }}
+                style={{
+                  backgroundColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
+                  borderColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
+                  color: swapPending ? 'var(--sync-accent-ink)' : 'var(--sync-accent)',
+                }}
               >
                 <ArrowLeftRight className="w-5 h-5" />
               </button>

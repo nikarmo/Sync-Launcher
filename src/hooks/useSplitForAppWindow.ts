@@ -13,7 +13,13 @@ const AFTER_TOUCH_MS = 350;
  *   Android 10+ with each touch);
  * - the launcher got the focus back without a touch on the launcher itself.
  */
-export function useSplitForAppWindow(side: 'left' | 'right') {
+export function useSplitForAppWindow(
+  side: 'left' | 'right',
+  /** Returns true to keep the room, because the app is about to open again. */
+  onClosed: (packageName: string) => boolean
+) {
+  const onClosedRef = useRef(onClosed);
+  onClosedRef.current = onClosed;
   const [packageName, setPackageName] = useState<string | null>(null);
   const confirmedRef = useRef(false);
   const wasCoveredRef = useRef(false);
@@ -30,6 +36,12 @@ export function useSplitForAppWindow(side: 'left' | 'right') {
     let lastTouch = -Infinity;
     let timer: number | undefined;
     let gone: number | undefined;
+    const windowClosed = () => {
+      if (!confirmedRef.current) return;
+      confirmedRef.current = false;
+      wasCoveredRef.current = false;
+      if (!onClosedRef.current(packageName)) setPackageName(null);
+    };
 
     const onTouch = () => {
       lastTouch = performance.now();
@@ -42,7 +54,7 @@ export function useSplitForAppWindow(side: 'left' | 'right') {
       window.clearTimeout(timer);
       if (!(e as CustomEvent<{ focused: boolean }>).detail.focused || !confirmedRef.current) return;
       timer = window.setTimeout(() => {
-        if (performance.now() - lastTouch > 2 * TOUCH_WINDOW_MS) setPackageName(null);
+        if (performance.now() - lastTouch > 2 * TOUCH_WINDOW_MS) windowClosed();
       }, TOUCH_WINDOW_MS);
     };
 
@@ -57,7 +69,7 @@ export function useSplitForAppWindow(side: 'left' | 'right') {
       const onWindowHalf = touchX !== null && (side === 'right' ? touchX >= 0.5 : touchX < 0.5);
       // The window's half has its own buttons for a window hidden behind the launcher
       if (!wasCoveredRef.current || !confirmedRef.current || onWindowHalf) return;
-      gone = window.setTimeout(() => setPackageName(null), touchX === null ? 0 : AFTER_TOUCH_MS);
+      gone = window.setTimeout(windowClosed, touchX === null ? 0 : AFTER_TOUCH_MS);
     };
 
     window.addEventListener('pointerdown', onTouch, true);
