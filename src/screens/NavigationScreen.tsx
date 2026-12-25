@@ -1,7 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Briefcase,
   Check,
+  ArrowLeftRight,
   Compass,
   CornerUpRight,
   Crosshair,
@@ -511,9 +513,15 @@ export const NavigationScreen: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [appsOpen, setAppsOpen] = useState<boolean>(false);
   const windowAreaRef = useRef<HTMLDivElement>(null);
-  const splitWindow = useSplitForAppWindow();
+  const splitWindow = useSplitForAppWindow(settings.appWindowSide);
   const appWindow = useAppWindow(windowAreaRef, splitWindow.open);
   const split = splitWindow.packageName !== null;
+  const windowOnLeft = settings.appWindowSide === 'left';
+  const swapSides = () => {
+    // The window's new place has to be laid out before Android gets its bounds
+    flushSync(() => updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' }));
+    appWindow.openPackage(splitWindow.packageName ?? '');
+  };
   const splitApp = apps.find((app) => app.packageName === splitWindow.packageName);
   const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);
   const [query, setQuery] = useState<string>('');
@@ -582,8 +590,8 @@ export const NavigationScreen: React.FC = () => {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      {/* The map with all its controls; it moves to the left half while an app window is open */}
-      <div className={`relative h-full overflow-hidden ${split ? 'w-1/2' : 'w-full'}`}>
+      {/* The map with all its controls; it folds to one half while an app window is open */}
+      <div className={`relative h-full overflow-hidden ${split ? 'w-1/2' : 'w-full'} ${split && windowOnLeft ? 'ml-auto' : ''}`}>
         <SyncMapView onRouteError={setRouteError} />
 
         <AppWindowNotice />
@@ -937,6 +945,18 @@ export const NavigationScreen: React.FC = () => {
             >
               <LayoutGrid className="w-5 h-5" />
             </button>
+            {split && (
+              <button
+                type="button"
+                onClick={swapSides}
+                aria-label={t.nav.swapSides}
+                title={t.nav.swapSides}
+                className="sync-press flex items-center justify-center w-11 rounded-xl border shadow-md"
+                style={{ ...mapPanelStyle, color: 'var(--sync-accent)' }}
+              >
+                <ArrowLeftRight className="w-5 h-5" />
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2 pointer-events-auto min-w-0">
@@ -1018,12 +1038,12 @@ export const NavigationScreen: React.FC = () => {
       <div
         ref={windowAreaRef}
         aria-hidden="true"
-        className="absolute inset-y-2.5 right-2.5 w-[calc(50%-1.25rem)] pointer-events-none"
+        className={`absolute inset-y-2.5 ${windowOnLeft ? 'left-2.5' : 'right-2.5'} w-[calc(50%-1.25rem)] pointer-events-none`}
       />
 
       {/* Lies under the app window; seen when Android hides the window behind the launcher */}
       {split && (
-        <div className="absolute inset-y-2.5 right-2.5 w-[calc(50%-1.25rem)] sync-panel rounded-xl p-4 flex flex-col items-center justify-center gap-3">
+        <div className={`absolute inset-y-2.5 ${windowOnLeft ? 'left-2.5' : 'right-2.5'} w-[calc(50%-1.25rem)] sync-panel rounded-xl p-4 flex flex-col items-center justify-center gap-3`}>
           {splitApp && (
             <div
               className="flex items-center gap-2.5 max-w-full text-base font-bold"

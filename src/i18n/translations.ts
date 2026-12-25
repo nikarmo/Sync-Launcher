@@ -279,6 +279,7 @@ export interface TranslationBundle {
   // Navigation Screen
   nav: {
     showAppWindow: string;
+    swapSides: string;
     fullMap: string;
     searchPlaceholder: string;
     searchingPlaces: string;
@@ -848,6 +849,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     nav: {
       showAppWindow: 'Pokaż okienko',
+      swapSides: 'Zamień stronami',
       fullMap: 'Cała mapa',
       searchPlaceholder: 'Szukaj adresu, miasta lub miejsca...',
       searchingPlaces: 'Szukam w Google Places...',
@@ -1440,6 +1442,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     nav: {
       showAppWindow: 'Show window',
+      swapSides: 'Swap sides',
       fullMap: 'Full map',
       searchPlaceholder: 'Search address, city, or place...',
       searchingPlaces: 'Searching Google Places...',

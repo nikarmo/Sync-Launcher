@@ -13,11 +13,13 @@ const AFTER_TOUCH_MS = 350;
  *   Android 10+ with each touch);
  * - the launcher got the focus back without a touch on the launcher itself.
  */
-export function useSplitForAppWindow() {
+export function useSplitForAppWindow(side: 'left' | 'right') {
   const [packageName, setPackageName] = useState<string | null>(null);
   const confirmedRef = useRef(false);
+  const wasCoveredRef = useRef(false);
 
   const open = (name: string) => {
+    if (name !== packageName) wasCoveredRef.current = false;
     confirmedRef.current = false;
     setPackageName(name);
   };
@@ -28,7 +30,6 @@ export function useSplitForAppWindow() {
     let lastTouch = -Infinity;
     let timer: number | undefined;
     let gone: number | undefined;
-    let wasCovered = false;
 
     const onTouch = () => {
       lastTouch = performance.now();
@@ -50,11 +51,12 @@ export function useSplitForAppWindow() {
         .detail;
       window.clearTimeout(gone);
       if (covered) {
-        wasCovered = true;
+        wasCoveredRef.current = true;
         return;
       }
-      // The right half has its own buttons for a window hidden behind the launcher
-      if (!wasCovered || !confirmedRef.current || (touchX ?? 0) >= 0.5) return;
+      const onWindowHalf = touchX !== null && (side === 'right' ? touchX >= 0.5 : touchX < 0.5);
+      // The window's half has its own buttons for a window hidden behind the launcher
+      if (!wasCoveredRef.current || !confirmedRef.current || onWindowHalf) return;
       gone = window.setTimeout(() => setPackageName(null), touchX === null ? 0 : AFTER_TOUCH_MS);
     };
 
@@ -70,7 +72,7 @@ export function useSplitForAppWindow() {
       window.removeEventListener('sync3-android-app-window', onResult);
       window.removeEventListener('sync3-android-window-focus', onFocus);
     };
-  }, [packageName]);
+  }, [packageName, side]);
 
   return { packageName, open, close };
 }

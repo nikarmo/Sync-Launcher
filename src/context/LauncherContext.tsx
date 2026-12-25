@@ -455,6 +455,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       homeQuickTile: persisted.settings?.homeQuickTile ?? DEFAULT_SETTINGS.homeQuickTile,
       homeAppsInWindow:
         persisted.settings?.homeAppsInWindow ?? DEFAULT_SETTINGS.homeAppsInWindow,
+      appWindowSide: persisted.settings?.appWindowSide ?? DEFAULT_SETTINGS.appWindowSide,
       autoSwitchCallToSpeaker:
         persisted.settings?.autoSwitchCallToSpeaker ?? DEFAULT_SETTINGS.autoSwitchCallToSpeaker,
       autoStartEnabled:
