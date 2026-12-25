@@ -7,7 +7,7 @@ it('joins filled sections and leaves out empty ones', () => {
     ['EVENTS', ' '],
     ['SCAN', 'packages'],
   ]);
-  expect(report).toMatch(/^Sync 3 Launcher v/);
+  expect(report).toMatch(/^Sync Launcher v/);
   expect(report).toContain('=== ERROR LOG ===\ncrash\n\n=== SCAN ===\npackages');
   expect(report).not.toContain('EVENTS');
 });

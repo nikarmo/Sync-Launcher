@@ -5,5 +5,5 @@ export function formatDiagnosticReport(sections: Array<[title: string, text: str
   const body = sections
     .filter(([, text]) => text.trim())
     .map(([title, text]) => `=== ${title} ===\n${text.trim()}`);
-  return [`Sync 3 Launcher ${APP_VERSION_INFO.label}, ${new Date().toLocaleString()}`, ...body].join('\n\n');
+  return [`Sync Launcher ${APP_VERSION_INFO.label}, ${new Date().toLocaleString()}`, ...body].join('\n\n');
 }
