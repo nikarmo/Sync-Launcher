@@ -290,6 +290,8 @@ export interface LauncherSettings {
   homeQuickTile: 'contacts' | 'apps';
   /** Open apps from Home and the map in a floating window instead of full screen */
   homeAppsInWindow: boolean;
+  /** Half of the Navigation screen used by a floating app window. */
+  appWindowSide: 'left' | 'right';
   resumeRadioAfterIgnition: boolean;
   /** How far above the limit still counts as fine */
   overspeedToleranceKmh: number;
