@@ -3,6 +3,12 @@ import { isRunningInAndroidApk, launchNativeAndroidPackage } from './androidBrid
 
 export const YANOSIK_PACKAGE = 'pl.neptis.yanosik.mobi.android';
 
+export const NAV_PACKAGES = {
+  yanosik: YANOSIK_PACKAGE,
+  waze: 'com.waze',
+  maps: 'com.google.android.apps.maps',
+} as const;
+
 /**
  * Builds universal Android App Link / deep link URLs for launching
  * installed Waze, Google Maps, or Yanosik directly into turn-by-turn navigation.
