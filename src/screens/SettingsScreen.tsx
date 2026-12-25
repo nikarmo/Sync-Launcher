@@ -38,7 +38,6 @@ import {
   ThemeMode,
   UiScaleOption,
 } from '../types/launcher';
-import { DOCK_TAB_ORDER } from '../data/defaults';
 import {
   SettingsTileIconId,
   SyncMy20SettingsTileIcon,
@@ -78,6 +77,7 @@ export const SettingsScreen: React.FC = () => {
     updateSound,
     toggleAudioSourceEnabled,
     availableAudioSources,
+    availableDockTabs,
     openOverlayPermission,
     nativeDspPackage,
     openNativeDspEq,
@@ -318,7 +318,7 @@ export const SettingsScreen: React.FC = () => {
                 </div>
                 {weather?.sunriseIso && weather?.sunsetIso && (
                   <div
-                    className="text-[11px] font-mono-tabular font-semibold mt-1"
+                    className="text-xs font-mono-tabular font-semibold mt-1"
                     style={{ color: 'var(--sync-accent)' }}
                   >
                     {t.settings.autoTwilightPrefix}: {t.common.sunrise}{' '}
@@ -520,7 +520,7 @@ export const SettingsScreen: React.FC = () => {
                       {t.settings.brightnessMode}
                     </span>
                     <span
-                      className="px-2 py-0.5 rounded-md text-[11px] font-mono-tabular font-bold"
+                      className="px-2 py-0.5 rounded-md text-xs font-mono-tabular font-bold"
                       style={{
                         backgroundColor: 'var(--sync-accent-soft)',
                         color: 'var(--sync-accent)',
@@ -599,7 +599,7 @@ export const SettingsScreen: React.FC = () => {
                             ? t.settings.brightnessControllerApp
                             : t.settings.brightnessControllerSystem}
                         </div>
-                        <div className="text-[11px] sm:text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                        <div className="text-xs sm:text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
                           {ctrl === 'app'
                             ? t.settings.brightnessControllerAppDesc
                             : t.settings.brightnessControllerSystemDesc}
@@ -628,7 +628,7 @@ export const SettingsScreen: React.FC = () => {
                         <span>{t.settings.dayBrightness}</span>
                         {!isDark && (
                           <span
-                            className="text-[10px] font-semibold"
+                            className="text-xs font-semibold"
                             style={{ color: 'var(--sync-accent)' }}
                           >
                             · {t.settings.activeNow}
@@ -668,7 +668,7 @@ export const SettingsScreen: React.FC = () => {
                         <span>{t.settings.nightBrightness}</span>
                         {isDark && (
                           <span
-                            className="text-[10px] font-semibold"
+                            className="text-xs font-semibold"
                             style={{ color: 'var(--sync-accent)' }}
                           >
                             · {t.settings.activeNow}
@@ -1141,7 +1141,7 @@ export const SettingsScreen: React.FC = () => {
                         <div className="font-display text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
                           {opt.label}
                         </div>
-                        <div className="text-[11px] leading-snug mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                        <div className="text-xs leading-snug mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
                           {opt.desc}
                         </div>
                       </div>
@@ -1259,7 +1259,7 @@ export const SettingsScreen: React.FC = () => {
                             {preset.label}
                           </span>
                           <span
-                            className="text-[11px] tabular-nums leading-tight mt-0.5"
+                            className="text-xs tabular-nums leading-tight mt-0.5"
                             style={{
                               color: active
                                 ? 'rgba(255, 255, 255, 0.85)'
@@ -1275,7 +1275,7 @@ export const SettingsScreen: React.FC = () => {
 
                   <div className="flex items-center gap-3 pt-0.5">
                     <span
-                      className="text-[11px] font-semibold tabular-nums shrink-0"
+                      className="text-xs font-semibold tabular-nums shrink-0"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       140 ms
@@ -1294,7 +1294,7 @@ export const SettingsScreen: React.FC = () => {
                       style={{ backgroundColor: 'var(--sync-border-strong)' }}
                     />
                     <span
-                      className="text-[11px] font-semibold tabular-nums shrink-0"
+                      className="text-xs font-semibold tabular-nums shrink-0"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       1000 ms
@@ -1306,7 +1306,7 @@ export const SettingsScreen: React.FC = () => {
 
             {/* Bottom Dock Visible Tabs Customization */}
             {(() => {
-              const visibleDockCount = DOCK_TAB_ORDER.filter(
+              const visibleDockCount = availableDockTabs.filter(
                 (tabId) => tabId === 'settings' || settings.visibleDockTabs[tabId] !== false
               ).length;
               return (
@@ -1327,11 +1327,11 @@ export const SettingsScreen: React.FC = () => {
                       className="text-xs font-semibold tabular-nums shrink-0"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
-                      {visibleDockCount}/{DOCK_TAB_ORDER.length}
+                      {visibleDockCount}/{availableDockTabs.length}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {DOCK_TAB_ORDER.map((tabId) => {
+                    {availableDockTabs.map((tabId) => {
                       const isLocked = tabId === 'settings';
                       const enabled = isLocked || settings.visibleDockTabs[tabId] !== false;
                       const cannotHide = isLocked || (enabled && visibleDockCount <= 2);
@@ -1609,7 +1609,7 @@ export const SettingsScreen: React.FC = () => {
                 </div>
                 {nativeDspPackage && (
                   <div
-                    className="text-[11px] font-mono-tabular mt-1 font-semibold"
+                    className="text-xs font-mono-tabular mt-1 font-semibold"
                     style={{ color: 'var(--sync-accent)' }}
                   >
                     {t.audio.dspDetectedPkg}: {nativeDspPackage}
@@ -1617,7 +1617,7 @@ export const SettingsScreen: React.FC = () => {
                 )}
                 {dspFeedback && (
                   <div
-                    className="text-[11px] font-semibold mt-1"
+                    className="text-xs font-semibold mt-1"
                     style={{ color: 'var(--sync-accent)' }}
                   >
                     {dspFeedback}
@@ -2210,7 +2210,7 @@ export const SettingsScreen: React.FC = () => {
                                 />
                               ) : (
                                 <span
-                                  className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold shrink-0"
+                                  className="w-5 h-5 rounded flex items-center justify-center text-xs font-bold shrink-0"
                                   style={{
                                     backgroundColor: selected
                                       ? 'rgba(255,255,255,0.2)'
@@ -2247,7 +2247,7 @@ export const SettingsScreen: React.FC = () => {
                     )}
 
                     {selectedCount === 0 && !settings.autoStartResumeMedia && (
-                      <div className="text-[11px]" style={{ color: 'var(--sync-ink-muted)' }}>
+                      <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
                         {t.settings.autoStartEmptyHint}
                       </div>
                     )}
@@ -2446,7 +2446,7 @@ export const SettingsScreen: React.FC = () => {
                         {label}
                       </span>
                       <span
-                        className="text-[11px] mt-0.5 leading-snug"
+                        className="text-xs mt-0.5 leading-snug"
                         style={{ color: 'var(--sync-ink-muted)' }}
                       >
                         {desc}
@@ -2571,7 +2571,7 @@ export const SettingsScreen: React.FC = () => {
                           {label}
                         </div>
                         <div
-                          className="text-[11px] truncate"
+                          className="text-xs truncate"
                           style={{ color: 'var(--sync-ink-muted)' }}
                         >
                           {place ? place.name : t.settings.notSet}
@@ -2582,7 +2582,7 @@ export const SettingsScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => saveQuickPlace(slot, null)}
-                        className="sync-press px-2.5 min-h-[32px] rounded-md border text-[11px] font-semibold shrink-0"
+                        className="sync-press px-2.5 min-h-[32px] rounded-md border text-xs font-semibold shrink-0"
                         style={{
                           backgroundColor: 'var(--sync-surface-subtle)',
                           borderColor: 'var(--sync-border)',

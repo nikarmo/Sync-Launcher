@@ -346,7 +346,7 @@ const SyncGoogleMapInner: React.FC<SyncGoogleMapProps & { quotaExceeded: boolean
                 title={nav.activeMapDestination.name}
               >
                 <div className="flex flex-col items-center">
-                  <div className="px-2 py-0.5 mb-1 rounded-md bg-black/85 text-white text-[11px] font-semibold shadow-md whitespace-nowrap max-w-[160px] truncate border border-white/20">
+                  <div className="px-2 py-0.5 mb-1 rounded-md bg-black/85 text-white text-xs font-semibold shadow-md whitespace-nowrap max-w-[160px] truncate border border-white/20">
                     {nav.activeMapDestination.name}
                   </div>
                   <div className="w-4 h-4 rounded-full bg-red-600 border-2 border-white shadow-lg" />

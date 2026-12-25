@@ -431,13 +431,18 @@ export function realAppTiles(
   installed: NativeAndroidAppInfo[],
   hasDspApp: boolean
 ): AndroidAppItem[] {
-  const isInstalled = (pkg: string) =>
-    installed.some((app) => app.packageName.toLowerCase() === pkg.toLowerCase());
+  const findInstalled = (pkg: string) =>
+    installed.find((app) => app.packageName.toLowerCase() === pkg.toLowerCase());
   const used = new Set(tiles.map((tile) => tile.packageName.toLowerCase()));
   const result: AndroidAppItem[] = [];
   for (const tile of tiles) {
+    const own = findInstalled(tile.packageName);
+    if (own) {
+      // The name Android shows, in the driver's language
+      result.push({ ...tile, name: own.name });
+      continue;
+    }
     if (
-      isInstalled(tile.packageName) ||
       tile.module === 'weather' ||
       tile.module === 'calculator' ||
       (tile.module === 'equalizer' && hasDspApp)

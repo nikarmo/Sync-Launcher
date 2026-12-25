@@ -91,13 +91,15 @@ export const HomeScreen: React.FC = () => {
     amFreq,
     stationInfo,
     activeNetRadioStation,
-    activeNetRadioStream,
     netRadioStatus,
     netRadioNowPlaying,
     connectedDevice,
     contacts,
     recents,
     nativeMedia,
+    nothingPlaying,
+    setAudioSource,
+    openAndroidMediaAccessSettings,
     activeCall,
     startCall,
     endCall,
@@ -203,8 +205,17 @@ export const HomeScreen: React.FC = () => {
     ? Math.max(1, Math.round(nav.routeSummary.durationMillis / 60000))
     : null;
 
-  const sourceLabel =
-    audioSource === 'fm'
+  const musicChoiceStyle = {
+    backgroundColor: 'var(--sync-surface-subtle)',
+    borderColor: 'var(--sync-border)',
+    color: 'var(--sync-ink)',
+  };
+
+  const musicChoiceIcon = phonePermissions.mediaListener ? 'w-14 h-14' : 'w-9 h-9';
+
+  const sourceLabel = nothingPlaying
+    ? t.audio.chooseMusic
+    : audioSource === 'fm'
       ? t.home.fmRadio
       : audioSource === 'am'
         ? t.home.amRadio
@@ -289,7 +300,7 @@ export const HomeScreen: React.FC = () => {
                 <CornerUpRight className="w-5 h-5 shrink-0" />
                 <div className="min-w-0">
                   {routeMiles != null && routeMin != null && (
-                    <div className="text-[11px] font-medium opacity-90 tabular-nums">
+                    <div className="text-xs font-medium opacity-90 tabular-nums">
                       {formatDistance(routeMiles)} · {routeMin} min
                     </div>
                   )}
@@ -392,7 +403,7 @@ export const HomeScreen: React.FC = () => {
                     style={{ borderColor: 'var(--sync-border)' }}
                   >
                     <span
-                      className="text-[10px] font-bold uppercase tracking-wide"
+                      className="text-xs font-bold uppercase tracking-wide"
                       style={{ color: 'var(--sync-ink-subtle)' }}
                     >
                       {t.home.trip}
@@ -464,7 +475,69 @@ export const HomeScreen: React.FC = () => {
             </button>
           </div>
 
-          {isRadio ? (
+          {nothingPlaying ? (
+            <div className="flex-1 flex flex-col gap-2 min-h-0">
+              <div className="flex-1 grid grid-cols-2 gap-2 min-h-[4.5rem]">
+                {settings.enabledAudioSources.netradio !== false && (
+                  <button
+                    type="button"
+                    onClick={() => setAudioSource('netradio')}
+                    className="sync-press flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border min-w-0"
+                    style={musicChoiceStyle}
+                  >
+                    <PolishRadioLogo
+                      stationId={activeNetRadioStation.id}
+                      station={activeNetRadioStation}
+                      className={`${musicChoiceIcon} rounded-lg overflow-hidden`}
+                    />
+                    <span className="text-sm font-bold truncate max-w-full">
+                      {activeNetRadioStation.name}
+                    </span>
+                  </button>
+                )}
+                {(() => {
+                  const spotify = apps.find((a) => a.packageName === 'com.spotify.music');
+                  const icon = spotify && getAppIconUrl(spotify.packageName);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => (spotify ? launchAndroidApp(spotify) : setActiveTab('audio'))}
+                      className="sync-press flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border min-w-0"
+                      style={musicChoiceStyle}
+                    >
+                      {icon ? (
+                        <img src={icon} alt="" className={`${musicChoiceIcon} object-contain`} />
+                      ) : (
+                        <span
+                          className={`flex items-center justify-center ${musicChoiceIcon} rounded-lg text-white`}
+                          style={{ backgroundColor: spotify?.accentColor ?? 'var(--sync-accent)' }}
+                        >
+                          <Music2 className="w-7 h-7" />
+                        </span>
+                      )}
+                      <span className="text-sm font-bold truncate max-w-full">
+                        {spotify?.name ?? t.home.sources}
+                      </span>
+                    </button>
+                  );
+                })()}
+              </div>
+              {!phonePermissions.mediaListener && (
+                <button
+                  type="button"
+                  onClick={openAndroidMediaAccessSettings}
+                  className="sync-press shrink-0 min-h-[2.5rem] px-3 rounded-lg border text-sm font-semibold"
+                  style={{
+                    backgroundColor: 'var(--sync-accent-soft)',
+                    borderColor: 'var(--sync-accent)',
+                    color: 'var(--sync-accent)',
+                  }}
+                >
+                  {t.audio.showWhatPlays}
+                </button>
+              )}
+            </div>
+          ) : isRadio ? (
             <button
               type="button"
               onClick={() => setActiveTab('audio')}
@@ -540,7 +613,7 @@ export const HomeScreen: React.FC = () => {
                     : `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
                 </div>
                 <div
-                  className="text-[11px] font-semibold mt-1 truncate tabular-nums leading-snug"
+                  className="text-xs font-semibold mt-1 truncate tabular-nums leading-snug"
                   style={{
                     color:
                       netRadioStatus === 'error'
@@ -553,10 +626,10 @@ export const HomeScreen: React.FC = () => {
                   {netRadioStatus === 'connecting'
                     ? t.audio.netRadioConnecting
                     : netRadioStatus === 'playing'
-                      ? `${t.audio.netRadioLive} · ${activeNetRadioStream.bitrateKbps} kbps ${activeNetRadioStream.codec}`
+                      ? t.audio.netRadioLive
                       : netRadioStatus === 'error'
                         ? t.audio.netRadioError
-                        : `${t.audio.netRadioPaused} · ${activeNetRadioStream.bitrateKbps} kbps ${activeNetRadioStream.codec}`}
+                        : t.audio.netRadioPaused}
                 </div>
               </button>
             </div>
@@ -594,10 +667,7 @@ export const HomeScreen: React.FC = () => {
                   className="font-medium mt-0.5 truncate text-xs leading-snug"
                   style={{ color: 'var(--sync-ink-muted)' }}
                 >
-                  {currentTrack.artist ||
-                    (isAndroidApk && !phonePermissions.mediaListener
-                      ? t.audio.enableNotifBanner
-                      : t.audio.waitingForApp)}
+                  {currentTrack.artist}
                 </div>
                 <div className="relative mt-2 flex items-center h-[6px] w-full">
                   <div
@@ -611,7 +681,9 @@ export const HomeScreen: React.FC = () => {
           )}
 
           {/* Tactile Transport Controls (joined flush glass strip in MY20 skins) */}
-          <div className="sync-my20-joined grid grid-cols-3 gap-2 pt-1 shrink-0">
+          <div
+            className={`sync-my20-joined grid-cols-3 gap-2 pt-1 shrink-0 ${nothingPlaying ? 'hidden' : 'grid'}`}
+          >
             <button
               type="button"
               onClick={prevTrackOrStation}
@@ -753,7 +825,7 @@ export const HomeScreen: React.FC = () => {
                     <div className="text-sm font-bold truncate" style={{ color: 'var(--sync-ink)' }}>
                       {activeCall.name}
                     </div>
-                    <div className="text-[11px]" style={{ color: 'var(--sync-success)' }}>
+                    <div className="text-xs" style={{ color: 'var(--sync-success)' }}>
                       {t.home.activeCall}
                     </div>
                   </div>
@@ -814,24 +886,24 @@ export const HomeScreen: React.FC = () => {
 
           {/* Hairline Divider + Android Head Unit Quick Launch Row */}
           <div
-            className={hidePhoneCard ? '' : 'pt-2 mt-2 border-t'}
+            className={hidePhoneCard ? '' : 'pt-2 mt-1 border-t'}
             style={hidePhoneCard ? undefined : { borderColor: 'var(--sync-border)' }}
           >
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                {t.home.androidApps}
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveTab('apps')}
-                className="flex items-center gap-1 text-xs font-semibold hover:underline"
-                style={{ color: 'var(--sync-accent)' }}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>{t.home.allApps}</span>
-              </button>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div
+              className="grid gap-1.5"
+              style={{ gridTemplateColumns: `repeat(${pinnedApps.length > 4 ? 5 : 4}, minmax(0, 1fr))` }}
+            >
+              {pinnedApps.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('apps')}
+                  className="sync-press col-span-full flex items-center justify-center gap-2 min-h-[3.25rem] rounded-lg border text-sm font-semibold"
+                  style={musicChoiceStyle}
+                >
+                  <LayoutGrid className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                  <span>{t.home.allApps}</span>
+                </button>
+              )}
               {pinnedApps.map((app) => {
                 const nativeIcon = getAppIconUrl(app.packageName);
                 return (
@@ -849,18 +921,18 @@ export const HomeScreen: React.FC = () => {
                       <img
                         src={nativeIcon}
                         alt={app.name}
-                        className="w-7 h-7 rounded-md object-contain"
+                        className="w-9 h-9 rounded-md object-contain"
                       />
                     ) : (
                       <span
-                        className="flex items-center justify-center w-7 h-7 rounded-md text-white"
+                        className="flex items-center justify-center w-9 h-9 rounded-md text-white"
                         style={{ backgroundColor: app.accentColor }}
                       >
                         {renderShortcutIcon(app.iconKey)}
                       </span>
                     )}
                     <span
-                      className="text-[10px] sm:text-[11px] font-semibold truncate max-w-full"
+                      className="text-xs font-semibold truncate max-w-full"
                       style={{ color: 'var(--sync-ink)' }}
                     >
                       {app.name}

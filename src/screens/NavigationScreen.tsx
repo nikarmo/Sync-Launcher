@@ -172,7 +172,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
           <button
             type="button"
             onClick={handleSaveCurrentGpsToSlot}
-            className="sync-press px-2 py-1 rounded-md text-[11px] font-bold text-white whitespace-nowrap"
+            className="sync-press px-2 py-1 rounded-md text-xs font-bold text-white whitespace-nowrap"
             style={{ backgroundColor: 'var(--sync-accent)' }}
           >
             {t.nav.useCurrentGps}
@@ -362,7 +362,7 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
           <button
             type="button"
             onClick={handleSaveCurrentGpsToSlot}
-            className="sync-press px-2 py-1 rounded-md text-[11px] font-bold text-white whitespace-nowrap"
+            className="sync-press px-2 py-1 rounded-md text-xs font-bold text-white whitespace-nowrap"
             style={{ backgroundColor: 'var(--sync-accent)' }}
           >
             {t.nav.useCurrentGps}
@@ -575,7 +575,7 @@ export const NavigationScreen: React.FC = () => {
             >
               <CornerUpRight className="w-6 h-6 shrink-0" />
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-medium opacity-90 truncate">
+                <div className="text-xs font-medium opacity-90 truncate">
                   {nav.activeMapDestination.address || t.nav.activeRouteFallback}
                 </div>
                 <div className="text-sm sm:text-base font-bold truncate">
@@ -633,7 +633,7 @@ export const NavigationScreen: React.FC = () => {
                   onClick={() =>
                     nav.activeMapDestination && saveQuickPlace('home', nav.activeMapDestination)
                   }
-                  className="sync-press flex-1 flex items-center justify-center gap-1 min-h-[32px] px-2 rounded-lg border text-[11px] font-semibold"
+                  className="sync-press flex-1 flex items-center justify-center gap-1 min-h-[32px] px-2 rounded-lg border text-xs font-semibold"
                   style={{
                     backgroundColor: isSavedAsHome
                       ? 'var(--sync-accent-soft)'
@@ -656,7 +656,7 @@ export const NavigationScreen: React.FC = () => {
                   onClick={() =>
                     nav.activeMapDestination && saveQuickPlace('work', nav.activeMapDestination)
                   }
-                  className="sync-press flex-1 flex items-center justify-center gap-1 min-h-[32px] px-2 rounded-lg border text-[11px] font-semibold"
+                  className="sync-press flex-1 flex items-center justify-center gap-1 min-h-[32px] px-2 rounded-lg border text-xs font-semibold"
                   style={{
                     backgroundColor: isSavedAsWork
                       ? 'var(--sync-accent-soft)'
@@ -728,7 +728,7 @@ export const NavigationScreen: React.FC = () => {
                   </div>
                   {settings.savedPlaces.home && (
                     <div
-                      className="text-[10px] truncate"
+                      className="text-xs truncate"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {settings.savedPlaces.home.name}
@@ -758,7 +758,7 @@ export const NavigationScreen: React.FC = () => {
                   </div>
                   {settings.savedPlaces.work && (
                     <div
-                      className="text-[10px] truncate"
+                      className="text-xs truncate"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {settings.savedPlaces.work.name}
@@ -802,7 +802,7 @@ export const NavigationScreen: React.FC = () => {
       </div>
 
       {/* Right-Side Sync 3 Map Controls Stack */}
-      <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10">
+      <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1.5 z-10">
         <button
           type="button"
           onClick={() =>
@@ -811,7 +811,7 @@ export const NavigationScreen: React.FC = () => {
             })
           }
           title={t.settings.mapProviderTitle}
-          className="sync-press flex flex-col items-center justify-center w-12 h-12 rounded-xl border shadow-md"
+          className="sync-press flex flex-col items-center justify-center min-w-12 px-1.5 h-12 rounded-xl border shadow-md"
           style={{
             backgroundColor: 'var(--sync-surface-raised)',
             borderColor: 'var(--sync-border-strong)',
@@ -819,7 +819,7 @@ export const NavigationScreen: React.FC = () => {
           }}
         >
           <Layers className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-          <span className="text-[9px] font-bold mt-0.5 whitespace-nowrap">
+          <span className="text-xs font-bold mt-0.5 whitespace-nowrap">
             {settings.mapProvider === 'osm' ? 'OSM' : 'Google'}
           </span>
         </button>
@@ -827,7 +827,7 @@ export const NavigationScreen: React.FC = () => {
         <button
           type="button"
           onClick={cycleViewMode}
-          className="sync-press flex flex-col items-center justify-center w-12 h-12 rounded-xl border shadow-md"
+          className="sync-press flex flex-col items-center justify-center min-w-12 px-1.5 h-12 rounded-xl border shadow-md"
           style={{
             backgroundColor: 'var(--sync-surface-raised)',
             borderColor: 'var(--sync-border-strong)',
@@ -835,7 +835,7 @@ export const NavigationScreen: React.FC = () => {
           }}
         >
           <Compass className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-          <span className="text-[9px] font-bold mt-0.5 whitespace-nowrap">{viewModeLabel}</span>
+          <span className="text-xs font-bold mt-0.5 whitespace-nowrap">{viewModeLabel}</span>
         </button>
 
         <div
@@ -929,7 +929,7 @@ export const NavigationScreen: React.FC = () => {
           >
             <div className="flex items-center gap-3 text-sm leading-tight">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
+                <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                   {t.nav.tripDistance}
                 </div>
                 <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
@@ -938,7 +938,7 @@ export const NavigationScreen: React.FC = () => {
               </div>
               <div className="h-6 w-px" style={{ backgroundColor: 'var(--sync-border)' }} />
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
+                <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                   {t.nav.tripTime}
                 </div>
                 <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
@@ -947,7 +947,7 @@ export const NavigationScreen: React.FC = () => {
               </div>
               <div className="h-6 w-px hidden md:block" style={{ backgroundColor: 'var(--sync-border)' }} />
               <div className="hidden md:block">
-                <div className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
+                <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                   {t.nav.tripAvg}
                 </div>
                 <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>

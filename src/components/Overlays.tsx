@@ -47,7 +47,7 @@ export const VolumeRingOverlay: React.FC = () => {
         </button>
 
         <div className="flex-1 flex flex-col gap-1 min-w-0">
-          <div className="flex items-center justify-between text-[11px] font-semibold">
+          <div className="flex items-center justify-between text-xs font-semibold">
             <span style={{ color: 'var(--sync-ink-muted)' }}>
               {muted ? t.overlays.muted : t.overlays.audio}
             </span>
@@ -136,7 +136,7 @@ export const VolumeRingOverlay: React.FC = () => {
           >
             {muted ? '0' : volume}
           </span>
-          <span className="text-[11px] font-medium mt-1" style={{ color: 'var(--sync-ink-muted)' }}>
+          <span className="text-xs font-medium mt-1" style={{ color: 'var(--sync-ink-muted)' }}>
             {muted ? t.overlays.muted : t.overlays.audio}
           </span>
         </button>
@@ -200,6 +200,7 @@ const CalmScreen: React.FC = () => {
     audioSource,
     isPlaying,
     currentTrack,
+    nothingPlaying,
     fmFreq,
     amFreq,
     stationInfo,
@@ -271,18 +272,20 @@ const CalmScreen: React.FC = () => {
           </span>
         </div>
 
-        <div
-          className={`mt-4 inline-flex items-center gap-2 max-w-full px-4 py-1.5 rounded-full border border-zinc-800/80 bg-zinc-950/80 text-xs sm:text-sm ${
-            isPlaying ? 'text-zinc-300' : 'text-zinc-500'
-          }`}
-        >
-          {isRadioSource ? (
-            <Radio className="w-3.5 h-3.5 shrink-0 text-sky-400/80" />
-          ) : (
-            <Music2 className="w-3.5 h-3.5 shrink-0 text-sky-400/80" />
-          )}
-          <span className="truncate">{nowPlayingText}</span>
-        </div>
+        {!nothingPlaying && (
+          <div
+            className={`mt-4 inline-flex items-center gap-2 max-w-full px-4 py-1.5 rounded-full border border-zinc-800/80 bg-zinc-950/80 text-xs sm:text-sm ${
+              isPlaying ? 'text-zinc-300' : 'text-zinc-500'
+            }`}
+          >
+            {isRadioSource ? (
+              <Radio className="w-3.5 h-3.5 shrink-0 text-sky-400/80" />
+            ) : (
+              <Music2 className="w-3.5 h-3.5 shrink-0 text-sky-400/80" />
+            )}
+            <span className="truncate">{nowPlayingText}</span>
+          </div>
+        )}
 
         <span className="mt-8 text-xs text-zinc-600">{t.overlays.tapToWake}</span>
       </div>

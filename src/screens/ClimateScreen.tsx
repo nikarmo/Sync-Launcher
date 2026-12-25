@@ -98,7 +98,7 @@ const DemoClimateControls: React.FC = () => {
             }}
           >
             <Flame className="w-4 h-4 shrink-0" />
-            <span className="text-[11px] font-semibold truncate max-w-full">{t.climate.heat}</span>
+            <span className="text-xs font-semibold truncate max-w-full">{t.climate.heat}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
@@ -135,7 +135,7 @@ const DemoClimateControls: React.FC = () => {
             }}
           >
             <Snowflake className="w-4 h-4 shrink-0" />
-            <span className="text-[11px] font-semibold truncate max-w-full">{t.climate.cool}</span>
+            <span className="text-xs font-semibold truncate max-w-full">{t.climate.cool}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
@@ -163,7 +163,7 @@ const DemoClimateControls: React.FC = () => {
           <button
             type="button"
             onClick={() => updateClimate({ power: !climate.power })}
-            className="sync-press flex flex-col items-center justify-center gap-0.5 px-1 min-h-[clamp(42px,2.85rem,50px)] rounded-xl border text-[clamp(10px,0.7rem,12px)] font-semibold min-w-0"
+            className="sync-press flex flex-col items-center justify-center gap-0.5 px-1 min-h-[clamp(42px,2.85rem,50px)] rounded-xl border text-[clamp(12px,0.8125rem,16px)] font-semibold min-w-0"
             style={{
               backgroundColor: climate.power ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
               borderColor: climate.power ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -203,7 +203,7 @@ const DemoClimateControls: React.FC = () => {
                     updateClimate({ power: true, [key]: !climate[key] });
                   }
                 }}
-                className="sync-press flex items-center justify-center px-1 min-h-[clamp(42px,2.85rem,50px)] rounded-xl border text-[clamp(10px,1.15vw,13px)] font-bold whitespace-nowrap min-w-0 overflow-hidden"
+                className="sync-press flex items-center justify-center px-1 min-h-[clamp(42px,2.85rem,50px)] rounded-xl border text-[clamp(12px,0.8125rem,16px)] font-bold whitespace-nowrap min-w-0 overflow-hidden"
                 style={{
                   backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                   borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -278,7 +278,7 @@ const DemoClimateControls: React.FC = () => {
                   key={key}
                   type="button"
                   onClick={() => updateClimate({ power: true, auto: false, [key]: !active })}
-                  className="sync-press flex items-center justify-center gap-1 px-1.5 min-h-[clamp(38px,2.55rem,46px)] rounded-xl border text-[clamp(10px,0.72rem,12px)] font-semibold whitespace-nowrap min-w-0 overflow-hidden"
+                  className="sync-press flex items-center justify-center gap-1 px-1.5 min-h-[clamp(38px,2.55rem,46px)] rounded-xl border text-[clamp(12px,0.8125rem,16px)] font-semibold whitespace-nowrap min-w-0 overflow-hidden"
                   style={{
                     backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                     borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -434,7 +434,7 @@ const DemoClimateControls: React.FC = () => {
             }}
           >
             <Flame className="w-4 h-4 shrink-0" />
-            <span className="text-[11px] font-semibold truncate max-w-full">{t.climate.heat}</span>
+            <span className="text-xs font-semibold truncate max-w-full">{t.climate.heat}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
@@ -471,7 +471,7 @@ const DemoClimateControls: React.FC = () => {
             }}
           >
             <Snowflake className="w-4 h-4 shrink-0" />
-            <span className="text-[11px] font-semibold truncate max-w-full">{t.climate.cool}</span>
+            <span className="text-xs font-semibold truncate max-w-full">{t.climate.cool}</span>
             <div className="flex gap-1">
               {[1, 2, 3].map((lvl) => (
                 <span
