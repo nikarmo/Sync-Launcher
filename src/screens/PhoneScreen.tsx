@@ -121,7 +121,7 @@ export const PhoneScreen: React.FC = () => {
   return (
     <div className="h-full w-full p-2.5 sm:p-3 flex flex-col sm:flex-row gap-2.5 sm:gap-3 overflow-hidden">
       {/* Left Rail */}
-      <aside className="sync-panel sm:w-[clamp(8rem,15.5vw,10.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto">
+      <aside className="sync-panel sm:w-[clamp(9.75rem,15.5vw,10.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto">
         {tabs.map(({ id, label, Icon }) => {
           const active = subTab === id && !activeCall;
           return (
@@ -149,7 +149,7 @@ export const PhoneScreen: React.FC = () => {
             updateSettings({ autoSwitchCallToSpeaker: !settings.autoSwitchCallToSpeaker })
           }
           title={t.phone.autoSpeakerDesc}
-          className="sync-press flex items-center justify-center sm:justify-between gap-1.5 px-2.5 min-h-[clamp(38px,2.45rem,46px)] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 sm:mt-1 min-w-0"
+          className="sync-press flex items-center justify-center sm:justify-between low:hidden gap-1.5 px-2.5 min-h-[clamp(38px,2.45rem,46px)] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 sm:mt-1 min-w-0"
           style={{
             backgroundColor: settings.autoSwitchCallToSpeaker
               ? 'var(--sync-accent)'
@@ -196,13 +196,13 @@ export const PhoneScreen: React.FC = () => {
       </aside>
 
       {/* Main Panel */}
-      <section className="sync-panel flex-1 rounded-xl p-3 sm:p-4 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+      <section className="sync-panel flex-1 rounded-xl p-3 sm:p-4 low:p-3 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         {activeCall ? (
           /* ACTIVE IN-CALL CONSOLE */
-          <div className="min-h-full flex flex-col items-center justify-between py-2 gap-4">
+          <div className="min-h-full flex flex-col items-center justify-between py-2 low:py-0 gap-4 low:gap-2">
             <div className="flex flex-col items-center text-center gap-1.5">
               <div
-                className="w-16 h-16 rounded-full flex items-center justify-center font-display text-xl font-bold text-white"
+                className="low:hidden w-16 h-16 rounded-full flex items-center justify-center font-display text-xl font-bold text-white"
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
                 {activeCall.name
@@ -267,7 +267,7 @@ export const PhoneScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => toggleCallFlag('privacyHandset')}
-                className="sync-press flex flex-col items-center justify-center gap-1.5 min-h-[76px] rounded-xl border text-xs font-semibold"
+                className="sync-press flex flex-col low:flex-row items-center justify-center gap-1.5 min-h-[76px] low:min-h-[48px] rounded-xl border text-xs font-semibold"
                 style={{
                   backgroundColor: activeCall.privacyHandset
                     ? 'var(--sync-accent)'

@@ -26,6 +26,7 @@ import {
   Video,
 } from 'lucide-react';
 import { useLauncher, useNav } from '../context/LauncherContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CoverArt } from '../components/CoverArt';
 import { TrackProgressBar } from '../components/PlaybackProgress';
 import { SyncMapView } from '../components/SyncMapView';
@@ -165,7 +166,10 @@ export const HomeScreen: React.FC = () => {
   const isNetRadio = audioSource === 'netradio';
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const showWeather = settings.homeLeftWidget === 'weather';
-  const hidePhoneCard = settings.homeHidePhoneCard && !activeCall;
+  // Very low screens have no room for phone + apps; the phone row returns during a call
+  const isLowScreen = useMediaQuery('(max-height: 440px)');
+  const hidePhoneCard = (settings.homeHidePhoneCard || isLowScreen) && !activeCall;
+  const hideAppRow = isLowScreen && Boolean(activeCall);
   const contactsCollapsed = settings.homeContactsCollapsed && !activeCall;
   const expandedAudioArt = contactsCollapsed || hidePhoneCard;
 
@@ -189,7 +193,7 @@ export const HomeScreen: React.FC = () => {
     }
     window.addEventListener('resize', updateSize);
     return () => window.removeEventListener('resize', updateSize);
-  }, [expandedAudioArt, audioSource, settings.uiScale]);
+  }, [expandedAudioArt, audioSource, settings.uiScale, isLowScreen]);
 
   const originCenter = nav.gpsCoords
     ? { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon }
@@ -211,7 +215,7 @@ export const HomeScreen: React.FC = () => {
     color: 'var(--sync-ink)',
   };
 
-  const musicChoiceIcon = phonePermissions.mediaListener ? 'w-14 h-14' : 'w-9 h-9';
+  const musicChoiceIcon = phonePermissions.mediaListener ? 'w-14 h-14 short:w-9 short:h-9' : 'w-9 h-9';
 
   const sourceLabel = nothingPlaying
     ? t.audio.chooseMusic
@@ -314,6 +318,7 @@ export const HomeScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('nav')}
+                  aria-label={t.home.openMap}
                   className="sync-press flex items-center gap-1.5 px-2.5 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-raised)',
@@ -322,7 +327,7 @@ export const HomeScreen: React.FC = () => {
                   }}
                 >
                   <Navigation className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-                  <span>{t.home.openMap}</span>
+                  <span className="narrow:hidden">{t.home.openMap}</span>
                 </button>
                 <button
                   type="button"
@@ -445,7 +450,7 @@ export const HomeScreen: React.FC = () => {
             swipeStartRef.current = null;
           }}
           onClickCapture={handleAudioClickCapture}
-          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain touch-pan-y select-none"
+          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 short:p-2 flex flex-col gap-2 short:gap-1.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y select-none"
         >
           <div className="flex items-center justify-between gap-2 shrink-0">
             <button
@@ -477,12 +482,12 @@ export const HomeScreen: React.FC = () => {
 
           {nothingPlaying ? (
             <div className="flex-1 flex flex-col gap-2 min-h-0">
-              <div className="flex-1 grid grid-cols-2 gap-2 min-h-[4.5rem]">
+              <div className="flex-1 grid grid-cols-2 gap-2 min-h-[4.5rem] short:min-h-[2.5rem]">
                 {settings.enabledAudioSources.netradio !== false && (
                   <button
                     type="button"
                     onClick={() => setAudioSource('netradio')}
-                    className="sync-press flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border min-w-0"
+                    className="sync-press flex flex-col short:flex-row items-center justify-center gap-1.5 p-2 short:p-1 rounded-xl border min-w-0"
                     style={musicChoiceStyle}
                   >
                     <PolishRadioLogo
@@ -502,7 +507,7 @@ export const HomeScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => (spotify ? launchAndroidApp(spotify) : setActiveTab('audio'))}
-                      className="sync-press flex flex-col items-center justify-center gap-1.5 p-2 rounded-xl border min-w-0"
+                      className="sync-press flex flex-col short:flex-row items-center justify-center gap-1.5 p-2 short:p-1 rounded-xl border min-w-0"
                       style={musicChoiceStyle}
                     >
                       {icon ? (
@@ -682,7 +687,7 @@ export const HomeScreen: React.FC = () => {
 
           {/* Tactile Transport Controls (joined flush glass strip in MY20 skins) */}
           <div
-            className={`sync-my20-joined grid-cols-3 gap-2 pt-1 shrink-0 ${nothingPlaying ? 'hidden' : 'grid'}`}
+            className={`sync-my20-joined grid-cols-3 gap-2 pt-1 short:pt-0 shrink-0 ${nothingPlaying ? 'hidden' : 'grid'}`}
           >
             <button
               type="button"
@@ -745,10 +750,8 @@ export const HomeScreen: React.FC = () => {
         {/* BOTTOM RIGHT: Phone Status & Pinned Android Apps Launcher Tile */}
         <section
           aria-label="Phone and Android quick apps"
-          className={`sync-panel rounded-xl ${
-            hidePhoneCard ? 'p-2.5 sm:p-3' : 'p-2.5 sm:p-3'
-          } flex flex-col gap-1.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y ${
-            expandedAudioArt ? 'shrink-0 max-h-[46%]' : 'flex-1'
+          className={`sync-panel rounded-xl p-2.5 sm:p-3 short:p-2 flex flex-col gap-1.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y ${
+            expandedAudioArt ? 'shrink-0 max-h-[46%]' : 'flex-1 short:flex-none short:max-h-[58%]'
           }`}
         >
           {/* Phone Header + Collapsible Quick Dial (hidden when Audio & Apps only mode is enabled) */}
@@ -886,12 +889,12 @@ export const HomeScreen: React.FC = () => {
 
           {/* Hairline Divider + Android Head Unit Quick Launch Row */}
           <div
-            className={hidePhoneCard ? '' : 'pt-2 mt-1 border-t'}
+            className={hideAppRow ? 'hidden' : hidePhoneCard ? '' : 'pt-2 mt-1 short:pt-1.5 short:mt-0 border-t'}
             style={hidePhoneCard ? undefined : { borderColor: 'var(--sync-border)' }}
           >
             <div
               className="grid gap-1.5"
-              style={{ gridTemplateColumns: `repeat(${pinnedApps.length > 4 ? 5 : 4}, minmax(0, 1fr))` }}
+              style={{ gridTemplateColumns: `repeat(${Math.max(3, Math.min(5, pinnedApps.length))}, minmax(0, 1fr))` }}
             >
               {pinnedApps.length === 0 && (
                 <button

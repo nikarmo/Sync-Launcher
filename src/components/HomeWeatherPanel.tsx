@@ -156,7 +156,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y flex flex-col gap-2 pr-0.5">
       {/* Hero Temperature & Road Conditions Row (enlarged for 7" screen) */}
       <div
-        className="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border"
+        className="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2 short:py-1 low:flex-1 rounded-xl border"
         style={{
           backgroundColor: 'var(--sync-surface-subtle)',
           borderColor: 'var(--sync-border)',
@@ -173,8 +173,8 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
               style={{ color: 'var(--sync-accent)' }}
             />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-2.5 flex-wrap">
+          <div className="min-w-0 short:flex short:items-center short:gap-2.5">
+            <div className="flex items-baseline gap-2.5 flex-wrap short:shrink-0">
               <span
                 className="font-display text-4xl sm:text-[2.625rem] font-bold leading-none tabular-nums"
                 style={{ color: 'var(--sync-ink)' }}
@@ -182,14 +182,14 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
                 {formatWeatherTemp(currentTempF)}
               </span>
               <span
-                className="text-xs sm:text-sm font-semibold tabular-nums"
+                className="text-xs sm:text-sm font-semibold tabular-nums short:hidden"
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
                 {t.home.feelsLike} {formatWeatherTemp(feelsLikeF)}
               </span>
             </div>
             <div
-              className="text-xs sm:text-sm font-semibold mt-0.5 truncate"
+              className="text-xs sm:text-sm font-semibold mt-0.5 short:mt-0 truncate short:whitespace-normal short:leading-tight"
               style={{ color: 'var(--sync-ink-muted)' }}
             >
               {wmo.label} · {wmo.roadHint}
@@ -224,9 +224,9 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
           }}
         >
           {snowfallCmNow >= 0.05 ? (
-            <Snowflake className="w-5 h-5 shrink-0" style={{ color: '#38bdf8' }} />
+            <Snowflake className="w-5 h-5 shrink-0 narrow:hidden" style={{ color: '#38bdf8' }} />
           ) : (
-            <CloudRain className="w-5 h-5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+            <CloudRain className="w-5 h-5 shrink-0 narrow:hidden" style={{ color: 'var(--sync-accent)' }} />
           )}
           <div className="min-w-0">
             <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
@@ -247,7 +247,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             borderColor: 'var(--sync-border)',
           }}
         >
-          <Wind className="w-5 h-5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+          <Wind className="w-5 h-5 shrink-0 narrow:hidden" style={{ color: 'var(--sync-accent)' }} />
           <div className="min-w-0">
             <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.wind}
@@ -265,7 +265,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             borderColor: 'var(--sync-border)',
           }}
         >
-          <Eye className="w-5 h-5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+          <Eye className="w-5 h-5 shrink-0 narrow:hidden" style={{ color: 'var(--sync-accent)' }} />
           <div className="min-w-0">
             <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.visibility}
@@ -279,7 +279,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
 
       {/* Bottom Forecast Card: Rain/Snow Precipitation 8h Chart OR Hourly Outlook */}
       <div
-        className="flex-auto shrink-0 rounded-xl border p-2 flex flex-col gap-1.5"
+        className="flex-auto shrink-0 rounded-xl border p-2 flex flex-col gap-1.5 low:hidden"
         style={{
           backgroundColor: 'var(--sync-surface-subtle)',
           borderColor: 'var(--sync-border)',
