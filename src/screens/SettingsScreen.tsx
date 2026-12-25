@@ -438,7 +438,7 @@ export const SettingsScreen: React.FC = () => {
                     setScaleDraft(null);
                     updateSettings({ uiScale: Number(e.target.value) });
                   }}
-                  className="flex-1 min-w-0 accent-[#105dab]"
+                  className="flex-1 min-w-0 accent-[var(--sync-accent)]"
                 />
                 <button
                   type="button"
@@ -649,7 +649,7 @@ export const SettingsScreen: React.FC = () => {
                       max={100}
                       value={settings.dayBrightness}
                       onChange={(e) => updateSettings({ dayBrightness: Number(e.target.value) })}
-                      className="w-full accent-[#105dab]"
+                      className="w-full accent-[var(--sync-accent)]"
                     />
                   </div>
 
@@ -689,7 +689,7 @@ export const SettingsScreen: React.FC = () => {
                       max={100}
                       value={settings.nightBrightness}
                       onChange={(e) => updateSettings({ nightBrightness: Number(e.target.value) })}
-                      className="w-full accent-[#105dab]"
+                      className="w-full accent-[var(--sync-accent)]"
                     />
                   </div>
                 </div>
@@ -712,7 +712,7 @@ export const SettingsScreen: React.FC = () => {
                     max={100}
                     value={settings.brightness}
                     onChange={(e) => updateSettings({ brightness: Number(e.target.value) })}
-                    className="w-full accent-[#105dab]"
+                    className="w-full accent-[var(--sync-accent)]"
                   />
                 </div>
               )}

@@ -90,7 +90,7 @@ export const VolumeRingOverlay: React.FC = () => {
     <div
       role="dialog"
       aria-label="Audio volume"
-      className="absolute top-14 right-4 z-50 w-[224px] flex flex-col items-center gap-3 p-4 rounded-2xl border shadow-xl"
+      className="absolute top-14 right-4 z-50 w-[16rem] flex flex-col items-center gap-3 p-4 rounded-2xl border shadow-xl"
       style={{
         backgroundColor: 'var(--sync-surface-raised)',
         borderColor: 'var(--sync-border-strong)',

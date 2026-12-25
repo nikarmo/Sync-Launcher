@@ -284,6 +284,8 @@ export interface LauncherSettings {
   enabledAudioSources: Record<AudioSource, boolean>;
   visibleDockTabs: Record<DockTabId, boolean>;
   homeHidePhoneCard: boolean;
+  /** Very low screens show either favourite contacts or app shortcuts on Home */
+  homeQuickTile: 'contacts' | 'apps';
   resumeRadioAfterIgnition: boolean;
   /** How far above the limit still counts as fine */
   overspeedToleranceKmh: number;

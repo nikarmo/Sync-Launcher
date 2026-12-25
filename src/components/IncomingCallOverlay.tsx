@@ -16,7 +16,7 @@ export const IncomingCallOverlay: React.FC = () => {
       style={{ backgroundColor: 'rgba(0, 0, 0, 0.6)' }}
     >
       <div
-        className="relative w-full max-w-xl flex flex-col items-center gap-6 p-7 rounded-2xl border shadow-2xl"
+        className="sync-my20-dialog relative w-full max-w-xl flex flex-col items-center gap-6 p-7 rounded-2xl border shadow-2xl"
         style={{
           backgroundColor: 'var(--sync-surface-raised)',
           borderColor: 'var(--sync-border-strong)',

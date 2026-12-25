@@ -301,7 +301,7 @@ export const AudioScreen: React.FC = () => {
       {/* Left Column: Sync 3 Audio Source Rail */}
       <aside
         aria-label="Audio sources"
-        className="sync-panel sm:w-[clamp(8.75rem,14.5vw,9.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 low:gap-1 overflow-x-auto sm:overflow-y-auto overscroll-contain"
+        className="sync-panel sync-my20-list sm:w-[clamp(8.75rem,14.5vw,9.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 low:gap-1 overflow-x-auto sm:overflow-y-auto overscroll-contain"
       >
         {sources.map(({ id, label, Icon }) => {
           const active = audioSource === id;
@@ -1819,7 +1819,7 @@ export const AudioScreen: React.FC = () => {
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
-                    <div className="flex flex-col gap-1.5 overflow-y-auto pr-1 flex-1 min-h-0">
+                    <div className="sync-my20-list flex flex-col gap-1.5 overflow-y-auto pr-1 flex-1 min-h-0">
                       {nativeMedia.queue.map((qItem, idx) => {
                         const isActive =
                           (Boolean(nativeMedia.activeQueueId) &&

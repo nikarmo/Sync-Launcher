@@ -154,22 +154,25 @@ export const HomeScreen: React.FC = () => {
       settings.overspeedToleranceKmh
     );
   const pinnedApps: AndroidAppItem[] = apps.filter((a) => a.pinnedToHome);
-  const favContacts = contacts.filter((c) => c.favorite).slice(0, 2);
+  // Very low screens have no room for phone + apps at once: a switch picks one of them
+  const isLowScreen = useMediaQuery('(max-height: 440px)');
+  const quickDialLimit = isLowScreen ? 4 : 2;
+  const favContacts = contacts.filter((c) => c.favorite).slice(0, quickDialLimit);
   const quickDialEntries: Array<{ id: string; name: string; phone: string }> =
     favContacts.length > 0
       ? favContacts
       : recents.length > 0
-      ? recents.slice(0, 2)
-      : contacts.slice(0, 2);
+      ? recents.slice(0, quickDialLimit)
+      : contacts.slice(0, quickDialLimit);
   const needsContactsAccess = isAndroidApk && !phonePermissions.contacts;
   const isRadio = audioSource === 'fm' || audioSource === 'am';
   const isNetRadio = audioSource === 'netradio';
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const showWeather = settings.homeLeftWidget === 'weather';
-  // Very low screens have no room for phone + apps; the phone row returns during a call
-  const isLowScreen = useMediaQuery('(max-height: 440px)');
+  const showQuickSwitch = isLowScreen && !settings.homeHidePhoneCard && !activeCall;
+  const showQuickContacts = showQuickSwitch && settings.homeQuickTile === 'contacts';
   const hidePhoneCard = (settings.homeHidePhoneCard || isLowScreen) && !activeCall;
-  const hideAppRow = isLowScreen && Boolean(activeCall);
+  const hideAppRow = isLowScreen && (Boolean(activeCall) || showQuickContacts);
   const contactsCollapsed = settings.homeContactsCollapsed && !activeCall;
   const expandedAudioArt = contactsCollapsed || hidePhoneCard;
 
@@ -232,6 +235,49 @@ export const HomeScreen: React.FC = () => {
               : audioSource === 'bluetooth'
                 ? t.home.btAudio
                 : t.home.usbMedia;
+
+  const quickDial =
+    quickDialEntries.length > 0 ? (
+      <div className="grid grid-cols-2 gap-2 low:gap-1.5 low:flex-1 low:auto-rows-fr">
+        {quickDialEntries.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            onClick={() => startCall(entry.name, entry.phone)}
+            className="sync-press flex items-center gap-2 px-2.5 min-h-[2.5rem] low:min-h-[2.1rem] rounded-lg border text-left min-w-0"
+            style={{
+              backgroundColor: 'var(--sync-surface-subtle)',
+              borderColor: 'var(--sync-border)',
+            }}
+          >
+            <PhoneCall
+              className="w-3.5 h-3.5 shrink-0"
+              style={{ color: 'var(--sync-accent)' }}
+            />
+            <span
+              className="text-xs sm:text-sm font-semibold truncate"
+              style={{ color: 'var(--sync-ink)' }}
+            >
+              {entry.name}
+            </span>
+          </button>
+        ))}
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={needsContactsAccess ? requestAndroidPhonePermissions : () => setActiveTab('phone')}
+        className="sync-press w-full low:w-auto low:flex-1 flex items-center justify-center gap-2 px-3 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold"
+        style={{
+          backgroundColor: 'var(--sync-surface-subtle)',
+          borderColor: 'var(--sync-border)',
+          color: 'var(--sync-ink)',
+        }}
+      >
+        <Phone className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+        <span>{needsContactsAccess ? t.home.allowContacts : t.home.openPhoneSync}</span>
+      </button>
+    );
 
   return (
     <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 overflow-y-auto md:overflow-hidden">
@@ -842,54 +888,47 @@ export const HomeScreen: React.FC = () => {
                   </button>
                 </div>
               ) : !contactsCollapsed ? (
-                quickDialEntries.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    {quickDialEntries.map((entry) => (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        onClick={() => startCall(entry.name, entry.phone)}
-                        className="sync-press flex items-center gap-2 px-2.5 min-h-[2.5rem] rounded-lg border text-left min-w-0"
-                        style={{
-                          backgroundColor: 'var(--sync-surface-subtle)',
-                          borderColor: 'var(--sync-border)',
-                        }}
-                      >
-                        <PhoneCall
-                          className="w-3.5 h-3.5 shrink-0"
-                          style={{ color: 'var(--sync-accent)' }}
-                        />
-                        <span
-                          className="text-xs sm:text-sm font-semibold truncate"
-                          style={{ color: 'var(--sync-ink)' }}
-                        >
-                          {entry.name}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={needsContactsAccess ? requestAndroidPhonePermissions : () => setActiveTab('phone')}
-                    className="sync-press w-full flex items-center justify-center gap-2 px-3 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold"
-                    style={{
-                      backgroundColor: 'var(--sync-surface-subtle)',
-                      borderColor: 'var(--sync-border)',
-                      color: 'var(--sync-ink)',
-                    }}
-                  >
-                    <Phone className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                    <span>{needsContactsAccess ? t.home.allowContacts : t.home.openPhoneSync}</span>
-                  </button>
-                )
+                quickDial
               ) : null}
             </div>
           )}
 
           {/* Hairline Divider + Android Head Unit Quick Launch Row */}
+          <div className={showQuickSwitch ? 'flex items-stretch gap-1.5' : 'contents'}>
+            {showQuickSwitch && (
+              <div className="flex flex-col shrink-0 w-10" role="group">
+                {(
+                  [
+                    { id: 'contacts', label: t.phone.favorites, Icon: Phone },
+                    { id: 'apps', label: t.dock.apps, Icon: LayoutGrid },
+                  ] as const
+                ).map(({ id, label, Icon }, idx) => {
+                  const active = settings.homeQuickTile === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => updateSettings({ homeQuickTile: id })}
+                      aria-label={label}
+                      aria-pressed={active}
+                      className={`sync-press flex-1 min-h-[2.1rem] flex items-center justify-center border ${
+                        idx === 0 ? 'rounded-t-lg' : 'rounded-b-lg -mt-px'
+                      }`}
+                      style={{
+                        backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
+                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                        color: active ? 'var(--sync-accent-ink)' : 'var(--sync-ink-muted)',
+                      }}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {showQuickContacts && <div className="flex-1 min-w-0 min-h-[4.5rem] flex">{quickDial}</div>}
           <div
-            className={hideAppRow ? 'hidden' : hidePhoneCard ? '' : 'pt-2 mt-1 short:pt-1.5 short:mt-0 border-t'}
+            className={hideAppRow ? 'hidden' : hidePhoneCard ? 'flex-1 min-w-0' : 'pt-2 mt-1 short:pt-1.5 short:mt-0 border-t'}
             style={hidePhoneCard ? undefined : { borderColor: 'var(--sync-border)' }}
           >
             <div
@@ -944,6 +983,7 @@ export const HomeScreen: React.FC = () => {
                 );
               })}
             </div>
+          </div>
           </div>
         </section>
       </div>
