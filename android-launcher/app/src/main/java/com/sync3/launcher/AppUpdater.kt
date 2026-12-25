@@ -15,7 +15,7 @@ import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Downloads a launcher APK from this project's GitHub releases and opens the Android installer.
+ * Downloads a launcher APK from this project's download page and opens the Android installer.
  * Android itself refuses an APK signed with a different key than the installed launcher.
  */
 class AppUpdater(
@@ -26,7 +26,7 @@ class AppUpdater(
     private val apk = File(File(activity.cacheDir, "updates"), "launcher.apk")
 
     fun start(url: String) {
-        if (!url.startsWith(RELEASE_URL_PREFIX) || !url.endsWith(".apk")) {
+        if (!url.startsWith(DOWNLOAD_URL_PREFIX) || !url.endsWith(".apk")) {
             onState("error", 0)
             return
         }
@@ -130,6 +130,6 @@ class AppUpdater(
     }
 
     private companion object {
-        const val RELEASE_URL_PREFIX = "https://github.com/nikarmo/Sync-Launcher/releases/download/"
+        const val DOWNLOAD_URL_PREFIX = "https://nikarmo.github.io/Sync-Launcher/"
     }
 }

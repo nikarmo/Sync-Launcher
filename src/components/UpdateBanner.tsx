@@ -38,7 +38,7 @@ const InstallButton: React.FC = () => {
   );
 };
 
-/** Shown under the top bar when a newer release is out, until installed or postponed. */
+/** Shown under the top bar when a newer build is out, until installed or postponed. */
 export const UpdateBanner: React.FC = () => {
   const { update, dismissed, progress, dismiss } = useAppUpdate();
   const { t } = useLauncher();

@@ -10,8 +10,11 @@ This directory wraps the Sync 3 web launcher into a native **Android Home Launch
 - **Hardware Controls**: Syncs screen brightness and media volume (`AudioManager`) with the head unit.
 - **Background Radio**: Internet radio runs in its own service, so it keeps playing under other apps, reconnects after a lost signal and reacts to steering wheel media keys.
 - **Incoming Calls**: Shows the caller with Answer / Decline while the launcher is on screen (needs phone permissions; depends on the head unit).
-- **Updates**: Looks for a newer APK in this repository's GitHub Releases (`v*` tags) and installs it after you confirm.
+- **Updates**: Looks for a newer build on the [download page](https://nikarmo.github.io/Sync-Launcher/) and installs it after you confirm.
 - **Error Log**: Crashes are saved on the device; copy or share them, alone or with the full report, in **Settings → CAN/BT Diagnostics**.
+
+## Download
+The latest APK built from `main` is always at **https://nikarmo.github.io/Sync-Launcher/** (direct file: `Sync3Launcher.apk`). The page is published by `.github/workflows/deploy-download-page.yml` and needs **Settings → Pages → Source: GitHub Actions** turned on once.
 
 ## How to Build the `.apk`
 
