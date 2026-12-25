@@ -8,6 +8,7 @@ import {
   CallRecord,
   ClimateState,
   Contact,
+  IncomingCall,
   DockTabId,
   InternetRadioNowPlaying,
   InternetRadioStation,
@@ -57,6 +58,8 @@ import {
   dialViaNativeAndroid,
   endNativeCall,
   getInstalledNativeAndroidApps,
+  answerNativeCall,
+  controlNativeRadio,
   getNativeAppIcon,
   getNativeBluetoothDevices,
   getNativeCanbusClimate,
@@ -66,23 +69,29 @@ import {
   getNativeDspPackage,
   getNativeMediaSession,
   getNativePhonePermissions,
+  getNativeRadioState,
   getNativeSystemBrightness,
   getNativeSystemVolume,
   getNativeWifiStatus,
+  hasNativeRadio,
   isRunningInAndroidApk,
   launchNativeAndroidPackage,
   NativeAndroidAppInfo,
   NativeBrightnessStatus,
   NativeCanbusClimate,
   NativeCellularStatus,
+  NativeIncomingCall,
   NativeMediaSession,
   NativePhonePermissions,
+  NativeRadioState,
   NativeWifiStatus,
   openNativeBluetoothSettings,
   openNativeDspEqualizer,
   openNativeMediaAccessSettings,
   openNativePhoneApp,
   openNativeWriteSettingsPermission,
+  playNativeRadio,
+  rejectNativeCall,
   requestNativePhonePermissions,
   seekNativeMediaTo,
   sendNativeMediaAction,
@@ -99,8 +108,16 @@ import {
 } from '../utils/androidBridge';
 import { CatalogAppEntry } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
-import { fetchRoadSpeedLimit } from '../services/speedLimit';
-import { haversineMeters, LatLng, nextWeatherAnchor, shouldQuerySpeedLimit } from '../lib/geo';
+import { CarPosition, fetchRoadsNearby, matchRoad, Road, ROADS_RADIUS_M } from '../services/speedLimit';
+import {
+  bearingDeg,
+  haversineMeters,
+  LatLng,
+  nextWeatherAnchor,
+  shouldQuerySpeedLimit,
+} from '../lib/geo';
+import { loadLastPosition, loadSavedWeather, saveLastPosition, saveWeather } from '../lib/offlineStore';
+import { findContactByPhone } from '../lib/contacts';
 import { isSameMediaSession } from '../lib/mediaSession';
 import { RADIO_STALL_TIMEOUT_MS, radioRetryDelayMs } from '../lib/radioRetry';
 import { startVisiblePoll } from '../lib/visiblePoll';
@@ -130,6 +147,13 @@ function loadPersisted(): Partial<PersistedSlice> {
   } catch {
     return {};
   }
+}
+
+/** Made-up contacts are for the browser preview; earlier versions also saved them on the head unit. */
+function initialContacts(saved: Contact[] | undefined, inCar: boolean): Contact[] {
+  if (!inCar) return saved ?? DEFAULT_CONTACTS;
+  const demo = new Set(DEFAULT_CONTACTS.map((c) => `${c.id}|${c.phone}`));
+  return (saved ?? []).filter((c) => !demo.has(`${c.id}|${c.phone}`));
 }
 
 function parseIsoMinutes(iso: string | null): number | null {
@@ -254,6 +278,10 @@ interface LauncherContextValue {
   toggleFavoriteContact: (id: string) => void;
   recents: CallRecord[];
   activeCall: ActiveCall | null;
+  incomingCall: IncomingCall | null;
+  answerCall: () => void;
+  rejectCall: () => void;
+  dismissIncomingCall: () => void;
   startCall: (name: string, phone: string) => void;
   endCall: () => void;
   toggleCallFlag: (flag: 'muted' | 'onHold' | 'privacyHandset') => void;
@@ -307,6 +335,12 @@ const PlaybackPositionContext = createContext<number>(0);
 
 export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persisted = useMemo(() => loadPersisted(), []);
+  const isAndroidApk = useMemo(() => isRunningInAndroidApk(), []);
+  // Radio may already be playing when Android rebuilds this page
+  const nativeRadioAtStart = useMemo<NativeRadioState | null>(() => {
+    const state = hasNativeRadio() ? getNativeRadioState() : null;
+    return state && state.stationId && state.status !== 'idle' ? state : null;
+  }, []);
 
   const [activeTab, setActiveTabRaw] = useState<TabId>('home');
   // Minute resolution: `now` keeps its identity until the displayed minute changes
@@ -423,7 +457,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
   const [installedNativeApps, setInstalledNativeApps] = useState<NativeAndroidAppInfo[]>([]);
   const [nativeAppIcons, setNativeAppIcons] = useState<Record<string, string>>({});
-  const [contacts, setContacts] = useState<Contact[]>(persisted.contacts ?? DEFAULT_CONTACTS);
+  const [contacts, setContacts] = useState<Contact[]>(() =>
+    initialContacts(persisted.contacts, isAndroidApk)
+  );
   const [dspBands, setDspBands] = useState<number[]>(
     persisted.dspBands ?? [2, 3, 1, 0, -1, 0, 2, 3, 2, 1]
   );
@@ -446,6 +482,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   const [audioSource, setAudioSource] = useState<AudioSource>(() => {
+    if (nativeRadioAtStart) return 'netradio';
     const saved = persisted.lastAudioSource;
     if (saved && settings.enabledAudioSources[saved] !== false) {
       return saved;
@@ -465,8 +502,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [customNetRadioStations]
   );
 
+  const allNetRadioStationsRef = useRef(initialAllStations);
+  allNetRadioStationsRef.current = initialAllStations;
+  const audioSourceRef = useRef(audioSource);
+  audioSourceRef.current = audioSource;
+
   const [netRadioStationId, setNetRadioStationId] = useState<string>(() => {
-    const id = persisted.netRadioStationId ?? 'rmf-fm';
+    const id = nativeRadioAtStart?.stationId ?? persisted.netRadioStationId ?? 'rmf-fm';
     const found =
       POLISH_RADIO_STATIONS.find((s) => s.id === id) ??
       (Array.isArray(persisted.customNetRadioStations)
@@ -496,7 +538,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         : {}
   );
   const [activeNetRadioStreamId, setActiveNetRadioStreamId] = useState<string>(() => {
-    const id = persisted.netRadioStationId ?? 'rmf-fm';
+    const id = nativeRadioAtStart?.stationId ?? persisted.netRadioStationId ?? 'rmf-fm';
     const st =
       POLISH_RADIO_STATIONS.find((s) => s.id === id) ??
       (Array.isArray(persisted.customNetRadioStations)
@@ -506,7 +548,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const pref = persisted.netRadioPreferredStreams?.[st.id];
     return resolveStationStream(st, pref).id;
   });
-  const [netRadioStatus, setNetRadioStatus] = useState<InternetRadioStatus>('idle');
+  const [netRadioStatus, setNetRadioStatus] = useState<InternetRadioStatus>(
+    nativeRadioAtStart?.status ?? 'idle'
+  );
   const [netRadioNowPlaying, setNetRadioNowPlaying] = useState<InternetRadioNowPlaying | null>(null);
   const netAudioRef = useRef<HTMLAudioElement | null>(null);
   const netRadioAttemptRef = useRef<number>(0);
@@ -519,7 +563,6 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [repeat, setRepeat] = useState<boolean>(false);
 
   // Phone state
-  const isAndroidApk = useMemo(() => isRunningInAndroidApk(), []);
   const nativeDspPackage = useMemo(
     () => (isAndroidApk ? getNativeDspPackage() : ''),
     [isAndroidApk]
@@ -538,9 +581,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [nativeMediaPositionSec, setNativeMediaPositionSec] = useState<number>(0);
   const [nativeMediaHistory, setNativeMediaHistory] = useState<NativeMediaHistoryEntry[]>([]);
   const [systemBrightness, setSystemBrightness] = useState<NativeBrightnessStatus | null>(null);
-  const [devices, setDevices] = useState<PairedDevice[]>(DEFAULT_DEVICES);
-  const [recents, setRecents] = useState<CallRecord[]>(DEFAULT_RECENTS);
+  const [devices, setDevices] = useState<PairedDevice[]>(isAndroidApk ? [] : DEFAULT_DEVICES);
+  const [recents, setRecents] = useState<CallRecord[]>(isAndroidApk ? [] : DEFAULT_RECENTS);
   const [activeCall, setActiveCall] = useState<ActiveCall | null>(null);
+  const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
 
   // Navigation state
   const [nav, setNav] = useState<NavState>({
@@ -551,7 +595,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     currentStreet: isAndroidApk ? '' : 'Woodward Ave N',
     zoom: 1.15,
     mapZoom: 14,
-    mapCenter: DEFAULT_MAP_CENTER,
+    mapCenter: (isAndroidApk && loadLastPosition()) || DEFAULT_MAP_CENTER,
     viewMode: '2d-heading',
     voiceGuidance: true,
     drivingSim: !isAndroidApk, // demo drive in the browser preview only
@@ -573,11 +617,14 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }));
   const lastGpsFixRef = useRef<{ lat: number; lon: number; timestamp: number } | null>(null);
   const smoothedSpeedMphRef = useRef<number>(0);
+  const carHeadingRef = useRef<number | null>(null);
+  const nearbyRoadsRef = useRef<{ center: LatLng; roads: Road[] } | null>(null);
+  const matchedRoadIdRef = useRef<number | null>(null);
   const lastSpeedLimitQueryRef = useRef<(LatLng & { ts: number; ok: boolean }) | null>(null);
   const speedLimitRequestRef = useRef<AbortController | null>(null);
 
   // Live Open-Meteo weather state
-  const [weather, setWeather] = useState<LiveWeatherData | null>(null);
+  const [weather, setWeather] = useState<LiveWeatherData | null>(loadSavedWeather);
   const [weatherLoading, setWeatherLoading] = useState<boolean>(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
   const [weatherRefreshNonce, setWeatherRefreshNonce] = useState<number>(0);
@@ -878,6 +925,17 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const roundedMph = Math.round(smoothedSpeedMphRef.current);
         const isMoving = smoothedSpeedMphRef.current >= 2.4;
 
+        // Some receivers report no heading, so fall back to the direction of the last movement
+        const gpsHeading = pos.coords.heading;
+        if (!isMoving) {
+          carHeadingRef.current = null;
+        } else if (typeof gpsHeading === 'number' && !Number.isNaN(gpsHeading)) {
+          carHeadingRef.current = gpsHeading;
+        } else if (prevFix && accuracy <= 35 && deltaM >= 8) {
+          carHeadingRef.current = bearingDeg({ lat: prevFix.lat, lng: prevFix.lon }, { lat, lng });
+        }
+        if (accuracy <= 50) saveLastPosition({ lat, lng });
+
         setTrip((prev) => {
           const addDist =
             prevFix && accuracy <= 35 && isMoving && deltaM >= 4 && deltaM <= 500 ? deltaM : 0;
@@ -900,12 +958,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           gpsCoords: { lat, lon: lng },
           mapCenter: { lat, lng },
           speedMph: roundedMph,
-          headingDeg:
-            typeof pos.coords.heading === 'number' &&
-            !Number.isNaN(pos.coords.heading) &&
-            isMoving
-              ? pos.coords.heading
-              : prev.headingDeg,
+          headingDeg: carHeadingRef.current ?? prev.headingDeg,
           drivingSim: false,
         }));
       },
@@ -917,18 +970,49 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => navigator.geolocation.clearWatch(watchId);
   }, []);
 
-  // Fetch live road speed limit from OpenStreetMap Overpass API. The request deliberately
-  // outlives later GPS fixes: aborting it on every fix would starve it on a slow connection.
+  // Speed limit: the roads around the car come from OpenStreetMap, then every GPS fix is matched
+  // to them locally, so the sign changes right after a turn without waiting for the network.
   const hasSpeedLimitPosition = !isAndroidApk || nav.gpsCoords !== null;
   const speedLimitLat = nav.gpsCoords ? nav.gpsCoords.lat : nav.mapCenter.lat;
   const speedLimitLng = nav.gpsCoords ? nav.gpsCoords.lon : nav.mapCenter.lng;
+  const speedLimitPositionRef = useRef<LatLng>({ lat: speedLimitLat, lng: speedLimitLng });
+  speedLimitPositionRef.current = { lat: speedLimitLat, lng: speedLimitLng };
 
+  const updateSpeedLimit = useCallback(() => {
+    const nearby = nearbyRoadsRef.current;
+    if (!nearby) return;
+    const car: CarPosition = { ...speedLimitPositionRef.current, headingDeg: carHeadingRef.current };
+    const match = matchRoad(nearby.roads, car, matchedRoadIdRef.current);
+    if (match) {
+      matchedRoadIdRef.current = match.roadId;
+      const { info } = match;
+      setNav((prev) =>
+        prev.speedLimit?.limitKmh === info.limitKmh &&
+        prev.speedLimit.roadName === info.roadName &&
+        prev.speedLimit.isEstimated === info.isEstimated
+          ? prev
+          : { ...prev, speedLimit: info, currentStreet: info.roadName || prev.currentStreet }
+      );
+      return;
+    }
+    // Well outside the downloaded area (no internet): an old sign would be worse than none
+    const { center } = nearby;
+    if (haversineMeters(center.lat, center.lng, car.lat, car.lng) > ROADS_RADIUS_M * 2) {
+      matchedRoadIdRef.current = null;
+      setNav((prev) => (prev.speedLimit ? { ...prev, speedLimit: null } : prev));
+    }
+  }, []);
+
+  // The download deliberately outlives later GPS fixes: aborting it on every fix would starve it
+  // on a slow connection.
   useEffect(() => {
     if (settings.speedLimitMode === 'off') {
       speedLimitRequestRef.current?.abort();
       return;
     }
-    if (!hasSpeedLimitPosition || speedLimitRequestRef.current || document.hidden) return;
+    if (!hasSpeedLimitPosition || document.hidden) return;
+    updateSpeedLimit();
+    if (speedLimitRequestRef.current) return;
     const position = { lat: speedLimitLat, lng: speedLimitLng };
     if (!shouldQuerySpeedLimit(lastSpeedLimitQueryRef.current, position, Date.now())) return;
 
@@ -938,14 +1022,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     speedLimitRequestRef.current = controller;
     const timeoutId = window.setTimeout(() => controller.abort(), 15000);
 
-    fetchRoadSpeedLimit(position.lat, position.lng, controller.signal)
-      .then((info) => {
-        if (!info || controller.signal.aborted) return;
-        setNav((prev) => ({
-          ...prev,
-          speedLimit: info,
-          currentStreet: info.roadName || prev.currentStreet,
-        }));
+    fetchRoadsNearby(position.lat, position.lng, controller.signal)
+      .then((roads) => {
+        if (controller.signal.aborted) return;
+        nearbyRoadsRef.current = { center: position, roads };
+        updateSpeedLimit();
       })
       .catch(() => {
         query.ok = false;
@@ -954,7 +1035,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         window.clearTimeout(timeoutId);
         speedLimitRequestRef.current = null;
       });
-  }, [hasSpeedLimitPosition, speedLimitLat, speedLimitLng, settings.speedLimitMode]);
+  }, [
+    hasSpeedLimitPosition,
+    speedLimitLat,
+    speedLimitLng,
+    settings.speedLimitMode,
+    updateSpeedLimit,
+  ]);
 
   useEffect(() => () => speedLimitRequestRef.current?.abort(), []);
 
@@ -975,8 +1062,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     let cancelled = false;
+    let retryId: number | undefined;
 
     const loadWeather = async () => {
+      window.clearTimeout(retryId);
+      retryId = undefined;
       setWeatherLoading(true);
       setWeatherError(null);
       try {
@@ -989,6 +1079,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         );
         if (cancelled) return;
         setWeather(data);
+        saveWeather(data);
         setSettings((prev) =>
           prev.outsideTempF === data.current.tempF
             ? prev
@@ -997,6 +1088,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } catch (err: unknown) {
         if (cancelled) return;
         setWeatherError(err instanceof Error ? err.message : 'Unable to reach Open-Meteo');
+        // The head unit often gets internet only some time after ignition
+        retryId = window.setTimeout(() => void loadWeather(), 60 * 1000);
       } finally {
         if (!cancelled) {
           setWeatherLoading(false);
@@ -1008,9 +1101,15 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const intervalId = window.setInterval(() => {
       void loadWeather();
     }, 15 * 60 * 1000);
+    const onOnline = () => {
+      if (retryId !== undefined) void loadWeather();
+    };
+    window.addEventListener('online', onOnline);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(retryId);
+      window.removeEventListener('online', onOnline);
       window.clearInterval(intervalId);
     };
   }, [activeWeatherLat, activeWeatherLng, activeWeatherName, settings.clock24h, lang, weatherRefreshNonce]);
@@ -1094,6 +1193,28 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [isAndroidApk, refreshNativeMediaNow]);
 
+  const contactsRef = useRef(contacts);
+  contactsRef.current = contacts;
+  const incomingCallRef = useRef<IncomingCall | null>(null);
+  incomingCallRef.current = incomingCall;
+  // In case this head unit never reports that the ringing stopped
+  useEffect(() => {
+    if (!incomingCall) return;
+    const id = window.setTimeout(() => setIncomingCall(null), 75000);
+    return () => window.clearTimeout(id);
+  }, [incomingCall]);
+  const beginIncomingCall = useCallback((call: IncomingCall) => {
+    setActiveCall({
+      name: call.name || call.phone,
+      phone: call.phone,
+      startedAt: Date.now(),
+      muted: false,
+      onHold: false,
+      privacyHandset: false,
+    });
+    setActiveTabRaw('phone');
+  }, []);
+
   const applyNativeCanbusClimate = useCallback(() => {
     if (!isAndroidApk) return;
     const data = getNativeCanbusClimate();
@@ -1147,12 +1268,30 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const handleNativeUpdate = () => {
       syncNativePhoneData();
     };
-    const handleCallEnded = () => setActiveCall(null);
+    const handleCallRinging = (e: Event) => {
+      const call = (e as CustomEvent<NativeIncomingCall>).detail;
+      const saved = findContactByPhone(contactsRef.current, call.phone);
+      setIncomingCall((prev) => ({
+        phone: call.phone || prev?.phone || '',
+        name: call.name || saved?.name || prev?.name || '',
+      }));
+    };
+    const handleCallAnswered = () => {
+      const call = incomingCallRef.current;
+      setIncomingCall(null);
+      if (call) beginIncomingCall(call);
+    };
+    const handleCallEnded = () => {
+      setIncomingCall(null);
+      setActiveCall(null);
+    };
     const handleClimateUpdate = () => {
       applyNativeCanbusClimate();
     };
     window.addEventListener('sync3-android-phone-updated', handleNativeUpdate);
     window.addEventListener('sync3-android-climate-updated', handleClimateUpdate);
+    window.addEventListener('sync3-android-call-ringing', handleCallRinging);
+    window.addEventListener('sync3-android-call-answered', handleCallAnswered);
     window.addEventListener('sync3-android-call-ended', handleCallEnded);
     const stopStatusPoll = startVisiblePoll(() => {
       const wifi = getNativeWifiStatus();
@@ -1167,11 +1306,19 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => {
       window.removeEventListener('sync3-android-phone-updated', handleNativeUpdate);
       window.removeEventListener('sync3-android-climate-updated', handleClimateUpdate);
+      window.removeEventListener('sync3-android-call-ringing', handleCallRinging);
+      window.removeEventListener('sync3-android-call-answered', handleCallAnswered);
       window.removeEventListener('sync3-android-call-ended', handleCallEnded);
       stopStatusPoll();
       stopMediaPoll();
     };
-  }, [isAndroidApk, syncNativePhoneData, refreshNativeMediaNow, applyNativeCanbusClimate]);
+  }, [
+    isAndroidApk,
+    syncNativePhoneData,
+    refreshNativeMediaNow,
+    applyNativeCanbusClimate,
+    beginIncomingCall,
+  ]);
 
   const wifiStatus: NativeWifiStatus = useMemo(
     () =>
@@ -1311,6 +1458,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const stopNetRadioStream = useCallback(() => {
+    if (hasNativeRadio()) {
+      controlNativeRadio('stop');
+      setNetRadioStatus('idle');
+      return;
+    }
     netRadioAttemptRef.current += 1;
     clearNetRadioTimers();
     const audio = netAudioRef.current;
@@ -1427,14 +1579,49 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const startNetRadioStream = useCallback(
     (station: InternetRadioStation, overrideStreamId?: string | null, streamIndex = 0) => {
+      if (hasNativeRadio()) {
+        const known = allNetRadioStationsRef.current;
+        const list = known.some((s) => s.id === station.id) ? known : [station, ...known];
+        playNativeRadio(
+          station.id,
+          list.map((item) => {
+            const chosen = item.id === station.id;
+            const streams = getOrderedStreamsForStation(
+              chosen ? station : item,
+              chosen ? overrideStreamId : undefined
+            );
+            return { station: item, streamUrls: streams.map((stream) => stream.url) };
+          })
+        );
+        setNetRadioStatus('connecting');
+        return;
+      }
       const retry = radioRetryRef.current;
       retry.count = 0;
       retry.failingSince = null;
       retry.hasPlayed = false;
       connectNetRadioStream(station, overrideStreamId, streamIndex);
     },
-    [connectNetRadioStream]
+    [connectNetRadioStream, getOrderedStreamsForStation]
   );
+
+  // The native player reports its state, including station changes made on the steering wheel
+  useEffect(() => {
+    if (!hasNativeRadio()) return;
+    const applyState = (state: NativeRadioState | null) => {
+      if (!state || audioSourceRef.current !== 'netradio') return;
+      setNetRadioStatus(state.status);
+      const station = allNetRadioStationsRef.current.find((s) => s.id === state.stationId);
+      if (!station) return;
+      setNetRadioStationId(station.id);
+      const stream = station.streams.find((s) => s.url === state.streamUrl);
+      if (stream) setActiveNetRadioStreamId(stream.id);
+    };
+    const onState = (e: Event) => applyState((e as CustomEvent<NativeRadioState>).detail);
+    window.addEventListener('sync3-android-radio-state', onState);
+    applyState(getNativeRadioState());
+    return () => window.removeEventListener('sync3-android-radio-state', onState);
+  }, []);
 
   // Do not sit out the backoff once the network is back
   useEffect(() => {
@@ -1488,6 +1675,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Sync live volume & mute to active HTML5 internet radio stream
   useEffect(() => {
+    window.Sync3Android?.setRadioMuted?.(muted);
     const audio = netAudioRef.current;
     if (!audio) return;
     audio.volume = muted ? 0 : isAndroidApk ? 1 : Math.max(0, Math.min(1, volume / 30));
@@ -1495,10 +1683,27 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Stop internet radio cleanly when switching away or receiving a call
   useEffect(() => {
-    if (audioSource !== 'netradio' || activeCall) {
+    if (audioSource !== 'netradio' || (activeCall && !hasNativeRadio())) {
       stopNetRadioStream();
     }
   }, [audioSource, activeCall, stopNetRadioStream]);
+
+  // Native radio waits out the call and then comes back
+  const onPhone = Boolean(activeCall || incomingCall);
+  const radioPausedByCallRef = useRef(false);
+  useEffect(() => {
+    if (!hasNativeRadio()) return;
+    if (onPhone) {
+      const status = getNativeRadioState()?.status;
+      if (status === 'playing' || status === 'connecting') {
+        radioPausedByCallRef.current = true;
+        controlNativeRadio('pause');
+      }
+    } else if (radioPausedByCallRef.current) {
+      radioPausedByCallRef.current = false;
+      if (audioSourceRef.current === 'netradio') controlNativeRadio('resume');
+    }
+  }, [onPhone]);
 
   // Auto-switch away if the currently active audio source gets disabled in Settings
   useEffect(() => {
@@ -1524,6 +1729,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (settings.enabledAudioSources.netradio === false) return;
     if (activeCall) return;
     autoResumedOnceRef.current = true;
+    if (nativeRadioAtStart) return;
     setAudioSource('netradio');
     startNetRadioStream(netRadioStationRef.current);
   }, [
@@ -1533,10 +1739,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     startNetRadioStream,
   ]);
 
-  // Cleanup audio element on unmount
+  // Cleanup audio element on unmount; the native player outlives this page on purpose
   useEffect(() => {
     return () => {
-      stopNetRadioStream();
+      if (!hasNativeRadio()) stopNetRadioStream();
     };
   }, [stopNetRadioStream]);
 
@@ -2025,7 +2231,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     playClickTone();
     if (audioSource === 'netradio') {
       if (netRadioStatus === 'playing' || netRadioStatus === 'connecting') {
-        stopNetRadioStream();
+        if (hasNativeRadio()) controlNativeRadio('pause');
+        else stopNetRadioStream();
       } else {
         startNetRadioStream(netRadioStationRef.current);
       }
@@ -2211,6 +2418,26 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     },
     [playClickTone, settings.nativeDialerHandoff]
   );
+
+  const answerCall = useCallback(() => {
+    playClickTone();
+    // The call view opens once Android reports that the call has really been picked up
+    if (!answerNativeCall()) {
+      openNativePhoneApp();
+      setIncomingCall(null);
+    }
+  }, [playClickTone]);
+
+  const rejectCall = useCallback(() => {
+    playClickTone();
+    if (!rejectNativeCall()) openNativePhoneApp();
+    setIncomingCall(null);
+  }, [playClickTone]);
+
+  const dismissIncomingCall = useCallback(() => {
+    playClickTone();
+    setIncomingCall(null);
+  }, [playClickTone]);
 
   const endCall = useCallback(() => {
     playClickTone();
@@ -2665,10 +2892,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setNetRadioNowPlaying(null);
     stopNetRadioStream();
     setApps(DEFAULT_ANDROID_APPS);
-    setContacts(DEFAULT_CONTACTS);
+    setContacts(isAndroidApk ? [] : DEFAULT_CONTACTS);
+    if (isAndroidApk) syncNativePhoneData();
     setDspBands([2, 3, 1, 0, -1, 0, 2, 3, 2, 1]);
     localStorage.removeItem(STORAGE_KEY);
-  }, [playClickTone, stopNetRadioStream]);
+  }, [isAndroidApk, playClickTone, stopNetRadioStream, syncNativePhoneData]);
 
   // Unit formatting helpers
   const formatTemp = useCallback(
@@ -2864,6 +3092,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toggleFavoriteContact,
     recents,
     activeCall,
+    incomingCall,
+    answerCall,
+    rejectCall,
+    dismissIncomingCall,
     startCall,
     endCall,
     toggleCallFlag,

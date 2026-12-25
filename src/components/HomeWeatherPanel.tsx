@@ -98,7 +98,14 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
               className="text-[0.625rem] font-semibold uppercase tracking-wider leading-tight truncate"
               style={{ color: 'var(--sync-ink-muted)' }}
             >
-              {weatherError ? t.home.weatherOffline : t.home.openMeteoLive}
+              {weatherError
+                ? weather
+                  ? `${t.home.weatherSaved} ${new Date(weather.updatedAt).toLocaleTimeString(
+                      lang === 'pl' ? 'pl-PL' : 'en-US',
+                      { hour: '2-digit', minute: '2-digit', hour12: !settings.clock24h }
+                    )}`
+                  : t.home.weatherOffline
+                : t.home.openMeteoLive}
             </div>
             <div
               className="text-sm sm:text-base font-bold leading-tight truncate"

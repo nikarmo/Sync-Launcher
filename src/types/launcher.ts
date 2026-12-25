@@ -131,6 +131,11 @@ export interface CallRecord {
   timeLabel: string;
 }
 
+export interface IncomingCall {
+  name: string;
+  phone: string;
+}
+
 export interface ActiveCall {
   name: string;
   phone: string;

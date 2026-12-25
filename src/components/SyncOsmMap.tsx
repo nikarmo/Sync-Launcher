@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { useLauncher, useNav } from '../context/LauncherContext';
 import { useTrackedRoute } from '../hooks/useTrackedRoute';
 import { haversineMeters } from '../lib/geo';
+import { createOfflineTileLayer } from '../lib/tileCache';
 import { createTrackedRoute, TrackedRoute } from '../lib/routeProgress';
 
 interface SyncOsmMapProps {
@@ -126,7 +127,7 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
       .attribution({ prefix: false, position: compact ? 'bottomleft' : 'bottomright' })
       .addTo(map);
 
-    const tileLayer = L.tileLayer(isDark ? NIGHT_TILE_URL : DAY_TILE_URL, {
+    const tileLayer = createOfflineTileLayer(isDark ? NIGHT_TILE_URL : DAY_TILE_URL, {
       attribution: isDark ? NIGHT_ATTRIBUTION : DAY_ATTRIBUTION,
       maxZoom: 19,
       subdomains: 'abcd',
@@ -178,7 +179,7 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
     }
-    tileLayerRef.current = L.tileLayer(isDark ? NIGHT_TILE_URL : DAY_TILE_URL, {
+    tileLayerRef.current = createOfflineTileLayer(isDark ? NIGHT_TILE_URL : DAY_TILE_URL, {
       attribution: isDark ? NIGHT_ATTRIBUTION : DAY_ATTRIBUTION,
       maxZoom: 19,
       subdomains: 'abcd',

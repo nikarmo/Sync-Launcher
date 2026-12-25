@@ -12,6 +12,9 @@ import {
   CalmScreenOverlay,
   VolumeRingOverlay,
 } from './components/Overlays';
+import { IncomingCallOverlay } from './components/IncomingCallOverlay';
+import { UpdateBanner } from './components/UpdateBanner';
+import { AppUpdateProvider } from './context/AppUpdateContext';
 import { AppModuleModal } from './components/AppModuleModal';
 import { GOOGLE_MAPS_API_KEY } from './components/SyncGoogleMap';
 import { isGmpQuotaExceeded } from './utils/navHandoff';
@@ -129,6 +132,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
       )}
 
       <TopStatusBar />
+      <UpdateBanner />
 
       <main className="relative flex-1 min-h-0 w-full overflow-hidden">
         {renderScreen()}
@@ -139,6 +143,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
 
       <VolumeRingOverlay />
       <CalmScreenOverlay />
+      <IncomingCallOverlay />
 
       {/* Backlight Dimmer Layer */}
       {dimOpacity > 0.01 && (
@@ -218,10 +223,12 @@ export default function App() {
 
   return (
     <LauncherProvider>
-      <MapProviderGate
-        quotaExceeded={quotaExceeded}
-        onDismissQuota={() => setQuotaExceeded(false)}
-      />
+      <AppUpdateProvider>
+        <MapProviderGate
+          quotaExceeded={quotaExceeded}
+          onDismissQuota={() => setQuotaExceeded(false)}
+        />
+      </AppUpdateProvider>
     </LauncherProvider>
   );
 }

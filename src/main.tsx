@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { installErrorLogging } from './lib/errorLog';
 import { notifyGmpQuotaExceeded } from './utils/navHandoff';
 
 const isMapsQuotaMessage = (msg: string): boolean => {
@@ -36,6 +38,8 @@ console.warn = (...args: unknown[]) => {
   }
 };
 
+installErrorLogging();
+
 window.addEventListener('error', (event: ErrorEvent) => {
   const msg = String(event.message || '');
   if (isMapsQuotaMessage(msg)) {
@@ -43,4 +47,8 @@ window.addEventListener('error', (event: ErrorEvent) => {
   }
 });
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(
+  <ErrorBoundary>
+    <App />
+  </ErrorBoundary>
+);

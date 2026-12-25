@@ -71,6 +71,8 @@ export interface TranslationBundle {
     usbMedia: string;
     liveSuffix: string;
     weatherOffline: string;
+    weatherSaved: string;
+    allowContacts: string;
     openMeteoLive: string;
     feelsLike: string;
     rh: string;
@@ -235,6 +237,35 @@ export interface TranslationBundle {
     noContactsFound: string;
     noFavoritesHint: string;
     noContactsHint: string;
+    incomingCall: string;
+    unknownNumber: string;
+    answer: string;
+    reject: string;
+    hideCall: string;
+  };
+  // Launcher updates & error log
+  system: {
+    updateTitle: string;
+    installedVersion: string;
+    upToDate: string;
+    checkFailed: string;
+    checking: string;
+    checkNow: string;
+    available: string;
+    install: string;
+    later: string;
+    downloading: string;
+    installing: string;
+    needsPermission: string;
+    notNewer: string;
+    updateFailed: string;
+    browserOnly: string;
+    errorLogTitle: string;
+    errorLogEmpty: string;
+    copy: string;
+    share: string;
+    clear: string;
+    refresh: string;
   };
   // Navigation Screen
   nav: {
@@ -592,6 +623,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       usbMedia: 'Media USB',
       liveSuffix: 'Na żywo',
       weatherOffline: 'Pogoda offline',
+      weatherSaved: 'Zapisana pogoda z',
+      allowContacts: 'Zezwól na dostęp do kontaktów',
       openMeteoLive: 'Open-Meteo na żywo',
       feelsLike: 'Odczuwalna',
       rh: 'Wilgotność',
@@ -754,6 +787,34 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       noContactsFound: 'Brak kontaktów w pamięci Androida',
       noFavoritesHint: 'Dotknij gwiazdki przy dowolnym kontakcie, aby przypiąć go do szybkiego wybierania.',
       noContactsHint: 'Włącz udostępnianie kontaktów przez Bluetooth w telefonie lub zsynchronizuj konto Google na radiu.',
+      incomingCall: 'Połączenie przychodzące',
+      unknownNumber: 'Numer nieznany',
+      answer: 'Odbierz',
+      reject: 'Odrzuć',
+      hideCall: 'Ukryj',
+    },
+    system: {
+      updateTitle: 'Aktualizacja launchera',
+      installedVersion: 'Zainstalowana wersja',
+      upToDate: 'Masz najnowszą wersję',
+      checkFailed: 'Nie udało się sprawdzić. Brak internetu?',
+      checking: 'Sprawdzam…',
+      checkNow: 'Sprawdź teraz',
+      available: 'Dostępna wersja',
+      install: 'Pobierz i zainstaluj',
+      later: 'Później',
+      downloading: 'Pobieranie',
+      installing: 'Potwierdź instalację w oknie Androida',
+      needsPermission: 'Zezwól launcherowi na instalowanie aplikacji, wróć tutaj i naciśnij jeszcze raz',
+      notNewer: 'Ta wersja jest starsza niż zainstalowana',
+      updateFailed: 'Aktualizacja się nie udała. Szczegóły są w dzienniku błędów.',
+      browserOnly: 'Aktualizacje działają tylko w aplikacji na radiu',
+      errorLogTitle: 'Dziennik błędów',
+      errorLogEmpty: 'Brak zapisanych błędów',
+      copy: 'Kopiuj',
+      share: 'Udostępnij',
+      clear: 'Wyczyść',
+      refresh: 'Odśwież',
     },
     nav: {
       searchPlaceholder: 'Szukaj adresu, miasta lub miejsca...',
@@ -1133,6 +1194,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       usbMedia: 'USB Media',
       liveSuffix: 'Live',
       weatherOffline: 'Weather Offline',
+      weatherSaved: 'Saved weather from',
+      allowContacts: 'Allow access to contacts',
       openMeteoLive: 'Open-Meteo Live',
       feelsLike: 'Feels',
       rh: 'RH',
@@ -1295,6 +1358,34 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       noContactsFound: 'No contacts found in Android Phonebook',
       noFavoritesHint: 'Tap the star icon on any contact to pin them for one-tap quick dial.',
       noContactsHint: 'Enable Contact Sharing on your phone over Bluetooth or sync a Google account on this head unit.',
+      incomingCall: 'Incoming call',
+      unknownNumber: 'Unknown number',
+      answer: 'Answer',
+      reject: 'Decline',
+      hideCall: 'Hide',
+    },
+    system: {
+      updateTitle: 'Launcher update',
+      installedVersion: 'Installed version',
+      upToDate: 'You have the latest version',
+      checkFailed: 'Check failed. No internet?',
+      checking: 'Checking…',
+      checkNow: 'Check now',
+      available: 'Version available',
+      install: 'Download & install',
+      later: 'Later',
+      downloading: 'Downloading',
+      installing: 'Confirm the installation in the Android window',
+      needsPermission: 'Allow the launcher to install apps, come back and tap again',
+      notNewer: 'This version is older than the installed one',
+      updateFailed: 'The update failed. See the error log for details.',
+      browserOnly: 'Updates only work in the app on the head unit',
+      errorLogTitle: 'Error log',
+      errorLogEmpty: 'No errors recorded',
+      copy: 'Copy',
+      share: 'Share',
+      clear: 'Clear',
+      refresh: 'Refresh',
     },
     nav: {
       searchPlaceholder: 'Search address, city, or place...',
