@@ -44,6 +44,7 @@ import {
   SyncMy20SettingsTileIcon,
   SyncTabIcon,
 } from '../components/SyncIcons';
+import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
 import { getNativeDiagnosticsState } from '../utils/androidBridge';
@@ -2178,6 +2179,7 @@ export const SettingsScreen: React.FC = () => {
           </div>
         )}
 
+        {section === 'vehicle' && <DefaultLauncherCard />}
         {section === 'vehicle' && <UpdateCard />}
         {section === 'vehicle' && (
           <div className="max-w-2xl mx-auto flex flex-col gap-5">

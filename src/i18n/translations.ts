@@ -254,6 +254,11 @@ export interface TranslationBundle {
   };
   // Launcher updates & error log
   system: {
+    defaultTitle: string;
+    defaultOn: string;
+    defaultOff: string;
+    defaultSet: string;
+    defaultChange: string;
     updateTitle: string;
     installedVersion: string;
     upToDate: string;
@@ -832,6 +837,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       hideCall: 'Ukryj',
     },
     system: {
+      defaultTitle: 'Domyślny launcher',
+      defaultOn: 'Tak, przycisk Home otwiera Sync Launcher',
+      defaultOff: 'Nie, przycisk Home otwiera inny ekran główny',
+      defaultSet: 'Ustaw jako domyślny',
+      defaultChange: 'Zmień',
       updateTitle: 'Aktualizacja launchera',
       installedVersion: 'Zainstalowana wersja',
       upToDate: 'Masz najnowszą wersję',
@@ -1432,6 +1442,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       hideCall: 'Hide',
     },
     system: {
+      defaultTitle: 'Default launcher',
+      defaultOn: 'Yes, the Home button opens Sync Launcher',
+      defaultOff: 'No, the Home button opens another home screen',
+      defaultSet: 'Set as default',
+      defaultChange: 'Change',
       updateTitle: 'Launcher update',
       installedVersion: 'Installed version',
       upToDate: 'You have the latest version',

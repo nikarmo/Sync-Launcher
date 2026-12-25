@@ -769,6 +769,16 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [playClickTone]
   );
 
+  // Home pressed while the launcher is already in front
+  useEffect(() => {
+    const goHome = () => {
+      setActiveTabRaw('home');
+      setActiveAppModal(null);
+    };
+    window.addEventListener('sync3-android-home', goHome);
+    return () => window.removeEventListener('sync3-android-home', goHome);
+  }, []);
+
   // Clock tick
   useEffect(() => {
     const id = window.setInterval(() => {
