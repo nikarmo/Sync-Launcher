@@ -357,10 +357,39 @@ export const SettingsScreen: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                  {t.settings.nightMap}
+                  {t.settings.dayMap}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                  {t.settings.nightMapDesc}
+                  {t.settings.mapLookDesc}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(['classic', 'light'] as const).map((look) => (
+                  <button
+                    key={look}
+                    type="button"
+                    onClick={() => updateSettings({ dayMap: look })}
+                    className="sync-press px-3 min-h-[44px] rounded-lg border text-sm font-semibold"
+                    style={{
+                      backgroundColor:
+                        settings.dayMap === look
+                          ? 'var(--sync-accent)'
+                          : 'var(--sync-surface-subtle)',
+                      borderColor:
+                        settings.dayMap === look ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: settings.dayMap === look ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    {t.settings.dayMaps[look]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.nightMap}
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-1.5">

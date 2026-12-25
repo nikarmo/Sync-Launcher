@@ -256,7 +256,7 @@ const SyncGoogleMapInner: React.FC<SyncGoogleMapProps & { quotaExceeded: boolean
   onRouteError,
   quotaExceeded,
 }) => {
-  const { isDark, updateNav, setRouteSummary } = useLauncher();
+  const { isDark, settings, updateNav, setRouteSummary } = useLauncher();
   const { nav } = useNav();
   const loadingStatus = useApiLoadingStatus();
   const [hasDragged, setHasDragged] = useState(false);
@@ -286,7 +286,7 @@ const SyncGoogleMapInner: React.FC<SyncGoogleMapProps & { quotaExceeded: boolean
 
   const originLat = nav.gpsCoords?.lat ?? nav.mapCenter.lat;
   const originLng = nav.gpsCoords?.lon ?? nav.mapCenter.lng;
-  const tilt = nav.viewMode === '3d' ? 45 : 0;
+  const tilt = settings.mapView === '3d' ? 45 : 0;
   const canRenderMarkers = loadingStatus === APILoadingStatus.LOADED && !quotaExceeded;
 
   return (

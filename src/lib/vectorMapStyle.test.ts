@@ -1,6 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
-import { adaptStyle } from './vectorNightLayer';
+import { adaptStyle } from './vectorMapStyle';
 
 const style = {
   version: 8,
