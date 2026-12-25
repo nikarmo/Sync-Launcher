@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ActiveCall,
   AndroidAppItem,
@@ -357,6 +357,19 @@ const CAR_CLIMATE_SEEN_KEY = 'sync3_car_climate_seen';
 const readInstalledApps = () =>
   getInstalledNativeAndroidApps().sort((a, b) => a.name.localeCompare(b.name));
 
+/** Reading an icon blocks the page for a moment, and a phone has hundreds of them. */
+const ICON_SLICE_MS = 12;
+const ICON_PAUSE_MS = 24;
+const ICON_BATCH = 24;
+
+function applyRootTheme(isDark: boolean, skin: string, lang: AppLanguage, uiScalePercent: number) {
+  const root = document.documentElement;
+  root.classList.toggle('dark', isDark);
+  root.setAttribute('data-skin', skin);
+  root.lang = lang;
+  root.style.fontSize = `${(16 * (uiScalePercent / 100)).toFixed(2)}px`;
+}
+
 /** The launcher has no access to the FM/AM tuner, so in the car another app plays those. */
 const playableSources = (isAndroidApk: boolean): AudioSource[] =>
   isAndroidApk ? AUDIO_SOURCE_ORDER.filter((src) => src !== 'fm' && src !== 'am') : AUDIO_SOURCE_ORDER;
@@ -511,7 +524,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     () => (fmRadioApp ? ['fm' as AudioSource, ...playableSources(true)] : playableSources(isAndroidApk)),
     [fmRadioApp, isAndroidApk]
   );
-  const [nativeAppIcons, setNativeAppIcons] = useState<Record<string, string>>({});
+  const [nativeAppIcons, setNativeAppIcons] = useState<Record<string, string>>(() => {
+    // The Home tiles need theirs in the very first picture; the rest follows in the background
+    if (!isAndroidApk) return {};
+    const packages = apps.filter((app) => app.pinnedToHome).map((app) => app.packageName);
+    return Object.fromEntries(packages.filter(Boolean).map((pkg) => [pkg, getNativeAppIcon(pkg)]));
+  });
   const [contacts, setContacts] = useState<Contact[]>(() =>
     initialContacts(persisted.contacts, isAndroidApk)
   );
@@ -520,8 +538,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   // Volume & overlays
-  const [volume, setVolume] = useState<number>(14);
-  const [muted, setMuted] = useState<boolean>(false);
+  // Read at once, so that the first picture shows no made-up values
+  const [nativeVolumeAtStart] = useState(() => (isAndroidApk ? getNativeSystemVolume() : null));
+  const [volume, setVolume] = useState<number>(nativeVolumeAtStart?.level ?? 14);
+  const [muted, setMuted] = useState<boolean>(nativeVolumeAtStart?.muted ?? false);
   const [volumeOverlayVisible, setVolumeOverlayVisible] = useState<boolean>(false);
   const volumeTimerRef = useRef<number | null>(null);
   const [calmScreen, setCalmScreen] = useState<boolean>(false);
@@ -623,18 +643,16 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     () => (isAndroidApk ? getNativeDspPackage() : ''),
     [isAndroidApk]
   );
-  const [phonePermissions, setPhonePermissions] = useState<NativePhonePermissions>({
-    contacts: false,
-    callLog: false,
-    bluetooth: false,
-    callPhone: false,
-    phoneState: false,
-    mediaListener: false,
-    overlay: false,
-  });
-  const [nativeWifiStatus, setNativeWifiStatus] = useState<NativeWifiStatus | null>(null);
-  const [nativeCellularStatus, setNativeCellularStatus] = useState<NativeCellularStatus | null>(null);
-  const [nativeMedia, setNativeMedia] = useState<NativeMediaSession | null>(null);
+  const [phonePermissions, setPhonePermissions] = useState<NativePhonePermissions>(getNativePhonePermissions);
+  const [nativeWifiStatus, setNativeWifiStatus] = useState<NativeWifiStatus | null>(() =>
+    isAndroidApk ? getNativeWifiStatus() : null
+  );
+  const [nativeCellularStatus, setNativeCellularStatus] = useState<NativeCellularStatus | null>(
+    () => (isAndroidApk ? getNativeCellularStatus() : null)
+  );
+  const [nativeMedia, setNativeMedia] = useState<NativeMediaSession | null>(() =>
+    isAndroidApk ? getNativeMediaSession() : null
+  );
   const [nativeMediaPositionSec, setNativeMediaPositionSec] = useState<number>(0);
   const [nativeMediaHistory, setNativeMediaHistory] = useState<NativeMediaHistoryEntry[]>([]);
   const [systemBrightness, setSystemBrightness] = useState<NativeBrightnessStatus | null>(null);
@@ -809,16 +827,14 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return 100;
   }, [settings.uiScale, settings.preview1024x600, isAndroidApk, viewportSize]);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    root.setAttribute('data-skin', settings.skin);
-    root.lang = lang;
-    root.style.fontSize = `${(16 * (effectiveUiScalePercent / 100)).toFixed(2)}px`;
+  // The first time before anything is drawn or measured: a wrong theme would flash and fade over
+  const themeAppliedRef = useRef(false);
+  if (!themeAppliedRef.current) {
+    themeAppliedRef.current = true;
+    applyRootTheme(isDark, settings.skin, lang, effectiveUiScalePercent);
+  }
+  useLayoutEffect(() => {
+    applyRootTheme(isDark, settings.skin, lang, effectiveUiScalePercent);
   }, [isDark, settings.skin, lang, effectiveUiScalePercent]);
 
   // Sync auto call-to-speaker preference to native Android service/receiver
@@ -942,17 +958,25 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     for (const nativeApp of installedNativeApps) {
       if (nativeApp.packageName) packages.add(nativeApp.packageName);
     }
-    const updates: Record<string, string> = {};
-    let hasNew = false;
-    packages.forEach((pkg) => {
-      if (!(pkg in nativeAppIcons)) {
-        updates[pkg] = getNativeAppIcon(pkg);
-        hasNew = true;
+    const missing = [...packages].filter((pkg) => !(pkg in nativeAppIcons));
+    if (missing.length === 0) return;
+
+    // Saving a batch runs this effect again, which carries on with the remaining ones
+    const batch: Record<string, string> = {};
+    let next = 0;
+    let timer = window.setTimeout(function readSome() {
+      const sliceEnd = performance.now() + ICON_SLICE_MS;
+      while (next < missing.length && next < ICON_BATCH && performance.now() < sliceEnd) {
+        batch[missing[next]] = getNativeAppIcon(missing[next]);
+        next += 1;
       }
-    });
-    if (hasNew) {
-      setNativeAppIcons((prev) => ({ ...prev, ...updates }));
-    }
+      if (next < missing.length && next < ICON_BATCH) {
+        timer = window.setTimeout(readSome, ICON_PAUSE_MS);
+      } else {
+        setNativeAppIcons((prev) => ({ ...prev, ...batch }));
+      }
+    }, ICON_PAUSE_MS);
+    return () => window.clearTimeout(timer);
   }, [isAndroidApk, apps, installedNativeApps, nativeAppIcons]);
 
   const getAppIconUrl = useCallback(

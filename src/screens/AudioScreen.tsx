@@ -31,6 +31,8 @@ import {
   X,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { useQueueCovers } from '../hooks/useQueueCovers';
+import type { NativeMediaQueueItem } from '../utils/androidBridge';
 import { CoverArt } from '../components/CoverArt';
 import { TrackElapsed, TrackProgressBar } from '../components/PlaybackProgress';
 import { AudioSource, InternetRadioCategory, InternetRadioStation } from '../types/launcher';
@@ -43,6 +45,8 @@ function formatSec(sec: number): string {
   const s = Math.floor(sec % 60);
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
+
+const NO_QUEUE: NativeMediaQueueItem[] = [];
 
 export const AudioScreen: React.FC = () => {
   const {
@@ -95,6 +99,7 @@ export const AudioScreen: React.FC = () => {
     settings,
     t,
   } = useLauncher();
+  const queueCover = useQueueCovers(nativeMedia?.active ? nativeMedia.queue : NO_QUEUE);
 
   const allSources: Array<{ id: AudioSource; label: string; Icon: React.FC<{ className?: string }> }> = [
     { id: 'fm', label: isAndroidApk ? 'Radio FM' : 'FM', Icon: Radio },
@@ -1828,7 +1833,9 @@ export const AudioScreen: React.FC = () => {
                             qItem.title === nativeMedia.title &&
                             (!qItem.artist || qItem.artist === nativeMedia.artist));
                         const thumbUrl =
-                          qItem.artworkUrl || (isActive ? nativeMedia.artworkDataUrl : '');
+                          qItem.artworkUrl ||
+                          (isActive && nativeMedia.artworkDataUrl) ||
+                          queueCover(qItem);
                         return (
                           <button
                             key={`${qItem.queueId}-${idx}`}

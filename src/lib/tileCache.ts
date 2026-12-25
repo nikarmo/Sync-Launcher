@@ -40,16 +40,16 @@ async function saveTile(cache: Cache, key: string, blob: Blob): Promise<void> {
 }
 
 /** Saved copy when recent, otherwise the network, otherwise any saved copy however old. */
-export async function loadTile(url: string, key: string, signal?: AbortSignal): Promise<Blob> {
+export async function loadTile(url: string, signal?: AbortSignal): Promise<Blob> {
   const cache = await openTileCache();
-  const saved = await cache?.match(key);
+  const saved = await cache?.match(url);
   const age = Date.now() - Number(saved?.headers.get(SAVED_AT_HEADER) ?? 0);
   if (saved && age < FRESH_FOR_MS) return saved.blob();
   try {
     const res = await fetch(url, { signal });
     if (!res.ok) throw new Error(`Tile HTTP ${res.status}`);
     const blob = await res.blob();
-    if (cache) void saveTile(cache, key, blob);
+    if (cache) void saveTile(cache, url, blob);
     return blob;
   } catch (err) {
     if (saved && !signal?.aborted) return saved.blob();
@@ -57,8 +57,26 @@ export async function loadTile(url: string, key: string, signal?: AbortSignal): 
   }
 }
 
+/** Turns the day map into a night one: light land becomes dark, while water stays blue and parks green. */
+const NIGHT_FILTER = 'invert(1) hue-rotate(180deg) saturate(0.6) brightness(1.3) contrast(0.95)';
+
+/** Done once per tile; a CSS filter over the whole map would cost the head unit every frame. */
+function drawNightTile(image: HTMLImageElement, canvas: HTMLCanvasElement): void {
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.filter = NIGHT_FILTER;
+  ctx.drawImage(image, 0, 0);
+}
+
+interface OfflineTileOptions extends L.TileLayerOptions {
+  night: boolean;
+}
+
 /** Map layer that keeps every tile it has shown, so known areas also work without internet. */
 class OfflineTileLayer extends L.TileLayer {
+  declare options: OfflineTileOptions;
   private requests = new Map<HTMLElement, AbortController>();
 
   override onAdd(map: L.Map): this {
@@ -81,25 +99,26 @@ class OfflineTileLayer extends L.TileLayer {
   }
 
   override createTile(coords: L.Coords, done: L.DoneCallback): HTMLElement {
-    const tile = document.createElement('img');
-    tile.alt = '';
+    const image = document.createElement('img');
+    image.alt = '';
+    const canvas = this.options.night ? document.createElement('canvas') : null;
+    const tile = canvas ?? image;
     const url = this.getTileUrl(coords);
-    // Map servers a / b / c / d hold the same picture, so save it only once
-    const key = url.replace(/^https:\/\/[a-d]\.basemaps/, 'https://basemaps');
     const request = new AbortController();
     this.requests.set(tile, request);
-    loadTile(url, key, request.signal)
+    loadTile(url, request.signal)
       .then((blob) => {
         const objectUrl = URL.createObjectURL(blob);
-        tile.onload = () => {
+        image.onload = () => {
           URL.revokeObjectURL(objectUrl);
+          if (canvas) drawNightTile(image, canvas);
           done(undefined, tile);
         };
-        tile.onerror = () => {
+        image.onerror = () => {
           URL.revokeObjectURL(objectUrl);
           done(new Error('Unreadable tile'), tile);
         };
-        tile.src = objectUrl;
+        image.src = objectUrl;
       })
       .catch((err: Error) => {
         if (!request.signal.aborted) done(err, tile);
@@ -109,6 +128,6 @@ class OfflineTileLayer extends L.TileLayer {
   }
 }
 
-export function createOfflineTileLayer(url: string, options: L.TileLayerOptions): L.TileLayer {
+export function createOfflineTileLayer(url: string, options: OfflineTileOptions): L.TileLayer {
   return new OfflineTileLayer(url, options);
 }

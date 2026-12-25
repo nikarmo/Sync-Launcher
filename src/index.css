@@ -1007,6 +1007,11 @@ html[data-skin^="sync34-my20"] .sync-press[style*="background-color: var(--sync-
   border: none;
 }
 
+/* Leaflet's own light grey would flash before the first tiles arrive */
+.leaflet-container.leaflet-container {
+  background: var(--sync-surface-subtle);
+}
+
 .leaflet-control-attribution {
   font-size: 9px !important;
   line-height: 1.2 !important;

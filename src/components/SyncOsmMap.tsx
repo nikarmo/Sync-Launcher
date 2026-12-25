@@ -13,11 +13,8 @@ interface SyncOsmMapProps {
   onRouteError?: (msg: string | null) => void;
 }
 
-const DAY_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const DAY_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
-
-const NIGHT_TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const NIGHT_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM</a> &copy; CARTO';
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
 
 function escapeHtml(text: string): string {
   return text
@@ -127,10 +124,10 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
       .attribution({ prefix: false, position: compact ? 'bottomleft' : 'bottomright' })
       .addTo(map);
 
-    const tileLayer = createOfflineTileLayer(isDark ? NIGHT_TILE_URL : DAY_TILE_URL, {
-      attribution: isDark ? NIGHT_ATTRIBUTION : DAY_ATTRIBUTION,
+    const tileLayer = createOfflineTileLayer(TILE_URL, {
+      attribution: ATTRIBUTION,
       maxZoom: 19,
-      subdomains: 'abcd',
+      night: isDark,
     }).addTo(map);
 
     const vehicleMarker = L.marker([originLat, originLng], {
@@ -179,10 +176,10 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
     }
-    tileLayerRef.current = createOfflineTileLayer(isDark ? NIGHT_TILE_URL : DAY_TILE_URL, {
-      attribution: isDark ? NIGHT_ATTRIBUTION : DAY_ATTRIBUTION,
+    tileLayerRef.current = createOfflineTileLayer(TILE_URL, {
+      attribution: ATTRIBUTION,
       maxZoom: 19,
-      subdomains: 'abcd',
+      night: isDark,
     }).addTo(map);
   }, [isDark]);
 
