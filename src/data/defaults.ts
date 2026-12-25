@@ -425,7 +425,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   homeQuickTile: 'contacts',
   homeAppsInWindow: false,
   appWindowSide: 'right',
-  mapView: '2d-heading',
+  mapView: '3d',
   dayMap: 'light',
   nightMap: 'navy',
   resumeRadioAfterIgnition: true,
