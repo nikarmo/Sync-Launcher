@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as GlMap, Marker } from 'maplibre-gl';
 import { useLauncher, useNav } from '../context/LauncherContext';
 import { ShownRoute } from '../hooks/useOsmRoute';
+import { drawCarArrow } from '../lib/carArrow';
 import { carCamera, MapCamera, mixAngle, mixCamera, toMapZoom } from '../lib/mapCamera';
 import { destinationHtml } from '../lib/mapMarkers';
 import { BUILDINGS_3D, VectorMap } from '../lib/vectorMapStyle';
@@ -16,10 +17,8 @@ const FOLLOW_AGAIN_MS = 10_000;
 
 const ROUTE = 'route';
 
-const CAR_HTML = `
-  <svg width="44" height="44" viewBox="0 0 44 44" style="display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5))">
-    <path d="M22 5 L36 37 L22 30 L8 37 Z" fill="var(--sync-accent,#105dab)" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
-  </svg>`;
+const CAR_SVG =
+  '<svg width="84" height="84" viewBox="-42 -42 84 84" style="display:block;overflow:visible"></svg>';
 
 /** Keeps the route clear of the destination panel, the map buttons and the bar at the bottom. */
 function routeMargins(width: number, height: number, compact: boolean) {
@@ -94,9 +93,22 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
     });
   };
 
+  /** The arrow is seen from the same side as the map, also while the driver looks around. */
+  const drawCar = () => {
+    const map = mapRef.current;
+    const svg = carMarkerRef.current?.getElement().querySelector('svg');
+    if (!map || !svg) return;
+    const turn = Math.round(carRef.current.headingDeg - map.getBearing());
+    const pitch = Math.round(map.getPitch());
+    const drawing = `${turn}|${pitch}`;
+    if (svg.dataset.drawing === drawing) return;
+    svg.dataset.drawing = drawing;
+    drawCarArrow(svg, turn, pitch);
+  };
+
   const showCar = (car: Car) => {
     carRef.current = car;
-    carMarkerRef.current?.setLngLat([car.lng, car.lat]).setRotation(car.headingDeg);
+    carMarkerRef.current?.setLngLat([car.lng, car.lat]);
   };
 
   /** Moves the car, and the map with it unless the driver is looking around. */
@@ -118,6 +130,7 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
           headingDeg: mixAngle(fromCar.headingDeg, car.headingDeg, share),
         });
         if (lookingSinceRef.current === null) applyCamera(mixCamera(fromCamera, toCamera, share));
+        drawCar();
       }
       if (share < 1) frameRef.current = requestAnimationFrame(step);
     };
@@ -161,16 +174,12 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
     applyCamera(carCamera(carRef.current, latestRef.current.view, latestRef.current.mapZoom));
 
     const carElement = document.createElement('div');
-    carElement.innerHTML = CAR_HTML;
-    carMarkerRef.current = new gl.Marker({
-      element: carElement,
-      rotationAlignment: 'map',
-      // Lying flat it would be hard to see in the tilted view
-      pitchAlignment: 'viewport',
-    })
+    carElement.innerHTML = CAR_SVG;
+    carMarkerRef.current = new gl.Marker({ element: carElement })
       .setLngLat([carRef.current.lng, carRef.current.lat])
-      .setRotation(carRef.current.headingDeg)
       .addTo(map);
+    drawCar();
+    map.on('move', drawCar);
 
     // Only gestures carry the original event; our own camera moves do not
     map.on('movestart', (e) => {
