@@ -393,6 +393,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   },
   adaptiveTempLine: true,
   showClimateTemps: true,
+  showClimateTab: false,
   speedLimitMode: 'topbar',
   overspeedToleranceKmh: 5,
   overspeedSound: false,
