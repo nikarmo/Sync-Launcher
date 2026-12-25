@@ -479,6 +479,16 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
   );
 };
 
+/** Shared look of everything floating on the map: one panel, equal cells, thin dividers. */
+const mapPanelClass =
+  'flex flex-col rounded-xl border shadow-md overflow-hidden divide-y divide-[var(--sync-border)]';
+const mapPanelStyle = {
+  backgroundColor: 'var(--sync-surface-raised)',
+  borderColor: 'var(--sync-border-strong)',
+  color: 'var(--sync-ink)',
+};
+const mapButtonClass = 'sync-press flex flex-col items-center justify-center gap-0.5 w-14 h-11';
+
 export const NavigationScreen: React.FC = () => {
   const {
     resetTrip,
@@ -820,52 +830,31 @@ export const NavigationScreen: React.FC = () => {
         </div>
 
         {/* Right-Side Sync 3 Map Controls Stack */}
-        <div className="absolute top-2.5 right-2.5 flex flex-col [@media(max-height:540px)]:flex-row-reverse gap-1.5 z-10">
-          <div className="flex flex-col gap-1.5">
-          {GOOGLE_MAPS_API_KEY && (
-          <button
-            type="button"
-            onClick={() =>
-              updateSettings({
-                mapProvider: settings.mapProvider === 'osm' ? 'google' : 'osm',
-              })
-            }
-            title={t.settings.mapProviderTitle}
-            className="sync-press flex flex-col items-center justify-center w-14 h-12 rounded-xl border shadow-md"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: 'var(--sync-border-strong)',
-              color: 'var(--sync-ink)',
-            }}
-          >
-            <Layers className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-            <span className="text-xs font-bold mt-0.5 whitespace-nowrap">
-              {settings.mapProvider === 'osm' ? 'OSM' : 'Google'}
-            </span>
-          </button>
-          )}
-
-          <button
-            type="button"
-            onClick={cycleViewMode}
-            className="sync-press flex flex-col items-center justify-center w-14 h-12 rounded-xl border shadow-md"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: 'var(--sync-border-strong)',
-              color: 'var(--sync-ink)',
-            }}
-          >
-            <Compass className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-            <span className="text-xs font-bold mt-0.5 whitespace-nowrap">{viewModeLabel}</span>
-          </button>
-
-          <div
-            className="flex flex-col rounded-xl border shadow-md overflow-hidden"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: 'var(--sync-border-strong)',
-            }}
-          >
+        <div className="absolute top-2.5 right-2.5 flex flex-col short:flex-row-reverse gap-1.5 z-10">
+          <div className={mapPanelClass} style={mapPanelStyle}>
+            {GOOGLE_MAPS_API_KEY && (
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({
+                    mapProvider: settings.mapProvider === 'osm' ? 'google' : 'osm',
+                  })
+                }
+                title={t.settings.mapProviderTitle}
+                className={mapButtonClass}
+              >
+                <Layers className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                <span className="text-xs font-bold leading-none whitespace-nowrap">
+                  {settings.mapProvider === 'osm' ? 'OSM' : 'Google'}
+                </span>
+              </button>
+            )}
+            <button type="button" onClick={cycleViewMode} className={mapButtonClass}>
+              <Compass className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+              <span className="text-xs font-bold leading-none whitespace-nowrap">
+                {viewModeLabel}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -875,8 +864,7 @@ export const NavigationScreen: React.FC = () => {
                 })
               }
               aria-label="Zoom in"
-              className="sync-press flex items-center justify-center w-14 h-11 border-b"
-              style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink)' }}
+              className={mapButtonClass}
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -889,43 +877,35 @@ export const NavigationScreen: React.FC = () => {
                 })
               }
               aria-label="Zoom out"
-              className="sync-press flex items-center justify-center w-14 h-11"
-              style={{ color: 'var(--sync-ink)' }}
+              className={mapButtonClass}
             >
               <Minus className="w-5 h-5" />
             </button>
           </div>
-          </div>
 
-          <div className={`flex flex-col gap-1.5 ${split ? 'short:hidden' : ''}`}>
-          <button
-            type="button"
-            onClick={() => updateNav({ voiceGuidance: !nav.voiceGuidance })}
-            aria-label="Toggle voice guidance"
-            className="sync-press flex items-center justify-center w-14 h-11 rounded-xl border shadow-md"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: 'var(--sync-border-strong)',
-              color: nav.voiceGuidance ? 'var(--sync-accent)' : 'var(--sync-ink-muted)',
-            }}
+          <div
+            className={`${mapPanelClass} self-start ${split ? 'short:hidden' : ''}`}
+            style={mapPanelStyle}
           >
-            {nav.voiceGuidance ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={requestRealGps}
-            title="Center on device GPS"
-            aria-label="Center on device GPS"
-            className="sync-press flex items-center justify-center w-14 h-11 rounded-xl border shadow-md"
-            style={{
-              backgroundColor: 'var(--sync-surface-raised)',
-              borderColor: 'var(--sync-border-strong)',
-              color: nav.gpsCoords ? 'var(--sync-success)' : 'var(--sync-ink)',
-            }}
-          >
-            <Crosshair className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={() => updateNav({ voiceGuidance: !nav.voiceGuidance })}
+              aria-label="Toggle voice guidance"
+              className={mapButtonClass}
+              style={{ color: nav.voiceGuidance ? 'var(--sync-accent)' : 'var(--sync-ink-muted)' }}
+            >
+              {nav.voiceGuidance ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+            </button>
+            <button
+              type="button"
+              onClick={requestRealGps}
+              title="Center on device GPS"
+              aria-label="Center on device GPS"
+              className={mapButtonClass}
+              style={{ color: nav.gpsCoords ? 'var(--sync-success)' : 'var(--sync-ink)' }}
+            >
+              <Crosshair className="w-5 h-5" />
+            </button>
           </div>
         </div>
 
@@ -961,13 +941,14 @@ export const NavigationScreen: React.FC = () => {
 
           <div className="flex items-center gap-2 pointer-events-auto min-w-0">
             <div
-              className={`${split ? 'hidden' : 'hidden sm:flex'} items-center gap-3 pl-3 pr-[5px] h-[44px] rounded-xl border shadow-md`}
+              className="flex items-stretch h-11 rounded-xl border shadow-md overflow-hidden divide-x divide-[var(--sync-border)] shrink-0"
               style={{
-                backgroundColor: 'var(--sync-surface-raised)',
-                borderColor: 'var(--sync-border-strong)',
+                ...mapPanelStyle,
+                borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
               }}
             >
-              <div className="flex items-center gap-3 text-sm leading-tight">
+              <div className={`${split ? 'hidden' : 'hidden sm:flex'} items-center px-3`}>
+                <div className="flex items-center gap-3 text-sm leading-tight">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                     {t.nav.tripDistance}
@@ -995,39 +976,28 @@ export const NavigationScreen: React.FC = () => {
                   </div>
                 </div>
               </div>
-
+              </div>
               <button
                 type="button"
                 onClick={resetTrip}
                 title={t.nav.resetTrip}
                 aria-label={t.nav.resetTrip}
-                className="sync-press flex items-center justify-center w-8 h-8 rounded-lg border shrink-0"
-                style={{
-                  backgroundColor: 'var(--sync-surface-subtle)',
-                  borderColor: 'var(--sync-border)',
-                  color: 'var(--sync-ink-muted)',
-                }}
+                className={`sync-press items-center justify-center w-11 ${split ? 'hidden' : 'hidden sm:flex'}`}
+                style={{ color: 'var(--sync-ink-muted)' }}
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
-            </div>
-
-            <div
-              className="flex items-baseline gap-1.5 px-3 py-2 rounded-xl border shadow-md shrink-0"
-              style={{
-                backgroundColor: 'var(--sync-surface-raised)',
-                borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
-              }}
-            >
-              <span
-                className="font-mono-tabular text-2xl font-bold leading-none"
-                style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
-              >
-                {speed.value}
-              </span>
-              <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                {speed.unit}
-              </span>
+              <div className="flex items-center justify-center gap-1.5 px-3 min-w-[5rem]">
+                <span
+                  className="font-mono-tabular text-2xl font-bold leading-none"
+                  style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
+                >
+                  {speed.value}
+                </span>
+                <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {speed.unit}
+                </span>
+              </div>
             </div>
 
             {settings.speedLimitMode === 'widgets' && nav.speedLimit && (

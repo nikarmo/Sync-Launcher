@@ -46,9 +46,11 @@ import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.util.Base64
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.window.TrustedPresentationThresholds
 import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
@@ -70,6 +72,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.function.Consumer
 import java.io.File
 import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
@@ -162,6 +165,7 @@ class MainActivity : AppCompatActivity() {
         @Volatile private var lastRendererCrashMs: Long = -60_000L
 
         private const val APP_WINDOW_CHECK_MS = 2_500L
+        private const val UNCOVERED_FRACTION = 0.8f
         private const val LAUNCHER_HOST = "appassets.androidplatform.net"
         private const val LAUNCHER_URL = "https://$LAUNCHER_HOST/index.html"
         private const val PERMISSIONS_REQUEST_CODE = 1001
@@ -623,6 +627,59 @@ class MainActivity : AppCompatActivity() {
         notifyWebPhoneDataUpdated()
         notifyWebBrightnessChanged(readSystemBrightnessPercent(), canWriteSystemSettings())
         syncSystemVolumeToWeb(showOverlay = false, force = true)
+    }
+
+    /** Tells the UI whether another app's window covers a part of the launcher. */
+    private fun notifyWebCovered(covered: Boolean, touchX: Float? = null) {
+        if (!::webView.isInitialized) return
+        webView.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('sync3-android-covered'," +
+                "{detail:{covered:$covered,touchX:$touchX}}));",
+            null
+        )
+    }
+
+    private val uncoveredListener = Consumer<Boolean> { uncovered -> notifyWebCovered(!uncovered) }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // Android 15+ reports it without a touch; older versions only mark the touches
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            try {
+                windowManager.registerTrustedPresentationListener(
+                    window.decorView.windowToken,
+                    TrustedPresentationThresholds(0.9f, UNCOVERED_FRACTION, 300),
+                    mainExecutor,
+                    uncoveredListener
+                )
+            } catch (e: Exception) {
+                ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            try {
+                windowManager.unregisterTrustedPresentationListener(uncoveredListener)
+            } catch (_: Exception) {
+                // It was never registered
+            }
+        }
+        super.onDetachedFromWindow()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (
+            event.actionMasked == MotionEvent.ACTION_DOWN &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        ) {
+            val covering = MotionEvent.FLAG_WINDOW_IS_OBSCURED or
+                MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED
+            val width = window.decorView.width.coerceAtLeast(1)
+            notifyWebCovered(event.flags and covering != 0, event.x / width)
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

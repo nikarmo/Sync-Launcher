@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 
 /** A touch this close to the focus change means the driver tapped the launcher, not the window's X. */
 const TOUCH_WINDOW_MS = 700;
+/** Lets the button under the finger get its click before the layout changes. */
+const AFTER_TOUCH_MS = 350;
 
 /**
  * Tracks the app shown in a floating window, so the screen can make room for it.
  *
- * Android does not report when another app's window closes. The launcher gets the focus back then;
- * without a touch on the launcher itself that means the window was closed.
+ * Android does not report when another app's window closes, so there are two signs of it:
+ * - the launcher was covered by a window and is not any more (Android 15+ reports it by itself,
+ *   Android 10+ with each touch);
+ * - the launcher got the focus back without a touch on the launcher itself.
  */
 export function useSplitForAppWindow() {
   const [packageName, setPackageName] = useState<string | null>(null);
@@ -23,6 +27,8 @@ export function useSplitForAppWindow() {
     if (!packageName) return;
     let lastTouch = -Infinity;
     let timer: number | undefined;
+    let gone: number | undefined;
+    let wasCovered = false;
 
     const onTouch = () => {
       lastTouch = performance.now();
@@ -39,11 +45,27 @@ export function useSplitForAppWindow() {
       }, TOUCH_WINDOW_MS);
     };
 
+    const onCovered = (e: Event) => {
+      const { covered, touchX } = (e as CustomEvent<{ covered: boolean; touchX: number | null }>)
+        .detail;
+      window.clearTimeout(gone);
+      if (covered) {
+        wasCovered = true;
+        return;
+      }
+      // The right half has its own buttons for a window hidden behind the launcher
+      if (!wasCovered || !confirmedRef.current || (touchX ?? 0) >= 0.5) return;
+      gone = window.setTimeout(() => setPackageName(null), touchX === null ? 0 : AFTER_TOUCH_MS);
+    };
+
     window.addEventListener('pointerdown', onTouch, true);
+    window.addEventListener('sync3-android-covered', onCovered);
     window.addEventListener('sync3-android-app-window', onResult);
     window.addEventListener('sync3-android-window-focus', onFocus);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(gone);
+      window.removeEventListener('sync3-android-covered', onCovered);
       window.removeEventListener('pointerdown', onTouch, true);
       window.removeEventListener('sync3-android-app-window', onResult);
       window.removeEventListener('sync3-android-window-focus', onFocus);
