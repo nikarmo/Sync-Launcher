@@ -110,6 +110,8 @@ export interface Sync3AndroidBridge {
   setRadioResumeEnabled?: (enabled: boolean) => void;
   shouldResumeRadio?: () => boolean;
   openOverlayPermission?: () => boolean;
+  isDefaultLauncher?: () => boolean;
+  requestDefaultLauncher?: () => void;
   installUpdate?: (url: string) => void;
   getErrorLog?: () => string;
   logError?: (message: string) => void;
@@ -232,6 +234,15 @@ export function shouldResumeNativeRadio(): boolean {
 
 export function setNativeRadioResumeEnabled(enabled: boolean): void {
   window.Sync3Android?.setRadioResumeEnabled?.(enabled);
+}
+
+/** Null outside the Android app, where there is no Home key to take over. */
+export function isDefaultLauncher(): boolean | null {
+  return window.Sync3Android?.isDefaultLauncher?.() ?? null;
+}
+
+export function requestDefaultLauncher(): void {
+  window.Sync3Android?.requestDefaultLauncher?.();
 }
 
 export function openNativeOverlayPermission(): boolean {

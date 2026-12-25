@@ -103,6 +103,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
     }
+    internal val homeRole = HomeRole(this)
     private val radioListener: (String) -> Unit = { dispatchToWeb("sync3-android-radio-state", it) }
     /** Last call state sent to the web UI, so repeated broadcasts stay quiet. */
     private var ringingNumber: String? = null
@@ -616,6 +617,13 @@ class MainActivity : AppCompatActivity() {
         isInFront = false
         updateCallOverlay()
         super.onStop()
+    }
+
+    /** Home pressed in the launcher leads to its home screen; coming back from an app keeps the place. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val wasInFront = hasWindowFocus() && intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT == 0
+        if (wasInFront && intent.hasCategory(Intent.CATEGORY_HOME)) dispatchToWeb("sync3-android-home", "null")
     }
 
     override fun onResume() {
@@ -3380,6 +3388,12 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun openOverlayPermission(): Boolean = CallOverlay.openPermissionScreen(activity)
+
+        @JavascriptInterface
+        fun isDefaultLauncher(): Boolean = HomeRole.isDefault(activity)
+
+        @JavascriptInterface
+        fun requestDefaultLauncher() = activity.runOnUiThread { activity.homeRole.request() }
 
         @JavascriptInterface
         fun installUpdate(url: String) = activity.appUpdater.start(url)
