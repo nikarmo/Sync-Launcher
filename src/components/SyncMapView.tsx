@@ -5,6 +5,8 @@ import { SyncOsmMap } from './SyncOsmMap';
 
 interface SyncMapViewProps {
   compact?: boolean;
+  /** A new number brings the map back to the car. */
+  recenterKey?: number;
   onMapClick?: () => void;
   onRouteError?: (msg: string | null) => void;
 }
@@ -15,6 +17,7 @@ interface SyncMapViewProps {
  */
 export const SyncMapView: React.FC<SyncMapViewProps> = ({
   compact = false,
+  recenterKey,
   onMapClick,
   onRouteError,
 }) => {
@@ -22,7 +25,12 @@ export const SyncMapView: React.FC<SyncMapViewProps> = ({
 
   if (settings.mapProvider === 'osm') {
     return (
-      <SyncOsmMap compact={compact} onMapClick={onMapClick} onRouteError={onRouteError} />
+      <SyncOsmMap
+        compact={compact}
+        recenterKey={recenterKey}
+        onMapClick={onMapClick}
+        onRouteError={onRouteError}
+      />
     );
   }
 

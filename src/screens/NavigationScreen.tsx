@@ -25,6 +25,7 @@ import {
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
+import { vectorLookFor } from '../lib/vectorMapStyle';
 import { SyncMapView } from '../components/SyncMapView';
 import { NavHandoffButtons } from '../components/NavHandoffButtons';
 import { AppShortcutIcon } from '../components/AppShortcutIcon';
@@ -505,6 +506,7 @@ export const NavigationScreen: React.FC = () => {
     startQuickPlaceRoute,
     formatSpeed,
     formatDistance,
+    isDark,
     settings,
     updateSettings,
     apps,
@@ -516,6 +518,9 @@ export const NavigationScreen: React.FC = () => {
 
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
   const [appsOpen, setAppsOpen] = useState<boolean>(false);
+  const [recenterKey, setRecenterKey] = useState(0);
+  // The flat map pictures can neither turn nor tilt
+  const canTurnMap = settings.mapProvider === 'google' || vectorLookFor(isDark, settings) !== null;
   const windowAreaRef = useRef<HTMLDivElement>(null);
   const [swapPending, setSwapPending] = useState(false);
   const windowOnLeft = settings.appWindowSide === 'left';
@@ -586,12 +591,12 @@ export const NavigationScreen: React.FC = () => {
 
   const cycleViewMode = () => {
     const order: Array<'2d-heading' | '2d-north' | '3d'> = ['2d-heading', '3d', '2d-north'];
-    const idx = order.indexOf(nav.viewMode);
-    updateNav({ viewMode: order[(idx + 1) % order.length] });
+    const idx = order.indexOf(settings.mapView);
+    updateSettings({ mapView: order[(idx + 1) % order.length] });
   };
 
   const viewModeLabel =
-    nav.viewMode === '3d' ? '3D' : nav.viewMode === '2d-north' ? t.nav.view2dNorth : t.nav.view2dHead;
+    settings.mapView === '3d' ? '3D' : settings.mapView === '2d-north' ? t.nav.view2dNorth : t.nav.view2dHead;
 
   const distanceMiles = nav.routeSummary ? nav.routeSummary.distanceMeters / 1609.344 : null;
   const durationMin = nav.routeSummary
@@ -610,7 +615,7 @@ export const NavigationScreen: React.FC = () => {
     <div className="relative h-full w-full overflow-hidden">
       {/* The map with all its controls; it folds to one half while an app window is open */}
       <div className={`relative h-full overflow-hidden ${split ? 'w-1/2' : 'w-full'} ${split && windowOnLeft ? 'ml-auto' : ''}`}>
-        <SyncMapView onRouteError={setRouteError} />
+        <SyncMapView recenterKey={recenterKey} onRouteError={setRouteError} />
 
         <AppWindowNotice />
         {appsOpen && (
@@ -875,12 +880,14 @@ export const NavigationScreen: React.FC = () => {
                 </span>
               </button>
             )}
-            <button type="button" onClick={cycleViewMode} className={mapButtonClass}>
-              <Compass className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-              <span className="text-xs font-bold leading-none whitespace-nowrap">
-                {viewModeLabel}
-              </span>
-            </button>
+            {canTurnMap && (
+              <button type="button" onClick={cycleViewMode} className={mapButtonClass}>
+                <Compass className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                <span className="text-xs font-bold leading-none whitespace-nowrap">
+                  {viewModeLabel}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() =>
@@ -924,7 +931,10 @@ export const NavigationScreen: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={requestRealGps}
+              onClick={() => {
+                requestRealGps();
+                setRecenterKey((n) => n + 1);
+              }}
               title="Center on device GPS"
               aria-label="Center on device GPS"
               className={mapButtonClass}

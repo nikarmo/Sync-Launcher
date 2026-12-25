@@ -1,7 +1,11 @@
-import type L from 'leaflet';
+import type * as MapLibre from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
+import type { LauncherSettings } from '../types/launcher';
 
-export type VectorNightLook = 'black' | 'navy';
+export type VectorLook = 'light' | 'black' | 'navy';
+
+/** Buildings with their height, hidden until the 3D view shows them. */
+export const BUILDINGS_3D = 'building-3d';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
 
@@ -10,6 +14,8 @@ interface Palette {
   water: string;
   green: string;
   building: string;
+  /** Buildings in the 3D view */
+  block: string;
   casing: string;
   path: string;
   minor: string;
@@ -21,12 +27,28 @@ interface Palette {
 }
 
 /** The ready-made colours hide the roads almost completely, so these replace them. */
-const PALETTES: Record<VectorNightLook, Palette> = {
+const PALETTES: Record<VectorLook, Palette> = {
+  light: {
+    land: '#e9eff6',
+    water: '#a8cdec',
+    green: '#d2e6d3',
+    building: '#d9e2ec',
+    block: '#d3deea',
+    casing: '#a9b9cb',
+    path: '#cfd9e4',
+    minor: '#ffffff',
+    major: '#ffffff',
+    motorway: '#f8c663',
+    rail: '#bcc8d5',
+    streetName: '#3c4c61',
+    placeName: '#1c2b40',
+  },
   black: {
     land: '#0b0b0c',
     water: '#13212e',
     green: '#101a13',
     building: '#161618',
+    block: '#2b2b2f',
     casing: '#000000',
     path: '#2a2a2d',
     minor: '#38383c',
@@ -41,6 +63,7 @@ const PALETTES: Record<VectorNightLook, Palette> = {
     water: '#123052',
     green: '#0d2027',
     building: '#101d33',
+    block: '#1d3354',
     casing: '#050b15',
     path: '#22344f',
     minor: '#2c4365',
@@ -76,7 +99,7 @@ const layerPaint = (c: Palette): [prefix: string, paint: Record<string, unknown>
 /** Our colours, and names in the launcher's language (or else the local ones) instead of English. */
 export function adaptStyle(
   style: StyleSpecification,
-  look: VectorNightLook,
+  look: VectorLook,
   lang: string
 ): StyleSpecification {
   const paints = layerPaint(PALETTES[look]);
@@ -90,24 +113,65 @@ export function adaptStyle(
     const { 'fill-pattern': _pattern, ...own } = (layer.paint ?? {}) as Record<string, unknown>;
     layer.paint = { ...own, ...paint };
   }
+  // The default light leaves walls almost black next to a light roof
+  adapted.light = { anchor: 'viewport', intensity: 0.2 };
+  const labels = adapted.layers.findIndex((layer) => layer.type === 'symbol' && layer.id.startsWith('highway_name'));
+  adapted.layers.splice(labels < 0 ? adapted.layers.length : labels, 0, {
+    id: BUILDINGS_3D,
+    type: 'fill-extrusion',
+    source: 'openmaptiles',
+    'source-layer': 'building',
+    minzoom: 14,
+    filter: ['!=', ['get', 'hide_3d'], true],
+    layout: { visibility: 'none' },
+    paint: {
+      'fill-extrusion-color': PALETTES[look].block,
+      'fill-extrusion-height': ['get', 'render_height'],
+      'fill-extrusion-base': ['get', 'render_min_height'],
+      'fill-extrusion-opacity': 0.75,
+    },
+  });
   return adapted;
 }
 
-/** A map made dark from the start (OpenFreeMap, free and without a key), drawn by the graphics chip. */
-export async function createVectorNightLayer(
-  look: VectorNightLook,
-  lang: string,
-  attribution: string
-): Promise<L.Layer> {
+export interface VectorMap {
+  gl: Pick<typeof MapLibre, 'Map' | 'Marker' | 'LngLatBounds'>;
+  style: StyleSpecification;
+}
+
+const loaded = new Map<string, Promise<VectorMap>>();
+
+async function load(look: VectorLook, lang: string): Promise<VectorMap> {
   if (!navigator.onLine) throw new Error('Offline');
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('No WebGL 2');
   // Loaded only when needed: the library is larger than the rest of the launcher
-  const [response, { maplibreGL }] = await Promise.all([
+  const [response, gl] = await Promise.all([
     fetch(STYLE_URL),
-    import('@maplibre/maplibre-gl-leaflet'),
+    import('maplibre-gl'),
     import('maplibre-gl/dist/maplibre-gl.css'),
   ]);
   if (!response.ok) throw new Error(`Map style HTTP ${response.status}`);
   const style = adaptStyle((await response.json()) as StyleSpecification, look, lang);
-  return maplibreGL({ style, attributionControl: { customAttribution: attribution } });
+  return { gl: gl.default ?? gl, style };
+}
+
+/** Map library and style (OpenFreeMap, free and without a key). Rejects offline and without WebGL 2. */
+export function loadVectorMap(look: VectorLook, lang: string): Promise<VectorMap> {
+  const key = `${look}|${lang}`;
+  let result = loaded.get(key);
+  if (!result) {
+    result = load(look, lang);
+    loaded.set(key, result);
+    result.catch(() => loaded.delete(key));
+  }
+  return result;
+}
+
+/** The map drawn from vector data for the current theme, or null for the plain map pictures. */
+export function vectorLookFor(
+  isDark: boolean,
+  settings: Pick<LauncherSettings, 'dayMap' | 'nightMap'>
+): VectorLook | null {
+  if (isDark) return settings.nightMap === 'dimmed' ? null : settings.nightMap;
+  return settings.dayMap === 'light' ? 'light' : null;
 }

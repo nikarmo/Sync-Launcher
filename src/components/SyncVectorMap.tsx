@@ -1,0 +1,283 @@
+import React, { useEffect, useRef, useState } from 'react';
+import type { GeoJSONSource, Map as GlMap, Marker } from 'maplibre-gl';
+import { useLauncher, useNav } from '../context/LauncherContext';
+import { ShownRoute } from '../hooks/useOsmRoute';
+import { carCamera, MapCamera, mixAngle, mixCamera, toMapZoom } from '../lib/mapCamera';
+import { destinationHtml } from '../lib/mapMarkers';
+import { BUILDINGS_3D, VectorMap } from '../lib/vectorMapStyle';
+
+/** GPS fixes come about once a second; the car glides from one to the next. */
+const GLIDE_MS = 1000;
+const VIEW_CHANGE_MS = 500;
+/** Head units are slow, and 30 pictures a second already look smooth. */
+const FRAME_MS = 32;
+/** A driver who looked around the map gets the car back by itself. */
+const FOLLOW_AGAIN_MS = 10_000;
+
+const ROUTE = 'route';
+
+const CAR_HTML = `
+  <svg width="44" height="44" viewBox="0 0 44 44" style="display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5))">
+    <path d="M22 5 L36 37 L22 30 L8 37 Z" fill="var(--sync-accent,#105dab)" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+  </svg>`;
+
+/** Keeps the route clear of the destination panel, the map buttons and the bar at the bottom. */
+function routeMargins(width: number, height: number, compact: boolean) {
+  if (compact) return { top: 60, bottom: 50, left: 28, right: 28 };
+  // Next to an app window the panel takes the whole width
+  if (width < 600) return { top: height * 0.45, bottom: 70, left: 28, right: 28 };
+  return { top: 56, bottom: 80, left: width * 0.4, right: width * 0.2 };
+}
+
+interface Car {
+  lat: number;
+  lng: number;
+  headingDeg: number;
+}
+
+interface SyncVectorMapProps {
+  map: VectorMap;
+  position: { lat: number; lng: number };
+  shown: ShownRoute | null;
+  compact: boolean;
+  recenterKey: number;
+}
+
+/** Map that turns with the car and tilts, drawn by the graphics chip. */
+export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
+  map: { gl, style },
+  position: { lat, lng },
+  shown,
+  compact,
+  recenterKey,
+}) => {
+  const { isDark, settings, updateNav } = useLauncher();
+  const { nav } = useNav();
+  const view = settings.mapView;
+  const mapZoom = compact ? Math.max(11, nav.mapZoom - 1) : nav.mapZoom;
+  const { headingDeg } = nav;
+  const isMoving = nav.speedMph > 0;
+  const destination = nav.activeMapDestination;
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<GlMap | null>(null);
+  const carMarkerRef = useRef<Marker | null>(null);
+  const [ready, setReady] = useState(false);
+
+  const target: Car = { lat, lng, headingDeg };
+  const latestRef = useRef({ target, view, mapZoom, isMoving });
+  latestRef.current = { target, view, mapZoom, isMoving };
+  /** What is on the screen now, somewhere between two GPS fixes */
+  const carRef = useRef(target);
+  const cameraRef = useRef<MapCamera>(carCamera(target, view, mapZoom));
+  const frameRef = useRef(0);
+  /** When the driver took over the map; null while it follows the car */
+  const lookingSinceRef = useRef<number | null>(null);
+  const updateNavRef = useRef(updateNav);
+  updateNavRef.current = updateNav;
+
+  const applyCamera = (camera: MapCamera) => {
+    cameraRef.current = camera;
+    const map = mapRef.current;
+    if (!map) return;
+    map.jumpTo({
+      center: [camera.lng, camera.lat],
+      bearing: camera.bearing,
+      pitch: camera.pitch,
+      zoom: camera.zoom,
+      padding: {
+        top: map.getContainer().clientHeight * camera.lookAhead,
+        bottom: 0,
+        left: 0,
+        right: 0,
+      },
+    });
+  };
+
+  const showCar = (car: Car) => {
+    carRef.current = car;
+    carMarkerRef.current?.setLngLat([car.lng, car.lat]).setRotation(car.headingDeg);
+  };
+
+  /** Moves the car, and the map with it unless the driver is looking around. */
+  const glide = (duration: number) => {
+    cancelAnimationFrame(frameRef.current);
+    const { target: car, view: toView, mapZoom: toZoom } = latestRef.current;
+    const fromCar = carRef.current;
+    const fromCamera = cameraRef.current;
+    const toCamera = carCamera(car, toView, toZoom);
+    const start = performance.now();
+    let drawnAt = -Infinity;
+    const step = (now: number) => {
+      const share = Math.min(1, Math.max(0, now - start) / duration);
+      if (share === 1 || now - drawnAt >= FRAME_MS) {
+        drawnAt = now;
+        showCar({
+          lat: fromCar.lat + (car.lat - fromCar.lat) * share,
+          lng: fromCar.lng + (car.lng - fromCar.lng) * share,
+          headingDeg: mixAngle(fromCar.headingDeg, car.headingDeg, share),
+        });
+        if (lookingSinceRef.current === null) applyCamera(mixCamera(fromCamera, toCamera, share));
+      }
+      if (share < 1) frameRef.current = requestAnimationFrame(step);
+    };
+    frameRef.current = requestAnimationFrame(step);
+  };
+
+  /** The map may have been moved by hand, so following starts from where it is. */
+  const followAgain = () => {
+    const map = mapRef.current;
+    if (!map || lookingSinceRef.current === null) return;
+    lookingSinceRef.current = null;
+    const { lng: centerLng, lat: centerLat } = map.getCenter();
+    cameraRef.current = {
+      lng: centerLng,
+      lat: centerLat,
+      bearing: map.getBearing(),
+      pitch: map.getPitch(),
+      zoom: map.getZoom(),
+      lookAhead: (map.getPadding().top ?? 0) / Math.max(1, map.getContainer().clientHeight),
+    };
+  };
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const map = new gl.Map({
+      container,
+      style,
+      interactive: !compact,
+      attributionControl: false,
+      // The view button decides about these
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      pixelRatio: Math.min(window.devicePixelRatio, 2),
+      refreshExpiredTiles: false,
+    });
+    map.touchZoomRotate.disableRotation();
+    mapRef.current = map;
+    carRef.current = latestRef.current.target;
+    applyCamera(carCamera(carRef.current, latestRef.current.view, latestRef.current.mapZoom));
+
+    const carElement = document.createElement('div');
+    carElement.innerHTML = CAR_HTML;
+    carMarkerRef.current = new gl.Marker({
+      element: carElement,
+      rotationAlignment: 'map',
+      // Lying flat it would be hard to see in the tilted view
+      pitchAlignment: 'viewport',
+    })
+      .setLngLat([carRef.current.lng, carRef.current.lat])
+      .setRotation(carRef.current.headingDeg)
+      .addTo(map);
+
+    // Only gestures carry the original event; our own camera moves do not
+    map.on('movestart', (e) => {
+      if (e.originalEvent) lookingSinceRef.current = performance.now();
+    });
+    map.on('moveend', (e) => {
+      if (lookingSinceRef.current === null || !e.originalEvent) return;
+      lookingSinceRef.current = performance.now();
+      updateNavRef.current({ mapZoom: toMapZoom(map.getZoom(), latestRef.current.view) });
+    });
+    map.on('resize', () => {
+      if (lookingSinceRef.current === null) applyCamera(cameraRef.current);
+    });
+    map.on('load', () => setReady(true));
+
+    return () => {
+      cancelAnimationFrame(frameRef.current);
+      map.remove();
+      mapRef.current = null;
+      carMarkerRef.current = null;
+      lookingSinceRef.current = null;
+      setReady(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl, style, compact]);
+
+  useEffect(() => {
+    const since = lookingSinceRef.current;
+    if (since !== null && isMoving && performance.now() - since > FOLLOW_AGAIN_MS) followAgain();
+    glide(GLIDE_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lat, lng, headingDeg]);
+
+  useEffect(() => {
+    // The driver's own zoom arrives here as well and must not move the map
+    const map = mapRef.current;
+    const alreadyThere = map && toMapZoom(map.getZoom(), view) === mapZoom;
+    if (lookingSinceRef.current !== null && alreadyThere) return;
+    if (lookingSinceRef.current !== null && map) {
+      map.easeTo({ zoom: carCamera(target, view, mapZoom).zoom, duration: 250 });
+      return;
+    }
+    glide(VIEW_CHANGE_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapZoom]);
+
+  useEffect(() => {
+    followAgain();
+    glide(VIEW_CHANGE_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, recenterKey]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    map.setLayoutProperty(BUILDINGS_3D, 'visibility', view === '3d' ? 'visible' : 'none');
+  }, [ready, view]);
+
+  // Destination
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !destination) return;
+    const element = document.createElement('div');
+    element.innerHTML = destinationHtml(destination.name);
+    const marker = new gl.Marker({ element, anchor: 'bottom', offset: [0, 8] })
+      .setLngLat([destination.lng, destination.lat])
+      .addTo(map);
+    return () => {
+      marker.remove();
+    };
+  }, [gl, style, compact, destination]);
+
+  // Route
+  const framedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const points = (shown?.route.points ?? []).map(([pLat, pLng]) => [pLng, pLat]);
+    const data: GeoJSON.Feature = {
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'LineString', coordinates: points },
+    };
+    const source = map.getSource<GeoJSONSource>(ROUTE);
+    if (source) {
+      source.setData(data);
+    } else {
+      map.addSource(ROUTE, { type: 'geojson', data });
+      const firstLabel = map.getStyle().layers.find((l) => l.id.startsWith('highway_name'))?.id;
+      const layout = { 'line-join': 'round', 'line-cap': 'round' } as const;
+      const casing = { 'line-color': isDark ? '#1e3a8a' : '#0c3f8f', 'line-width': 11 };
+      const line = { 'line-color': isDark ? '#38bdf8' : '#2b8cf0', 'line-width': 6 };
+      map.addLayer({ id: 'route-casing', type: 'line', source: ROUTE, layout, paint: casing }, firstLabel);
+      map.addLayer({ id: 'route-line', type: 'line', source: ROUTE, layout, paint: line }, firstLabel);
+    }
+
+    // The whole route is shown once, while the car stands; on the road the car matters more
+    if (!shown || framedRef.current === shown.destKey) return;
+    framedRef.current = shown.destKey;
+    if (latestRef.current.isMoving) return;
+    const bounds = new gl.LngLatBounds();
+    points.forEach((p) => bounds.extend(p as [number, number]));
+    const { clientWidth: width, clientHeight: height } = map.getContainer();
+    lookingSinceRef.current = performance.now();
+    map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+    map.fitBounds(bounds, { padding: routeMargins(width, height, compact), maxZoom: 15, pitch: 0, bearing: 0, duration: 600 });
+  }, [gl, ready, shown, compact, isDark]);
+
+  return <div ref={containerRef} className="w-full h-full" />;
+};

@@ -357,8 +357,10 @@ export interface TranslationBundle {
     speedCompLevels: Record<'off' | 'low' | 'medium' | 'high', string>;
     displayMode: string;
     displayModeDesc: string;
+    dayMap: string;
+    dayMaps: Record<'classic' | 'light', string>;
     nightMap: string;
-    nightMapDesc: string;
+    mapLookDesc: string;
     nightMaps: Record<'dimmed' | 'black' | 'navy', string>;
     uiScaleTitle: string;
     uiScaleDesc: string;
@@ -945,8 +947,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       },
       displayMode: 'Tryb wyświetlania',
       displayModeDesc: 'Wybierz tryb dzienny, nocny (OLED) lub automatyczny',
+      dayMap: 'Dzienna mapa',
+      dayMaps: { classic: 'Kolorowa', light: 'Jasna' },
       nightMap: 'Nocna mapa',
-      nightMapDesc: 'Czarna i granatowa wymagają internetu',
+      mapLookDesc: 'Obrót i 3D: jasna, czarna i granatowa, z internetem',
       nightMaps: { dimmed: 'Przyciemniona', black: 'Czarna', navy: 'Granatowa' },
       uiScaleTitle: 'Skala interfejsu',
       uiScaleDesc: 'Powiększa tekst, ikony i przyciski dla wygody na ekranie w aucie',
@@ -1543,8 +1547,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       },
       displayMode: 'Display Mode',
       displayModeDesc: 'Choose Ford Sync 3 Day, Night, or Auto headlight schedule',
+      dayMap: 'Day map',
+      dayMaps: { classic: 'Colourful', light: 'Light' },
       nightMap: 'Night map',
-      nightMapDesc: 'Black and navy need internet',
+      mapLookDesc: 'Turning and 3D: light, black and navy, with internet',
       nightMaps: { dimmed: 'Dimmed', black: 'Black', navy: 'Navy' },
       uiScaleTitle: 'Interface Scale',
       uiScaleDesc: 'Scales text, icons, and buttons for easier reading on car head units',

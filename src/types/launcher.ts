@@ -178,7 +178,6 @@ export interface NavState {
   zoom: number; // 0.7 to 2.2 (canvas)
   mapZoom: number; // 4 to 20 (Google Maps)
   mapCenter: { lat: number; lng: number };
-  viewMode: '2d-heading' | '2d-north' | '3d';
   voiceGuidance: boolean;
   drivingSim: boolean;
   activeDestination: NavPOI | null;
@@ -292,6 +291,10 @@ export interface LauncherSettings {
   homeAppsInWindow: boolean;
   /** Half of the Navigation screen used by a floating app window. */
   appWindowSide: 'left' | 'right';
+  /** Turned with the car, north up, or turned and tilted */
+  mapView: '2d-heading' | '2d-north' | '3d';
+  /** Look of the map by day: the usual colourful pictures, or a calm light map */
+  dayMap: 'classic' | 'light';
   /** Look of the map at night: the day map darkened, or a map made dark */
   nightMap: 'dimmed' | 'black' | 'navy';
   resumeRadioAfterIgnition: boolean;

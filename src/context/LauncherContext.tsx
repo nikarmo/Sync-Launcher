@@ -469,6 +469,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       homeAppsInWindow:
         persisted.settings?.homeAppsInWindow ?? DEFAULT_SETTINGS.homeAppsInWindow,
       appWindowSide: persisted.settings?.appWindowSide ?? DEFAULT_SETTINGS.appWindowSide,
+      mapView: persisted.settings?.mapView ?? DEFAULT_SETTINGS.mapView,
+      dayMap: persisted.settings?.dayMap ?? DEFAULT_SETTINGS.dayMap,
       nightMap: persisted.settings?.nightMap ?? DEFAULT_SETTINGS.nightMap,
       autoSwitchCallToSpeaker:
         persisted.settings?.autoSwitchCallToSpeaker ?? DEFAULT_SETTINGS.autoSwitchCallToSpeaker,
@@ -672,7 +674,6 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     zoom: 1.15,
     mapZoom: 14,
     mapCenter: (isAndroidApk && loadLastPosition()) || DEFAULT_MAP_CENTER,
-    viewMode: '2d-heading',
     voiceGuidance: true,
     drivingSim: !isAndroidApk, // demo drive in the browser preview only
     activeDestination: null,
