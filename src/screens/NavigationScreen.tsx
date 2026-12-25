@@ -1077,38 +1077,47 @@ export const NavigationScreen: React.FC = () => {
       {/* Lies under the app window; seen when Android hides the window behind the launcher */}
       {split && (
         <div className={`absolute inset-y-2.5 ${windowOnLeft ? 'left-2.5' : 'right-2.5'} w-[calc(50%-1.25rem)] sync-panel rounded-xl p-4 flex flex-col items-center justify-center gap-3`}>
-          {splitApp && (
-            <div
-              className="flex items-center gap-2.5 max-w-full text-base font-bold"
-              style={{ color: 'var(--sync-ink)' }}
-            >
-              <AppShortcutIcon app={splitApp} />
-              <span className="truncate">{splitApp.name}</span>
-            </div>
+          {splitWindow.loading ? (
+            // No icons or buttons here: they would flash just before the app's own start screen
+            <span className="text-sm font-semibold" style={{ color: 'var(--sync-ink-subtle)' }}>
+              {t.nav.openingApp}
+            </span>
+          ) : (
+            <>
+              {splitApp && (
+                <div
+                  className="flex items-center gap-2.5 max-w-full text-base font-bold"
+                  style={{ color: 'var(--sync-ink)' }}
+                >
+                  <AppShortcutIcon app={splitApp} />
+                  <span className="truncate">{splitApp.name}</span>
+                </div>
+              )}
+              {[
+                {
+                  label: t.nav.showAppWindow,
+                  Icon: PictureInPicture2,
+                  onClick: () => appWindow.openPackage(splitWindow.packageName ?? ''),
+                },
+                { label: t.nav.fullMap, Icon: Maximize2, onClick: splitWindow.close },
+              ].map(({ label, Icon, onClick }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={onClick}
+                  className="sync-press w-full max-w-[16rem] flex items-center justify-center gap-2 px-3 min-h-[3rem] rounded-xl border text-sm font-semibold"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  <Icon className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </>
           )}
-          {[
-            {
-              label: t.nav.showAppWindow,
-              Icon: PictureInPicture2,
-              onClick: () => appWindow.openPackage(splitWindow.packageName ?? ''),
-            },
-            { label: t.nav.fullMap, Icon: Maximize2, onClick: splitWindow.close },
-          ].map(({ label, Icon, onClick }) => (
-            <button
-              key={label}
-              type="button"
-              onClick={onClick}
-              className="sync-press w-full max-w-[16rem] flex items-center justify-center gap-2 px-3 min-h-[3rem] rounded-xl border text-sm font-semibold"
-              style={{
-                backgroundColor: 'var(--sync-surface-subtle)',
-                borderColor: 'var(--sync-border)',
-                color: 'var(--sync-ink)',
-              }}
-            >
-              <Icon className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-              <span>{label}</span>
-            </button>
-          ))}
         </div>
       )}
     </div>

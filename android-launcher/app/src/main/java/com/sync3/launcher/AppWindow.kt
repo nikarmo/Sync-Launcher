@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.window.SplashScreen
 
 /**
  * Opens other apps in a floating window above the launcher.
@@ -32,7 +33,12 @@ internal object AppWindow {
     }
 
     fun options(bounds: Rect): Bundle =
-        ActivityOptions.makeBasic().setLaunchBounds(bounds).toBundle().apply {
+        ActivityOptions.makeBasic().setLaunchBounds(bounds).apply {
+            // A plain start screen: the system one flashes a large icon in the small window
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR)
+            }
+        }.toBundle().apply {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 putInt(KEY_WINDOWING_MODE, WINDOWING_MODE_FREEFORM)
             } else {

@@ -281,6 +281,7 @@ export interface TranslationBundle {
     showAppWindow: string;
     swapSides: string;
     swapHint: string;
+    openingApp: string;
     fullMap: string;
     searchPlaceholder: string;
     searchingPlaces: string;
@@ -852,6 +853,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showAppWindow: 'Pokaż okienko',
       swapSides: 'Zamień stronami',
       swapHint: 'Zamknij okienko, a otworzy się po drugiej stronie',
+      openingApp: 'Otwieranie…',
       fullMap: 'Cała mapa',
       searchPlaceholder: 'Szukaj adresu, miasta lub miejsca...',
       searchingPlaces: 'Szukam w Google Places...',
@@ -1446,6 +1448,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showAppWindow: 'Show window',
       swapSides: 'Swap sides',
       swapHint: 'Close the window and it will open on the other side',
+      openingApp: 'Opening…',
       fullMap: 'Full map',
       searchPlaceholder: 'Search address, city, or place...',
       searchingPlaces: 'Searching Google Places...',
