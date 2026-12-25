@@ -1,48 +1,26 @@
-const LATEST_RELEASE_URL = 'https://api.github.com/repos/nikarmo/Sync-Launcher/releases/latest';
+// Published from main by .github/workflows/deploy-download-page.yml
+const DOWNLOAD_PAGE_URL = 'https://nikarmo.github.io/Sync-Launcher/';
+/** build-apk.yml sets versionCode to 100 + build number */
+const VERSION_CODE_OFFSET = 100;
 
 export interface AppUpdateInfo {
   version: string;
   apkUrl: string;
-  sizeBytes: number;
 }
 
-/** Compares "1.10.0" style versions; anything after "-" or "+" is ignored. */
-export function isNewerVersion(candidate: string, installed: string): boolean {
-  const parse = (v: string) =>
-    v
-      .trim()
-      .replace(/^v/i, '')
-      .split(/[-+]/)[0]
-      .split('.')
-      .map((part) => Number.parseInt(part, 10) || 0);
-  const a = parse(candidate);
-  const b = parse(installed);
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const diff = (a[i] ?? 0) - (b[i] ?? 0);
-    if (diff !== 0) return diff > 0;
-  }
-  return false;
-}
-
-/** The latest published release when it is newer; null when up to date. Rejects without internet. */
-export async function checkForUpdate(installedVersion: string): Promise<AppUpdateInfo | null> {
+/** The latest build from main when it is newer; null when up to date. Rejects without internet. */
+export async function checkForUpdate(installedBuild: string): Promise<AppUpdateInfo | null> {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), 15000);
-  const res = await fetch(LATEST_RELEASE_URL, {
-    headers: { Accept: 'application/vnd.github+json' },
+  const res = await fetch(`${DOWNLOAD_PAGE_URL}version.json`, {
+    cache: 'no-store',
     signal: controller.signal,
   }).finally(() => window.clearTimeout(timeoutId));
-  if (res.status === 404) return null; // Nothing has been released yet
-  if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`);
-  const release = (await res.json()) as {
-    tag_name?: string;
-    assets?: Array<{ name: string; browser_download_url: string; size: number }>;
-  };
-  const apk = release.assets?.find((asset) => asset.name.endsWith('.apk'));
-  if (!release.tag_name || !apk || !isNewerVersion(release.tag_name, installedVersion)) return null;
-  return {
-    version: release.tag_name.replace(/^v/i, ''),
-    apkUrl: apk.browser_download_url,
-    sizeBytes: apk.size,
-  };
+  if (!res.ok) throw new Error(`Update check HTTP ${res.status}`);
+  const latest = (await res.json()) as { versionCode?: number; versionName?: string; apk?: string };
+  if (!latest.versionCode || !latest.versionName || !latest.apk) throw new Error('Invalid version.json');
+  // A local "dev" build counts as older than anything published
+  const installedCode = VERSION_CODE_OFFSET + (Number.parseInt(installedBuild, 10) || 0);
+  if (latest.versionCode <= installedCode) return null;
+  return { version: latest.versionName, apkUrl: DOWNLOAD_PAGE_URL + latest.apk };
 }

@@ -29,7 +29,7 @@ export const AppUpdateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const checkNow = useCallback(async () => {
     setCheck('checking');
     try {
-      setUpdate(await checkForUpdate(APP_VERSION_INFO.version));
+      setUpdate(await checkForUpdate(APP_VERSION_INFO.buildNumber));
       setCheck('done');
       return true;
     } catch {
