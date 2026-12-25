@@ -98,7 +98,7 @@ export interface Sync3AndroidBridge {
   getErrorLog?: () => string;
   logError?: (message: string) => void;
   clearErrorLog?: () => void;
-  shareErrorLog?: () => boolean;
+  shareText?: (name: string, text: string) => boolean;
   openBluetoothSettings?: () => boolean;
   openNativePhoneApp?: () => boolean;
   openMediaAccessSettings?: () => boolean;
@@ -713,6 +713,17 @@ export function scanNativeVehicleDiagnostics(): string {
     return window.Sync3Android?.scanVehicleDiagnostics?.() ?? '';
   } catch {
     return '';
+  }
+}
+
+/** Opens the Android share menu with the text as a file. */
+export async function shareReport(name: string, text: string): Promise<void> {
+  if (!text) return;
+  try {
+    if (window.Sync3Android?.shareText) window.Sync3Android.shareText(name, text);
+    else await navigator.share?.({ text });
+  } catch {
+    // The user closed the share menu
   }
 }
 

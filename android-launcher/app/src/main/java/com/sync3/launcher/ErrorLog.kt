@@ -29,8 +29,7 @@ object ErrorLog {
 
     private var dir: File? = null
 
-    /** Shared with other apps through the FileProvider, see res/xml/file_paths.xml */
-    val file: File? get() = dir?.let { File(it, "errors.log") }
+    private val file: File? get() = dir?.let { File(it, "errors.log") }
     private val olderFile: File? get() = dir?.let { File(it, "errors.old.log") }
 
     fun init(app: Application) {

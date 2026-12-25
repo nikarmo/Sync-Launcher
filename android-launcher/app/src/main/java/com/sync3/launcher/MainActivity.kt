@@ -69,6 +69,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
 import java.io.InputStreamReader
@@ -3074,10 +3075,13 @@ class MainActivity : AppCompatActivity() {
         return sb.toString()
     }
 
-    internal fun shareErrorLog(): Boolean {
-        val log = ErrorLog.file?.takeIf { it.exists() } ?: return false
+    /** Shares a file rather than plain text: long reports exceed what an Intent can carry. */
+    internal fun shareText(name: String, text: String): Boolean {
         return try {
-            val uri = FileProvider.getUriForFile(this, "$packageName.files", log)
+            val safeName = name.filter { it.isLetterOrDigit() }.ifEmpty { "report" }
+            val dir = File(cacheDir, "reports").apply { mkdirs() }
+            val report = File(dir, "sync3-$safeName.txt").apply { writeText(text) }
+            val uri = FileProvider.getUriForFile(this, "$packageName.files", report)
             val send = Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_STREAM, uri)
@@ -3197,7 +3201,7 @@ class MainActivity : AppCompatActivity() {
         fun clearErrorLog() = ErrorLog.clear()
 
         @JavascriptInterface
-        fun shareErrorLog(): Boolean = activity.shareErrorLog()
+        fun shareText(name: String, text: String): Boolean = activity.shareText(name, text)
 
         @JavascriptInterface
         fun openBluetoothSettings(): Boolean = activity.openBluetoothSettingsScreen()

@@ -1,16 +1,19 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, Check, Copy, Pin, PinOff, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Activity, Check, Copy, Pin, PinOff, Plus, RefreshCw, Share2 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
-import { ErrorLogPanel } from './ErrorLogPanel';
+import { formatDiagnosticReport } from '../lib/diagnosticReport';
+import { ReportSection, useReportCopy } from './ReportSection';
 import {
   addNativeDiagnosticAction,
   clearNativeDiagnosticLog,
-  copyNativeClipboardText,
   getNativeDiagnosticsState,
   NativeDiagnosticsState,
   scanNativeVehicleDiagnostics,
   setNativeDiagnosticSnifferActive,
+  shareReport,
 } from '../utils/androidBridge';
+
+const readErrorLog = () => window.Sync3Android?.getErrorLog?.() ?? '';
 
 export const DiagnosticsPanel: React.FC = () => {
   const { isAndroidApk, settings, toggleDockTabVisible, t } = useLauncher();
@@ -23,7 +26,8 @@ export const DiagnosticsPanel: React.FC = () => {
   });
   const [diagScanReport, setDiagScanReport] = useState<string>('');
   const [diagCustomAction, setDiagCustomAction] = useState<string>('');
-  const [diagCopied, setDiagCopied] = useState<boolean>(false);
+  const [errorLog, setErrorLog] = useState(readErrorLog);
+  const { copied, copy } = useReportCopy();
 
   const isPinnedToDock = settings.visibleDockTabs.diagnostics !== false;
 
@@ -76,23 +80,16 @@ export const DiagnosticsPanel: React.FC = () => {
     refreshDiagnosticsState();
   };
 
-  const handleCopyDiagReport = async () => {
-    const parts: string[] = [];
-    if (diagState.events.length > 0) {
-      parts.push('=== LIVE CAPTURED EVENTS ===');
-      parts.push(diagState.events.join('\n'));
-      parts.push('');
-    }
-    if (diagScanReport) {
-      parts.push(diagScanReport);
-    }
-    const fullText = parts.join('\n').trim();
-    if (!fullText) return;
-    const ok = await copyNativeClipboardText(fullText);
-    if (ok) {
-      setDiagCopied(true);
-      window.setTimeout(() => setDiagCopied(false), 2500);
-    }
+  const eventsText = diagState.events.join('\n');
+
+  const buildFullReport = () => {
+    const latestErrors = readErrorLog();
+    setErrorLog(latestErrors);
+    return formatDiagnosticReport([
+      ['ERROR LOG', latestErrors],
+      ['LIVE CAPTURED EVENTS', eventsText],
+      ['SYSTEM SCAN', diagScanReport],
+    ]);
   };
 
   return (
@@ -137,18 +134,32 @@ export const DiagnosticsPanel: React.FC = () => {
 
         <button
           type="button"
-          onClick={handleCopyDiagReport}
+          onClick={() => void copy(buildFullReport())}
           className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
           style={{
-            backgroundColor: diagCopied
+            backgroundColor: copied
               ? 'var(--sync-success)'
               : 'var(--sync-surface-subtle)',
-            borderColor: diagCopied ? 'var(--sync-success)' : 'var(--sync-border)',
-            color: diagCopied ? '#ffffff' : 'var(--sync-ink)',
+            borderColor: copied ? 'var(--sync-success)' : 'var(--sync-border)',
+            color: copied ? '#ffffff' : 'var(--sync-ink)',
           }}
         >
-          {diagCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-          <span>{diagCopied ? t.settings.diagCopied : t.settings.diagCopyAll}</span>
+          {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+          <span>{copied ? t.settings.diagCopied : t.settings.diagCopyAll}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void shareReport('report', buildFullReport())}
+          className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+          style={{
+            backgroundColor: 'var(--sync-surface-subtle)',
+            borderColor: 'var(--sync-border)',
+            color: 'var(--sync-ink)',
+          }}
+        >
+          <Share2 className="w-4 h-4" />
+          <span>{t.settings.diagShareAll}</span>
         </button>
 
         <button
@@ -165,25 +176,6 @@ export const DiagnosticsPanel: React.FC = () => {
         >
           {isPinnedToDock ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
           <span>{isPinnedToDock ? t.settings.diagUnpinDock : t.settings.diagPinDock}</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={!isAndroidApk || diagState.events.length === 0}
-          onClick={handleClearDiagLog}
-          className={`sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap ${
-            !isAndroidApk || diagState.events.length === 0
-              ? 'opacity-50 cursor-not-allowed'
-              : ''
-          }`}
-          style={{
-            backgroundColor: 'var(--sync-surface-subtle)',
-            borderColor: 'var(--sync-border)',
-            color: 'var(--sync-ink-muted)',
-          }}
-        >
-          <Trash2 className="w-4 h-4" />
-          <span>{t.settings.diagClearLog}</span>
         </button>
       </div>
 
@@ -218,58 +210,36 @@ export const DiagnosticsPanel: React.FC = () => {
         </form>
       )}
 
-      <ErrorLogPanel />
+      {isAndroidApk && (
+        <ReportSection
+          title={t.system.errorLogTitle}
+          text={errorLog}
+          emptyText={t.system.errorLogEmpty}
+          shareName="errors"
+          onRefresh={() => setErrorLog(readErrorLog())}
+          onClear={() => {
+            window.Sync3Android?.clearErrorLog?.();
+            setErrorLog('');
+          }}
+        />
+      )}
 
-      {/* Live Captured Events Panel */}
-      <div
-        className="rounded-xl border flex flex-col overflow-hidden"
-        style={{
-          backgroundColor: 'var(--sync-surface-subtle)',
-          borderColor: diagState.active ? 'var(--sync-accent)' : 'var(--sync-border)',
-        }}
-      >
-        <div
-          className="flex items-center justify-between px-3.5 py-2 border-b text-xs font-bold"
-          style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink)' }}
-        >
-          <span>
-            {t.settings.diagLiveEventsTitle} ({diagState.events.length})
-          </span>
-          {diagState.active && (
-            <span style={{ color: 'var(--sync-accent)' }}>LIVE</span>
-          )}
-        </div>
-        <pre
-          className="p-3 text-[11px] leading-relaxed font-mono overflow-auto max-h-[12rem] whitespace-pre-wrap break-all select-text"
-          style={{ color: 'var(--sync-ink-muted)' }}
-        >
-          {diagState.events.length > 0
-            ? diagState.events.join('\n')
-            : t.settings.diagNoEventsYet}
-        </pre>
-      </div>
+      <ReportSection
+        title={`${t.settings.diagLiveEventsTitle} (${diagState.events.length})`}
+        text={eventsText}
+        emptyText={t.settings.diagNoEventsYet}
+        shareName="events"
+        onClear={handleClearDiagLog}
+        highlighted={diagState.active}
+      />
 
-      {/* Full System Scan Report */}
-      <div
-        className="rounded-xl border flex flex-col overflow-hidden"
-        style={{
-          backgroundColor: 'var(--sync-surface-subtle)',
-          borderColor: 'var(--sync-border)',
-        }}
-      >
-        <div
-          className="px-3.5 py-2 border-b text-xs font-bold"
-          style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink)' }}
-        >
-          {t.settings.diagSystemScanTitle}
-        </div>
-        <pre
-          className="p-3 text-[11px] leading-relaxed font-mono overflow-auto max-h-[20rem] whitespace-pre-wrap break-all select-text"
-          style={{ color: 'var(--sync-ink-muted)' }}
-        >
-          {diagScanReport || '...'}
-        </pre>
-      </div>
+      <ReportSection
+        title={t.settings.diagSystemScanTitle}
+        text={diagScanReport}
+        emptyText="..."
+        shareName="scan"
+        onRefresh={runDiagnosticsScan}
+      />
     </div>
   );
 };
