@@ -273,6 +273,8 @@ export interface LauncherSettings {
   savedPlaces: SavedPlaces;
   adaptiveTempLine: boolean;
   showClimateTemps: boolean;
+  /** Keep the Climate tab in the dock even before the car reports any climate data */
+  showClimateTab: boolean;
   speedLimitMode: SpeedLimitMode;
   iconStyle: IconStyle;
   dockSlideAnimation: boolean;

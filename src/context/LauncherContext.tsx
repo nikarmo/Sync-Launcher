@@ -222,7 +222,7 @@ interface LauncherContextValue {
   /** Sources that really work here; FM only when the head unit has a radio app to open */
   availableAudioSources: AudioSource[];
   openOverlayPermission: () => void;
-  /** Climate joins the dock once the car has reported any climate data */
+  /** Climate joins the dock once the car has reported any climate data or the user turns it on */
   availableDockTabs: DockTabId[];
   /** In the car: a media source is selected, but no app is playing or paused */
   nothingPlaying: boolean;
@@ -399,6 +399,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       },
       adaptiveTempLine: persisted.settings?.adaptiveTempLine ?? DEFAULT_SETTINGS.adaptiveTempLine,
       showClimateTemps: persisted.settings?.showClimateTemps ?? DEFAULT_SETTINGS.showClimateTemps,
+      showClimateTab: persisted.settings?.showClimateTab ?? DEFAULT_SETTINGS.showClimateTab,
       speedLimitMode: persisted.settings?.speedLimitMode ?? DEFAULT_SETTINGS.speedLimitMode,
       brightnessMode: persisted.settings?.brightnessMode ?? DEFAULT_SETTINGS.brightnessMode,
       brightnessController:
@@ -484,8 +485,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     localStorage.setItem(CAR_CLIMATE_SEEN_KEY, '1');
   }, [carClimate, isAndroidApk]);
   const availableDockTabs = useMemo(
-    () => DOCK_TAB_ORDER.filter((id) => id !== 'climate' || carReportsClimate),
-    [carReportsClimate]
+    () =>
+      DOCK_TAB_ORDER.filter(
+        (id) => id !== 'climate' || carReportsClimate || settings.showClimateTab
+      ),
+    [carReportsClimate, settings.showClimateTab]
   );
   const [sound, setSound] = useState<SoundSettings>({
     ...DEFAULT_SOUND,

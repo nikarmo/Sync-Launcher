@@ -98,6 +98,9 @@ export const SettingsScreen: React.FC = () => {
     t,
   } = useLauncher();
 
+  const climateTabVisible =
+    availableDockTabs.includes('climate') && settings.visibleDockTabs.climate !== false;
+
   const formatTwilightTime = (iso: string | null | undefined): string => {
     if (!iso) return '--:--';
     const match = iso.match(/T(\d{2}):(\d{2})/);
@@ -818,6 +821,42 @@ export const SettingsScreen: React.FC = () => {
                 }}
               >
                 {settings.adaptiveTempLine ? t.common.enabled : t.common.disabled}
+              </button>
+            </div>
+
+            <div
+              className="flex items-center justify-between gap-3 pt-3 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.showClimateTab}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.showClimateTabDesc}
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-pressed={climateTabVisible}
+                onClick={() =>
+                  updateSettings({
+                    showClimateTab: !climateTabVisible,
+                    visibleDockTabs: { ...settings.visibleDockTabs, climate: !climateTabVisible },
+                  })
+                }
+                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                style={{
+                  backgroundColor: climateTabVisible
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-surface-subtle)',
+                  borderColor: climateTabVisible
+                    ? 'var(--sync-accent)'
+                    : 'var(--sync-border)',
+                  color: climateTabVisible ? '#ffffff' : 'var(--sync-ink)',
+                }}
+              >
+                {climateTabVisible ? t.common.enabled : t.common.disabled}
               </button>
             </div>
 
