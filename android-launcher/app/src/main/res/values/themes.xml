@@ -6,4 +6,5 @@
         <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:windowFullscreen">true</item>
     </style>
+    <style name="Theme.Sync3Launcher.Share" parent="Theme.AppCompat.DayNight.Dialog" />
 </resources>

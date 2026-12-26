@@ -104,6 +104,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
     internal val homeRole = HomeRole(this)
+    internal val shareReceiver = ShareReceiver(this) { event, json -> dispatchToWeb(event, json) }
     private val radioListener: (String) -> Unit = { dispatchToWeb("sync3-android-radio-state", it) }
     /** Last call state sent to the web UI, so repeated broadcasts stay quiet. */
     private var ringingNumber: String? = null
@@ -586,6 +587,7 @@ class MainActivity : AppCompatActivity() {
             RadioPlaybackService.onStateChanged = null
         }
         callOverlay.hide()
+        shareReceiver.stop()
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
         unregisterBtAndCanbusReceiver()
@@ -611,6 +613,8 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         isInFront = true
         updateCallOverlay()
+        // Android may have dropped it while the radio slept
+        shareReceiver.start()
     }
 
     override fun onStop() {
@@ -3394,6 +3398,23 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun requestDefaultLauncher() = activity.runOnUiThread { activity.homeRole.request() }
+
+        @JavascriptInterface
+        fun getShareReceiverJson(): String = activity.shareReceiver.stateJson()
+
+        @JavascriptInterface
+        fun setShareReceiver(enabled: Boolean) =
+            activity.runOnUiThread { activity.shareReceiver.setEnabled(enabled) }
+
+        @JavascriptInterface
+        fun allowSharePairing() = activity.runOnUiThread { activity.shareReceiver.allowPairing() }
+
+        @JavascriptInterface
+        fun answerSharePairing(accept: Boolean) =
+            activity.runOnUiThread { activity.shareReceiver.answerPairing(accept) }
+
+        @JavascriptInterface
+        fun forgetSharePhones() = activity.runOnUiThread { activity.shareReceiver.forgetPhones() }
 
         @JavascriptInterface
         fun installUpdate(url: String) = activity.appUpdater.start(url)

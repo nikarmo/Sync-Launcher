@@ -1,4 +1,5 @@
 import { AndroidAppItem, AppLanguage } from '../types/launcher';
+import type { ShareReceiverState } from '../utils/androidBridge';
 
 export interface TranslationBundle {
   // Bottom Dock
@@ -251,6 +252,22 @@ export interface TranslationBundle {
     answer: string;
     reject: string;
     hideCall: string;
+  };
+  // Links sent from a phone
+  share: {
+    title: string;
+    addPhone: string;
+    forgetPhones: string;
+    pairTitle: string;
+    pairHint: string;
+    pairAccept: string;
+    pairReject: string;
+    from: string;
+    open: string;
+    dismiss: string;
+    waitForStop: string;
+    noApp: string;
+    states: Record<ShareReceiverState['state'], string>;
   };
   // Launcher updates & error log
   system: {
@@ -835,6 +852,28 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       answer: 'Odbierz',
       reject: 'Odrzuć',
       hideCall: 'Ukryj',
+    },
+    share: {
+      title: 'Odbieranie z telefonu',
+      addPhone: 'Dodaj telefon',
+      forgetPhones: 'Zapomnij telefony',
+      pairTitle: 'Połączyć z telefonem',
+      pairHint: 'Połącz tylko wtedy, gdy telefon pokazuje ten sam kod',
+      pairAccept: 'Połącz',
+      pairReject: 'Odrzuć',
+      from: 'Z telefonu',
+      open: 'Otwórz',
+      dismiss: 'Zamknij',
+      waitForStop: 'Otworzysz na postoju',
+      noApp: 'Brak aplikacji, która to otworzy',
+      states: {
+        off: 'Linki z telefonu: Udostępnij → Sync Launcher',
+        ready: 'Gotowe. Na telefonie wybierz Udostępnij → Sync Launcher',
+        'needs-permission': 'Potrzebna zgoda na urządzenia w pobliżu. Naciśnij „Dodaj telefon”',
+        'needs-location': 'Włącz lokalizację w ustawieniach Androida',
+        'no-google': 'To radio nie ma Usług Google Play, a bez nich to nie działa',
+        error: 'Nie udało się włączyć. Szczegóły są w Diagnostyce',
+      },
     },
     system: {
       defaultTitle: 'Domyślny launcher',
@@ -1440,6 +1479,28 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       answer: 'Answer',
       reject: 'Decline',
       hideCall: 'Hide',
+    },
+    share: {
+      title: 'Receive from phone',
+      addPhone: 'Add phone',
+      forgetPhones: 'Forget phones',
+      pairTitle: 'Connect to phone',
+      pairHint: 'Connect only if the phone shows the same code',
+      pairAccept: 'Connect',
+      pairReject: 'Reject',
+      from: 'From',
+      open: 'Open',
+      dismiss: 'Dismiss',
+      waitForStop: 'You can open it once you stop',
+      noApp: 'No app can open this',
+      states: {
+        off: 'Links from a phone: Share → Sync Launcher',
+        ready: 'Ready. On the phone choose Share → Sync Launcher',
+        'needs-permission': 'Needs permission for nearby devices. Tap “Add phone”',
+        'needs-location': 'Turn on location in Android settings',
+        'no-google': 'This radio has no Google Play services, which this needs',
+        error: 'Could not start. See Diagnostics for details',
+      },
     },
     system: {
       defaultTitle: 'Default launcher',
