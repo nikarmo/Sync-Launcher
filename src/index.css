@@ -641,15 +641,6 @@
 }
 /* A switch reacts to a tap anywhere in its row, except on the other buttons there. The switch
    itself must stay unpositioned, or the area would shrink to it. */
-html {
-  --sync-switch-knob: #ffffff;
-  --sync-switch-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.14) 100%);
-}
-/* Pure white glares at night */
-html.dark {
-  --sync-switch-knob: #cfdcec;
-  --sync-switch-shine: linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.38) 100%);
-}
 .sync-switch-row {
   position: relative;
   isolation: isolate;
@@ -666,12 +657,37 @@ html.dark {
 .sync-switch-row .sync-press + .sync-switch {
   margin-left: 0;
 }
+.sync-switch-track {
+  background-image: linear-gradient(#b9c8d8, #d3deea);
+  border-color: #8fa3ba;
+}
+.sync-switch-knob {
+  background-image: linear-gradient(#ffffff, #d5e0ec);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.dark .sync-switch-track {
+  background-image: linear-gradient(#1b1d23, #2c3038);
+  border-color: #4d5563;
+}
+.dark .sync-switch-knob {
+  background-image: linear-gradient(#aeb8c4, #7f8a98);
+}
+.sync-switch[aria-checked='true'] .sync-switch-track {
+  background-image: linear-gradient(#2b8df0, #1259b0);
+  border-color: #6bc0ff;
+}
+.sync-switch[aria-checked='true'] .sync-switch-knob {
+  /* Pure white would glare at night */
+  background-image: linear-gradient(#f4f8fc, #ccd9e7);
+  /* Width of the track minus its height */
+  translate: 2.25rem;
+}
 .sync-switch-track,
 .sync-switch-knob {
-  transition: translate 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  transition: translate 160ms ease, border-color 160ms ease;
 }
 .sync-switch:active .sync-switch-track {
-  filter: brightness(1.2);
+  filter: brightness(1.12);
 }
 
 /* Buttons side by side to choose from: the one that shrinks alone looks as if sizes changed */
