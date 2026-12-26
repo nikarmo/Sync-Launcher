@@ -102,6 +102,7 @@ import {
   setNativeMediaPackages,
   setNativeAndroidBrightness,
   setNativeAndroidVolume,
+  setNativeVolumeQuietly,
   setNativeAndroidVolumeUiMode,
   setNativeAutoStartConfig,
   setNativeAutoSwitchCallToSpeaker,
@@ -115,6 +116,7 @@ import { isCarArrow } from '../lib/carArrow';
 import { forgetRouteOverview } from '../lib/routeOverview';
 import { createTunnelWatch, findTunnels } from '../services/tunnel';
 import { DEMO_SPEED_MS } from '../services/tunnelDemo';
+import { useSpeedVolume } from '../hooks/useSpeedVolume';
 import { TunnelDemoStage, useTunnelDemo } from '../hooks/useTunnelDemo';
 import { CatalogAppEntry, findFmRadioApp, findSourcePackages, realAppTiles } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
@@ -444,6 +446,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? 'auto'
           : persisted.settings.themeMode ?? DEFAULT_SETTINGS.themeMode,
       tunnelDim: persisted.settings?.tunnelDim ?? DEFAULT_SETTINGS.tunnelDim,
+      voiceGuidance: persisted.settings?.voiceGuidance ?? DEFAULT_SETTINGS.voiceGuidance,
       brightnessMode: persisted.settings?.brightnessMode ?? DEFAULT_SETTINGS.brightnessMode,
       brightnessController:
         persisted.settings?.brightnessController === 'system'
@@ -743,7 +746,6 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     zoom: 1.15,
     mapZoom: 14,
     mapCenter: (isAndroidApk && loadLastPosition()) || DEFAULT_MAP_CENTER,
-    voiceGuidance: true,
     drivingSim: !isAndroidApk, // demo drive in the browser preview only
     activeDestination: null,
     activeMapDestination: null,
@@ -2268,6 +2270,18 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       stopVolumePoll();
     };
   }, [isAndroidApk, showVolumeRing]);
+
+  useSpeedVolume({
+    speedMph: nav.speedMph,
+    mode: sound.speedComp,
+    paused: inTunnel || Boolean(activeCall || incomingCall),
+    read: () => (isAndroidApk ? getNativeSystemVolume() : { level: volumeRef.current, muted }),
+    write: (level) => {
+      setVolume(level);
+      volumeRef.current = level;
+      if (isAndroidApk) setNativeVolumeQuietly(level);
+    },
+  });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

@@ -29,7 +29,6 @@ export const SyncMapView: React.FC<SyncMapViewProps> = ({
         compact={compact}
         recenterKey={recenterKey}
         onMapClick={onMapClick}
-        onRouteError={onRouteError}
       />
     );
   }

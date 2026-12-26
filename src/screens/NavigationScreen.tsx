@@ -32,6 +32,10 @@ import { AppShortcutIcon } from '../components/AppShortcutIcon';
 import { AppWindowNotice } from '../components/AppWindowNotice';
 import { FavoriteAppsPopup } from '../components/FavoriteAppsPopup';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
+import { TurnIcon } from '../components/TurnIcon';
+import { useRouteGuide } from '../context/RouteGuideContext';
+import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
+import { openVoiceSettings, speak } from '../utils/androidBridge';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { useAppWindow } from '../hooks/useAppWindow';
 import { useSplitForAppWindow } from '../hooks/useSplitForAppWindow';
@@ -44,6 +48,7 @@ import {
   buildYanosikUrl,
   isGmpQuotaError,
   isGmpQuotaExceeded,
+  NAV_PACKAGES,
   notifyGmpQuotaExceeded,
 } from '../utils/navHandoff';
 
@@ -547,6 +552,49 @@ export const NavigationScreen: React.FC = () => {
   useEffect(() => {
     if (!split) setSwapPending(false);
   }, [split]);
+  const {
+    nextTurn,
+    available: directionsAvailable,
+    voiceMissing,
+    forgetVoiceMissing,
+    setOtherNavigationOpen,
+  } = useRouteGuide();
+  const navigationInWindow = (Object.values(NAV_PACKAGES) as string[]).includes(
+    splitWindow.packageName ?? ''
+  );
+  useEffect(() => {
+    setOtherNavigationOpen(navigationInWindow);
+    return () => setOtherNavigationOpen(false);
+  }, [navigationInWindow, setOtherNavigationOpen]);
+  const toggleVoice = () => {
+    if (!settings.voiceGuidance) speak(t.nav.voiceReady, lang);
+    updateSettings({ voiceGuidance: !settings.voiceGuidance });
+  };
+  const voiceNotice = voiceMissing && settings.voiceGuidance && (
+    <div role="status" className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: 'var(--sync-ink)' }}>
+      <span className="min-w-0 flex-1 leading-tight">{t.nav.noVoice}</span>
+      <button
+        type="button"
+        onClick={() => {
+          forgetVoiceMissing();
+          openVoiceSettings();
+        }}
+        className="sync-press shrink-0 min-h-[40px] px-3 rounded-lg"
+        style={{ backgroundColor: 'var(--sync-accent)', color: 'var(--sync-accent-ink)' }}
+      >
+        {t.nav.noVoiceAction}
+      </button>
+      <button
+        type="button"
+        onClick={forgetVoiceMissing}
+        aria-label={t.common.close}
+        className="sync-press shrink-0 flex items-center justify-center w-10 h-10 rounded-lg"
+      >
+        <X className="w-5 h-5" />
+      </button>
+    </div>
+  );
+
   const splitApp = apps.find((app) => app.packageName === splitWindow.packageName);
   const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);
   const [query, setQuery] = useState<string>('');
@@ -669,15 +717,38 @@ export const NavigationScreen: React.FC = () => {
                 className="sync-my20-header flex items-center gap-2.5 px-3.5 py-2.5 text-white"
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
-                <CornerUpRight className="w-6 h-6 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-medium opacity-90 truncate">
-                    {nav.activeMapDestination.address || t.nav.activeRouteFallback}
-                  </div>
-                  <div className="text-sm sm:text-base font-bold truncate">
-                    {nav.activeMapDestination.name}
-                  </div>
-                </div>
+                {nextTurn ? (
+                  <>
+                    <TurnIcon turn={nextTurn.turn} className="w-10 h-10 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xl font-bold leading-tight tabular-nums truncate">
+                        {nextTurn.arrived
+                          ? t.nav.arrived
+                          : shownTurnDistance(nextTurn.distanceM, lang, settings.units)}
+                      </div>
+                      <div className="text-sm font-semibold leading-snug truncate">
+                        {nextTurn.arrived ? nav.activeMapDestination.name : shownTurn(nextTurn.turn, lang)}
+                      </div>
+                      {!nextTurn.arrived && nextTurn.turn.place && (
+                        <div className="text-xs font-medium opacity-90 truncate">
+                          {nextTurn.turn.place}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <CornerUpRight className="w-6 h-6 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-medium opacity-90 truncate">
+                        {nav.activeMapDestination.address || t.nav.activeRouteFallback}
+                      </div>
+                      <div className="text-sm sm:text-base font-bold truncate">
+                        {nav.activeMapDestination.name}
+                      </div>
+                    </div>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => setSearchOpen((s) => !s)}
@@ -689,6 +760,11 @@ export const NavigationScreen: React.FC = () => {
               </div>
 
               <div className={`px-3.5 narrow:px-2.5 py-2 flex flex-col gap-2 ${searchOpen ? 'low:hidden' : ''}`}>
+                {nextTurn && !nextTurn.arrived && (
+                  <div className="low:hidden text-sm font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
+                    {nav.activeMapDestination.name}
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
                   <div className="flex items-center gap-2.5 narrow:gap-2 tabular-nums whitespace-nowrap min-w-0">
                     {durationMin != null && distanceMiles != null ? (
@@ -723,7 +799,7 @@ export const NavigationScreen: React.FC = () => {
                 </div>
 
                 {/* Save active destination as Home / Work */}
-                <div className={`flex items-center gap-1.5 ${split ? 'short:hidden' : ''}`}>
+                {voiceNotice || <div className={`flex items-center gap-1.5 ${split ? 'short:hidden' : ''}`}>
                   <button
                     type="button"
                     onClick={() =>
@@ -770,11 +846,16 @@ export const NavigationScreen: React.FC = () => {
                       {isSavedAsWork ? t.nav.savedAsWork : t.nav.saveAsWork}
                     </span>
                   </button>
-                </div>
+                </div>}
               </div>
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">
+              {voiceNotice && !searchOpen && (
+                <div className="rounded-xl border shadow-md pl-3 pr-1 py-1" style={mapPanelStyle}>
+                  {voiceNotice}
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -947,15 +1028,17 @@ export const NavigationScreen: React.FC = () => {
             className={`${mapPanelClass} self-start ${split ? 'short:hidden' : ''}`}
             style={mapPanelStyle}
           >
-            <button
-              type="button"
-              onClick={() => updateNav({ voiceGuidance: !nav.voiceGuidance })}
-              aria-label="Toggle voice guidance"
-              className={mapButtonClass}
-              style={{ color: nav.voiceGuidance ? 'var(--sync-accent)' : 'var(--sync-ink-muted)' }}
-            >
-              {nav.voiceGuidance ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
-            </button>
+            {directionsAvailable && (
+              <button
+                type="button"
+                onClick={toggleVoice}
+                aria-label={settings.voiceGuidance ? t.nav.voiceOff : t.nav.voiceOn}
+                className={mapButtonClass}
+                style={{ color: settings.voiceGuidance ? 'var(--sync-accent)' : 'var(--sync-ink-muted)' }}
+              >
+                {settings.voiceGuidance ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -986,22 +1069,24 @@ export const NavigationScreen: React.FC = () => {
         <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
           {/* Native Android Head Unit Navigation App Handoff Strip */}
           <div className={`pointer-events-auto shrink-0 flex items-stretch gap-1.5 ${tunnelDemoStage ? 'invisible' : searchOpen ? 'short:invisible' : ''}`}>
-            <NavHandoffButtons
-              yanosikUrl={yanosikUrl}
-              wazeUrl={wazeUrl}
-              googleMapsUrl={googleMapsUrl}
-              mapsLabel={t.home.maps}
-              activeDestination={nav.activeMapDestination}
-              variant="nav-bar"
-              compact={split}
-              openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
-            />
+            {!nav.activeMapDestination && (
+              <NavHandoffButtons
+                yanosikUrl={yanosikUrl}
+                wazeUrl={wazeUrl}
+                googleMapsUrl={googleMapsUrl}
+                mapsLabel={t.home.maps}
+                activeDestination={nav.activeMapDestination}
+                variant="nav-bar"
+                compact={split}
+                openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
+              />
+            )}
             <button
               type="button"
               onClick={() => setAppsOpen((v) => !v)}
               aria-expanded={appsOpen}
               aria-label={t.home.favoriteApps}
-              className="sync-press flex items-center justify-center w-11 rounded-xl border shadow-md"
+              className="sync-press flex items-center justify-center w-11 min-h-11 rounded-xl border shadow-md"
               style={{
                 backgroundColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
                 borderColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
@@ -1017,7 +1102,7 @@ export const NavigationScreen: React.FC = () => {
                 aria-pressed={swapPending}
                 aria-label={t.nav.swapSides}
                 title={t.nav.swapSides}
-                className="sync-press flex items-center justify-center w-11 rounded-xl border shadow-md"
+                className="sync-press flex items-center justify-center w-11 min-h-11 rounded-xl border shadow-md"
                 style={{
                   backgroundColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
                   borderColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-border-strong)',

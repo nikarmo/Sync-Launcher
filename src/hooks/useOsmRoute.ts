@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { haversineMeters, LatLng } from '../lib/geo';
 import { createTrackedRoute, TrackedRoute } from '../lib/routeProgress';
+import { OsrmStep, turnsFromOsrm } from '../lib/routeTurns';
 import { MapDestination, RouteSummary } from '../types/launcher';
 import { useTrackedRoute } from './useTrackedRoute';
 
@@ -14,6 +15,7 @@ interface OsrmAnswer {
     distance?: number;
     duration?: number;
     geometry?: { coordinates?: [number, number][] };
+    legs?: Array<{ steps?: OsrmStep[] }>;
   }>;
 }
 
@@ -21,8 +23,7 @@ interface OsrmAnswer {
 export function useOsmRoute(
   position: LatLng,
   destination: MapDestination | null,
-  onSummary: (summary: RouteSummary) => void,
-  onError?: (msg: string | null) => void
+  onSummary: (summary: RouteSummary) => void
 ): ShownRoute | null {
   const destId = destination?.id ?? null;
   const destLat = destination?.lat ?? null;
@@ -33,8 +34,6 @@ export function useOsmRoute(
   const [shown, setShown] = useState<ShownRoute | null>(null);
   const shownRef = useRef(shown);
   shownRef.current = shown;
-  const onErrorRef = useRef(onError);
-  onErrorRef.current = onError;
 
   useEffect(() => {
     if (destKey === null || destLat === null || destLng === null) {
@@ -44,14 +43,13 @@ export function useOsmRoute(
 
     const controller = new AbortController();
     let cancelled = false;
-    onErrorRef.current?.(null);
 
     const show = (route: TrackedRoute) => {
       setRoute(route);
       setShown({ destKey, route });
     };
 
-    const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng.toFixed(5)},${origin.lat.toFixed(5)};${destLng.toFixed(5)},${destLat.toFixed(5)}?overview=full&geometries=geojson`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng.toFixed(5)},${origin.lat.toFixed(5)};${destLng.toFixed(5)},${destLat.toFixed(5)}?overview=full&geometries=geojson&steps=true`;
 
     fetch(url, { signal: controller.signal })
       .then((res) => {
@@ -69,7 +67,9 @@ export function useOsmRoute(
           createTrackedRoute(
             geoCoords.map(([lon, lat]) => [lat, lon]),
             primary.distance ?? haversineMeters(origin.lat, origin.lng, destLat, destLng),
-            (primary.duration ?? 0) * 1000
+            (primary.duration ?? 0) * 1000,
+            false,
+            turnsFromOsrm(primary.legs?.[0]?.steps ?? [])
           )
         );
       })

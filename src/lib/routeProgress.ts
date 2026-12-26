@@ -1,4 +1,5 @@
 import { haversineMeters, LatLng } from './geo';
+import type { Turn } from './routeTurns';
 
 export interface TrackedRoute {
   /** [lat, lng] pairs, at least two */
@@ -9,6 +10,8 @@ export interface TrackedRoute {
   durationMillis: number;
   /** Straight-line placeholder used when the routing server did not answer */
   isEstimate: boolean;
+  /** Empty when the routing server gave none */
+  turns: Turn[];
 }
 
 export const OFF_ROUTE_METERS = 80;
@@ -19,7 +22,8 @@ export function createTrackedRoute(
   points: [number, number][],
   distanceMeters: number,
   durationMillis: number,
-  isEstimate = false
+  isEstimate = false,
+  turns: Turn[] = []
 ): TrackedRoute {
   const remainingAt = new Array<number>(points.length).fill(0);
   for (let i = points.length - 2; i >= 0; i--) {
@@ -27,18 +31,30 @@ export function createTrackedRoute(
       remainingAt[i + 1] +
       haversineMeters(points[i][0], points[i][1], points[i + 1][0], points[i + 1][1]);
   }
-  return { points, remainingAt, distanceMeters, durationMillis, isEstimate };
+  return { points, remainingAt, distanceMeters, durationMillis, isEstimate, turns };
 }
 
-/** Closest point of the route to the car: how far off it we are, and how much is left. */
+/** Where the route passes the same place twice, the part near the last known spot wins. */
+const SAME_PART_M = 200;
+const SAME_ROAD_M = 20;
+
+/**
+ * Closest point of the route to the car: how far off it we are, and how much is left.
+ * `lastRemainingM` is the previous answer's `distanceMeters`, if there is one.
+ */
 export function measureRouteProgress(
   route: TrackedRoute,
-  pos: LatLng
+  pos: LatLng,
+  lastRemainingM?: number
 ): { offRouteMeters: number; distanceMeters: number; durationMillis: number } {
   const mPerLat = 111320;
   const mPerLng = 111320 * Math.cos((pos.lat * Math.PI) / 180);
   let best = Infinity;
   let remaining = 0;
+  let nearBest = Infinity;
+  let nearRemaining = 0;
+  const total = route.remainingAt[0];
+  const scale = total > 0 ? route.distanceMeters / total : 0;
 
   for (let i = 0; i < route.points.length - 1; i++) {
     const ax = (route.points[i][1] - pos.lng) * mPerLng;
@@ -50,14 +66,23 @@ export function measureRouteProgress(
     const lenSq = dx * dx + dy * dy;
     const f = lenSq === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lenSq));
     const dist = Math.hypot(ax + f * dx, ay + f * dy);
+    const here =
+      route.remainingAt[i + 1] + (1 - f) * (route.remainingAt[i] - route.remainingAt[i + 1]);
     if (dist < best) {
       best = dist;
-      remaining =
-        route.remainingAt[i + 1] + (1 - f) * (route.remainingAt[i] - route.remainingAt[i + 1]);
+      remaining = here;
+    }
+    if (
+      lastRemainingM !== undefined &&
+      dist < nearBest &&
+      Math.abs(here * scale - lastRemainingM) <= SAME_PART_M
+    ) {
+      nearBest = dist;
+      nearRemaining = here;
     }
   }
+  if (nearBest <= best + SAME_ROAD_M) remaining = nearRemaining;
 
-  const total = route.remainingAt[0];
   const share = total > 0 ? remaining / total : 0;
   return {
     offRouteMeters: best,

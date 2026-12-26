@@ -325,6 +325,13 @@ export interface TranslationBundle {
     typeDestinationHint: string;
     activeRouteFallback: string;
     calculatingRoute: string;
+    voiceOn: string;
+    voiceOff: string;
+    voiceReady: string;
+    routeReady: string;
+    arrived: string;
+    noVoice: string;
+    noVoiceAction: string;
     end: string;
     demoTitle: string;
     demoStages: Record<'approach' | 'tunnel' | 'silent' | 'exit', string>;
@@ -949,6 +956,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       typeDestinationHint: 'Wpisz cel podróży, aby wyznaczyć trasę tutaj lub przekazać ją do Waze / Google Maps.',
       activeRouteFallback: 'Aktywna trasa Google Maps',
       calculatingRoute: 'Wyznaczanie trasy...',
+      voiceOn: 'Włącz głos nawigacji',
+      voiceOff: 'Wycisz głos nawigacji',
+      voiceReady: 'Głos włączony',
+      routeReady: 'Trasa gotowa',
+      arrived: 'Jesteś u celu',
+      noVoice: 'Brak polskiego głosu',
+      noVoiceAction: 'Ustaw',
       end: 'Zakończ',
       demoTitle: 'Demo · Tunel Katowicki',
       demoStages: {
@@ -1601,6 +1615,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       typeDestinationHint: 'Type a destination to route inside Google Maps or hand off to Waze / Google Maps app.',
       activeRouteFallback: 'Active Google Maps Route',
       calculatingRoute: 'Calculating driving route...',
+      voiceOn: 'Turn navigation voice on',
+      voiceOff: 'Mute navigation voice',
+      voiceReady: 'Voice on',
+      routeReady: 'Route ready',
+      arrived: 'You have arrived',
+      noVoice: 'No English voice',
+      noVoiceAction: 'Set up',
       end: 'End',
       demoTitle: 'Demo · Katowice tunnel',
       demoStages: {

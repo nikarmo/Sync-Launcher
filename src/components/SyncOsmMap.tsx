@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useLauncher, useNav } from '../context/LauncherContext';
-import { ShownRoute, useOsmRoute } from '../hooks/useOsmRoute';
+import type { ShownRoute } from '../hooks/useOsmRoute';
+import { useRouteGuide } from '../context/RouteGuideContext';
 import type { LatLng } from '../lib/geo';
 import { takeRouteOverview } from '../lib/routeOverview';
 import { destinationHtml } from '../lib/mapMarkers';
@@ -15,7 +16,6 @@ interface SyncOsmMapProps {
   /** A new number brings the map back to the car. */
   recenterKey?: number;
   onMapClick?: () => void;
-  onRouteError?: (msg: string | null) => void;
 }
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -215,14 +215,13 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
   compact = false,
   recenterKey = 0,
   onMapClick,
-  onRouteError,
 }) => {
-  const { isDark, settings, lang, setRouteSummary } = useLauncher();
+  const { isDark, settings, lang } = useLauncher();
   const { nav } = useNav();
   const position: LatLng = nav.gpsCoords
     ? { lat: nav.gpsCoords.lat, lng: nav.gpsCoords.lon }
     : nav.mapCenter;
-  const shown = useOsmRoute(position, nav.activeMapDestination, setRouteSummary, onRouteError);
+  const { shown } = useRouteGuide();
 
   const look = vectorLookFor(isDark, settings);
   const wanted = look && `${look}|${lang}`;

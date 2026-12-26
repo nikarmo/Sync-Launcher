@@ -18,6 +18,9 @@ import {
   SkipForward,
 } from 'lucide-react';
 import { useLauncher, useNav } from '../context/LauncherContext';
+import { useRouteGuide } from '../context/RouteGuideContext';
+import { TurnIcon } from '../components/TurnIcon';
+import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
 import { useAppWindow } from '../hooks/useAppWindow';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CoverArt } from '../components/CoverArt';
@@ -75,8 +78,10 @@ export const HomeScreen: React.FC = () => {
     formatSpeed,
     formatDistance,
     t,
+    lang,
   } = useLauncher();
   const { nav, trip } = useNav();
+  const { nextTurn } = useRouteGuide();
 
   const [showTripBadge, setShowTripBadge] = useState<boolean>(false);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -324,16 +329,29 @@ export const HomeScreen: React.FC = () => {
                 className="sync-press absolute top-2.5 left-2.5 max-w-[calc(100%-190px)] flex items-center gap-2 px-3 py-1.5 rounded-lg text-left text-white shadow-md z-10"
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
-                <CornerUpRight className="w-5 h-5 shrink-0" />
+                {nextTurn ? (
+                  <TurnIcon turn={nextTurn.turn} className="w-8 h-8 shrink-0" />
+                ) : (
+                  <CornerUpRight className="w-5 h-5 shrink-0" />
+                )}
                 <div className="min-w-0">
+                  {nextTurn && (
+                    <div className="text-base font-bold leading-tight truncate">
+                      {nextTurn.arrived
+                        ? t.nav.arrived
+                        : `${shownTurnDistance(nextTurn.distanceM, lang, settings.units)} · ${shownTurn(nextTurn.turn, lang)}`}
+                    </div>
+                  )}
                   {routeMiles != null && routeMin != null && (
                     <div className="text-xs font-medium opacity-90 tabular-nums">
                       {formatDistance(routeMiles)} · {routeMin} min
                     </div>
                   )}
-                  <div className="text-xs sm:text-sm font-semibold truncate">
-                    {nav.activeMapDestination.name}
-                  </div>
+                  {!nextTurn && (
+                    <div className="text-xs sm:text-sm font-semibold truncate">
+                      {nav.activeMapDestination.name}
+                    </div>
+                  )}
                 </div>
               </button>
             ) : (
@@ -392,26 +410,28 @@ export const HomeScreen: React.FC = () => {
             )}
 
             {/* Bottom-left Quick Yanosik, Waze & Google Maps Android Handoff Strip */}
-            <div className="absolute bottom-2.5 left-2.5 z-10">
-              <NavHandoffButtons
-                yanosikUrl={yanosikUrl}
-                wazeUrl={wazeUrl}
-                googleMapsUrl={googleMapsUrl}
-                mapsLabel={t.home.maps}
-                activeDestination={nav.activeMapDestination}
-                variant="home"
-                openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
-                windowSwitch={
-                  appWindow.available
-                    ? {
-                        enabled: appWindow.enabled,
-                        label: t.home.appsInWindow,
-                        onToggle: appWindow.toggle,
-                      }
-                    : undefined
-                }
-              />
-            </div>
+            {!nav.activeMapDestination && (
+              <div className="absolute bottom-2.5 left-2.5 z-10">
+                <NavHandoffButtons
+                  yanosikUrl={yanosikUrl}
+                  wazeUrl={wazeUrl}
+                  googleMapsUrl={googleMapsUrl}
+                  mapsLabel={t.home.maps}
+                  activeDestination={nav.activeMapDestination}
+                  variant="home"
+                  openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
+                  windowSwitch={
+                    appWindow.available
+                      ? {
+                          enabled: appWindow.enabled,
+                          label: t.home.appsInWindow,
+                          onToggle: appWindow.toggle,
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+            )}
 
             {/* Bottom-right Live Speed Readout & Trip Computer + Speed Limit Sign */}
             <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-2">

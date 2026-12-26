@@ -275,7 +275,7 @@ const SyncGoogleMapInner: React.FC<SyncGoogleMapProps & { quotaExceeded: boolean
   );
 
   const fallbackMap = (
-    <SyncOsmMap compact={compact} onMapClick={onMapClick} onRouteError={onRouteError} />
+    <SyncOsmMap compact={compact} onMapClick={onMapClick} />
   );
 
   if (
@@ -387,7 +387,7 @@ export const SyncGoogleMap: React.FC<SyncGoogleMapProps> = ({
   }, []);
 
   if (!GOOGLE_MAPS_API_KEY || quotaExceeded) {
-    return <SyncOsmMap compact={compact} onMapClick={onMapClick} onRouteError={onRouteError} />;
+    return <SyncOsmMap compact={compact} onMapClick={onMapClick} />;
   }
 
   return (

@@ -145,6 +145,10 @@ export interface Sync3AndroidBridge {
   getAppIconDataUrl?: (packageName: string) => string;
   getSystemVolumeJson?: () => string;
   setSystemVolume?: (level0To30: number) => void;
+  setSystemVolumeQuietly?: (level0To30: number) => void;
+  speak?: (text: string, language: string) => void;
+  stopSpeaking?: () => void;
+  openVoiceSettings?: () => boolean;
   toggleSystemMute?: () => boolean;
   getSystemBrightnessJson?: () => string;
   openWriteSettingsPermission?: () => boolean;
@@ -696,6 +700,50 @@ export function setNativeAndroidVolume(level0To30: number): void {
     window.Sync3Android?.setSystemVolume?.(Math.max(0, Math.min(30, Math.round(level0To30))));
   } catch {
     // Ignore when not running inside Android WebView
+  }
+}
+
+/** For changes the driver did not ask for: no volume bar on the screen. */
+export function setNativeVolumeQuietly(level0To30: number): void {
+  try {
+    window.Sync3Android?.setSystemVolumeQuietly?.(level0To30);
+  } catch {
+    // Ignore when not running inside Android WebView
+  }
+}
+
+const VOICE_TAGS = { pl: 'pl-PL', en: 'en-US' } as const;
+
+/** The head unit answers with a `sync3-android-voice` event: ready, no-language or no-engine. */
+export function speak(text: string, lang: keyof typeof VOICE_TAGS): void {
+  try {
+    if (window.Sync3Android?.speak) {
+      window.Sync3Android.speak(text, VOICE_TAGS[lang]);
+    } else if (!isRunningInAndroidApk() && 'speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = VOICE_TAGS[lang];
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    }
+  } catch {
+    // Directions stay visible on the screen
+  }
+}
+
+export function stopSpeaking(): void {
+  try {
+    window.Sync3Android?.stopSpeaking?.();
+    window.speechSynthesis?.cancel();
+  } catch {
+    // Nothing was being said
+  }
+}
+
+export function openVoiceSettings(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.openVoiceSettings?.());
+  } catch {
+    return false;
   }
 }
 
