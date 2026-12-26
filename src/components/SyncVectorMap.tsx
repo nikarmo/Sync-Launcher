@@ -2,13 +2,27 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as GlMap, Marker } from 'maplibre-gl';
 import { useLauncher, useNav } from '../context/LauncherContext';
 import { ShownRoute } from '../hooks/useOsmRoute';
+import { haversineMeters } from '../lib/geo';
 import { drawCarArrow } from '../lib/carArrow';
-import { carCamera, MapCamera, mixAngle, mixCamera, toMapZoom } from '../lib/mapCamera';
+import {
+  carCamera,
+  CarPlace,
+  MapCamera,
+  mixAngle,
+  mixCamera,
+  steadyCar,
+  toMapZoom,
+} from '../lib/mapCamera';
 import { destinationHtml } from '../lib/mapMarkers';
 import { BUILDINGS_3D, VectorMap } from '../lib/vectorMapStyle';
 
 /** GPS fixes come about once a second; the car glides from one to the next. */
-const GLIDE_MS = 1000;
+const USUAL_FIX_MS = 1000;
+const LONGEST_FIX_MS = 2500;
+/** A bit longer than the wait for the next fix, or the car would stop before each one. */
+const GLIDE_OVERLAP = 1.25;
+/** The first fix can be in another town; gliding there would load every map on the way. */
+const FAR_M = 2000;
 const VIEW_CHANGE_MS = 500;
 /** Head units are slow, and 30 pictures a second already look smooth. */
 const FRAME_MS = 32;
@@ -26,12 +40,6 @@ function routeMargins(width: number, height: number, compact: boolean) {
   // Next to an app window the panel takes the whole width
   if (width < 600) return { top: height * 0.45, bottom: 70, left: 28, right: 28 };
   return { top: 56, bottom: 80, left: width * 0.4, right: width * 0.2 };
-}
-
-interface Car {
-  lat: number;
-  lng: number;
-  headingDeg: number;
 }
 
 interface SyncVectorMapProps {
@@ -63,7 +71,9 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
   const carMarkerRef = useRef<Marker | null>(null);
   const [ready, setReady] = useState(false);
 
-  const target: Car = { lat, lng, headingDeg };
+  const targetRef = useRef<CarPlace>({ lat, lng, headingDeg });
+  targetRef.current = steadyCar(targetRef.current, { lat, lng, headingDeg }, isMoving);
+  const target = targetRef.current;
   const latestRef = useRef({ target, view, mapZoom, isMoving });
   latestRef.current = { target, view, mapZoom, isMoving };
   /** What is on the screen now, somewhere between two GPS fixes */
@@ -72,6 +82,7 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
   const frameRef = useRef(0);
   /** When the driver took over the map; null while it follows the car */
   const lookingSinceRef = useRef<number | null>(null);
+  const lastFixRef = useRef(0);
   const updateNavRef = useRef(updateNav);
   updateNavRef.current = updateNav;
 
@@ -106,7 +117,7 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
     drawCarArrow(svg, turn, pitch);
   };
 
-  const showCar = (car: Car) => {
+  const showCar = (car: CarPlace) => {
     carRef.current = car;
     carMarkerRef.current?.setLngLat([car.lng, car.lat]);
   };
@@ -175,7 +186,11 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
 
     const carElement = document.createElement('div');
     carElement.innerHTML = CAR_SVG;
-    carMarkerRef.current = new gl.Marker({ element: carElement })
+    carMarkerRef.current = new gl.Marker({
+      element: carElement,
+      // Rounding to whole pixels makes the arrow tremble when the middle of the map is half a pixel
+      subpixelPositioning: true,
+    })
       .setLngLat([carRef.current.lng, carRef.current.lat])
       .addTo(map);
     drawCar();
@@ -209,9 +224,16 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
   useEffect(() => {
     const since = lookingSinceRef.current;
     if (since !== null && isMoving && performance.now() - since > FOLLOW_AGAIN_MS) followAgain();
-    glide(GLIDE_MS);
+    const now = performance.now();
+    const sinceLast = now - lastFixRef.current;
+    lastFixRef.current = now;
+    // After standing still the last fix is old and says nothing about the next one
+    const wait = sinceLast > LONGEST_FIX_MS ? USUAL_FIX_MS : Math.max(USUAL_FIX_MS, sinceLast);
+    const { lat: fromLat, lng: fromLng } = carRef.current;
+    const isFar = haversineMeters(fromLat, fromLng, target.lat, target.lng) > FAR_M;
+    glide(isFar ? 1 : wait * GLIDE_OVERLAP);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lat, lng, headingDeg]);
+  }, [target]);
 
   useEffect(() => {
     // The driver's own zoom arrives here as well and must not move the map
@@ -244,7 +266,12 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
     if (!map || !destination) return;
     const element = document.createElement('div');
     element.innerHTML = destinationHtml(destination.name);
-    const marker = new gl.Marker({ element, anchor: 'bottom', offset: [0, 8] })
+    const marker = new gl.Marker({
+      element,
+      anchor: 'bottom',
+      offset: [0, 8],
+      subpixelPositioning: true,
+    })
       .setLngLat([destination.lng, destination.lat])
       .addTo(map);
     return () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carCamera, mixAngle, toCameraZoom, toMapZoom } from './mapCamera';
+import { carCamera, mixAngle, steadyCar, toCameraZoom, toMapZoom } from './mapCamera';
 
 const car = { lat: 50, lng: 19, headingDeg: 90 };
 
@@ -24,5 +24,23 @@ describe('zoom', () => {
     for (const view of ['2d-heading', '2d-north', '3d'] as const) {
       expect(toMapZoom(toCameraZoom(15, view), view)).toBe(15);
     }
+  });
+});
+
+describe('steadyCar', () => {
+  const fewMetersAway = { ...car, lat: car.lat + 0.00005, headingDeg: 95 };
+
+  it('ignores GPS drift of a standing car, but not a real move', () => {
+    expect(steadyCar(car, fewMetersAway, false)).toBe(car);
+    const moved = { ...car, lat: car.lat + 0.0005 };
+    expect(steadyCar(car, moved, false)).toEqual(moved);
+  });
+
+  it('follows a moving car and ignores only small changes of heading', () => {
+    expect(steadyCar(car, fewMetersAway, true)).toEqual(fewMetersAway);
+    const nudged = { ...fewMetersAway, headingDeg: 91 };
+    expect(steadyCar(car, nudged, true)).toEqual({ ...nudged, headingDeg: 90 });
+    const north = { ...car, headingDeg: 359.5 };
+    expect(steadyCar(north, { ...north, headingDeg: 0.5 }, true)).toBe(north);
   });
 });
