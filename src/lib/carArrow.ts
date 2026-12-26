@@ -1,4 +1,4 @@
-/** The car on the map: a solid arrow, seen from the same side as the map around it. */
+/** The car on the map: an arrow, flat or solid, seen from the same side as the map around it. */
 
 import type { LauncherSettings } from '../types/launcher';
 
@@ -9,51 +9,46 @@ export type CarArrowLook = LauncherSettings['carArrow'];
 interface Shape {
   /** Tip, left, notch, right */
   outline: Point[];
-  peak: Point;
-  thickness: number;
+  /** Without it the arrow is a flat sheet lying on the map */
+  solid?: { peak: Point; thickness: number; contrast: number };
   fill: string;
   edge: string;
   edgeWidth: number;
   /** Thin light line around a dark edge, for dark maps */
   halo?: string;
-  /** How strongly the light and dark sides differ */
-  contrast: number;
 }
+
+export const isCarArrow = (look: unknown): look is CarArrowLook =>
+  typeof look === 'string' && look in SHAPES;
 
 // x to the right, y ahead, z up
 const SHAPES: Record<CarArrowLook, Shape> = {
   flat: {
     outline: [[0, 19, 0], [-15.5, -14, 0], [0, -7, 0], [15.5, -14, 0]],
-    peak: [0, -4, 4],
-    thickness: 2,
     fill: '#1a73e8',
     edge: '#fff',
-    edgeWidth: 8,
-    contrast: 0.2,
+    edgeWidth: 4,
   },
-  ridge: {
+  sharp: {
     outline: [[0, 23, 0], [-14.5, -16, 0], [0, -6, 0], [14.5, -16, 0]],
-    peak: [0, -5, 13],
-    thickness: 3,
     fill: '#2b98ff',
     edge: '#0a1f44',
-    edgeWidth: 3.5,
+    edgeWidth: 2.5,
     halo: '#dce9fb',
-    contrast: 0.42,
   },
   classic: {
     outline: [[0, 19, 0], [-14, -15, 0], [0, -8, 0], [14, -15, 0]],
-    peak: [0, -7, 9],
-    thickness: 4,
+    solid: { peak: [0, -7, 9], thickness: 4, contrast: 0.5 },
     fill: 'var(--sync-accent,#105dab)',
     edge: '#fff',
     edgeWidth: 5,
-    contrast: 0.5,
   },
 };
 
 /** Walls first: the roof is above them and may cover them */
-function facesOf({ outline, peak, thickness }: Shape): Point[][] {
+function facesOf({ outline, solid }: Shape): Point[][] {
+  if (!solid) return [outline];
+  const { peak, thickness } = solid;
   const lifted = ([x, y, z]: Point): Point => [x, y, z + thickness];
   const next = (i: number) => outline[(i + 1) % outline.length];
   return [
@@ -143,21 +138,23 @@ export function drawCarArrow(
 }
 
 export function carArrowSvg(turnDeg: number, pitchDeg: number, look: CarArrowLook): string {
-  const { fill, edge, edgeWidth, halo, contrast } = SHAPES[look];
+  const { fill, edge, edgeWidth, halo, solid } = SHAPES[look];
   const { base, faces } = carArrow(turnDeg, pitchDeg, look);
   const all = faces.map((f) => `<polygon points="${f.points}"/>`).join('');
   const outlined = (colour: string, width: number) =>
     `<g fill="${colour}" stroke="${colour}" stroke-width="${width}" stroke-linejoin="round">${all}</g>`;
   return (
-    `<polygon points="${base}" transform="translate(0 5)" fill="#000" stroke="#000" stroke-width="${edgeWidth + 2}" stroke-linejoin="round" opacity="0.22"/>` +
-    (halo ? outlined(halo, edgeWidth + 2.5) : '') +
+    `<polygon points="${base}" transform="translate(0 ${solid ? 5 : 2.5})" fill="#000" stroke="#000" stroke-width="${edgeWidth + 2}" stroke-linejoin="round" opacity="0.22"/>` +
+    (halo ? outlined(halo, edgeWidth + 1.5) : '') +
     outlined(edge, edgeWidth) +
     `<g fill="${fill}">${all}</g>` +
-    faces
-      .map(
-        ({ points, shade }) =>
-          `<polygon points="${points}" fill="${shade > 0 ? '#fff' : '#000'}" fill-opacity="${(Math.abs(shade) * contrast).toFixed(2)}"/>`
-      )
-      .join('')
+    (solid
+      ? faces
+          .map(
+            ({ points, shade }) =>
+              `<polygon points="${points}" fill="${shade > 0 ? '#fff' : '#000'}" fill-opacity="${(Math.abs(shade) * solid.contrast).toFixed(2)}"/>`
+          )
+          .join('')
+      : '')
   );
 }

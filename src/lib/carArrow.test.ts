@@ -27,7 +27,7 @@ describe('carArrow', () => {
   });
 
   it('keeps every arrow inside its place on the map, also turned and tilted', () => {
-    for (const look of ['flat', 'ridge', 'classic'] as const) {
+    for (const look of ['flat', 'sharp', 'classic'] as const) {
       for (let turn = 0; turn < 360; turn += 15) {
         const { base, faces } = carArrow(turn, 58, look);
         for (const { left, right, top, bottom } of [base, ...faces.map((f) => f.points)].map(box)) {

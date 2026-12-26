@@ -428,7 +428,7 @@ export const SettingsScreen: React.FC = () => {
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
-                {(['flat', 'ridge', 'classic'] as const).map((look) => (
+                {(['flat', 'sharp', 'classic'] as const).map((look) => (
                   <button
                     key={look}
                     type="button"
