@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import {
   Briefcase,
   Check,
+  ChevronDown,
   ArrowLeftRight,
   Compass,
   CornerUpRight,
@@ -498,6 +499,9 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
   );
 };
 
+/** About 10 km/h */
+const DRIVING_MPH = 6;
+
 /** Lets Android finish closing a window before the same app opens again. */
 const REOPEN_DELAY_MS = 500;
 const REOPEN_RETRY_MS = 2000;
@@ -570,6 +574,10 @@ export const NavigationScreen: React.FC = () => {
     forgetVoiceMissing,
     setOtherNavigationOpen,
   } = useRouteGuide();
+  const hasArrived = nextTurn?.arrived ?? false;
+  useEffect(() => {
+    if (hasArrived) setCardOpen(true);
+  }, [hasArrived]);
   const navigationInWindow = (Object.values(NAV_PACKAGES) as string[]).includes(
     splitWindow.packageName ?? ''
   );
@@ -610,6 +618,20 @@ export const NavigationScreen: React.FC = () => {
   const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);
   const [query, setQuery] = useState<string>('');
   const [routeError, setRouteError] = useState<string | null>(null);
+
+  // Under way only the turn matters. The card stays folded at the lights, until tapped.
+  const isDriving = nav.speedMph >= DRIVING_MPH;
+  const [cardOpen, setCardOpen] = useState(!isDriving);
+  const isTyping = query.trim() !== '' || assignSlot !== null;
+  const isTypingRef = useRef(isTyping);
+  isTypingRef.current = isTyping;
+  const destinationId = nav.activeMapDestination?.id;
+  useEffect(() => setCardOpen(true), [destinationId]);
+  useEffect(() => {
+    if (!isDriving) return;
+    setCardOpen(false);
+    if (!isTypingRef.current) setSearchOpen(false);
+  }, [destinationId, isDriving]);
 
   const speed = formatSpeed(nav.speedMph);
   const overspeed =
@@ -728,53 +750,69 @@ export const NavigationScreen: React.FC = () => {
               }}
             >
               <div
-                className="sync-my20-header flex items-center gap-2.5 px-3.5 py-2.5 text-white"
+                className="sync-my20-header flex items-stretch text-white"
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
-                {nextTurn ? (
-                  <>
-                    <TurnIcon turn={nextTurn.turn} className="w-10 h-10 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xl font-bold leading-tight tabular-nums truncate">
-                        {nextTurn.arrived
-                          ? t.nav.arrived
-                          : shownTurnDistance(nextTurn.distanceM, lang, settings.units)}
-                      </div>
-                      <div className="text-sm font-semibold leading-snug truncate">
-                        {nextTurn.arrived ? nav.activeMapDestination.name : shownTurn(nextTurn.turn, lang)}
-                      </div>
-                      {!nextTurn.arrived && nextTurn.turn.place && (
-                        <div className="text-xs font-medium opacity-90 truncate">
-                          {nextTurn.turn.place}
-                        </div>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <CornerUpRight className="w-6 h-6 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-medium opacity-90 truncate">
-                        {nav.activeMapDestination.address || t.nav.activeRouteFallback}
-                      </div>
-                      <div className="text-sm sm:text-base font-bold truncate">
-                        {nav.activeMapDestination.name}
-                      </div>
-                    </div>
-                  </>
-                )}
                 <button
                   type="button"
-                  onClick={() => setSearchOpen((s) => !s)}
-                  aria-label={t.nav.searchDestination}
-                  className="sync-press flex items-center justify-center w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 shrink-0"
+                  onClick={() => setCardOpen((open) => !open)}
+                  aria-expanded={cardOpen}
+                  aria-label={cardOpen ? t.nav.foldRoute : t.nav.unfoldRoute}
+                  className="flex-1 min-w-0 flex items-center gap-2.5 pl-3.5 pr-2.5 py-2.5 text-left"
                 >
-                  <Search className="w-4 h-4" />
+                  {nextTurn ? (
+                    <>
+                      <TurnIcon turn={nextTurn.turn} className="w-10 h-10 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xl font-bold leading-tight tabular-nums truncate">
+                          {nextTurn.arrived
+                            ? t.nav.arrived
+                            : shownTurnDistance(nextTurn.distanceM, lang, settings.units)}
+                        </div>
+                        <div className="text-sm font-semibold leading-snug truncate">
+                          {nextTurn.arrived ? nav.activeMapDestination.name : shownTurn(nextTurn.turn, lang)}
+                        </div>
+                        {!nextTurn.arrived && nextTurn.turn.place && (
+                          <div className="text-xs font-medium opacity-90 truncate">
+                            {nextTurn.turn.place}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <CornerUpRight className="w-6 h-6 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-medium opacity-90 truncate">
+                          {nav.activeMapDestination.address || t.nav.activeRouteFallback}
+                        </div>
+                        <div className="text-sm sm:text-base font-bold truncate">
+                          {nav.activeMapDestination.name}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                  {!hasArrived && (
+                    <ChevronDown
+                      className={`w-6 h-6 shrink-0 transition-transform ${cardOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
+                {cardOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen((s) => !s)}
+                    aria-label={t.nav.searchDestination}
+                    className="sync-press self-center mr-3 flex items-center justify-center w-9 h-11 rounded-lg bg-white/15 hover:bg-white/25 shrink-0"
+                  >
+                    <Search className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <div className={`px-3.5 narrow:px-2.5 py-2 flex flex-col gap-2 ${searchOpen ? 'low:hidden' : ''}`}>
-                {nextTurn && !nextTurn.arrived && (
+                {cardOpen && nextTurn && !nextTurn.arrived && (
                   <div className="low:hidden text-sm font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
                     {nav.activeMapDestination.name}
                   </div>
@@ -799,21 +837,23 @@ export const NavigationScreen: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRouteError(null);
-                      cancelRoute();
-                    }}
-                    className="sync-press px-2.5 min-h-[34px] rounded-lg text-xs font-semibold text-white shrink-0"
-                    style={{ backgroundColor: 'var(--sync-danger)' }}
-                  >
-                    {t.nav.end}
-                  </button>
+                  {cardOpen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRouteError(null);
+                        cancelRoute();
+                      }}
+                      className="sync-press px-2.5 min-h-[34px] rounded-lg text-xs font-semibold text-white shrink-0"
+                      style={{ backgroundColor: 'var(--sync-danger)' }}
+                    >
+                      {t.nav.end}
+                    </button>
+                  )}
                 </div>
 
                 {/* Save active destination as Home / Work */}
-                {voiceNotice || <div className={`flex items-center gap-1.5 ${split ? 'short:hidden' : ''}`}>
+                {cardOpen && (voiceNotice || <div className={`flex items-center gap-1.5 ${split ? 'short:hidden' : ''}`}>
                   <button
                     type="button"
                     onClick={() =>
@@ -834,7 +874,7 @@ export const NavigationScreen: React.FC = () => {
                       <Home className="w-3.5 h-3.5 shrink-0" />
                     )}
                     <span className="truncate">
-                      {isSavedAsHome ? t.nav.savedAsHome : t.nav.saveAsHome}
+                      {isSavedAsHome ? t.nav.savedAsHome : t.nav.setHome}
                     </span>
                   </button>
                   <button
@@ -857,10 +897,10 @@ export const NavigationScreen: React.FC = () => {
                       <Briefcase className="w-3.5 h-3.5 shrink-0" />
                     )}
                     <span className="truncate">
-                      {isSavedAsWork ? t.nav.savedAsWork : t.nav.saveAsWork}
+                      {isSavedAsWork ? t.nav.savedAsWork : t.nav.setWork}
                     </span>
                   </button>
-                </div>}
+                </div>)}
               </div>
             </div>
           ) : (

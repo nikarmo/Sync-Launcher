@@ -324,6 +324,8 @@ export interface TranslationBundle {
     searchUnavailable: string;
     typeDestinationHint: string;
     recentPlaces: string;
+    foldRoute: string;
+    unfoldRoute: string;
     activeRouteFallback: string;
     calculatingRoute: string;
     voiceOn: string;
@@ -962,6 +964,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       searchUnavailable: 'Wyszukiwanie jest chwilowo niedostępne.',
       typeDestinationHint: 'Wpisz cel podróży, aby wyznaczyć trasę tutaj lub przekazać ją do Waze / Google Maps.',
       recentPlaces: 'Ostatnie cele',
+      foldRoute: 'Zwiń szczegóły trasy',
+      unfoldRoute: 'Pokaż szczegóły trasy',
       activeRouteFallback: 'Aktywna trasa Google Maps',
       calculatingRoute: 'Wyznaczanie trasy...',
       voiceOn: 'Włącz głos nawigacji',
@@ -1628,6 +1632,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       searchUnavailable: 'Search unavailable right now.',
       typeDestinationHint: 'Type a destination to route inside Google Maps or hand off to Waze / Google Maps app.',
       recentPlaces: 'Recent destinations',
+      foldRoute: 'Hide route details',
+      unfoldRoute: 'Show route details',
       activeRouteFallback: 'Active Google Maps Route',
       calculatingRoute: 'Calculating driving route...',
       voiceOn: 'Turn navigation voice on',
