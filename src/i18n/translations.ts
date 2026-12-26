@@ -352,6 +352,7 @@ export interface TranslationBundle {
     noAppsInCategory: string;
     weatherTool: string;
     fuelTool: string;
+    qrTool: string;
     addFromList: string;
     pinned: string;
     addInstalledTitle: string;
@@ -970,6 +971,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       noAppsInCategory: 'Brak aplikacji w tej kategorii',
       weatherTool: 'Radar pogodowy',
       fuelTool: 'Kalkulator paliwa',
+      qrTool: 'Kod QR',
       addFromList: 'Dodaj z listy aplikacji',
       pinned: 'Przypięta',
       addInstalledTitle: 'Dodaj zainstalowane aplikacje',
@@ -1606,6 +1608,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       noAppsInCategory: 'No apps in this category yet',
       weatherTool: 'Weather radar',
       fuelTool: 'Fuel calculator',
+      qrTool: 'QR code',
       addFromList: 'Add from App List',
       pinned: 'Pinned',
       addInstalledTitle: 'Add Installed Head-Unit Apps',

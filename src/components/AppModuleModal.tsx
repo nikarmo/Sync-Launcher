@@ -31,6 +31,7 @@ import {
 } from '../services/openMeteo';
 import { WeatherGlyph } from './WeatherGlyph';
 import { RainTempChart } from './RainTempChart';
+import { ShareQrCode } from './ShareQrCode';
 
 const EQ_FREQS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
 
@@ -124,6 +125,7 @@ export const AppModuleModal: React.FC = () => {
   }, [activeAppModal, cityQuery, lang]);
 
   if (!activeAppModal) return null;
+  if (activeAppModal === 'phone-qr') return <ShareQrCode onClose={() => setActiveAppModal(null)} />;
 
   const isMetric = settings.units === 'metric';
   const distVal = parseFloat(tripDist) || 0;

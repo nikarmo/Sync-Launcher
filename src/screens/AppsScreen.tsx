@@ -10,6 +10,7 @@ import {
   Navigation,
   Pin,
   Plus,
+  QrCode,
   Radio,
   RefreshCw,
   Search,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { AndroidAppItem } from '../types/launcher';
+import { PHONE_QR_APP } from '../data/defaults';
 import {
   CatalogAppEntry,
   classifyNativeAndroidApp,
@@ -50,6 +52,8 @@ function renderAppIcon(key: string, sizeClass = 'w-7 h-7') {
       return <Bluetooth className={sizeClass} />;
     case 'calculator':
       return <Calculator className={sizeClass} />;
+    case 'qr':
+      return <QrCode className={sizeClass} />;
     case 'settings':
       return <Settings className={sizeClass} />;
     default:
@@ -106,7 +110,9 @@ export const AppsScreen: React.FC = () => {
   const availableAppList = useMemo<CatalogAppEntry[]>(() => {
     if (isAndroidApk && installedNativeApps.length > 0) {
       const seen = new Set<string>();
-      const list: CatalogAppEntry[] = [];
+      // The launcher's own tile, so it can be put back after removing
+      const { id: _id, pinnedToHome: _pinned, ...qrTile } = PHONE_QR_APP;
+      const list: CatalogAppEntry[] = [{ ...qrTile, name: t.apps.qrTool }];
       for (const nativeApp of installedNativeApps) {
         const key = nativeApp.packageName.toLowerCase();
         if (seen.has(key)) continue;
@@ -116,7 +122,7 @@ export const AppsScreen: React.FC = () => {
       return list;
     }
     return POPULAR_ANDROID_APPS;
-  }, [isAndroidApk, installedNativeApps]);
+  }, [isAndroidApk, installedNativeApps, t]);
 
   const filteredPickerApps = useMemo(() => {
     const q = pickerSearch.trim().toLowerCase();

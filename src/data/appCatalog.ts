@@ -445,6 +445,7 @@ export function realAppTiles(
     if (
       tile.module === 'weather' ||
       tile.module === 'calculator' ||
+      tile.module === 'phone-qr' ||
       (tile.module === 'equalizer' && hasDspApp)
     ) {
       result.push(tile);
