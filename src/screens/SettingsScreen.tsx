@@ -445,7 +445,7 @@ export const SettingsScreen: React.FC = () => {
                     }}
                   >
                     <svg
-                      viewBox="-32 -30 64 60"
+                      viewBox="-27 -26 54 50"
                       className="w-12 h-11"
                       aria-hidden="true"
                       dangerouslySetInnerHTML={{ __html: carArrowSvg(0, 45, look) }}
