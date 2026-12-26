@@ -124,13 +124,12 @@ export interface TranslationBundle {
     enableNotifBanner: string;
     playlistQueue: string;
     openAppQueue: string;
-    openSpotify: string;
-    openYoutube: string;
+    openSource: string;
     nowPlayingSource: string;
     waitingForAnyApp: string;
-    waitingForYoutube: string;
     queueUnavailable: string;
     recentTracks: string;
+    /** {app} is the name of the source */
     waitingForApp: string;
     chooseMusic: string;
     showWhatPlays: string;
@@ -742,14 +741,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       enableNotifBanner: 'Włącz dostęp do powiadomień, aby wyświetlać Spotify / YouTube Music na żywo.',
       playlistQueue: 'Kolejka odtwarzania',
       openAppQueue: 'Otwórz w aplikacji',
-      openSpotify: 'Otwórz Spotify',
-      openYoutube: 'Otwórz YouTube',
+      openSource: 'Otwórz',
       nowPlayingSource: 'Teraz gra',
       waitingForAnyApp: 'Włącz muzykę lub film w dowolnej aplikacji, a pojawi się tutaj.',
-      waitingForYoutube: 'Włącz film w YouTube, aby zobaczyć odtwarzacz.',
       queueUnavailable: 'Ta aplikacja nie udostępnia kolejki przez Android MediaSession.',
-      recentTracks: 'Ostatnio grane w tej sesji',
-      waitingForApp: 'Uruchom muzykę w Spotify, aby zobaczyć odtwarzacz.',
+      recentTracks: 'Ostatnio grane',
+      waitingForApp: 'Włącz coś w {app}, aby zobaczyć odtwarzacz.',
       chooseMusic: 'Wybierz muzykę',
       showWhatPlays: 'Pokazuj, co gra w Spotify',
       enterFrequency: 'Zatwierdź częstotliwość',
@@ -1386,14 +1383,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       enableNotifBanner: 'Enable Notification Access to display live Spotify / YouTube Music Now Playing.',
       playlistQueue: 'Playlist Queue',
       openAppQueue: 'Open in app',
-      openSpotify: 'Open Spotify',
-      openYoutube: 'Open YouTube',
+      openSource: 'Open',
       nowPlayingSource: 'Now playing',
       waitingForAnyApp: 'Play music or a video in any app and it will show up here.',
-      waitingForYoutube: 'Play a video in YouTube to see the player.',
       queueUnavailable: 'This app does not expose its Up Next queue via Android MediaSession.',
-      recentTracks: 'Recently played this session',
-      waitingForApp: 'Start playback in Spotify to see the player.',
+      recentTracks: 'Recently played',
+      waitingForApp: 'Play something in {app} to see the player.',
       chooseMusic: 'Choose music',
       showWhatPlays: 'Show what Spotify plays',
       enterFrequency: 'Enter Frequency',

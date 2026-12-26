@@ -11,8 +11,6 @@ interface Shape {
   outline: Point[];
   /** Without it the arrow is a flat sheet lying on the map */
   solid?: { peak: Point; thickness: number; contrast: number };
-  /** How much longer it gets when the map is tilted, 0.4 when not given */
-  stretch?: number;
   fill: string;
   edge: string;
   edgeWidth: number;
@@ -26,14 +24,13 @@ export const isCarArrow = (look: unknown): look is CarArrowLook =>
 // x to the right, y ahead, z up
 const SHAPES: Record<CarArrowLook, Shape> = {
   flat: {
-    outline: [[0, 23, 0], [-14.5, -16, 0], [0, -9, 0], [14.5, -16, 0]],
-    stretch: 0.64,
+    outline: [[0, 19, 0], [-14, -15, 0], [0, -8.5, 0], [14, -15, 0]],
     fill: '#1a73e8',
     edge: '#fff',
-    edgeWidth: 2,
+    edgeWidth: 1.6,
   },
   sharp: {
-    outline: [[0, 23, 0], [-14.5, -16, 0], [0, -6, 0], [14.5, -16, 0]],
+    outline: [[0, 19, 0], [-14, -15, 0], [0, -6, 0], [14, -15, 0]],
     fill: '#2b98ff',
     edge: '#0a1f44',
     edgeWidth: 1.4,
@@ -64,6 +61,8 @@ const LIGHT: Point = [-0.6, 0.1, 0.79];
 const VIEW_DISTANCE = 110;
 /** Of all arrows, so they do not cover too much of the road */
 const SIZE = 0.67;
+/** Flat arrows have no walls to add height, so they need more to look as big as the solid one */
+const FLAT_STRETCH = 0.66;
 
 export interface ArrowFace {
   points: string;
@@ -86,15 +85,15 @@ export function carArrow(
   const shape = SHAPES[look];
   const turn = (turnDeg * Math.PI) / 180;
   const pitch = (pitchDeg * Math.PI) / 180;
-  // Tilting makes the arrow lower, so it grows, mostly in length, to stay easy to see
+  // Tilting makes the arrow lower on the screen, so it grows, mostly upwards, to stay easy to see
   const size = SIZE * (1 + 0.35 * Math.sin(pitch));
-  const stretch = 1 + (shape.stretch ?? 0.4) * Math.sin(pitch);
+  const stretch = 1 + (shape.solid ? 0.4 : FLAT_STRETCH) * Math.sin(pitch);
 
   const turned = ([x, y, z]: Point): Point => {
-    const ahead = y * stretch;
     return [
-      x * Math.cos(turn) + ahead * Math.sin(turn),
-      ahead * Math.cos(turn) - x * Math.sin(turn),
+      x * Math.cos(turn) + y * Math.sin(turn),
+      // On the screen, not along the arrow, or one pointing sideways would be long and thin
+      (y * Math.cos(turn) - x * Math.sin(turn)) * stretch,
       z,
     ];
   };

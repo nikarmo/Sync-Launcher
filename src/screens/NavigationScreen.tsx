@@ -629,7 +629,7 @@ export const NavigationScreen: React.FC = () => {
         )}
 
         {/* Top-Left Destination Search / Active Route Card */}
-        <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(260px,36vw,360px)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10">
+        <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(17rem,36vw,22.5rem)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10">
           {nav.activeMapDestination ? (
             <div
               className="rounded-xl overflow-hidden shadow-lg border"
@@ -1002,15 +1002,16 @@ export const NavigationScreen: React.FC = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-2 pointer-events-auto min-w-0">
+          {/* The trip gives way to the speed when a large interface scale leaves little room */}
+          <div className="@container flex-1 min-w-0 flex items-center justify-end gap-2">
             <div
-              className="flex items-stretch h-11 rounded-xl border shadow-md overflow-hidden divide-x divide-[var(--sync-border)] shrink-0"
+              className="pointer-events-auto flex items-stretch h-11 rounded-xl border shadow-md overflow-hidden divide-x divide-[var(--sync-border)] shrink-0"
               style={{
                 ...mapPanelStyle,
                 borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
               }}
             >
-              <div className={`${split ? 'hidden' : 'hidden sm:flex'} items-center px-3`}>
+              <div className={`${split ? 'hidden' : 'hidden @min-[21rem]:flex'} items-center px-3`}>
                 <div className="flex items-center gap-3 text-sm leading-tight">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
@@ -1029,8 +1030,8 @@ export const NavigationScreen: React.FC = () => {
                     {tripTimeLabel}
                   </div>
                 </div>
-                <div className="h-6 w-px hidden md:block" style={{ backgroundColor: 'var(--sync-border)' }} />
-                <div className="hidden md:block">
+                <div className="h-6 w-px hidden @min-[26rem]:block" style={{ backgroundColor: 'var(--sync-border)' }} />
+                <div className="hidden @min-[26rem]:block">
                   <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                     {t.nav.tripAvg}
                   </div>
@@ -1045,7 +1046,7 @@ export const NavigationScreen: React.FC = () => {
                 onClick={resetTrip}
                 title={t.nav.resetTrip}
                 aria-label={t.nav.resetTrip}
-                className={`sync-press items-center justify-center w-11 ${split ? 'hidden' : 'hidden sm:flex'}`}
+                className={`sync-press items-center justify-center w-11 ${split ? 'hidden' : 'hidden @min-[21rem]:flex'}`}
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
                 <RotateCcw className="w-4 h-4" />
