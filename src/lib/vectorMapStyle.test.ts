@@ -1,6 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
-import { adaptStyle } from './vectorMapStyle';
+import { adaptStyle, paintChanges } from './vectorMapStyle';
 
 const style = {
   version: 8,
@@ -28,5 +28,17 @@ describe('adaptStyle', () => {
   });
   it("prefers names in the launcher's language", () => {
     expect(city.layout).toEqual({ 'text-field': ['coalesce', ['get', 'name:pl'], ['get', 'name']] });
+  });
+});
+
+describe('paintChanges', () => {
+  const light = adaptStyle(style, 'light', 'pl');
+  const navy = adaptStyle(style, 'navy', 'pl');
+
+  it('lists only what differs between two looks', () => {
+    const changes = paintChanges(light, navy);
+    expect(changes).toContainEqual({ layer: 'highway_minor', name: 'line-color', value: '#2c4365' });
+    expect(changes.some(({ name }) => name === 'line-width')).toBe(false);
+    expect(paintChanges(navy, navy)).toEqual([]);
   });
 });

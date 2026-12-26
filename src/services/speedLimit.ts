@@ -190,7 +190,7 @@ export interface CarPosition extends LatLng {
 }
 
 /** Smallest angle between two directions, 0..180. */
-function angleBetween(a: number, b: number): number {
+export function angleBetween(a: number, b: number): number {
   const diff = Math.abs(a - b) % 360;
   return diff > 180 ? 360 - diff : diff;
 }

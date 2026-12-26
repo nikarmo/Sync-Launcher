@@ -360,6 +360,33 @@ export const SettingsScreen: React.FC = () => {
               </div>
             </div>
 
+            {settings.themeMode === 'auto' && (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.tunnelDim}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.tunnelDimDesc}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ tunnelDim: !settings.tunnelDim })}
+                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                  style={{
+                    backgroundColor: settings.tunnelDim
+                      ? 'var(--sync-accent)'
+                      : 'var(--sync-surface-subtle)',
+                    borderColor: settings.tunnelDim ? 'var(--sync-accent)' : 'var(--sync-border)',
+                    color: settings.tunnelDim ? '#ffffff' : 'var(--sync-ink)',
+                  }}
+                >
+                  {settings.tunnelDim ? t.common.on : t.common.off}
+                </button>
+              </div>
+            )}
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>

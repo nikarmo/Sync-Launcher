@@ -106,6 +106,7 @@ export const TopStatusBar: React.FC = () => {
     activeTab,
     setActiveTab,
     isDark,
+    toggleTheme,
     lang,
     t,
     settings,
@@ -137,10 +138,6 @@ export const TopStatusBar: React.FC = () => {
     minute: '2-digit',
     hour12: !settings.clock24h,
   });
-
-  const handleThemeQuickToggle = () => {
-    updateSettings({ themeMode: isDark ? 'day' : 'night' });
-  };
 
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const isPureBlackMy20 = settings.skin === 'sync34-my20-black';
@@ -410,7 +407,7 @@ export const TopStatusBar: React.FC = () => {
 
         <button
           type="button"
-          onClick={handleThemeQuickToggle}
+          onClick={toggleTheme}
           aria-label={isDark ? 'Switch to Day mode' : 'Switch to Night mode'}
           className="sync-press flex items-center justify-center min-w-[2.5rem] min-h-[2.5rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
           style={{ color: 'var(--sync-ink-muted)' }}

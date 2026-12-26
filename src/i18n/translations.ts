@@ -392,6 +392,8 @@ export interface TranslationBundle {
     speedCompLevels: Record<'off' | 'low' | 'medium' | 'high', string>;
     displayMode: string;
     displayModeDesc: string;
+    tunnelDim: string;
+    tunnelDimDesc: string;
     dayMap: string;
     dayMaps: Record<'classic' | 'light', string>;
     nightMap: string;
@@ -1023,7 +1025,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         high: 'Wysoki',
       },
       displayMode: 'Tryb wyświetlania',
-      displayModeDesc: 'Wybierz tryb dzienny, nocny (OLED) lub automatyczny',
+      displayModeDesc: 'Auto włącza tryb nocny o zachodzie słońca, a dzienny o wschodzie',
+      tunnelDim: 'Ściemniaj w tunelach',
+      tunnelDimDesc: 'W trybie Auto, według mapy – bez czujnika światła',
       dayMap: 'Dzienna mapa',
       dayMaps: { classic: 'Kolorowa', light: 'Jasna' },
       nightMap: 'Nocna mapa',
@@ -1665,7 +1669,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         high: 'High',
       },
       displayMode: 'Display Mode',
-      displayModeDesc: 'Choose Ford Sync Day, Night, or Auto headlight schedule',
+      displayModeDesc: 'Auto turns night colours on at sunset and off at sunrise',
+      tunnelDim: 'Dim in tunnels',
+      tunnelDimDesc: 'In Auto mode, based on the map – no light sensor needed',
       dayMap: 'Day map',
       dayMaps: { classic: 'Colourful', light: 'Light' },
       nightMap: 'Night map',

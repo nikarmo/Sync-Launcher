@@ -251,7 +251,8 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
     };
   }, [look, lang, wanted, retry]);
 
-  const loaded = vector?.for === wanted ? vector : null;
+  // Until the new colours are there the same map stays in the old ones
+  const loaded = vector?.for === wanted || vector?.map?.lang === lang ? vector : null;
   const shared = { position, shown, compact, recenterKey };
 
   return (
@@ -262,7 +263,7 @@ export const SyncOsmMap: React.FC<SyncOsmMapProps> = ({
     >
       {wanted && loaded?.map && (
         <>
-          <SyncVectorMap key={wanted} map={loaded.map} {...shared} />
+          <SyncVectorMap key={lang} map={loaded.map} {...shared} />
           <div
             className={`leaflet-control-attribution absolute bottom-0 z-[1] ${compact ? 'left-0' : 'right-0'}`}
           >
