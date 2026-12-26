@@ -7,6 +7,7 @@ import {
   Briefcase,
   Check,
   Clock,
+  Disc3,
   ExternalLink,
   Globe,
   Home,
@@ -21,6 +22,7 @@ import {
   Sliders,
   Sun,
   Usb,
+  Youtube,
   Volume2,
   Wifi,
 } from 'lucide-react';
@@ -1792,7 +1794,9 @@ export const SettingsScreen: React.FC = () => {
                 fm: { label: 'FM', Icon: Radio },
                 am: { label: 'AM', Icon: Radio },
                 netradio: { label: t.audio.netRadioSource, Icon: Globe },
+                media: { label: t.audio.nowPlayingSource, Icon: Disc3 },
                 spotify: { label: 'Spotify', Icon: Music2 },
+                youtube: { label: 'YouTube', Icon: Youtube },
                 bluetooth: { label: 'Bluetooth', Icon: Bluetooth },
                 usb: { label: 'USB', Icon: Usb },
               };

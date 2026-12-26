@@ -99,6 +99,7 @@ import {
   requestNativePhonePermissions,
   seekNativeMediaTo,
   sendNativeMediaAction,
+  setNativeMediaPackages,
   setNativeAndroidBrightness,
   setNativeAndroidVolume,
   setNativeAndroidVolumeUiMode,
@@ -111,7 +112,7 @@ import {
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
 import { isCarArrow } from '../lib/carArrow';
-import { CatalogAppEntry, findFmRadioApp, realAppTiles } from '../data/appCatalog';
+import { CatalogAppEntry, findFmRadioApp, findYoutubePackages, realAppTiles } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
 import {
   CarPosition,
@@ -375,8 +376,15 @@ function applyRootTheme(isDark: boolean, skin: string, lang: AppLanguage, uiScal
 }
 
 /** The launcher has no access to the FM/AM tuner, so in the car another app plays those. */
-const playableSources = (isAndroidApk: boolean): AudioSource[] =>
-  isAndroidApk ? AUDIO_SOURCE_ORDER.filter((src) => src !== 'fm' && src !== 'am') : AUDIO_SOURCE_ORDER;
+const playableSources = (isAndroidApk: boolean, hasYoutube = true): AudioSource[] =>
+  isAndroidApk
+    ? AUDIO_SOURCE_ORDER.filter(
+        (src) => src !== 'fm' && src !== 'am' && (src !== 'youtube' || hasYoutube)
+      )
+    : AUDIO_SOURCE_ORDER;
+
+const SPOTIFY_PACKAGES = ['com.spotify.music', 'com.spotify.lite'];
+const ANY_APP: string[] = [];
 
 export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persisted = useMemo(() => loadPersisted(), []);
@@ -455,7 +463,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...(persisted.settings?.enabledAudioSources ?? {}),
         };
         if (!playableSources(isAndroidApk).some((src) => merged[src])) {
-          merged.spotify = true;
+          merged.media = true;
         }
         return merged;
       })(),
@@ -532,9 +540,17 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     isAndroidApk ? readInstalledApps() : []
   );
   const fmRadioApp = useMemo(() => findFmRadioApp(installedNativeApps), [installedNativeApps]);
+  const youtubePackages = useMemo(
+    () => findYoutubePackages(installedNativeApps),
+    [installedNativeApps]
+  );
+  const playableAudioSources = useMemo(
+    () => playableSources(isAndroidApk, youtubePackages.length > 0),
+    [isAndroidApk, youtubePackages]
+  );
   const availableAudioSources = useMemo(
-    () => (fmRadioApp ? ['fm' as AudioSource, ...playableSources(true)] : playableSources(isAndroidApk)),
-    [fmRadioApp, isAndroidApk]
+    () => (fmRadioApp ? ['fm' as AudioSource, ...playableAudioSources] : playableAudioSources),
+    [fmRadioApp, playableAudioSources]
   );
   const [nativeAppIcons, setNativeAppIcons] = useState<Record<string, string>>(() => {
     // The Home tiles need theirs in the very first picture; the rest follows in the background
@@ -570,15 +586,27 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [audioSource, setAudioSource] = useState<AudioSource>(() => {
     if (nativeRadioAtStart) return 'netradio';
-    const saved = persisted.lastAudioSource;
-    const playable = playableSources(isAndroidApk);
+    // Spotify used to show whichever app played, which is a source of its own now
+    const isOldSpotify =
+      persisted.lastAudioSource === 'spotify' &&
+      persisted.settings?.enabledAudioSources?.media === undefined;
+    const saved = isOldSpotify ? 'media' : persisted.lastAudioSource;
+    const playable = playableAudioSources;
     if (saved && playable.includes(saved) && settings.enabledAudioSources[saved] !== false) {
       return saved;
     }
-    return settings.enabledAudioSources.spotify
-      ? 'spotify'
-      : playable.find((src) => settings.enabledAudioSources[src]) ?? 'spotify';
+    return settings.enabledAudioSources.media
+      ? 'media'
+      : playable.find((src) => settings.enabledAudioSources[src]) ?? 'media';
   });
+  /** Apps the chosen source may show and control; empty for whichever plays now */
+  const sourcePackages =
+    audioSource === 'spotify'
+      ? SPOTIFY_PACKAGES
+      : audioSource === 'youtube'
+        ? youtubePackages
+        : ANY_APP;
+  const sourceAppPackage = sourcePackages[0] ?? '';
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
   const [trackElapsedSec, setTrackElapsedSec] = useState<number>(74);
@@ -662,9 +690,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [nativeCellularStatus, setNativeCellularStatus] = useState<NativeCellularStatus | null>(
     () => (isAndroidApk ? getNativeCellularStatus() : null)
   );
-  const [nativeMedia, setNativeMedia] = useState<NativeMediaSession | null>(() =>
-    isAndroidApk ? getNativeMediaSession() : null
-  );
+  const [nativeMedia, setNativeMedia] = useState<NativeMediaSession | null>(() => {
+    if (!isAndroidApk) return null;
+    setNativeMediaPackages(sourcePackages);
+    return getNativeMediaSession();
+  });
   const [nativeMediaPositionSec, setNativeMediaPositionSec] = useState<number>(0);
   const [nativeMediaHistory, setNativeMediaHistory] = useState<NativeMediaHistoryEntry[]>([]);
   const [systemBrightness, setSystemBrightness] = useState<NativeBrightnessStatus | null>(null);
@@ -1285,6 +1315,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [isAndroidApk]);
 
+  // Before the picture, so that the new source never shows the track of the previous one
+  useLayoutEffect(() => {
+    if (!isAndroidApk) return;
+    setNativeMediaPackages(sourcePackages);
+    refreshNativeMediaNow();
+  }, [isAndroidApk, refreshNativeMediaNow, sourcePackages]);
+
   const syncNativePhoneData = useCallback(() => {
     if (!isAndroidApk) return;
     const perms = getNativePhonePermissions();
@@ -1857,12 +1894,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Auto-switch away if the currently active audio source gets disabled in Settings
   useEffect(() => {
     if (!settings.enabledAudioSources[audioSource]) {
-      const fallback = playableSources(isAndroidApk).find((src) => settings.enabledAudioSources[src]);
+      const fallback = playableAudioSources.find((src) => settings.enabledAudioSources[src]);
       if (fallback) {
         setAudioSource(fallback);
       }
     }
-  }, [audioSource, isAndroidApk, settings.enabledAudioSources]);
+  }, [audioSource, playableAudioSources, settings.enabledAudioSources]);
 
   // Auto-switch away if the currently active dock tab gets hidden in Settings
   useEffect(() => {
@@ -1906,6 +1943,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const useLiveNativeMedia =
     isAndroidApk &&
     Boolean(nativeMedia?.active) &&
+    (sourcePackages.length === 0 || sourcePackages.includes(nativeMedia?.packageName ?? '')) &&
     audioSource !== 'fm' &&
     audioSource !== 'am' &&
     audioSource !== 'netradio';
@@ -2409,7 +2447,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return;
     }
     if (isAndroidApk && audioSource !== 'fm' && audioSource !== 'am') {
-      sendNativeMediaAction('toggle');
+      // Nothing to control yet, so the driver gets the app itself
+      if (!sendNativeMediaAction('toggle') && sourceAppPackage) {
+        launchNativeAndroidPackage(sourceAppPackage);
+      }
       window.setTimeout(refreshNativeMediaNow, 260);
     } else {
       setIsPlaying((p) => !p);
@@ -2422,6 +2463,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     isAndroidApk,
     playClickTone,
     refreshNativeMediaNow,
+    sourceAppPackage,
   ]);
 
   // Listen for Android hardware steering wheel media keys (KEYCODE_MEDIA_NEXT / PREVIOUS / PLAY_PAUSE)
@@ -3010,7 +3052,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setSettings((prev) => {
         const current = prev.enabledAudioSources;
         const currentlyOn = current[src] !== false;
-        const playable = playableSources(isAndroidApk);
+        const playable = playableAudioSources;
         // Keep at least one audio source enabled
         if (currentlyOn && !playable.some((id) => id !== src && current[id] !== false)) {
           return prev;
@@ -3024,7 +3066,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         };
       });
     },
-    [isAndroidApk, playClickTone]
+    [playClickTone, playableAudioSources]
   );
 
   const toggleDockTabVisible = useCallback(
@@ -3186,13 +3228,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const openActiveMediaApp = useCallback(() => {
     playClickTone();
-    const pkg =
-      nativeMedia?.packageName ||
-      (audioSource === 'spotify' ? 'com.spotify.music' : '');
+    const pkg = nativeMedia?.packageName || sourceAppPackage;
     if (pkg && isAndroidApk) {
       launchNativeAndroidPackage(pkg);
     }
-  }, [audioSource, isAndroidApk, nativeMedia?.packageName, playClickTone]);
+  }, [isAndroidApk, nativeMedia?.packageName, playClickTone, sourceAppPackage]);
 
   const currentValue: LauncherContextValue = {
     activeTab,
@@ -3273,7 +3313,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     wifiStatus,
     cellularStatus,
     nativeMedia,
-    nativeMediaHistory,
+    nativeMediaHistory:
+      sourcePackages.length > 0
+        ? nativeMediaHistory.filter((item) => sourcePackages.includes(item.packageName))
+        : nativeMediaHistory,
     skipNativeQueueItem,
     openActiveMediaApp,
     openAndroidMediaAccessSettings,

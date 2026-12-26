@@ -195,11 +195,15 @@ export const HomeScreen: React.FC = () => {
           ? t.audio.netRadioSource
           : nativeMedia?.active && nativeMedia.appName
             ? `${nativeMedia.appName} · ${t.home.liveSuffix}`
-            : audioSource === 'spotify'
-              ? 'Spotify'
-              : audioSource === 'bluetooth'
-                ? t.home.btAudio
-                : t.home.usbMedia;
+            : audioSource === 'media'
+              ? t.audio.nowPlayingSource
+              : audioSource === 'spotify'
+                ? 'Spotify'
+                : audioSource === 'youtube'
+                  ? 'YouTube'
+                  : audioSource === 'bluetooth'
+                    ? t.home.btAudio
+                    : t.home.usbMedia;
 
   // Floating app windows over the map tile (only where Android itself supports them)
   const leftTileRef = useRef<HTMLElement>(null);

@@ -125,6 +125,10 @@ export interface TranslationBundle {
     playlistQueue: string;
     openAppQueue: string;
     openSpotify: string;
+    openYoutube: string;
+    nowPlayingSource: string;
+    waitingForAnyApp: string;
+    waitingForYoutube: string;
     queueUnavailable: string;
     recentTracks: string;
     waitingForApp: string;
@@ -729,7 +733,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       right: 'Prawa',
       center: 'Środek',
       directTune: 'Wpisz częstotl.',
-      savePreset: 'Zapisz stację',
+      savePreset: 'Zapisz',
       tapPresetToSave: 'Dotknij przycisku P1–P6',
       tapToOverwrite: 'Dotknij, aby nadpisać',
       seek: 'Szukaj',
@@ -739,9 +743,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       playlistQueue: 'Kolejka odtwarzania',
       openAppQueue: 'Otwórz w aplikacji',
       openSpotify: 'Otwórz Spotify',
+      openYoutube: 'Otwórz YouTube',
+      nowPlayingSource: 'Teraz gra',
+      waitingForAnyApp: 'Włącz muzykę lub film w dowolnej aplikacji, a pojawi się tutaj.',
+      waitingForYoutube: 'Włącz film w YouTube, aby zobaczyć odtwarzacz.',
       queueUnavailable: 'Ta aplikacja nie udostępnia kolejki przez Android MediaSession.',
       recentTracks: 'Ostatnio grane w tej sesji',
-      waitingForApp: 'Uruchom muzykę w Spotify lub innej aplikacji, aby zobaczyć odtwarzacz.',
+      waitingForApp: 'Uruchom muzykę w Spotify, aby zobaczyć odtwarzacz.',
       chooseMusic: 'Wybierz muzykę',
       showWhatPlays: 'Pokazuj, co gra w Spotify',
       enterFrequency: 'Zatwierdź częstotliwość',
@@ -753,7 +761,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       netRadioStationsBtn: 'Stacje',
       netRadioBackToTuner: 'Powrót do radia',
       netRadioLive: 'Na żywo',
-      netRadioConnecting: 'Łączenie ze strumieniem...',
+      netRadioConnecting: 'Łączenie…',
       netRadioPaused: 'Wstrzymano',
       netRadioError: 'Brak połączenia ze stacją',
       netRadioRetry: 'Ponów',
@@ -1369,7 +1377,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       right: 'Right',
       center: 'Center',
       directTune: 'Direct Tune',
-      savePreset: 'Save Preset',
+      savePreset: 'Save',
       tapPresetToSave: 'Tap Preset to Save',
       tapToOverwrite: 'Tap to overwrite',
       seek: 'Seek',
@@ -1379,9 +1387,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       playlistQueue: 'Playlist Queue',
       openAppQueue: 'Open in app',
       openSpotify: 'Open Spotify',
+      openYoutube: 'Open YouTube',
+      nowPlayingSource: 'Now playing',
+      waitingForAnyApp: 'Play music or a video in any app and it will show up here.',
+      waitingForYoutube: 'Play a video in YouTube to see the player.',
       queueUnavailable: 'This app does not expose its Up Next queue via Android MediaSession.',
       recentTracks: 'Recently played this session',
-      waitingForApp: 'Start playback in Spotify or another media app to view live controls.',
+      waitingForApp: 'Start playback in Spotify to see the player.',
       chooseMusic: 'Choose music',
       showWhatPlays: 'Show what Spotify plays',
       enterFrequency: 'Enter Frequency',
@@ -1393,7 +1405,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       netRadioStationsBtn: 'Stations',
       netRadioBackToTuner: 'Back to Tuner',
       netRadioLive: 'Live',
-      netRadioConnecting: 'Connecting to stream...',
+      netRadioConnecting: 'Connecting…',
       netRadioPaused: 'Paused',
       netRadioError: 'Stream unavailable',
       netRadioRetry: 'Retry',

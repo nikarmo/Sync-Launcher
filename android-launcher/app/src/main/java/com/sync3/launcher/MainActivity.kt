@@ -405,7 +405,7 @@ class MainActivity : AppCompatActivity() {
             val mediaDelay = delayMs + 500L
             autoStartHandler.postDelayed({
                 try {
-                    val controller = getPrimaryMediaController()
+                    val controller = getPrimaryMediaController(fromAnyApp = true)
                     if (controller != null) {
                         controller.transportControls.play()
                     } else {
@@ -1412,7 +1412,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    internal fun getPrimaryMediaController(): MediaController? {
+    /** Apps of the audio source chosen on the screen; empty for whatever plays now. */
+    @Volatile
+    internal var mediaSourcePackages: Set<String> = emptySet()
+
+    internal fun getPrimaryMediaController(fromAnyApp: Boolean = false): MediaController? {
         if (!hasMediaListenerAccess()) return null
         return try {
             val manager =
@@ -1422,6 +1426,7 @@ class MainActivity : AppCompatActivity() {
             // Our own internet radio is controlled directly, not as "another media app"
             val controllers = manager.getActiveSessions(component)
                 .filter { it.packageName != packageName }
+                .filter { fromAnyApp || mediaSourcePackages.isEmpty() || it.packageName in mediaSourcePackages }
             if (controllers.isEmpty()) return null
             controllers.firstOrNull { ctrl ->
                 ctrl.playbackState?.state == PlaybackState.STATE_PLAYING
@@ -3634,18 +3639,24 @@ class MainActivity : AppCompatActivity() {
             }
 
             return try {
+                val playingPackage =
+                    activity.getPrimaryMediaController(fromAnyApp = true)?.packageName.orEmpty()
                 val controller = activity.getPrimaryMediaController()
                 if (controller == null) {
                     return JSONObject().apply {
                         put("hasPermission", true)
                         put("active", false)
+                        put("playingPackage", playingPackage)
                     }.toString()
                 }
 
                 val meta = controller.metadata
                 val state = controller.playbackState
                 val pkg = controller.packageName ?: ""
-                val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
+                val title = (
+                    meta?.getString(MediaMetadata.METADATA_KEY_TITLE)
+                        ?: meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+                    )?.trim().orEmpty()
                 val artist = (
                     meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
                         ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
@@ -3668,11 +3679,13 @@ class MainActivity : AppCompatActivity() {
                     return JSONObject().apply {
                         put("hasPermission", true)
                         put("active", false)
+                        put("playingPackage", playingPackage)
                     }.toString()
                 }
 
                 val artBitmap = meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                     ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                    ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
                 val trackKey = "$pkg|$title|$artist|$album"
                 val artworkUrl = activity.encodeArtworkCached(trackKey, artBitmap)
 
@@ -3719,6 +3732,7 @@ class MainActivity : AppCompatActivity() {
                 JSONObject().apply {
                     put("hasPermission", true)
                     put("active", true)
+                    put("playingPackage", playingPackage)
                     put("packageName", pkg)
                     put("appName", activity.resolveAppLabel(pkg))
                     put("title", title.ifEmpty { "Playing Audio" })
@@ -3741,6 +3755,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun setMediaSourcePackages(packages: String) {
+            activity.mediaSourcePackages = packages.split(',').filter { it.isNotBlank() }.toSet()
+        }
+
+        @JavascriptInterface
         fun sendMediaAction(action: String): Boolean {
             return try {
                 val controller = activity.getPrimaryMediaController()
@@ -3756,6 +3775,9 @@ class MainActivity : AppCompatActivity() {
                         else -> return false
                     }
                     true
+                } else if (activity.getPrimaryMediaController(fromAnyApp = true) != null) {
+                    // A media key would reach another app than the one chosen on the screen
+                    false
                 } else {
                     when (action) {
                         "toggle" -> activity.dispatchFallbackMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)

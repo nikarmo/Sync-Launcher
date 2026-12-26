@@ -29,6 +29,7 @@ import {
   Trash2,
   Usb,
   X,
+  Youtube,
 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { useQueueCovers } from '../hooks/useQueueCovers';
@@ -96,6 +97,7 @@ export const AudioScreen: React.FC = () => {
     availableAudioSources,
     nothingPlaying,
     nativeDspPackage,
+    getAppIconUrl,
     settings,
     t,
   } = useLauncher();
@@ -105,13 +107,19 @@ export const AudioScreen: React.FC = () => {
     { id: 'fm', label: isAndroidApk ? 'Radio FM' : 'FM', Icon: Radio },
     { id: 'am', label: 'AM', Icon: Radio },
     { id: 'netradio', label: t.audio.netRadioSource, Icon: Globe },
+    { id: 'media', label: t.audio.nowPlayingSource, Icon: Disc3 },
     { id: 'spotify', label: 'Spotify', Icon: Music2 },
+    { id: 'youtube', label: 'YouTube', Icon: Youtube },
     { id: 'bluetooth', label: 'Bluetooth', Icon: Bluetooth },
     { id: 'usb', label: 'USB', Icon: Usb },
   ];
   const sources = allSources.filter(
     (s) => availableAudioSources.includes(s.id) && settings.enabledAudioSources[s.id] !== false
   );
+
+  /** The "now playing" source wears the icon of the app that plays */
+  const playingAppIcon = nativeMedia?.playingPackage ? getAppIconUrl(nativeMedia.playingPackage) : null;
+  const sourceName = allSources.find((s) => s.id === audioSource)?.label ?? '';
 
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const [storeMode, setStoreMode] = useState<boolean>(false);
@@ -324,14 +332,19 @@ export const AudioScreen: React.FC = () => {
                   setStreamModalOpen(false);
                 }
               }}
-              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] low:min-h-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-w-0"
+              // With many sources they get lower instead of pushing the sound buttons out
+              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] sm:min-h-[30px] sm:basis-[clamp(38px,2.45rem,46px)] low:basis-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 sm:shrink min-w-0"
               style={{
                 backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                 borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
                 color: active ? 'var(--sync-accent-ink)' : 'var(--sync-ink)',
               }}
             >
-              <Icon className="w-4 h-4 shrink-0" />
+              {id === 'media' && playingAppIcon ? (
+                <img src={playingAppIcon} alt="" className="w-4 h-4 shrink-0 object-contain" />
+              ) : (
+                <Icon className="w-4 h-4 shrink-0" />
+              )}
               <span className="truncate">{label}</span>
             </button>
           );
@@ -1306,7 +1319,11 @@ export const AudioScreen: React.FC = () => {
                   />
                 </div>
 
-                <div className="min-w-0 flex-1 flex flex-col justify-between gap-2 low:gap-0.5">
+                <div
+                  className="min-w-0 flex-1 flex flex-col justify-between gap-2 low:gap-0"
+                  // From the top edge of the logo to its bottom edge, with the logo's own margin
+                  style={{ minHeight: `${netLogoPx}px`, margin: '-1px 0' }}
+                >
                   {/* Top: Full-Width Fluid Station & Live Now Playing Info */}
                   <div className="min-w-0">
                     <div
@@ -1325,10 +1342,12 @@ export const AudioScreen: React.FC = () => {
                     </h2>
                     <div
                       className="text-[clamp(15px,1.45vw,18px)] leading-snug font-bold truncate mt-0.5"
-                      style={{ color: 'var(--sync-ink)' }}
+                      style={{ color: netRadioStatus === 'error' ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
                     >
-                      {nowPlayingLine ??
-                        `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
+                      {netRadioStatus === 'error'
+                        ? t.audio.netRadioError
+                        : nowPlayingLine ??
+                          `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
                     </div>
                     <div
                       className="text-[clamp(13px,1.2vw,16px)] leading-snug font-medium truncate low:hidden"
@@ -1343,7 +1362,7 @@ export const AudioScreen: React.FC = () => {
                   </div>
 
                   {/* Bottom: Live Status + Wrapping Fluid Action Controls */}
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 min-w-0">
                     <div className="min-h-[34px] flex items-center gap-1.5 text-xs sm:text-sm font-semibold min-w-0 max-w-full overflow-hidden">
                       {netRadioStatus === 'connecting' ? (
                         <span
@@ -1362,17 +1381,15 @@ export const AudioScreen: React.FC = () => {
                           <span className="truncate">{t.audio.netRadioLive}</span>
                         </span>
                       ) : netRadioStatus === 'error' ? (
-                        <span className="inline-flex items-center gap-2 text-red-500 truncate">
-                          <span className="truncate">{t.audio.netRadioError}</span>
-                          <button
-                            type="button"
-                            onClick={() => tuneNetRadio(activeNetRadioStation.id)}
-                            className="inline-flex items-center gap-1 underline font-bold shrink-0"
-                          >
-                            <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                            <span>{t.audio.netRadioRetry}</span>
-                          </button>
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => tuneNetRadio(activeNetRadioStation.id)}
+                          className="inline-flex items-center gap-1 min-h-[34px] underline font-bold shrink-0"
+                          style={{ color: 'var(--sync-danger)' }}
+                        >
+                          <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                          <span>{t.audio.netRadioRetry}</span>
+                        </button>
                       ) : (
                         <span className="truncate" style={{ color: 'var(--sync-ink-muted)' }}>
                           {t.audio.netRadioPaused}
@@ -1380,7 +1397,7 @@ export const AudioScreen: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <div className="grid grid-cols-3 gap-1.5 shrink-0">
                       <button
                         type="button"
                         disabled={!hasMultipleStreams}
@@ -1394,7 +1411,7 @@ export const AudioScreen: React.FC = () => {
                             ? t.audio.netRadioStreamModalTitle
                             : `${activeNetRadioStream.bitrateKbps} kbps ${activeNetRadioStream.codec}`
                         }
-                        className={`h-[clamp(34px,2.35rem,42px)] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap tabular-nums flex items-center justify-center gap-1 shrink-0 ${
+                        className={`h-[clamp(34px,2.35rem,42px)] low:h-[34px] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap tabular-nums flex items-center justify-center gap-1 shrink-0 ${
                           hasMultipleStreams ? 'sync-press' : 'opacity-70 cursor-default'
                         }`}
                         style={{
@@ -1420,7 +1437,7 @@ export const AudioScreen: React.FC = () => {
                           setStoreMode(false);
                           setNetDirectoryOpen(true);
                         }}
-                        className="sync-press h-[clamp(34px,2.35rem,42px)] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        className="sync-press h-[clamp(34px,2.35rem,42px)] low:h-[34px] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
                         style={{
                           backgroundColor: 'var(--sync-surface-subtle)',
                           borderColor: 'var(--sync-border)',
@@ -1438,7 +1455,7 @@ export const AudioScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setStoreMode((s) => !s)}
-                        className="sync-press h-[clamp(34px,2.35rem,42px)] px-2.5 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        className="sync-press h-[clamp(34px,2.35rem,42px)] low:h-[34px] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
                         style={{
                           backgroundColor: storeMode
                             ? 'var(--sync-accent)'
@@ -1449,7 +1466,7 @@ export const AudioScreen: React.FC = () => {
                       >
                         <BookmarkPlus className="w-4 h-4 shrink-0" />
                         <span>
-                          {storeMode ? t.audio.tapPresetToSave : t.audio.savePreset}
+                          {storeMode ? t.common.cancel : t.audio.savePreset}
                         </span>
                       </button>
                     </div>
@@ -1460,7 +1477,7 @@ export const AudioScreen: React.FC = () => {
               {/* Lower Control Deck — Separated Transport Controls + 6-Slot Presets */}
               <div className="flex flex-col gap-2 sm:gap-2.5 low:gap-1.5 shrink-0">
                 {/* Separated Transport & Station Step Strip */}
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2 low:gap-1.5">
                   <button
                     type="button"
                     onClick={prevTrackOrStation}
@@ -1651,10 +1668,12 @@ export const AudioScreen: React.FC = () => {
                     style={{ color: 'var(--sync-accent)' }}
                   >
                     <Disc3 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="capitalize truncate">
+                    <span className="truncate">
                       {nativeMedia?.active && nativeMedia.appName
                         ? `${nativeMedia.appName} · ${t.home.liveSuffix}`
-                        : `${audioSource} ${t.audio.audioSuffix}`}
+                        : audioSource === 'media'
+                          ? sourceName
+                          : `${sourceName} ${t.audio.audioSuffix}`}
                     </span>
                   </div>
                   <h2
@@ -1998,9 +2017,13 @@ export const AudioScreen: React.FC = () => {
                   <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 px-3">
                     <Music2 className="w-8 h-8 opacity-50 low:hidden" style={{ color: 'var(--sync-accent)' }} />
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
-                      {t.audio.waitingForApp}
+                      {audioSource === 'spotify'
+                        ? t.audio.waitingForApp
+                        : audioSource === 'youtube'
+                          ? t.audio.waitingForYoutube
+                          : t.audio.waitingForAnyApp}
                     </p>
-                    {audioSource === 'spotify' && (
+                    {(audioSource === 'spotify' || audioSource === 'youtube') && (
                       <button
                         type="button"
                         onClick={openActiveMediaApp}
@@ -2008,7 +2031,9 @@ export const AudioScreen: React.FC = () => {
                         style={{ backgroundColor: 'var(--sync-accent)' }}
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>{t.audio.openSpotify}</span>
+                        <span>
+                          {audioSource === 'youtube' ? t.audio.openYoutube : t.audio.openSpotify}
+                        </span>
                       </button>
                     )}
                   </div>
