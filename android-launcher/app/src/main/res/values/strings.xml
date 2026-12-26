@@ -13,7 +13,7 @@
     <string name="share_confirm">Kod: %1$s\n\nJeśli radio pokazuje ten sam kod, naciśnij na nim „Połącz”.</string>
     <string name="share_sent">Wysłane na radio %1$s</string>
     <string name="share_not_found">Nadal szukam. Sprawdź, czy na radiu działa Sync Launcher i czy w Ustawieniach → Bluetooth i Wi-Fi jest włączone „Odbieranie z telefonu”.</string>
-    <string name="share_refused">Radio nie przyjęło połączenia. Na radiu wejdź w Ustawienia → Bluetooth i Wi-Fi → „Dodaj telefon” i spróbuj jeszcze raz.</string>
+    <string name="share_refused">Radio nie przyjęło połączenia. Na radiu wejdź w Ustawienia → Bluetooth i Wi-Fi, naciśnij „Dodaj telefon” i spróbuj jeszcze raz.</string>
     <string name="share_failed">Nie udało się połączyć z radiem.</string>
     <string name="share_no_link">Tu nie ma linku, który można wysłać.</string>
     <string name="share_no_google">Ten telefon nie ma Usług Google Play, a bez nich to nie działa.</string>

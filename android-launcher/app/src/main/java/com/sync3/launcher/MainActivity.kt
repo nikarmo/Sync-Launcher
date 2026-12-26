@@ -587,7 +587,7 @@ class MainActivity : AppCompatActivity() {
             RadioPlaybackService.onStateChanged = null
         }
         callOverlay.hide()
-        shareReceiver.stop()
+        shareReceiver.release()
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
         unregisterBtAndCanbusReceiver()
@@ -3405,6 +3405,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setShareReceiver(enabled: Boolean) =
             activity.runOnUiThread { activity.shareReceiver.setEnabled(enabled) }
+
+        @JavascriptInterface
+        fun openShareWebPage(): String = activity.shareReceiver.openWebPage()
 
         @JavascriptInterface
         fun setShareCode(ask: Boolean) =

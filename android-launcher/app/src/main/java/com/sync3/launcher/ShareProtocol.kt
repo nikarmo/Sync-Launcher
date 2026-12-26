@@ -17,7 +17,7 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * What the phone and the radio agree on when a link is sent between two copies of this app.
  *
- * The first time the driver compares a code on both screens, unless the code is turned off, and the radio gives the phone a secret.
+ * The first time the driver may have to compare a code on both screens, then the radio gives the phone a secret.
  * Later the phone proves that it knows the secret. The proof is tied to the one encrypted connection,
  * so it is of no use to anybody who overhears it.
  */

@@ -77,7 +77,7 @@ export const SharedFromPhone: React.FC = () => {
                 ? t.share.noApp
                 : mustWait
                   ? t.share.waitForStop
-                  : `${t.share.from} ${link.phone}`}
+                  : `${t.share.from} ${link.phone}`.trim()}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">

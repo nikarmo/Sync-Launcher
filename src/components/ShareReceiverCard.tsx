@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ShareQrCode } from './ShareQrCode';
 import { useLauncher } from '../context/LauncherContext';
 import {
   allowSharePairing,
@@ -55,6 +56,7 @@ const SwitchRow: React.FC<{
 export const ShareReceiverCard: React.FC = () => {
   const { t } = useLauncher();
   const [receiver, setReceiver] = useState(getShareReceiver);
+  const [qrShown, setQrShown] = useState(false);
 
   useEffect(() => {
     const update = () => setReceiver(getShareReceiver());
@@ -84,7 +86,7 @@ export const ShareReceiverCard: React.FC = () => {
           onChange={setShareCode}
         />
       )}
-      {isOn && (
+      {isOn && askForCode && (
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -106,6 +108,25 @@ export const ShareReceiverCard: React.FC = () => {
           )}
         </div>
       )}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+            {t.share.qrTitle}
+          </div>
+          <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+            {t.share.qrDesc}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setQrShown(true)}
+          className="sync-press w-[124px] shrink-0 px-2 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+          style={quietButton}
+        >
+          {t.share.qrShow}
+        </button>
+      </div>
+      {qrShown && <ShareQrCode onClose={() => setQrShown(false)} />}
     </div>
   );
 };

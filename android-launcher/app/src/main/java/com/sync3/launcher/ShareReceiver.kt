@@ -48,6 +48,21 @@ class ShareReceiver(
     private val permissionQuestion =
         activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { start() }
 
+    private val webPage = ShareWebPage { link -> activity.runOnUiThread { show(link, "", "") } }
+
+    /** Address of the page for phones without this app, or empty without a local network. May run on any thread. */
+    fun openWebPage(): String = try {
+        webPage.open().orEmpty()
+    } catch (e: Exception) {
+        ErrorLog.write("SHARE", "The page for phones did not start: $e")
+        ""
+    }
+
+    fun release() {
+        webPage.close()
+        stop()
+    }
+
     fun stateJson(): String = JSONObject()
         .put("state", state)
         .put("phones", phones().length())
@@ -58,24 +73,28 @@ class ShareReceiver(
     fun setEnabled(enabled: Boolean) {
         prefs.edit().putBoolean("enabled", enabled).apply()
         if (enabled) {
-            allowPairing()
+            if (asksForCode()) allowPairing() else startWithPermission()
         } else {
             stop()
             setState("off")
         }
     }
 
-    /** Without the code a new phone is let in at once, but still only right after the driver asked for it. */
+    /** Without the code every phone with this app may send links. */
     fun setAskForCode(ask: Boolean) {
         prefs.edit().putBoolean("askForCode", ask).apply()
-        setState(state)
+        if (ask) allowPairing() else setState(state)
     }
 
-    /** New phones may ask only for a short time, so nobody in traffic can reach the screen. */
+    /** With the code new phones may ask only for a short time, so nobody in traffic can put it on the screen. */
     fun allowPairing() {
         pairingUntil = SystemClock.elapsedRealtime() + PAIRING_MS
         setState(state)
         handler.postDelayed({ if (!isPairingOpen()) setState(state) }, PAIRING_MS + 100)
+        startWithPermission()
+    }
+
+    private fun startWithPermission() {
         val missing = ShareProtocol.missingPermissions(activity)
         if (missing.isEmpty()) start() else permissionQuestion.launch(missing)
     }
@@ -142,13 +161,7 @@ class ShareReceiver(
             val mayPair = askingAbout == null && isPairingOpen()
             when {
                 id.isEmpty() -> client.rejectConnection(endpoint)
-                phones().has(id) -> {
-                    connected[endpoint] = Phone(id, name, info.rawAuthenticationToken)
-                    client.acceptConnection(endpoint, messages)
-                }
-                mayPair && !asksForCode() -> {
-                    // One phone for one "Add phone"
-                    pairingUntil = 0
+                phones().has(id) || !asksForCode() -> {
                     connected[endpoint] = Phone(id, name, info.rawAuthenticationToken)
                     client.acceptConnection(endpoint, messages)
                 }
@@ -166,10 +179,7 @@ class ShareReceiver(
 
         override fun onConnectionResult(endpoint: String, result: ConnectionResolution) {
             val phone = connected[endpoint] ?: return
-            if (!result.status.isSuccess) {
-                onDisconnected(endpoint)
-                return setState(state)
-            }
+            if (!result.status.isSuccess) return onDisconnected(endpoint)
             val hello = JSONObject()
             if (!phones().has(phone.id)) {
                 val secret = ShareProtocol.randomText(32)
@@ -203,23 +213,20 @@ class ShareReceiver(
             )
             val accepted = isGenuine && ShareProtocol.isWebLink(link)
             client.sendPayload(endpoint, ShareProtocol.message(JSONObject().put("ok", accepted)))
-            if (!accepted) return
-            tell(
-                LINK_EVENT,
-                JSONObject()
-                    .put("url", link)
-                    .put("title", message.optString("title").take(200))
-                    .put("phone", phone.name)
-                    .toString()
-            )
+            if (accepted) show(link, message.optString("title").take(200), phone.name)
         }
 
         override fun onPayloadTransferUpdate(endpoint: String, update: PayloadTransferUpdate) = Unit
     }
 
-    private fun asksForCode() = prefs.getBoolean("askForCode", true)
+    private fun asksForCode() = prefs.getBoolean("askForCode", false)
 
     private fun isPairingOpen() = SystemClock.elapsedRealtime() < pairingUntil
+
+    private fun show(link: String, title: String, phone: String) = tell(
+        LINK_EVENT,
+        JSONObject().put("url", link).put("title", title).put("phone", phone).toString()
+    )
 
     private fun phones(): JSONObject =
         ShareProtocol.parse(prefs.getString("phones", null)?.toByteArray()) ?: JSONObject()

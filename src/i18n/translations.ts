@@ -261,6 +261,11 @@ export interface TranslationBundle {
     code: string;
     codeOn: string;
     codeOff: string;
+    qrTitle: string;
+    qrDesc: string;
+    qrShow: string;
+    qrHint: string;
+    qrNoNetwork: string;
     forgetPhones: string;
     pairTitle: string;
     pairHint: string;
@@ -861,9 +866,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       title: 'Odbieranie z telefonu',
       addPhone: 'Dodaj telefon',
       waitsForPhone: 'Czekam na nowy telefon (3 minuty). Wybierz na nim Udostępnij → Sync Launcher',
-      code: 'Kod przy dodawaniu telefonu',
+      code: 'Wymagaj kodu od nowych telefonów',
       codeOn: 'Nowy telefon potwierdzasz kodem na obu ekranach',
-      codeOff: 'Po „Dodaj telefon” pierwszy telefon połączy się sam',
+      codeOff: 'Każdy telefon z tą aplikacją może wysłać link od razu',
+      qrTitle: 'Telefon bez aplikacji',
+      qrDesc: 'Pasażer skanuje kod QR i wkleja link na stronie',
+      qrShow: 'Pokaż kod QR',
+      qrHint: 'Zeskanuj aparatem. Telefon musi być w tej samej sieci Wi-Fi co radio',
+      qrNoNetwork: 'Radio nie jest w żadnej sieci Wi-Fi. Połącz je z hotspotem telefonu albo włącz hotspot w radiu',
       forgetPhones: 'Zapomnij telefony',
       pairTitle: 'Połączyć z telefonem',
       pairHint: 'Połącz tylko wtedy, gdy telefon pokazuje ten sam kod',
@@ -877,7 +887,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       states: {
         off: 'Linki z telefonu: Udostępnij → Sync Launcher',
         ready: 'Gotowe. Na telefonie wybierz Udostępnij → Sync Launcher',
-        'needs-permission': 'Potrzebna zgoda na urządzenia w pobliżu. Naciśnij „Dodaj telefon”',
+        'needs-permission': 'Potrzebna zgoda na urządzenia w pobliżu. Wyłącz i włącz jeszcze raz',
         'needs-location': 'Włącz lokalizację w ustawieniach Androida',
         'no-google': 'To radio nie ma Usług Google Play, a bez nich to nie działa',
         error: 'Nie udało się włączyć. Szczegóły są w Diagnostyce',
@@ -1492,9 +1502,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       title: 'Receive from phone',
       addPhone: 'Add phone',
       waitsForPhone: 'Waiting for a new phone (3 minutes). On it choose Share → Sync Launcher',
-      code: 'Code when adding a phone',
+      code: 'Ask new phones for a code',
       codeOn: 'You confirm a new phone with a code on both screens',
-      codeOff: 'After “Add phone” the first phone connects by itself',
+      codeOff: 'Any phone with this app can send a link at once',
+      qrTitle: 'Phone without the app',
+      qrDesc: 'A passenger scans a QR code and pastes a link on the page',
+      qrShow: 'Show QR code',
+      qrHint: 'Scan with the camera. The phone must be in the same Wi-Fi network as the radio',
+      qrNoNetwork: 'The radio is in no Wi-Fi network. Connect it to a phone hotspot or turn on the hotspot in the radio',
       forgetPhones: 'Forget phones',
       pairTitle: 'Connect to phone',
       pairHint: 'Connect only if the phone shows the same code',
@@ -1508,7 +1523,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       states: {
         off: 'Links from a phone: Share → Sync Launcher',
         ready: 'Ready. On the phone choose Share → Sync Launcher',
-        'needs-permission': 'Needs permission for nearby devices. Tap “Add phone”',
+        'needs-permission': 'Needs permission for nearby devices. Turn it off and on again',
         'needs-location': 'Turn on location in Android settings',
         'no-google': 'This radio has no Google Play services, which this needs',
         error: 'Could not start. See Diagnostics for details',

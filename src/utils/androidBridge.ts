@@ -112,6 +112,7 @@ export interface Sync3AndroidBridge {
   openOverlayPermission?: () => boolean;
   getShareReceiverJson?: () => string;
   setShareReceiver?: (enabled: boolean) => void;
+  openShareWebPage?: () => string;
   setShareCode?: (ask: boolean) => void;
   allowSharePairing?: () => void;
   answerSharePairing?: (accept: boolean) => void;
@@ -260,6 +261,11 @@ export function getShareReceiver(): ShareReceiverState | null {
 
 export function setShareReceiver(enabled: boolean): void {
   window.Sync3Android?.setShareReceiver?.(enabled);
+}
+
+/** Address of the radio's page for phones without this app; empty without a local network. */
+export function openShareWebPage(): string {
+  return window.Sync3Android?.openShareWebPage?.() ?? '';
 }
 
 export function setShareCode(ask: boolean): void {
