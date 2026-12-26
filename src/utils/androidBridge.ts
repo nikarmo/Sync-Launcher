@@ -112,6 +112,7 @@ export interface Sync3AndroidBridge {
   openOverlayPermission?: () => boolean;
   getShareReceiverJson?: () => string;
   setShareReceiver?: (enabled: boolean) => void;
+  setShareCode?: (ask: boolean) => void;
   allowSharePairing?: () => void;
   answerSharePairing?: (accept: boolean) => void;
   forgetSharePhones?: () => void;
@@ -245,6 +246,10 @@ export interface ShareReceiverState {
   state: 'off' | 'ready' | 'needs-permission' | 'needs-location' | 'no-google' | 'error';
   /** How many phones may send links */
   phones: number;
+  /** Whether the driver confirms a new phone by comparing a code */
+  askForCode: boolean;
+  /** A new phone may connect now */
+  waitsForPhone: boolean;
 }
 
 /** Null outside the Android app. */
@@ -255,6 +260,10 @@ export function getShareReceiver(): ShareReceiverState | null {
 
 export function setShareReceiver(enabled: boolean): void {
   window.Sync3Android?.setShareReceiver?.(enabled);
+}
+
+export function setShareCode(ask: boolean): void {
+  window.Sync3Android?.setShareCode?.(ask);
 }
 
 export function allowSharePairing(): void {

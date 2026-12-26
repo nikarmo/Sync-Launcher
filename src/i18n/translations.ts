@@ -257,6 +257,10 @@ export interface TranslationBundle {
   share: {
     title: string;
     addPhone: string;
+    waitsForPhone: string;
+    code: string;
+    codeOn: string;
+    codeOff: string;
     forgetPhones: string;
     pairTitle: string;
     pairHint: string;
@@ -856,6 +860,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     share: {
       title: 'Odbieranie z telefonu',
       addPhone: 'Dodaj telefon',
+      waitsForPhone: 'Czekam na nowy telefon (3 minuty). Wybierz na nim Udostępnij → Sync Launcher',
+      code: 'Kod przy dodawaniu telefonu',
+      codeOn: 'Nowy telefon potwierdzasz kodem na obu ekranach',
+      codeOff: 'Po „Dodaj telefon” pierwszy telefon połączy się sam',
       forgetPhones: 'Zapomnij telefony',
       pairTitle: 'Połączyć z telefonem',
       pairHint: 'Połącz tylko wtedy, gdy telefon pokazuje ten sam kod',
@@ -1483,6 +1491,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     share: {
       title: 'Receive from phone',
       addPhone: 'Add phone',
+      waitsForPhone: 'Waiting for a new phone (3 minutes). On it choose Share → Sync Launcher',
+      code: 'Code when adding a phone',
+      codeOn: 'You confirm a new phone with a code on both screens',
+      codeOff: 'After “Add phone” the first phone connects by itself',
       forgetPhones: 'Forget phones',
       pairTitle: 'Connect to phone',
       pairHint: 'Connect only if the phone shows the same code',

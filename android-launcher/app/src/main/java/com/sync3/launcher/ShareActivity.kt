@@ -149,13 +149,18 @@ class ShareActivity : AppCompatActivity() {
             val radio = target ?: return
             connectionToken = info.rawAuthenticationToken
             if (!prefs.contains(secretKey(radio))) {
-                say(getString(R.string.share_confirm, info.authenticationDigits), busy = true)
+                // A radio that does not ask for the code answers sooner than this
+                handler.postDelayed({
+                    if (target != null) say(getString(R.string.share_confirm, info.authenticationDigits), busy = true)
+                }, SHOW_CODE_AFTER_MS)
             }
             client.acceptConnection(endpoint, messages)
         }
 
         override fun onConnectionResult(endpoint: String, result: ConnectionResolution) {
-            if (result.status.isSuccess || target == null) return
+            if (target == null) return
+            handler.removeCallbacksAndMessages(null)
+            if (result.status.isSuccess) return
             val refused = result.status.statusCode == ConnectionsStatusCodes.STATUS_CONNECTION_REJECTED
             // The radio may have forgotten this phone, so the next try starts with a code again
             if (refused) target?.let { prefs.edit().remove(secretKey(it)).apply() }
@@ -251,6 +256,7 @@ class ShareActivity : AppCompatActivity() {
     private companion object {
         val LINK = Regex("https?://\\S+")
         const val NOT_FOUND_MS = 15_000L
+        const val SHOW_CODE_AFTER_MS = 700L
         const val CLOSE_AFTER_MS = 1_800L
     }
 }

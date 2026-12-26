@@ -38,6 +38,8 @@ class ShareReceiver(
     private val handler = Handler(Looper.getMainLooper())
     private val connected = HashMap<String, Phone>()
     private var askingAbout: String? = null
+
+    @Volatile
     private var pairingUntil = 0L
 
     @Volatile
@@ -49,6 +51,8 @@ class ShareReceiver(
     fun stateJson(): String = JSONObject()
         .put("state", state)
         .put("phones", phones().length())
+        .put("askForCode", asksForCode())
+        .put("waitsForPhone", isPairingOpen())
         .toString()
 
     fun setEnabled(enabled: Boolean) {
@@ -61,9 +65,17 @@ class ShareReceiver(
         }
     }
 
-    /** New phones may ask only for a short time, so nobody in traffic can put a question on the screen. */
+    /** Without the code a new phone is let in at once, but still only right after the driver asked for it. */
+    fun setAskForCode(ask: Boolean) {
+        prefs.edit().putBoolean("askForCode", ask).apply()
+        setState(state)
+    }
+
+    /** New phones may ask only for a short time, so nobody in traffic can reach the screen. */
     fun allowPairing() {
         pairingUntil = SystemClock.elapsedRealtime() + PAIRING_MS
+        setState(state)
+        handler.postDelayed({ if (!isPairingOpen()) setState(state) }, PAIRING_MS + 100)
         val missing = ShareProtocol.missingPermissions(activity)
         if (missing.isEmpty()) start() else permissionQuestion.launch(missing)
     }
@@ -108,6 +120,7 @@ class ShareReceiver(
 
     fun stop() {
         if (state == "off") return
+        pairingUntil = 0
         handler.removeCallbacksAndMessages(null)
         client.stopAdvertising()
         client.stopAllEndpoints()
@@ -126,10 +139,16 @@ class ShareReceiver(
             val about = ShareProtocol.parse(info.endpointInfo)
             val id = about?.optString("id").orEmpty()
             val name = about?.optString("name").orEmpty().ifEmpty { "Android" }
-            val mayPair = askingAbout == null && SystemClock.elapsedRealtime() < pairingUntil
+            val mayPair = askingAbout == null && isPairingOpen()
             when {
                 id.isEmpty() -> client.rejectConnection(endpoint)
                 phones().has(id) -> {
+                    connected[endpoint] = Phone(id, name, info.rawAuthenticationToken)
+                    client.acceptConnection(endpoint, messages)
+                }
+                mayPair && !asksForCode() -> {
+                    // One phone for one "Add phone"
+                    pairingUntil = 0
                     connected[endpoint] = Phone(id, name, info.rawAuthenticationToken)
                     client.acceptConnection(endpoint, messages)
                 }
@@ -147,11 +166,15 @@ class ShareReceiver(
 
         override fun onConnectionResult(endpoint: String, result: ConnectionResolution) {
             val phone = connected[endpoint] ?: return
-            if (!result.status.isSuccess) return onDisconnected(endpoint)
+            if (!result.status.isSuccess) {
+                onDisconnected(endpoint)
+                return setState(state)
+            }
             val hello = JSONObject()
             if (!phones().has(phone.id)) {
                 val secret = ShareProtocol.randomText(32)
                 prefs.edit().putString("phones", phones().put(phone.id, secret).toString()).apply()
+                pairingUntil = 0
                 hello.put("secret", secret)
                 setState(state)
             }
@@ -193,6 +216,10 @@ class ShareReceiver(
 
         override fun onPayloadTransferUpdate(endpoint: String, update: PayloadTransferUpdate) = Unit
     }
+
+    private fun asksForCode() = prefs.getBoolean("askForCode", true)
+
+    private fun isPairingOpen() = SystemClock.elapsedRealtime() < pairingUntil
 
     private fun phones(): JSONObject =
         ShareProtocol.parse(prefs.getString("phones", null)?.toByteArray()) ?: JSONObject()

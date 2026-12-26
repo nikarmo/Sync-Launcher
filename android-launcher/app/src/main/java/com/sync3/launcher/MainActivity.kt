@@ -3407,6 +3407,10 @@ class MainActivity : AppCompatActivity() {
             activity.runOnUiThread { activity.shareReceiver.setEnabled(enabled) }
 
         @JavascriptInterface
+        fun setShareCode(ask: Boolean) =
+            activity.runOnUiThread { activity.shareReceiver.setAskForCode(ask) }
+
+        @JavascriptInterface
         fun allowSharePairing() = activity.runOnUiThread { activity.shareReceiver.allowPairing() }
 
         @JavascriptInterface
