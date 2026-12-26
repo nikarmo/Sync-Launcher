@@ -507,6 +507,8 @@ export const NavigationScreen: React.FC = () => {
     formatSpeed,
     formatDistance,
     isDark,
+    tunnelDemoStage,
+    stopTunnelDemo,
     settings,
     updateSettings,
     apps,
@@ -630,7 +632,32 @@ export const NavigationScreen: React.FC = () => {
 
         {/* Top-Left Destination Search / Active Route Card */}
         <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(17rem,36vw,22.5rem)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10">
-          {nav.activeMapDestination ? (
+          {tunnelDemoStage ? (
+            <div
+              className="rounded-xl shadow-lg border flex items-center justify-between gap-2 px-3.5 py-2.5"
+              style={{
+                backgroundColor: 'var(--sync-surface-raised)',
+                borderColor: 'var(--sync-border-strong)',
+              }}
+            >
+              <div className="min-w-0">
+                <div className="text-xs truncate" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.nav.demoTitle}
+                </div>
+                <div role="status" className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.nav.demoStages[tunnelDemoStage]}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={stopTunnelDemo}
+                className="sync-press px-2.5 min-h-[44px] rounded-lg text-xs font-semibold text-white shrink-0"
+                style={{ backgroundColor: 'var(--sync-danger)' }}
+              >
+                {t.nav.end}
+              </button>
+            </div>
+          ) : nav.activeMapDestination ? (
             <div
               className="rounded-xl overflow-hidden shadow-lg border"
               style={{
@@ -958,7 +985,7 @@ export const NavigationScreen: React.FC = () => {
         {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
         <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
           {/* Native Android Head Unit Navigation App Handoff Strip */}
-          <div className={`pointer-events-auto shrink-0 flex items-stretch gap-1.5 ${searchOpen ? 'short:invisible' : ''}`}>
+          <div className={`pointer-events-auto shrink-0 flex items-stretch gap-1.5 ${tunnelDemoStage ? 'invisible' : searchOpen ? 'short:invisible' : ''}`}>
             <NavHandoffButtons
               yanosikUrl={yanosikUrl}
               wazeUrl={wazeUrl}

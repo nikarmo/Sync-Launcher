@@ -73,6 +73,8 @@ export const SettingsScreen: React.FC = () => {
     openAndroidWriteSettings,
     isDark,
     updateSettings,
+    canStartTunnelDemo,
+    startTunnelDemo,
     toggleDockTabVisible,
     resetAllDefaults,
     setCalmScreen,
@@ -370,6 +372,19 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.tunnelDimDesc}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={startTunnelDemo}
+                  disabled={!canStartTunnelDemo}
+                  className="sync-press ml-auto w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--sync-surface-subtle)',
+                    borderColor: 'var(--sync-border)',
+                    color: 'var(--sync-ink)',
+                  }}
+                >
+                  {t.settings.tunnelDemo}
+                </button>
                 <button
                   type="button"
                   onClick={() => updateSettings({ tunnelDim: !settings.tunnelDim })}

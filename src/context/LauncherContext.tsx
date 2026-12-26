@@ -113,13 +113,9 @@ import {
 } from '../utils/androidBridge';
 import { isCarArrow } from '../lib/carArrow';
 import { forgetRouteOverview } from '../lib/routeOverview';
-import {
-  entranceAheadM,
-  findTunnels,
-  nextTunnelState,
-  OUTSIDE,
-  TunnelState,
-} from '../services/tunnel';
+import { createTunnelWatch, findTunnels } from '../services/tunnel';
+import { DEMO_SPEED_MS } from '../services/tunnelDemo';
+import { TunnelDemoStage, useTunnelDemo } from '../hooks/useTunnelDemo';
 import { CatalogAppEntry, findFmRadioApp, findSourcePackages, realAppTiles } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
 import {
@@ -204,6 +200,11 @@ interface LauncherContextValue {
   isDark: boolean;
   /** In the automatic mode only until the next sunrise or sunset */
   toggleTheme: () => void;
+  /** What happens now in the demo of the tunnel; null without a demo */
+  tunnelDemoStage: TunnelDemoStage | null;
+  canStartTunnelDemo: boolean;
+  startTunnelDemo: () => void;
+  stopTunnelDemo: () => void;
 
   // Settings & i18n
   lang: AppLanguage;
@@ -394,8 +395,8 @@ const ANY_APP: string[] = [];
 
 /** Underground the phone still guesses its place from masts and Wi-Fi, but only roughly. */
 const MAX_TUNNEL_ACCURACY_M = 50;
-/** Without a fix for this long the GPS signal is gone. */
-const GPS_SILENCE_MS = 2500;
+/** A demo must not hide the real road from the driver. */
+const MAX_DEMO_SPEED_MPH = 5;
 
 export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persisted = useMemo(() => loadPersisted(), []);
@@ -765,10 +766,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const carHeadingRef = useRef<number | null>(null);
   const nearbyRoadsRef = useRef<{ center: LatLng; roads: Road[]; tunnels: Road[] } | null>(null);
   const gpsAccuracyRef = useRef(Infinity);
-  const tunnelRef = useRef<TunnelState>(OUTSIDE);
-  const tunnelTimerRef = useRef(0);
-  const lastGoodFixRef = useRef(0);
-  const gpsReturnedRef = useRef(false);
+  const [inTunnel, setInTunnel] = useState(false);
+  const [tunnelWatch] = useState(() => createTunnelWatch(setInTunnel));
   const matchedRoadIdRef = useRef<number | null>(null);
   const lastSpeedLimitQueryRef = useRef<(LatLng & { ts: number; ok: boolean }) | null>(null);
   const speedLimitRequestRef = useRef<AbortController | null>(null);
@@ -878,7 +877,6 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return hr < 7 || hr >= 19;
   }, [now, weather]);
 
-  const [inTunnel, setInTunnel] = useState(false);
   /** What the driver chose with the button on the top bar in the automatic mode */
   const [darkOverride, setDarkOverride] = useState<boolean | null>(null);
   useEffect(() => setDarkOverride(null), [isNight, settings.themeMode]);
@@ -886,10 +884,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     // Light chosen in one tunnel by day must not keep the next one light
     if (!inTunnel) setDarkOverride((chosen) => (chosen === isNight ? null : chosen));
   }, [inTunnel, isNight]);
-  const isDark =
+  const { demo, start: startDemo, stop: stopDemo } = useTunnelDemo(() => setActiveTabRaw('settings'));
+  const themeIsDark =
     settings.themeMode === 'auto'
       ? darkOverride ?? (isNight || (inTunnel && settings.tunnelDim))
       : settings.themeMode === 'night';
+  const isDark = demo ? demo.inTunnel : themeIsDark;
 
   const lang: AppLanguage = settings.language === 'en' ? 'en' : 'pl';
   const t = useMemo(() => TRANSLATIONS[lang], [lang]);
@@ -1089,11 +1089,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const lng = Number(pos.coords.longitude.toFixed(5));
         const accuracy = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 999;
         gpsAccuracyRef.current = accuracy;
-        if (accuracy <= MAX_TUNNEL_ACCURACY_M) {
-          const fixAt = performance.now();
-          gpsReturnedRef.current ||= fixAt - lastGoodFixRef.current > GPS_SILENCE_MS * 2;
-          lastGoodFixRef.current = fixAt;
-        }
+        if (accuracy <= MAX_TUNNEL_ACCURACY_M) tunnelWatch.onSignal();
         const ts = pos.timestamp || Date.now();
         const prevFix = lastGpsFixRef.current;
 
@@ -1185,26 +1181,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const car: CarPosition = { ...speedLimitPositionRef.current, headingDeg: carHeadingRef.current };
     const match = matchRoad(nearby.roads, car, matchedRoadIdRef.current);
     if (!isAndroidApk || gpsAccuracyRef.current <= MAX_TUNNEL_ACCURACY_M) {
-      const { roads, tunnels } = nearby;
-      const setTunnel = (state: TunnelState) => {
-        tunnelRef.current = state;
-        setInTunnel(state.inside);
-      };
-      window.clearTimeout(tunnelTimerRef.current);
-      const gpsReturned = gpsReturnedRef.current;
-      gpsReturnedRef.current = false;
-      setTunnel(
-        nextTunnelState(tunnelRef.current, roads, tunnels, match?.roadId ?? null, gpsReturned)
-      );
-      // GPS often goes silent at the entrance or before it, so nothing would tell that the car is in
-      const entranceM = tunnelRef.current.inside ? null : entranceAheadM(tunnels, car);
-      const speedMs = smoothedSpeedMphRef.current / 2.23694;
-      if (entranceM !== null && speedMs > 0) {
-        tunnelTimerRef.current = window.setTimeout(() => {
-          if (performance.now() - lastGoodFixRef.current < GPS_SILENCE_MS - 100) return;
-          setTunnel({ ...tunnelRef.current, inside: true });
-        }, Math.max(GPS_SILENCE_MS, (entranceM / speedMs) * 1000));
-      }
+      tunnelWatch.onPlace({
+        roads: nearby.roads,
+        tunnels: nearby.tunnels,
+        car,
+        roadId: match?.roadId ?? null,
+        speedMs: smoothedSpeedMphRef.current / 2.23694,
+      });
     }
     if (match) {
       matchedRoadIdRef.current = match.roadId;
@@ -1224,8 +1207,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       matchedRoadIdRef.current = null;
       setNav((prev) => (prev.speedLimit ? { ...prev, speedLimit: null } : prev));
     }
-  }, [isAndroidApk]);
-  useEffect(() => () => window.clearTimeout(tunnelTimerRef.current), []);
+  }, [isAndroidApk, tunnelWatch]);
+  useEffect(() => tunnelWatch.stop, [tunnelWatch]);
 
   // Overspeed sound; the sign itself turns red in the components
   const overspeedAlertRef = useRef<OverspeedAlertState>({ armed: true, lastAlertMs: -Infinity });
@@ -3319,11 +3302,30 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     else updateSettings({ themeMode: isDark ? 'day' : 'night' });
   }, [isDark, settings.themeMode, updateSettings]);
 
+  const isRunningDemo = demo !== null;
+  const canStartTunnelDemo = nav.speedMph <= MAX_DEMO_SPEED_MPH;
+  useEffect(() => {
+    if (isRunningDemo && (activeTab !== 'nav' || !canStartTunnelDemo)) stopDemo();
+  }, [isRunningDemo, activeTab, canStartTunnelDemo, stopDemo]);
+  const startTunnelDemo = useCallback(() => {
+    if (!canStartTunnelDemo) return;
+    startDemo();
+    setActiveTabRaw('nav');
+  }, [canStartTunnelDemo, startDemo]);
+  const stopTunnelDemo = useCallback(() => {
+    stopDemo();
+    setActiveTabRaw('settings');
+  }, [stopDemo]);
+
   const currentValue: LauncherContextValue = {
     activeTab,
     setActiveTab,
     isDark,
     toggleTheme,
+    tunnelDemoStage: demo?.stage ?? null,
+    canStartTunnelDemo,
+    startTunnelDemo,
+    stopTunnelDemo,
     lang,
     t,
     settings,
@@ -3464,7 +3466,22 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // consumers re-render only when something in the context really changed.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const value = useMemo(() => currentValue, Object.values(currentValue));
-  const navValue = useMemo(() => ({ nav, trip }), [nav, trip]);
+  // Only what the screens show: the real position, route and trip stay untouched
+  const navValue = useMemo(() => {
+    if (!demo) return { nav, trip };
+    const { lat, lng, headingDeg } = demo.car;
+    const shown: NavState = {
+      ...nav,
+      gpsCoords: { lat, lon: lng },
+      mapCenter: { lat, lng },
+      headingDeg: headingDeg ?? 0,
+      speedMph: DEMO_SPEED_MS * 2.23694,
+      speedLimit: null,
+      activeMapDestination: null,
+      routeSummary: null,
+    };
+    return { nav: shown, trip };
+  }, [nav, trip, demo]);
 
   return (
     <LauncherContext.Provider value={value}>
