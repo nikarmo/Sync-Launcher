@@ -21,7 +21,7 @@ function describeProgress(progress: NativeUpdateState, t: TranslationBundle): st
   }
 }
 
-const InstallButton: React.FC = () => {
+const InstallButton: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { progress, install } = useAppUpdate();
   const { t } = useLauncher();
   return (
@@ -29,8 +29,8 @@ const InstallButton: React.FC = () => {
       type="button"
       onClick={install}
       disabled={progress?.state === 'downloading'}
-      className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-semibold text-white whitespace-nowrap disabled:opacity-50"
-      style={{ backgroundColor: 'var(--sync-accent)' }}
+      className={`sync-press flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold text-white whitespace-nowrap disabled:opacity-50 ${className}`}
+      style={{ backgroundColor: 'var(--sync-accent)', borderColor: 'var(--sync-accent)' }}
     >
       <Download className="w-4 h-4" />
       <span>{t.system.install}</span>
@@ -66,6 +66,9 @@ export const UpdateBanner: React.FC = () => {
   );
 };
 
+/** One width for the buttons under each other in Settings, whatever they say. */
+export const SETTINGS_BUTTON_WIDTH = 'w-[12.5rem] shrink-0';
+
 /** Version and manual check in Settings. */
 export const UpdateCard: React.FC = () => {
   const { update, check, progress, checkNow } = useAppUpdate();
@@ -92,13 +95,13 @@ export const UpdateCard: React.FC = () => {
       </div>
       {isAndroidApk &&
         (update ? (
-          <InstallButton />
+          <InstallButton className={SETTINGS_BUTTON_WIDTH} />
         ) : (
           <button
             type="button"
             onClick={() => void checkNow()}
             disabled={check === 'checking'}
-            className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap disabled:opacity-50"
+            className={`sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap disabled:opacity-50 ${SETTINGS_BUTTON_WIDTH}`}
             style={{
               backgroundColor: 'var(--sync-surface-subtle)',
               borderColor: 'var(--sync-border)',

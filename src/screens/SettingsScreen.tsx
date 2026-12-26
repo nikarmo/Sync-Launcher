@@ -44,6 +44,7 @@ import {
   SyncMy20SettingsTileIcon,
   SyncTabIcon,
 } from '../components/SyncIcons';
+import { ShareReceiverCard } from '../components/ShareReceiverCard';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
@@ -2080,6 +2081,8 @@ export const SettingsScreen: React.FC = () => {
                 </button>
               </div>
             )}
+
+            <ShareReceiverCard />
 
             {/* Auto-switch Bluetooth calls from car mic to phone speaker */}
             <div

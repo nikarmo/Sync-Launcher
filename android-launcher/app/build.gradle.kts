@@ -95,4 +95,5 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("com.google.android.gms:play-services-nearby:19.3.0")
 }

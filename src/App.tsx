@@ -13,6 +13,7 @@ import {
   VolumeRingOverlay,
 } from './components/Overlays';
 import { IncomingCallOverlay } from './components/IncomingCallOverlay';
+import { SharedFromPhone } from './components/SharedFromPhone';
 import { UpdateBanner } from './components/UpdateBanner';
 import { AppUpdateProvider } from './context/AppUpdateContext';
 import { AppModuleModal } from './components/AppModuleModal';
@@ -133,6 +134,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
 
       <TopStatusBar />
       <UpdateBanner />
+      <SharedFromPhone />
 
       <main className="relative flex-1 min-h-0 w-full overflow-hidden">
         {renderScreen()}

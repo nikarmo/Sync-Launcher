@@ -32,6 +32,7 @@ import {
   AM_STATIONS,
   AUDIO_SOURCE_ORDER,
   DEFAULT_ANDROID_APPS,
+  PHONE_QR_APP,
   DEFAULT_CLIMATE,
   DEFAULT_CONTACTS,
   DEFAULT_DEVICES,
@@ -142,6 +143,8 @@ interface PersistedSlice {
   sound: SoundSettings;
   presets: RadioPreset[];
   apps: AndroidAppItem[];
+  /** The QR tile was offered once; a tile removed by the driver stays removed */
+  qrTileAdded?: boolean;
   contacts: Contact[];
   dspBands: number[];
   netRadioStationId?: string;
@@ -515,10 +518,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     ...(persisted.sound ?? {}),
   });
   const [presets, setPresets] = useState<RadioPreset[]>(persisted.presets ?? DEFAULT_PRESETS);
-  const [apps, setApps] = useState<AndroidAppItem[]>(() =>
+  const [apps, setApps] = useState<AndroidAppItem[]>(() => {
+    if (!persisted.apps) return DEFAULT_ANDROID_APPS;
     // Drop the former rear camera tile, which only showed a static picture
-    (persisted.apps ?? DEFAULT_ANDROID_APPS).filter((a) => (a.module as string) !== 'reverse-cam')
-  );
+    const saved = persisted.apps.filter((a) => (a.module as string) !== 'reverse-cam');
+    return persisted.qrTileAdded ? saved : [...saved, PHONE_QR_APP];
+  });
   const [installedNativeApps, setInstalledNativeApps] = useState<NativeAndroidAppInfo[]>(() =>
     isAndroidApk ? readInstalledApps() : []
   );
@@ -1487,6 +1492,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         sound,
         presets,
         apps,
+        qrTileAdded: true,
         contacts,
         dspBands,
         netRadioStationId,
@@ -2859,7 +2865,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return;
       }
       // The remaining modules are only samples for the browser preview
-      if (isAndroidApk && !['weather', 'calculator', 'equalizer'].includes(app.module)) return;
+      if (isAndroidApk && !['weather', 'calculator', 'equalizer', 'phone-qr'].includes(app.module)) return;
       switch (app.module) {
         case 'nav':
           setActiveTabRaw('nav');
@@ -2909,7 +2915,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       'app-weather': t.apps.weatherTool,
       'app-calc': t.apps.fuelTool,
     };
-    return tiles.map((tile) => (ownTools[tile.id] ? { ...tile, name: ownTools[tile.id] } : tile));
+    return tiles.map((tile) => {
+      const name = tile.module === 'phone-qr' ? t.apps.qrTool : ownTools[tile.id];
+      return name ? { ...tile, name } : tile;
+    });
   }, [apps, installedNativeApps, isAndroidApk, nativeDspPackage, t]);
 
   const togglePinApp = useCallback(

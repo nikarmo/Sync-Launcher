@@ -7,7 +7,7 @@ const ids = (installed: ReturnType<typeof app>[], dsp = false) =>
   realAppTiles(DEFAULT_ANDROID_APPS, installed, dsp).map((tile) => tile.id);
 
 test('tiles without an installed app are hidden, own tools stay', () => {
-  expect(ids([app('com.waze')])).toEqual(['app-waze', 'app-weather', 'app-calc']);
+  expect(ids([app('com.waze')])).toEqual(['app-waze', 'app-weather', 'app-calc', 'app-phone-qr']);
   expect(ids([app('com.waze')], true)).toContain('app-dsp');
 });
 

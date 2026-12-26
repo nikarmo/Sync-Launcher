@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLauncher } from '../context/LauncherContext';
+import { SETTINGS_BUTTON_WIDTH } from './UpdateBanner';
 import { isDefaultLauncher, requestDefaultLauncher } from '../utils/androidBridge';
 
 /** Whether the Home key and the start of the radio open this launcher, and the way to change it. */
@@ -32,7 +33,7 @@ export const DefaultLauncherCard: React.FC = () => {
       <button
         type="button"
         onClick={requestDefaultLauncher}
-        className="sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+        className={`sync-press px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap ${SETTINGS_BUTTON_WIDTH}`}
         style={{
           backgroundColor: isDefault ? 'var(--sync-surface-subtle)' : 'var(--sync-accent)',
           borderColor: isDefault ? 'var(--sync-border)' : 'var(--sync-accent)',

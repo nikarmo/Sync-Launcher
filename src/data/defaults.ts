@@ -226,6 +226,18 @@ export const DEFAULT_POIS: NavPOI[] = [
   },
 ];
 
+/** Shows the QR code that lets a phone without this app send a link. */
+export const PHONE_QR_APP: AndroidAppItem = {
+  id: 'app-phone-qr',
+  name: 'QR',
+  packageName: 'com.sync3.launcher.phoneqr',
+  category: 'Media',
+  accentColor: '#1d4ed8',
+  iconKey: 'qr',
+  module: 'phone-qr',
+  pinnedToHome: false,
+};
+
 export const DEFAULT_ANDROID_APPS: AndroidAppItem[] = [
   {
     id: 'app-zlink',
@@ -337,6 +349,7 @@ export const DEFAULT_ANDROID_APPS: AndroidAppItem[] = [
     module: 'settings',
     pinnedToHome: false,
   },
+  PHONE_QR_APP,
 ];
 
 export const DEFAULT_DEVICES: PairedDevice[] = [

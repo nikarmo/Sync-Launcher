@@ -7,6 +7,7 @@ import {
   Gauge,
   Music2,
   Navigation,
+  QrCode,
   Radio,
   Settings,
   Sliders,
@@ -39,6 +40,8 @@ function renderShortcutIcon(key: string) {
       return <Bluetooth className={cls} />;
     case 'calculator':
       return <Calculator className={cls} />;
+    case 'qr':
+      return <QrCode className={cls} />;
     case 'settings':
       return <Settings className={cls} />;
     default:

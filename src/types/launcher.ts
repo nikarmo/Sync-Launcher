@@ -199,6 +199,7 @@ export type BuiltinAppModule =
   | 'dashcam'
   | 'zlink'
   | 'calculator'
+  | 'phone-qr'
   | 'nav'
   | 'audio-spotify'
   | 'audio-fm'

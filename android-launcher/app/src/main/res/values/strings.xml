@@ -6,4 +6,18 @@
     <string name="call_unknown">Numer nieznany</string>
     <string name="call_answer">Odbierz</string>
     <string name="call_reject">Odrzuć</string>
+    <string name="share_title">Wyślij na radio</string>
+    <string name="share_searching">Szukam radia…</string>
+    <string name="share_choose">Wybierz radio:</string>
+    <string name="share_connecting">Łączę z radiem %1$s…</string>
+    <string name="share_confirm">Kod: %1$s\n\nJeśli radio pokazuje ten sam kod, naciśnij na nim „Połącz”.</string>
+    <string name="share_sent">Wysłane na radio %1$s</string>
+    <string name="share_not_found">Nadal szukam. Sprawdź, czy na radiu działa Sync Launcher i czy w Ustawieniach → Bluetooth i Wi-Fi jest włączone „Odbieranie z telefonu”.</string>
+    <string name="share_refused">Radio nie przyjęło połączenia. Na radiu wejdź w Ustawienia → Bluetooth i Wi-Fi, naciśnij „Dodaj telefon” i spróbuj jeszcze raz.</string>
+    <string name="share_failed">Nie udało się połączyć z radiem.</string>
+    <string name="share_no_link">Tu nie ma linku, który można wysłać.</string>
+    <string name="share_no_google">Ten telefon nie ma Usług Google Play, a bez nich to nie działa.</string>
+    <string name="share_no_location">Włącz lokalizację w telefonie. Android wymaga jej do szukania urządzeń w pobliżu.</string>
+    <string name="share_no_permission">Bez zgody na urządzenia w pobliżu telefon nie znajdzie radia.</string>
+    <string name="share_again">Spróbuj ponownie</string>
 </resources>

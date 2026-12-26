@@ -110,6 +110,13 @@ export interface Sync3AndroidBridge {
   setRadioResumeEnabled?: (enabled: boolean) => void;
   shouldResumeRadio?: () => boolean;
   openOverlayPermission?: () => boolean;
+  getShareReceiverJson?: () => string;
+  setShareReceiver?: (enabled: boolean) => void;
+  openShareWebPage?: () => string;
+  setShareCode?: (ask: boolean) => void;
+  allowSharePairing?: () => void;
+  answerSharePairing?: (accept: boolean) => void;
+  forgetSharePhones?: () => void;
   isDefaultLauncher?: () => boolean;
   requestDefaultLauncher?: () => void;
   installUpdate?: (url: string) => void;
@@ -234,6 +241,52 @@ export function shouldResumeNativeRadio(): boolean {
 
 export function setNativeRadioResumeEnabled(enabled: boolean): void {
   window.Sync3Android?.setRadioResumeEnabled?.(enabled);
+}
+
+export interface ShareReceiverState {
+  state: 'off' | 'ready' | 'needs-permission' | 'needs-location' | 'no-google' | 'error';
+  /** How many phones may send links */
+  phones: number;
+  /** Whether the driver confirms a new phone by comparing a code */
+  askForCode: boolean;
+  /** A new phone may connect now */
+  waitsForPhone: boolean;
+}
+
+/** Null outside the Android app. */
+export function getShareReceiver(): ShareReceiverState | null {
+  const json = window.Sync3Android?.getShareReceiverJson?.();
+  return json ? (JSON.parse(json) as ShareReceiverState) : null;
+}
+
+export function setShareReceiver(enabled: boolean): void {
+  window.Sync3Android?.setShareReceiver?.(enabled);
+}
+
+/** Address of the radio's page for phones without this app; empty without a local network. */
+export function openShareWebPage(): string {
+  return window.Sync3Android?.openShareWebPage?.() ?? '';
+}
+
+export function setShareCode(ask: boolean): void {
+  window.Sync3Android?.setShareCode?.(ask);
+}
+
+export function allowSharePairing(): void {
+  window.Sync3Android?.allowSharePairing?.();
+}
+
+export function answerSharePairing(accept: boolean): void {
+  window.Sync3Android?.answerSharePairing?.(accept);
+}
+
+export function forgetSharePhones(): void {
+  window.Sync3Android?.forgetSharePhones?.();
+}
+
+/** Opens a link in the app that belongs to it; false when there is none. */
+export function openLink(url: string): boolean {
+  return Boolean(window.Sync3Android?.openUrl?.(url));
 }
 
 /** Null outside the Android app, where there is no Home key to take over. */
