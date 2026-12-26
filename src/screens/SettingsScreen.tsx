@@ -24,6 +24,7 @@ import {
   Volume2,
   Wifi,
 } from 'lucide-react';
+import { carArrowSvg } from '../lib/carArrow';
 import { useLauncher } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import {
@@ -412,6 +413,44 @@ export const SettingsScreen: React.FC = () => {
                     }}
                   >
                     {t.settings.nightMaps[look]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.carArrow}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.carArrowDesc}
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['flat', 'sharp', 'classic'] as const).map((look) => (
+                  <button
+                    key={look}
+                    type="button"
+                    onClick={() => updateSettings({ carArrow: look })}
+                    className="sync-press px-3 py-1.5 rounded-lg border text-sm font-semibold flex flex-col items-center gap-1"
+                    style={{
+                      backgroundColor:
+                        settings.carArrow === look
+                          ? 'var(--sync-accent)'
+                          : 'var(--sync-surface-subtle)',
+                      borderColor:
+                        settings.carArrow === look ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      color: settings.carArrow === look ? '#ffffff' : 'var(--sync-ink)',
+                    }}
+                  >
+                    <svg
+                      viewBox="-32 -30 64 60"
+                      className="w-12 h-11"
+                      aria-hidden="true"
+                      dangerouslySetInnerHTML={{ __html: carArrowSvg(0, 45, look) }}
+                    />
+                    {t.settings.carArrows[look]}
                   </button>
                 ))}
               </div>

@@ -1,25 +1,61 @@
-/** The car on the map: a solid arrow, seen from the same side as the map around it. */
+/** The car on the map: an arrow, flat or solid, seen from the same side as the map around it. */
+
+import type { LauncherSettings } from '../types/launcher';
 
 type Point = [x: number, y: number, z: number];
 
+export type CarArrowLook = LauncherSettings['carArrow'];
+
+interface Shape {
+  /** Tip, left, notch, right */
+  outline: Point[];
+  /** Without it the arrow is a flat sheet lying on the map */
+  solid?: { peak: Point; thickness: number; contrast: number };
+  fill: string;
+  edge: string;
+  edgeWidth: number;
+  /** Thin light line around a dark edge, for dark maps */
+  halo?: string;
+}
+
+export const isCarArrow = (look: unknown): look is CarArrowLook =>
+  typeof look === 'string' && look in SHAPES;
+
 // x to the right, y ahead, z up
-const TIP: Point = [0, 19, 0];
-const LEFT: Point = [-14, -15, 0];
-const NOTCH: Point = [0, -8, 0];
-const RIGHT: Point = [14, -15, 0];
-const PEAK: Point = [0, -7, 9];
-const THICKNESS = 4;
+const SHAPES: Record<CarArrowLook, Shape> = {
+  flat: {
+    outline: [[0, 19, 0], [-15.5, -14, 0], [0, -7, 0], [15.5, -14, 0]],
+    fill: '#1a73e8',
+    edge: '#fff',
+    edgeWidth: 4,
+  },
+  sharp: {
+    outline: [[0, 23, 0], [-14.5, -16, 0], [0, -6, 0], [14.5, -16, 0]],
+    fill: '#2b98ff',
+    edge: '#0a1f44',
+    edgeWidth: 2.5,
+    halo: '#dce9fb',
+  },
+  classic: {
+    outline: [[0, 19, 0], [-14, -15, 0], [0, -8, 0], [14, -15, 0]],
+    solid: { peak: [0, -7, 9], thickness: 4, contrast: 0.5 },
+    fill: 'var(--sync-accent,#105dab)',
+    edge: '#fff',
+    edgeWidth: 5,
+  },
+};
 
-const lifted = ([x, y, z]: Point): Point => [x, y, z + THICKNESS];
-const wall = (a: Point, b: Point): Point[] => [a, b, lifted(b), lifted(a)];
-const roof = (a: Point, b: Point): Point[] => [lifted(a), lifted(b), PEAK];
-
-const OUTLINE: Point[] = [TIP, LEFT, NOTCH, RIGHT];
 /** Walls first: the roof is above them and may cover them */
-const FACES: Point[][] = [
-  ...OUTLINE.map((p, i) => wall(p, OUTLINE[(i + 1) % 4])),
-  ...OUTLINE.map((p, i) => roof(p, OUTLINE[(i + 1) % 4])),
-];
+function facesOf({ outline, solid }: Shape): Point[][] {
+  if (!solid) return [outline];
+  const { peak, thickness } = solid;
+  const lifted = ([x, y, z]: Point): Point => [x, y, z + thickness];
+  const next = (i: number) => outline[(i + 1) % outline.length];
+  return [
+    ...outline.map((p, i) => [p, next(i), lifted(next(i)), lifted(p)]),
+    ...outline.map((p, i) => [lifted(p), lifted(next(i)), peak]),
+  ];
+}
 
 const LIGHT: Point = [-0.6, 0.1, 0.79];
 const VIEW_DISTANCE = 110;
@@ -31,12 +67,18 @@ export interface ArrowFace {
 }
 
 export interface CarArrow {
-  shadow: string;
+  /** What touches the road */
+  base: string;
   faces: ArrowFace[];
 }
 
 /** @param turnDeg where the car points on the screen, clockwise from up */
-export function carArrow(turnDeg: number, pitchDeg: number): CarArrow {
+export function carArrow(
+  turnDeg: number,
+  pitchDeg: number,
+  look: CarArrowLook = 'classic'
+): CarArrow {
+  const shape = SHAPES[look];
   const turn = (turnDeg * Math.PI) / 180;
   const pitch = (pitchDeg * Math.PI) / 180;
   // Tilting makes the arrow lower, so it grows, mostly in length, to stay easy to see
@@ -62,7 +104,7 @@ export function carArrow(turnDeg: number, pitchDeg: number): CarArrow {
     points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
   const faces: ArrowFace[] = [];
-  for (const face of FACES) {
+  for (const face of facesOf(shape)) {
     const flat = face.map(project);
     // Counter-clockwise from outside, so faces turned away from us come out reversed
     const area = flat.reduce((sum, [x, y], i) => {
@@ -82,21 +124,37 @@ export function carArrow(turnDeg: number, pitchDeg: number): CarArrow {
       (normal[0] * LIGHT[0] + normal[1] * LIGHT[1] + normal[2] * LIGHT[2]) / Math.hypot(...normal);
     faces.push({ points: toPoints(flat), shade: Math.max(-1, Math.min(1, (lit - 0.72) * 1.3)) });
   }
-  return { shadow: toPoints(OUTLINE.map(project)), faces };
+  return { base: toPoints(shape.outline.map(project)), faces };
 }
 
 /** Draws into an svg element whose middle is the car's place on the map. */
-export function drawCarArrow(svg: SVGSVGElement, turnDeg: number, pitchDeg: number) {
-  const { shadow, faces } = carArrow(turnDeg, pitchDeg);
+export function drawCarArrow(
+  svg: SVGSVGElement,
+  turnDeg: number,
+  pitchDeg: number,
+  look: CarArrowLook
+) {
+  svg.innerHTML = carArrowSvg(turnDeg, pitchDeg, look);
+}
+
+export function carArrowSvg(turnDeg: number, pitchDeg: number, look: CarArrowLook): string {
+  const { fill, edge, edgeWidth, halo, solid } = SHAPES[look];
+  const { base, faces } = carArrow(turnDeg, pitchDeg, look);
   const all = faces.map((f) => `<polygon points="${f.points}"/>`).join('');
-  svg.innerHTML =
-    `<polygon points="${shadow}" transform="translate(0 5)" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round" opacity="0.22"/>` +
-    `<g fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round">${all}</g>` +
-    `<g fill="var(--sync-accent,#105dab)">${all}</g>` +
-    faces
-      .map(
-        ({ points, shade }) =>
-          `<polygon points="${points}" fill="${shade > 0 ? '#fff' : '#000'}" fill-opacity="${(Math.abs(shade) * 0.5).toFixed(2)}"/>`
-      )
-      .join('');
+  const outlined = (colour: string, width: number) =>
+    `<g fill="${colour}" stroke="${colour}" stroke-width="${width}" stroke-linejoin="round">${all}</g>`;
+  return (
+    `<polygon points="${base}" transform="translate(0 ${solid ? 5 : 2.5})" fill="#000" stroke="#000" stroke-width="${edgeWidth + 2}" stroke-linejoin="round" opacity="0.22"/>` +
+    (halo ? outlined(halo, edgeWidth + 1.5) : '') +
+    outlined(edge, edgeWidth) +
+    `<g fill="${fill}">${all}</g>` +
+    (solid
+      ? faces
+          .map(
+            ({ points, shade }) =>
+              `<polygon points="${points}" fill="${shade > 0 ? '#fff' : '#000'}" fill-opacity="${(Math.abs(shade) * solid.contrast).toFixed(2)}"/>`
+          )
+          .join('')
+      : '')
+  );
 }

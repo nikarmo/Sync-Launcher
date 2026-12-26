@@ -20,9 +20,20 @@ describe('carArrow', () => {
   });
 
   it('points where the car goes', () => {
-    const up = box(carArrow(0, 0).shadow);
+    const up = box(carArrow(0, 0).base);
     expect(-up.top).toBeGreaterThan(up.bottom);
-    const right = box(carArrow(90, 0).shadow);
+    const right = box(carArrow(90, 0).base);
     expect(right.right).toBeGreaterThan(-right.left);
+  });
+
+  it('keeps every arrow inside its place on the map, also turned and tilted', () => {
+    for (const look of ['flat', 'sharp', 'classic'] as const) {
+      for (let turn = 0; turn < 360; turn += 15) {
+        const { base, faces } = carArrow(turn, 58, look);
+        for (const { left, right, top, bottom } of [base, ...faces.map((f) => f.points)].map(box)) {
+          expect(Math.max(-left, right, -top, bottom)).toBeLessThan(42);
+        }
+      }
+    }
   });
 });

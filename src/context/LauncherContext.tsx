@@ -110,6 +110,7 @@ import {
   transferNativeCallAudioToSpeaker,
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
+import { isCarArrow } from '../lib/carArrow';
 import { CatalogAppEntry, findFmRadioApp, realAppTiles } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
 import {
@@ -474,6 +475,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       appWindowSide: persisted.settings?.appWindowSide ?? DEFAULT_SETTINGS.appWindowSide,
       mapView: persisted.settings?.mapView ?? DEFAULT_SETTINGS.mapView,
       dayMap: persisted.settings?.dayMap ?? DEFAULT_SETTINGS.dayMap,
+      carArrow: isCarArrow(persisted.settings?.carArrow)
+        ? persisted.settings.carArrow
+        : DEFAULT_SETTINGS.carArrow,
       nightMap: persisted.settings?.nightMap ?? DEFAULT_SETTINGS.nightMap,
       autoSwitchCallToSpeaker:
         persisted.settings?.autoSwitchCallToSpeaker ?? DEFAULT_SETTINGS.autoSwitchCallToSpeaker,

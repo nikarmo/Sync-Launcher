@@ -74,8 +74,9 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
   const targetRef = useRef<CarPlace>({ lat, lng, headingDeg });
   targetRef.current = steadyCar(targetRef.current, { lat, lng, headingDeg }, isMoving);
   const target = targetRef.current;
-  const latestRef = useRef({ target, view, mapZoom, isMoving });
-  latestRef.current = { target, view, mapZoom, isMoving };
+  const { carArrow } = settings;
+  const latestRef = useRef({ target, view, mapZoom, isMoving, carArrow });
+  latestRef.current = { target, view, mapZoom, isMoving, carArrow };
   /** What is on the screen now, somewhere between two GPS fixes */
   const carRef = useRef(target);
   const cameraRef = useRef<MapCamera>(carCamera(target, view, mapZoom));
@@ -111,11 +112,15 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
     if (!map || !svg) return;
     const turn = Math.round(carRef.current.headingDeg - map.getBearing());
     const pitch = Math.round(map.getPitch());
-    const drawing = `${turn}|${pitch}`;
+    const look = latestRef.current.carArrow;
+    const drawing = `${look}|${turn}|${pitch}`;
     if (svg.dataset.drawing === drawing) return;
     svg.dataset.drawing = drawing;
-    drawCarArrow(svg, turn, pitch);
+    drawCarArrow(svg, turn, pitch, look);
   };
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(drawCar, [carArrow]);
 
   const showCar = (car: CarPlace) => {
     carRef.current = car;

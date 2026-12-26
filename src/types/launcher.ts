@@ -298,6 +298,8 @@ export interface LauncherSettings {
   dayMap: 'classic' | 'light';
   /** Look of the map at night: the day map darkened, or a map made dark */
   nightMap: 'dimmed' | 'black' | 'navy';
+  /** The car on maps that turn: flat with a white edge, flat and sharp, or the first one, which is solid */
+  carArrow: 'flat' | 'sharp' | 'classic';
   resumeRadioAfterIgnition: boolean;
   /** How far above the limit still counts as fine */
   overspeedToleranceKmh: number;
