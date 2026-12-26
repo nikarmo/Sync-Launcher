@@ -24,7 +24,7 @@ export const isCarArrow = (look: unknown): look is CarArrowLook =>
 // x to the right, y ahead, z up
 const SHAPES: Record<CarArrowLook, Shape> = {
   flat: {
-    outline: [[0, 19, 0], [-15.5, -14, 0], [0, -7, 0], [15.5, -14, 0]],
+    outline: [[0, 27, 0], [-14.5, -18, 0], [0, -10, 0], [14.5, -18, 0]],
     fill: '#1a73e8',
     edge: '#fff',
     edgeWidth: 4,
@@ -59,6 +59,8 @@ function facesOf({ outline, solid }: Shape): Point[][] {
 
 const LIGHT: Point = [-0.6, 0.1, 0.79];
 const VIEW_DISTANCE = 110;
+/** Of all arrows, so they do not cover too much of the road */
+const SIZE = 0.82;
 
 export interface ArrowFace {
   points: string;
@@ -82,7 +84,7 @@ export function carArrow(
   const turn = (turnDeg * Math.PI) / 180;
   const pitch = (pitchDeg * Math.PI) / 180;
   // Tilting makes the arrow lower, so it grows, mostly in length, to stay easy to see
-  const size = 1 + 0.35 * Math.sin(pitch);
+  const size = SIZE * (1 + 0.35 * Math.sin(pitch));
   const stretch = 1 + 0.4 * Math.sin(pitch);
 
   const turned = ([x, y, z]: Point): Point => {
