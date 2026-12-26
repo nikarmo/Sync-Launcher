@@ -1069,22 +1069,24 @@ export const NavigationScreen: React.FC = () => {
         <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
           {/* Native Android Head Unit Navigation App Handoff Strip */}
           <div className={`pointer-events-auto shrink-0 flex items-stretch gap-1.5 ${tunnelDemoStage ? 'invisible' : searchOpen ? 'short:invisible' : ''}`}>
-            <NavHandoffButtons
-              yanosikUrl={yanosikUrl}
-              wazeUrl={wazeUrl}
-              googleMapsUrl={googleMapsUrl}
-              mapsLabel={t.home.maps}
-              activeDestination={nav.activeMapDestination}
-              variant="nav-bar"
-              compact={split}
-              openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
-            />
+            {!nav.activeMapDestination && (
+              <NavHandoffButtons
+                yanosikUrl={yanosikUrl}
+                wazeUrl={wazeUrl}
+                googleMapsUrl={googleMapsUrl}
+                mapsLabel={t.home.maps}
+                activeDestination={nav.activeMapDestination}
+                variant="nav-bar"
+                compact={split}
+                openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
+              />
+            )}
             <button
               type="button"
               onClick={() => setAppsOpen((v) => !v)}
               aria-expanded={appsOpen}
               aria-label={t.home.favoriteApps}
-              className="sync-press flex items-center justify-center w-11 rounded-xl border shadow-md"
+              className="sync-press flex items-center justify-center w-11 min-h-11 rounded-xl border shadow-md"
               style={{
                 backgroundColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
                 borderColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
@@ -1100,7 +1102,7 @@ export const NavigationScreen: React.FC = () => {
                 aria-pressed={swapPending}
                 aria-label={t.nav.swapSides}
                 title={t.nav.swapSides}
-                className="sync-press flex items-center justify-center w-11 rounded-xl border shadow-md"
+                className="sync-press flex items-center justify-center w-11 min-h-11 rounded-xl border shadow-md"
                 style={{
                   backgroundColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
                   borderColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-border-strong)',

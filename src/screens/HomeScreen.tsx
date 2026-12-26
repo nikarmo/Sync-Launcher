@@ -410,26 +410,28 @@ export const HomeScreen: React.FC = () => {
             )}
 
             {/* Bottom-left Quick Yanosik, Waze & Google Maps Android Handoff Strip */}
-            <div className="absolute bottom-2.5 left-2.5 z-10">
-              <NavHandoffButtons
-                yanosikUrl={yanosikUrl}
-                wazeUrl={wazeUrl}
-                googleMapsUrl={googleMapsUrl}
-                mapsLabel={t.home.maps}
-                activeDestination={nav.activeMapDestination}
-                variant="home"
-                openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
-                windowSwitch={
-                  appWindow.available
-                    ? {
-                        enabled: appWindow.enabled,
-                        label: t.home.appsInWindow,
-                        onToggle: appWindow.toggle,
-                      }
-                    : undefined
-                }
-              />
-            </div>
+            {!nav.activeMapDestination && (
+              <div className="absolute bottom-2.5 left-2.5 z-10">
+                <NavHandoffButtons
+                  yanosikUrl={yanosikUrl}
+                  wazeUrl={wazeUrl}
+                  googleMapsUrl={googleMapsUrl}
+                  mapsLabel={t.home.maps}
+                  activeDestination={nav.activeMapDestination}
+                  variant="home"
+                  openInWindow={appWindow.enabled ? appWindow.openPackage : undefined}
+                  windowSwitch={
+                    appWindow.available
+                      ? {
+                          enabled: appWindow.enabled,
+                          label: t.home.appsInWindow,
+                          onToggle: appWindow.toggle,
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+            )}
 
             {/* Bottom-right Live Speed Readout & Trip Computer + Speed Limit Sign */}
             <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-2">
