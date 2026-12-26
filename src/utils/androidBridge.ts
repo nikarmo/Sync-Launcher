@@ -46,6 +46,8 @@ export interface NativeMediaQueueItem {
 export interface NativeMediaSession {
   hasPermission: boolean;
   active: boolean;
+  /** The app that plays now, also when the chosen source is another one */
+  playingPackage: string;
   packageName: string;
   appName: string;
   title: string;
@@ -133,6 +135,7 @@ export interface Sync3AndroidBridge {
   getWifiStatusJson?: () => string;
   getCellularStatusJson?: () => string;
   getActiveMediaJson?: () => string;
+  setMediaSourcePackages?: (packages: string) => void;
   sendMediaAction?: (action: 'toggle' | 'play' | 'pause' | 'next' | 'previous') => boolean;
   seekMediaTo?: (seconds: number) => boolean;
   skipToQueueItem?: (queueId: string) => boolean;
@@ -519,6 +522,7 @@ export function getNativeMediaSession(): NativeMediaSession | null {
     return {
       hasPermission: Boolean(parsed?.hasPermission),
       active: Boolean(parsed?.active),
+      playingPackage: typeof parsed?.playingPackage === 'string' ? parsed.playingPackage : '',
       packageName: typeof parsed?.packageName === 'string' ? parsed.packageName : '',
       appName: typeof parsed?.appName === 'string' ? parsed.appName : '',
       title: typeof parsed?.title === 'string' ? parsed.title : '',
@@ -535,6 +539,11 @@ export function getNativeMediaSession(): NativeMediaSession | null {
   } catch {
     return null;
   }
+}
+
+/** Limits the media session to these apps; an empty list means whichever app plays now. */
+export function setNativeMediaPackages(packages: string[]): void {
+  window.Sync3Android?.setMediaSourcePackages?.(packages.join(','));
 }
 
 export function sendNativeMediaAction(

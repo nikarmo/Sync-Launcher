@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { findFmRadioApp, realAppTiles } from './appCatalog';
+import { findFmRadioApp, findYoutubePackages, realAppTiles } from './appCatalog';
 import { DEFAULT_ANDROID_APPS } from './defaults';
 
 const app = (packageName: string, name = packageName) => ({ name, packageName });
@@ -27,4 +27,14 @@ test('camera, OBD2 and radio tiles open the app this head unit really has', () =
 test('internet radio apps are not taken for the FM tuner', () => {
   expect(findFmRadioApp([app('tunein.player'), app('pl.rmf.fm'), app('com.radio.fmradio')])).toBeNull();
   expect(findFmRadioApp([app('com.android.fmradio')])?.packageName).toBe('com.android.fmradio');
+});
+
+test('YouTube is found with its music app and modified versions, the main app first', () => {
+  const packages = ['com.google.android.apps.youtube.music', 'com.google.android.apps.youtube.creator', 'com.google.android.youtube'];
+  expect(findYoutubePackages(packages.map((pkg) => app(pkg)))).toEqual([
+    'com.google.android.youtube',
+    'com.google.android.apps.youtube.music',
+  ]);
+  expect(findYoutubePackages([app('app.revanced.android.youtube')])).toHaveLength(1);
+  expect(findYoutubePackages([app('com.spotify.music')])).toEqual([]);
 });
