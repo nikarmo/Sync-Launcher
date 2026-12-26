@@ -376,7 +376,7 @@ export const SettingsScreen: React.FC = () => {
                   type="button"
                   onClick={startTunnelDemo}
                   disabled={!canStartTunnelDemo}
-                  className="sync-press ml-auto w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center disabled:opacity-50"
+                  className="sync-press ml-auto -mr-1.5 shrink-0 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
@@ -397,7 +397,7 @@ export const SettingsScreen: React.FC = () => {
                     color: settings.tunnelDim ? '#ffffff' : 'var(--sync-ink)',
                   }}
                 >
-                  {settings.tunnelDim ? t.common.on : t.common.off}
+                  {settings.tunnelDim ? t.common.enabled : t.common.disabled}
                 </button>
               </div>
             )}
@@ -2211,7 +2211,7 @@ export const SettingsScreen: React.FC = () => {
                     color: settings.autoSwitchCallToSpeaker ? '#ffffff' : 'var(--sync-ink)',
                   }}
                 >
-                  {settings.autoSwitchCallToSpeaker ? t.common.on : t.common.off}
+                  {settings.autoSwitchCallToSpeaker ? t.common.enabled : t.common.disabled}
                 </button>
                 <button
                   type="button"
@@ -2312,7 +2312,7 @@ export const SettingsScreen: React.FC = () => {
                     color: settings.autoStartEnabled ? '#ffffff' : 'var(--sync-ink)',
                   }}
                 >
-                  {settings.autoStartEnabled ? t.common.on : t.common.off}
+                  {settings.autoStartEnabled ? t.common.enabled : t.common.disabled}
                 </button>
               </div>
 

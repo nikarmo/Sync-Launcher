@@ -46,7 +46,7 @@ const SwitchRow: React.FC<{
             : quietButton
         }
       >
-        {isOn ? t.common.on : t.common.off}
+        {isOn ? t.common.enabled : t.common.disabled}
       </button>
     </div>
   );
