@@ -44,7 +44,7 @@ const SHAPES: Record<CarArrowLook, Shape> = {
     solid: { peak: [0, -7, 9], thickness: 4, contrast: 0.5 },
     fill: 'var(--sync-accent,#105dab)',
     edge: '#fff',
-    edgeWidth: 2.5,
+    edgeWidth: 1.3,
   },
 };
 
