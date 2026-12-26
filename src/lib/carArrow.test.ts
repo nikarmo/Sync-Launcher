@@ -37,12 +37,26 @@ describe('carArrow', () => {
     }
   });
 
-  it('makes both flat arrows equally tall on a flat map', () => {
-    const height = (look: 'flat' | 'sharp', pitch: number) => {
-      const { top, bottom } = box(carArrow(0, pitch, look).base);
-      return bottom - top;
+  it('makes all arrows about equally big, however they are turned and tilted', () => {
+    const size = (look: 'flat' | 'sharp' | 'classic', turn: number, pitch: number) => {
+      const { base, faces } = carArrow(turn, pitch, look);
+      const { left, right, top, bottom } = box([base, ...faces.map((f) => f.points)].join(' '));
+      return [right - left, bottom - top];
     };
-    expect(height('flat', 0)).toBeCloseTo(height('sharp', 0), 1);
-    expect(height('flat', 58)).toBeGreaterThan(height('sharp', 58));
+    for (const pitch of [0, 58]) {
+      for (const turn of [0, 90, 215]) {
+        const [width, height] = size('classic', turn, pitch);
+        for (const look of ['flat', 'sharp'] as const) {
+          const [flatWidth, flatHeight] = size(look, turn, pitch);
+          expect(Math.abs(flatWidth - width)).toBeLessThan(4);
+          expect(Math.abs(flatHeight - height)).toBeLessThan(4);
+        }
+      }
+    }
+  });
+
+  it('does not get long and thin when it points sideways on a tilted map', () => {
+    const { left, right, top, bottom } = box(carArrow(90, 58, 'flat').base);
+    expect((right - left) / (bottom - top)).toBeLessThan(2);
   });
 });

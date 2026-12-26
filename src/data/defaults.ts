@@ -23,6 +23,7 @@ export const AUDIO_SOURCE_ORDER: AudioSource[] = [
   'media',
   'spotify',
   'youtube',
+  'ytmusic',
   'bluetooth',
   'usb',
 ];
@@ -426,6 +427,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
     media: true,
     spotify: true,
     youtube: true,
+    ytmusic: true,
     bluetooth: true,
     usb: true,
   },

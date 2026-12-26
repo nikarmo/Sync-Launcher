@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CirclePlay,
   Disc3,
   ExternalLink,
   Globe,
@@ -34,6 +35,7 @@ import {
 import { useLauncher } from '../context/LauncherContext';
 import { useQueueCovers } from '../hooks/useQueueCovers';
 import type { NativeMediaQueueItem } from '../utils/androidBridge';
+import { isYoutube } from '../data/appCatalog';
 import { CoverArt } from '../components/CoverArt';
 import { TrackElapsed, TrackProgressBar } from '../components/PlaybackProgress';
 import { AudioSource, InternetRadioCategory, InternetRadioStation } from '../types/launcher';
@@ -110,6 +112,7 @@ export const AudioScreen: React.FC = () => {
     { id: 'media', label: t.audio.nowPlayingSource, Icon: Disc3 },
     { id: 'spotify', label: 'Spotify', Icon: Music2 },
     { id: 'youtube', label: 'YouTube', Icon: Youtube },
+    { id: 'ytmusic', label: 'YT Music', Icon: CirclePlay },
     { id: 'bluetooth', label: 'Bluetooth', Icon: Bluetooth },
     { id: 'usb', label: 'USB', Icon: Usb },
   ];
@@ -120,6 +123,9 @@ export const AudioScreen: React.FC = () => {
   /** The "now playing" source wears the icon of the app that plays */
   const playingAppIcon = nativeMedia?.playingPackage ? getAppIconUrl(nativeMedia.playingPackage) : null;
   const sourceName = allSources.find((s) => s.id === audioSource)?.label ?? '';
+  const hasOwnApp = ['spotify', 'youtube', 'ytmusic'].includes(audioSource);
+  // Known for YouTube, so there is no point in explaining it every time
+  const explainsNoQueue = !isYoutube(nativeMedia?.packageName ?? '');
 
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const [storeMode, setStoreMode] = useState<boolean>(false);
@@ -151,6 +157,17 @@ export const AudioScreen: React.FC = () => {
   const [netLogoPx, setNetLogoPx] = useState<number>(128);
   const mediaHeroRef = useRef<HTMLDivElement | null>(null);
   const [mediaArtPx, setMediaArtPx] = useState<number>(140);
+  /** Height for the title and the lines around it, in rem, as the text grows with the interface scale */
+  const [mediaTextRem, setMediaTextRem] = useState<number>(9);
+  // YouTube gives its own name as the album
+  const showsAlbum =
+    Boolean(currentTrack.album) && currentTrack.album !== nativeMedia?.appName && mediaTextRem >= 6.2;
+
+  // A long list may hide the source in use below its edge
+  const activeSourceRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    activeSourceRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [audioSource]);
 
   const isRadio = audioSource === 'fm' || audioSource === 'am';
   const isNetRadio = audioSource === 'netradio';
@@ -178,6 +195,8 @@ export const AudioScreen: React.FC = () => {
       const byWidth = Math.floor(rect.width * 0.42);
       const next = Math.max(72, Math.min(192, byHeight, byWidth));
       setMediaArtPx(next);
+      const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      setMediaTextRem(Math.floor((rect.height / remPx) * 10) / 10);
     };
 
     updateNetLogo();
@@ -317,38 +336,41 @@ export const AudioScreen: React.FC = () => {
         aria-label="Audio sources"
         className="sync-panel sync-my20-list sm:w-[clamp(8.75rem,14.5vw,9.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 low:gap-1 overflow-x-auto sm:overflow-y-auto overscroll-contain"
       >
-        {sources.map(({ id, label, Icon }) => {
-          const active = audioSource === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setAudioSource(id);
-                setSoundDrawerOpen(false);
-                setStoreMode(false);
-                if (id !== 'netradio') {
-                  setNetDirectoryOpen(false);
-                  setStreamModalOpen(false);
-                }
-              }}
-              // With many sources they get lower instead of pushing the sound buttons out
-              className="sync-press flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] sm:min-h-[30px] sm:basis-[clamp(38px,2.45rem,46px)] low:basis-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 sm:shrink min-w-0"
-              style={{
-                backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
-                borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                color: active ? 'var(--sync-accent-ink)' : 'var(--sync-ink)',
-              }}
-            >
-              {id === 'media' && playingAppIcon ? (
-                <img src={playingAppIcon} alt="" className="w-4 h-4 shrink-0 object-contain" />
-              ) : (
-                <Icon className="w-4 h-4 shrink-0" />
-              )}
-              <span className="truncate">{label}</span>
-            </button>
-          );
-        })}
+        <div className="contents sm:flex sm:flex-col sm:flex-auto sm:min-h-0 gap-1.5 low:gap-1 overflow-y-auto overscroll-contain">
+          {sources.map(({ id, label, Icon }) => {
+            const active = audioSource === id;
+            return (
+              <button
+                key={id}
+                ref={active ? activeSourceRef : undefined}
+                type="button"
+                onClick={() => {
+                  setAudioSource(id);
+                  setSoundDrawerOpen(false);
+                  setStoreMode(false);
+                  if (id !== 'netradio') {
+                    setNetDirectoryOpen(false);
+                    setStreamModalOpen(false);
+                  }
+                }}
+                // With many sources they get lower instead of pushing the sound buttons out
+                className="sync-press flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] sm:min-h-[30px] sm:basis-[clamp(38px,2.45rem,46px)] low:basis-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 sm:shrink min-w-0"
+                style={{
+                  backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
+                  borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                  color: active ? 'var(--sync-accent-ink)' : 'var(--sync-ink)',
+                }}
+              >
+                {id === 'media' && playingAppIcon ? (
+                  <img src={playingAppIcon} alt="" className="w-4 h-4 shrink-0 object-contain" />
+                ) : (
+                  <Icon className="w-4 h-4 shrink-0" />
+                )}
+                <span className="truncate">{label}</span>
+              </button>
+            );
+          })}
+        </div>
 
         <div
           className="sm:mt-auto sm:pt-1.5 low:pt-1 sm:border-t flex sm:flex-col low:flex-row gap-1.5 low:gap-1 shrink-0"
@@ -1641,7 +1663,7 @@ export const AudioScreen: React.FC = () => {
 
             <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
             {/* Now Playing Column */}
-            <div className="md:col-span-7 flex flex-col justify-between md:h-full gap-2.5 min-h-0 min-w-0">
+            <div className="md:col-span-7 flex flex-col justify-between md:h-full gap-2.5 low:gap-1.5 min-h-0 min-w-0">
               <div
                 ref={mediaHeroRef}
                 onPointerDown={handleHeroPointerDown}
@@ -1677,7 +1699,9 @@ export const AudioScreen: React.FC = () => {
                     </span>
                   </div>
                   <h2
-                    className="font-display text-lg sm:text-xl font-bold leading-snug line-clamp-2"
+                    className={`font-display text-lg sm:text-xl font-bold leading-snug ${
+                      mediaTextRem >= (showsAlbum ? 8 : 6.7) ? 'line-clamp-2' : 'line-clamp-1'
+                    }`}
                     style={{ color: 'var(--sync-ink)' }}
                   >
                     {currentTrack.title}
@@ -1688,7 +1712,7 @@ export const AudioScreen: React.FC = () => {
                   >
                     {currentTrack.artist}
                   </div>
-                  {currentTrack.album && (
+                  {showsAlbum && (
                     <div
                       className="text-xs truncate"
                       style={{ color: 'var(--sync-ink-subtle)' }}
@@ -1701,7 +1725,7 @@ export const AudioScreen: React.FC = () => {
 
               {/* Full-width Scrubber directly above transport bar (dot-free OEM Sync 3.4 style) */}
               <div className={`shrink-0 ${nothingPlaying ? 'invisible low:hidden' : ''}`}>
-                <div className="relative flex items-center h-5 select-none">
+                <div className="relative flex items-center h-5 low:h-4 select-none">
                   <div
                     className="w-full h-[3px] rounded-full"
                     style={{ backgroundColor: 'var(--sync-progress-track)' }}
@@ -1981,12 +2005,14 @@ export const AudioScreen: React.FC = () => {
                             </div>
                           );
                         })}
-                        <div
-                          className="text-xs leading-snug pt-1 px-0.5"
-                          style={{ color: 'var(--sync-ink-subtle)' }}
-                        >
-                          {t.audio.queueUnavailable}
-                        </div>
+                        {explainsNoQueue && (
+                          <div
+                            className="text-xs leading-snug pt-1 px-0.5"
+                            style={{ color: 'var(--sync-ink-subtle)' }}
+                          >
+                            {t.audio.queueUnavailable}
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 px-3">
@@ -1994,9 +2020,11 @@ export const AudioScreen: React.FC = () => {
                           className="w-8 h-8 opacity-50 low:hidden"
                           style={{ color: 'var(--sync-accent)' }}
                         />
-                        <p className="text-xs leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
-                          {t.audio.queueUnavailable}
-                        </p>
+                        {explainsNoQueue && (
+                          <p className="text-xs leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
+                            {t.audio.queueUnavailable}
+                          </p>
+                        )}
                         <button
                           type="button"
                           onClick={openActiveMediaApp}
@@ -2007,7 +2035,7 @@ export const AudioScreen: React.FC = () => {
                           <span>
                             {nativeMedia.appName
                               ? `${t.audio.openAppQueue} (${nativeMedia.appName})`
-                              : t.audio.openSpotify}
+                              : t.audio.openAppQueue}
                           </span>
                         </button>
                       </div>
@@ -2017,13 +2045,11 @@ export const AudioScreen: React.FC = () => {
                   <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 px-3">
                     <Music2 className="w-8 h-8 opacity-50 low:hidden" style={{ color: 'var(--sync-accent)' }} />
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
-                      {audioSource === 'spotify'
-                        ? t.audio.waitingForApp
-                        : audioSource === 'youtube'
-                          ? t.audio.waitingForYoutube
-                          : t.audio.waitingForAnyApp}
+                      {hasOwnApp
+                        ? t.audio.waitingForApp.replace('{app}', sourceName)
+                        : t.audio.waitingForAnyApp}
                     </p>
-                    {(audioSource === 'spotify' || audioSource === 'youtube') && (
+                    {hasOwnApp && (
                       <button
                         type="button"
                         onClick={openActiveMediaApp}
@@ -2032,7 +2058,7 @@ export const AudioScreen: React.FC = () => {
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>
-                          {audioSource === 'youtube' ? t.audio.openYoutube : t.audio.openSpotify}
+                          {t.audio.openSource} {sourceName}
                         </span>
                       </button>
                     )}

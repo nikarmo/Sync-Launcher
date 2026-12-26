@@ -2,7 +2,7 @@ export type TabId = 'home' | 'audio' | 'climate' | 'phone' | 'nav' | 'apps' | 's
 export type DockTabId = Exclude<TabId, 'home'>;
 
 /** `media` is whichever app plays now, taken from the notifications */
-export type AudioSource = 'fm' | 'am' | 'netradio' | 'media' | 'spotify' | 'youtube' | 'bluetooth' | 'usb';
+export type AudioSource = 'fm' | 'am' | 'netradio' | 'media' | 'spotify' | 'youtube' | 'ytmusic' | 'bluetooth' | 'usb';
 
 export type InternetRadioCategory = 'pop' | 'rock' | 'talk' | 'chill';
 export type InternetRadioStatus = 'idle' | 'connecting' | 'playing' | 'error';

@@ -35,7 +35,7 @@ const SwitchRow: React.FC<{
       <button
         type="button"
         onClick={() => onChange(!isOn)}
-        className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+        className="sync-press w-[9.5rem] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
         style={
           isOn
             ? {
@@ -69,7 +69,8 @@ export const ShareReceiverCard: React.FC = () => {
   const isOn = state !== 'off';
 
   return (
-    <div className="flex flex-col gap-3">
+    // As far from the edge as the text and buttons inside the framed rows of this screen
+    <div className="flex flex-col gap-3 px-[calc(1rem+1px)]">
       <SwitchRow
         title={t.share.title}
         description={
@@ -120,7 +121,7 @@ export const ShareReceiverCard: React.FC = () => {
         <button
           type="button"
           onClick={() => setQrShown(true)}
-          className="sync-press w-[124px] shrink-0 px-2 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+          className="sync-press w-[9.5rem] shrink-0 px-2 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
           style={quietButton}
         >
           {t.share.qrShow}

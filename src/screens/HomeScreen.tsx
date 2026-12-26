@@ -201,9 +201,11 @@ export const HomeScreen: React.FC = () => {
                 ? 'Spotify'
                 : audioSource === 'youtube'
                   ? 'YouTube'
-                  : audioSource === 'bluetooth'
-                    ? t.home.btAudio
-                    : t.home.usbMedia;
+                  : audioSource === 'ytmusic'
+                    ? 'YT Music'
+                    : audioSource === 'bluetooth'
+                      ? t.home.btAudio
+                      : t.home.usbMedia;
 
   // Floating app windows over the map tile (only where Android itself supports them)
   const leftTileRef = useRef<HTMLElement>(null);

@@ -112,7 +112,7 @@ import {
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
 import { isCarArrow } from '../lib/carArrow';
-import { CatalogAppEntry, findFmRadioApp, findYoutubePackages, realAppTiles } from '../data/appCatalog';
+import { CatalogAppEntry, findFmRadioApp, findSourcePackages, realAppTiles } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
 import {
   CarPosition,
@@ -376,12 +376,8 @@ function applyRootTheme(isDark: boolean, skin: string, lang: AppLanguage, uiScal
 }
 
 /** The launcher has no access to the FM/AM tuner, so in the car another app plays those. */
-const playableSources = (isAndroidApk: boolean, hasYoutube = true): AudioSource[] =>
-  isAndroidApk
-    ? AUDIO_SOURCE_ORDER.filter(
-        (src) => src !== 'fm' && src !== 'am' && (src !== 'youtube' || hasYoutube)
-      )
-    : AUDIO_SOURCE_ORDER;
+const playableSources = (isAndroidApk: boolean): AudioSource[] =>
+  isAndroidApk ? AUDIO_SOURCE_ORDER.filter((src) => src !== 'fm' && src !== 'am') : AUDIO_SOURCE_ORDER;
 
 const SPOTIFY_PACKAGES = ['com.spotify.music', 'com.spotify.lite'];
 const ANY_APP: string[] = [];
@@ -541,12 +537,22 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
   const fmRadioApp = useMemo(() => findFmRadioApp(installedNativeApps), [installedNativeApps]);
   const youtubePackages = useMemo(
-    () => findYoutubePackages(installedNativeApps),
+    () => findSourcePackages('youtube', installedNativeApps),
+    [installedNativeApps]
+  );
+  const ytMusicPackages = useMemo(
+    () => findSourcePackages('ytmusic', installedNativeApps),
     [installedNativeApps]
   );
   const playableAudioSources = useMemo(
-    () => playableSources(isAndroidApk, youtubePackages.length > 0),
-    [isAndroidApk, youtubePackages]
+    () =>
+      playableSources(isAndroidApk).filter(
+        (src) =>
+          !isAndroidApk ||
+          ((src !== 'youtube' || youtubePackages.length > 0) &&
+            (src !== 'ytmusic' || ytMusicPackages.length > 0))
+      ),
+    [isAndroidApk, youtubePackages, ytMusicPackages]
   );
   const availableAudioSources = useMemo(
     () => (fmRadioApp ? ['fm' as AudioSource, ...playableAudioSources] : playableAudioSources),
@@ -605,7 +611,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ? SPOTIFY_PACKAGES
       : audioSource === 'youtube'
         ? youtubePackages
-        : ANY_APP;
+        : audioSource === 'ytmusic'
+          ? ytMusicPackages
+          : ANY_APP;
   const sourceAppPackage = sourcePackages[0] ?? '';
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);

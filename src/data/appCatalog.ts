@@ -425,13 +425,22 @@ export function findFmRadioApp(installed: NativeAndroidAppInfo[]): NativeAndroid
   return installed.find((app) => FM_RADIO_PACKAGE.test(app.packageName)) ?? null;
 }
 
-/** YouTube and YouTube Music, also under the names of their modified versions. The main app comes first. */
-export function findYoutubePackages(installed: NativeAndroidAppInfo[]): string[] {
-  return installed
-    .map((app) => app.packageName)
-    .filter((pkg) => /\.youtube(\.music)?$/i.test(pkg))
-    .sort((a, b) => Number(/music$/i.test(a)) - Number(/music$/i.test(b)));
+/** The app of an audio source, also under the names of its modified versions. */
+const SOURCE_APPS = {
+  spotify: /^com\.spotify\.(music|lite)$/i,
+  youtube: /\.youtube$/i,
+  ytmusic: /\.youtube\.music$/i,
+};
+
+export function findSourcePackages(
+  source: keyof typeof SOURCE_APPS,
+  installed: NativeAndroidAppInfo[]
+): string[] {
+  return installed.map((app) => app.packageName).filter((pkg) => SOURCE_APPS[source].test(pkg));
 }
+
+export const isYoutube = (pkg: string) =>
+  SOURCE_APPS.youtube.test(pkg) || SOURCE_APPS.ytmusic.test(pkg);
 
 /** Tiles that do something real on this head unit: installed apps and the launcher's own tools. */
 export function realAppTiles(

@@ -7,6 +7,7 @@ import {
   Briefcase,
   Check,
   Clock,
+  CirclePlay,
   Disc3,
   ExternalLink,
   Globe,
@@ -1797,6 +1798,7 @@ export const SettingsScreen: React.FC = () => {
                 media: { label: t.audio.nowPlayingSource, Icon: Disc3 },
                 spotify: { label: 'Spotify', Icon: Music2 },
                 youtube: { label: 'YouTube', Icon: Youtube },
+                ytmusic: { label: 'YouTube Music', Icon: CirclePlay },
                 bluetooth: { label: 'Bluetooth', Icon: Bluetooth },
                 usb: { label: 'USB', Icon: Usb },
               };
@@ -2069,7 +2071,7 @@ export const SettingsScreen: React.FC = () => {
 
         {section === 'connectivity' && (
           <div className="max-w-2xl mx-auto flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3 px-[calc(1rem+1px)]">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                   {t.settings.inVehicleWifi}
@@ -2083,7 +2085,7 @@ export const SettingsScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => updateSettings({ wifiConnected: !settings.wifiConnected })}
-                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                className="sync-press w-[9.5rem] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                 style={{
                   backgroundColor: settings.wifiConnected
                     ? 'var(--sync-accent)'
@@ -2097,7 +2099,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             {isAndroidApk && (
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-3 px-[calc(1rem+1px)]">
                 <div>
                   <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                     {t.settings.callOverlayTitle}
@@ -2109,7 +2111,7 @@ export const SettingsScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={openOverlayPermission}
-                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                  className="sync-press w-[9.5rem] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                   style={{
                     backgroundColor: phonePermissions.overlay
                       ? 'var(--sync-accent)'
@@ -2129,7 +2131,7 @@ export const SettingsScreen: React.FC = () => {
 
             {/* Auto-switch Bluetooth calls from car mic to phone speaker */}
             <div
-              className="flex flex-col gap-3 p-4 rounded-xl border"
+              className="flex items-center justify-between gap-3 p-4 rounded-xl border"
               style={{
                 backgroundColor: settings.autoSwitchCallToSpeaker
                   ? 'var(--sync-accent-soft)'
@@ -2139,16 +2141,16 @@ export const SettingsScreen: React.FC = () => {
                   : 'var(--sync-border)',
               }}
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--sync-ink)' }}>
-                    <Volume2 className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-                    <span>{t.phone.autoSpeakerTitle}</span>
-                  </div>
-                  <div className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
-                    {t.phone.autoSpeakerDesc}
-                  </div>
+              <div className="min-w-0">
+                <div className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--sync-ink)' }}>
+                  <Volume2 className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <span>{t.phone.autoSpeakerTitle}</span>
                 </div>
+                <div className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.phone.autoSpeakerDesc}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() =>
@@ -2156,7 +2158,7 @@ export const SettingsScreen: React.FC = () => {
                       autoSwitchCallToSpeaker: !settings.autoSwitchCallToSpeaker,
                     })
                   }
-                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
+                  className="sync-press w-[9.5rem] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
                   style={{
                     backgroundColor: settings.autoSwitchCallToSpeaker
                       ? 'var(--sync-accent)'
@@ -2169,12 +2171,10 @@ export const SettingsScreen: React.FC = () => {
                 >
                   {settings.autoSwitchCallToSpeaker ? t.common.on : t.common.off}
                 </button>
-              </div>
-              <div className="flex items-center justify-end">
                 <button
                   type="button"
                   onClick={() => transferCallToPhoneSpeaker()}
-                  className="sync-press px-3.5 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap"
+                  className="sync-press w-[9.5rem] px-2 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap text-center"
                   style={{
                     backgroundColor: 'var(--sync-surface)',
                     borderColor: 'var(--sync-border)',
@@ -2187,14 +2187,14 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div className="flex flex-col gap-2">
-              <div className="text-sm font-bold flex items-center gap-2" style={{ color: 'var(--sync-ink)' }}>
+              <div className="text-sm font-bold flex items-center gap-2 px-[calc(1rem+1px)]" style={{ color: 'var(--sync-ink)' }}>
                 <Bluetooth className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
                 <span>{t.settings.bluetoothDevices}</span>
               </div>
               {devices.map((d) => (
                 <div
                   key={d.id}
-                  className="flex items-center justify-between p-3.5 rounded-xl border"
+                  className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: d.connected ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -2212,7 +2212,7 @@ export const SettingsScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => connectDevice(d.id)}
-                    className="sync-press w-[112px] shrink-0 px-3 min-h-[42px] rounded-lg text-xs font-semibold text-white whitespace-nowrap text-center"
+                    className="sync-press w-[9.5rem] shrink-0 px-3 min-h-[44px] rounded-lg text-sm font-semibold text-white whitespace-nowrap text-center"
                     style={{
                       backgroundColor: d.connected ? 'var(--sync-danger)' : 'var(--sync-accent)',
                     }}
