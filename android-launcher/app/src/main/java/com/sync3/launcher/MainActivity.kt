@@ -104,6 +104,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
     internal val homeRole = HomeRole(this)
+    internal val voiceGuide = VoiceGuide(this) { status ->
+        dispatchToWeb("sync3-android-voice", JSONObject().put("status", status).toString())
+    }
     internal val shareReceiver = ShareReceiver(this) { event, json -> dispatchToWeb(event, json) }
     private val radioListener: (String) -> Unit = { dispatchToWeb("sync3-android-radio-state", it) }
     /** Last call state sent to the web UI, so repeated broadcasts stay quiet. */
@@ -587,6 +590,7 @@ class MainActivity : AppCompatActivity() {
             RadioPlaybackService.onStateChanged = null
         }
         callOverlay.hide()
+        voiceGuide.release()
         shareReceiver.release()
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
@@ -3343,6 +3347,15 @@ class MainActivity : AppCompatActivity() {
         fun openDeveloperOptions(): Boolean = activity.openDeveloperOptions()
 
         @JavascriptInterface
+        fun speak(text: String, language: String) = activity.voiceGuide.speak(text, language)
+
+        @JavascriptInterface
+        fun stopSpeaking() = activity.voiceGuide.stop()
+
+        @JavascriptInterface
+        fun openVoiceSettings(): Boolean = activity.voiceGuide.openSettings()
+
+        @JavascriptInterface
         fun openUrl(url: String): Boolean {
             if (url.isBlank()) return false
             return activity.openExternalUri(Uri.parse(url))
@@ -4062,7 +4075,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun setSystemVolume(level0To30: Int) {
+        fun setSystemVolume(level0To30: Int) = writeVolume(level0To30, activity.useSystemVolumeUi)
+
+        /** For changes the driver did not ask for: no volume bar on the screen. */
+        @JavascriptInterface
+        fun setSystemVolumeQuietly(level0To30: Int) = writeVolume(level0To30, showBar = false)
+
+        private fun writeVolume(level0To30: Int, showBar: Boolean) {
             try {
                 val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     ?: return
@@ -4075,7 +4094,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                 val target = Math.round((clamped30 / 30f) * maxVol).coerceIn(0, maxVol)
-                val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
+                val flags = if (showBar) AudioManager.FLAG_SHOW_UI else 0
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, flags)
                 activity.syncSystemVolumeToWeb(showOverlay = false, force = true)
             } catch (e: Exception) {

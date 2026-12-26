@@ -16,6 +16,7 @@ import { IncomingCallOverlay } from './components/IncomingCallOverlay';
 import { SharedFromPhone } from './components/SharedFromPhone';
 import { UpdateBanner } from './components/UpdateBanner';
 import { AppUpdateProvider } from './context/AppUpdateContext';
+import { RouteGuideProvider } from './context/RouteGuideContext';
 import { AppModuleModal } from './components/AppModuleModal';
 import { GOOGLE_MAPS_API_KEY } from './lib/mapsKey';
 import { isGmpQuotaExceeded } from './utils/navHandoff';
@@ -226,10 +227,12 @@ export default function App() {
   return (
     <LauncherProvider>
       <AppUpdateProvider>
-        <MapProviderGate
-          quotaExceeded={quotaExceeded}
-          onDismissQuota={() => setQuotaExceeded(false)}
-        />
+        <RouteGuideProvider>
+          <MapProviderGate
+            quotaExceeded={quotaExceeded}
+            onDismissQuota={() => setQuotaExceeded(false)}
+          />
+        </RouteGuideProvider>
       </AppUpdateProvider>
     </LauncherProvider>
   );

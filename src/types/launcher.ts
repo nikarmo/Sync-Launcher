@@ -179,7 +179,6 @@ export interface NavState {
   zoom: number; // 0.7 to 2.2 (canvas)
   mapZoom: number; // 4 to 20 (Google Maps)
   mapCenter: { lat: number; lng: number };
-  voiceGuidance: boolean;
   drivingSim: boolean;
   activeDestination: NavPOI | null;
   activeMapDestination: MapDestination | null;
@@ -256,6 +255,7 @@ export interface LauncherSettings {
   themeMode: ThemeMode;
   /** Night colours in tunnels, when `themeMode` is `auto` */
   tunnelDim: boolean;
+  voiceGuidance: boolean;
   skin: SkinVariant;
   brightness: number; // 0 to 100 (manual)
   brightnessMode: BrightnessMode;

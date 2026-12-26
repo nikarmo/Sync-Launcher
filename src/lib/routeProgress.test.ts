@@ -29,3 +29,13 @@ describe('reroute', () => {
     expect(shouldReroute({ ...route, isEstimate: true }, 0, 15000)).toBe(true);
   });
 });
+
+describe('a road driven there and back', () => {
+  const there = createTrackedRoute([[52, 21], [52.02, 21], [52, 21.00001]], 4448, 300000);
+  it('stays on the part the car was on', () => {
+    const early = measureRouteProgress(there, { lat: 52.005, lng: 21.00001 }, 3950);
+    expect(early.distanceMeters).toBeGreaterThan(3850);
+    const late = measureRouteProgress(there, { lat: 52.005, lng: 21 }, 600);
+    expect(late.distanceMeters).toBeLessThan(600);
+  });
+});
