@@ -26,7 +26,7 @@ export const OnOffChoice: React.FC<OnOffChoiceProps> = ({
   const { t } = useLauncher();
   const quiet = framed ? 'var(--sync-surface)' : 'var(--sync-surface-subtle)';
   return (
-    <div role="group" aria-label={label} title={title} className={`grid grid-cols-2 gap-1.5 shrink-0 ${className}`}>
+    <div role="group" aria-label={label} title={title} className={`sync-choice grid grid-cols-2 gap-1.5 shrink-0 ${className}`}>
       {[false, true].map((value) => {
         const active = value === isOn;
         return (

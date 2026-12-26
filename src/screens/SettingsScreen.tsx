@@ -340,7 +340,7 @@ export const SettingsScreen: React.FC = () => {
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="sync-choice grid grid-cols-3 gap-1.5">
                 {(['day', 'night', 'auto'] as ThemeMode[]).map((mode) => (
                   <button
                     key={mode}
@@ -404,7 +404,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.mapLookDesc}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="sync-choice grid grid-cols-2 gap-1.5">
                 {(['classic', 'light'] as const).map((look) => (
                   <button
                     key={look}
@@ -433,7 +433,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.nightMap}
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="sync-choice grid grid-cols-3 gap-1.5">
                 {(['dimmed', 'black', 'navy'] as const).map((look) => (
                   <button
                     key={look}
@@ -465,7 +465,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.carArrowDesc}
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="sync-choice grid grid-cols-3 gap-1.5">
                 {(['flat', 'sharp', 'classic'] as const).map((look) => (
                   <button
                     key={look}
@@ -519,7 +519,7 @@ export const SettingsScreen: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              <div className="sync-choice grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 {(['auto', 100, 115, 125, 135, 150] as UiScaleOption[]).map((opt) => {
                   const active = settings.uiScale === opt;
                   return (
@@ -680,7 +680,7 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.brightnessModeDesc}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5 shrink-0">
+                <div className="sync-choice grid grid-cols-2 gap-1.5 shrink-0">
                   {(
                     [
                       { id: 'auto' as BrightnessMode, label: t.settings.brightnessAuto },
@@ -1010,7 +1010,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.speedLimitModeDesc}
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5 shrink-0">
+              <div className="sync-choice grid grid-cols-3 gap-1.5 shrink-0">
                 {(
                   [
                     { id: 'off' as SpeedLimitMode, label: t.settings.speedLimitOff },
@@ -1894,7 +1894,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.speedCompVolumeDesc}
                 </div>
               </div>
-              <div className="grid grid-cols-4 gap-1.5 shrink-0">
+              <div className="sync-choice grid grid-cols-4 gap-1.5 shrink-0">
                 {(['off', 'low', 'medium', 'high'] as const).map((lvl) => (
                   <button
                     key={lvl}
@@ -2357,7 +2357,7 @@ export const SettingsScreen: React.FC = () => {
                     <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                       {t.settings.autoStartDelayLabel}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="sync-choice flex items-center gap-1.5">
                       {[2, 3, 4, 6, 8].map((sec) => {
                         const active = settings.autoStartReturnDelaySec === sec;
                         return (
