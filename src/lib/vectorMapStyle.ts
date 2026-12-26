@@ -134,25 +134,54 @@ export function adaptStyle(
   return adapted;
 }
 
+/** Paint that differs between two looks of the same map. */
+export function paintChanges(from: StyleSpecification, to: StyleSpecification) {
+  const old = new Map(from.layers.map((layer) => [layer.id, (layer.paint ?? {}) as Record<string, unknown>]));
+  return to.layers.flatMap((layer) => {
+    const before = old.get(layer.id) ?? {};
+    const after = (layer.paint ?? {}) as Record<string, unknown>;
+    return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+      .filter((name) => JSON.stringify(before[name]) !== JSON.stringify(after[name]))
+      .map((name) => ({ layer: layer.id, name, value: after[name] }));
+  });
+}
+
 export interface VectorMap {
   gl: Pick<typeof MapLibre, 'Map' | 'Marker' | 'LngLatBounds'>;
   style: StyleSpecification;
+  lang: string;
 }
 
 const loaded = new Map<string, Promise<VectorMap>>();
 
-async function load(look: VectorLook, lang: string): Promise<VectorMap> {
+/** Kept for the other looks: in a tunnel the map turns dark just when the connection is gone. */
+let baseStyle: Promise<StyleSpecification> | null = null;
+
+async function fetchStyle(): Promise<StyleSpecification> {
   if (!navigator.onLine) throw new Error('Offline');
+  const response = await fetch(STYLE_URL);
+  if (!response.ok) throw new Error(`Map style HTTP ${response.status}`);
+  return (await response.json()) as StyleSpecification;
+}
+
+function loadStyle(): Promise<StyleSpecification> {
+  baseStyle ??= fetchStyle().catch((error) => {
+    baseStyle = null;
+    throw error;
+  });
+  return baseStyle;
+}
+
+async function load(look: VectorLook, lang: string): Promise<VectorMap> {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('No WebGL 2');
   // Loaded only when needed: the library is larger than the rest of the launcher
-  const [response, gl] = await Promise.all([
-    fetch(STYLE_URL),
+  const [base, gl] = await Promise.all([
+    loadStyle(),
     import('maplibre-gl'),
     import('maplibre-gl/dist/maplibre-gl.css'),
   ]);
-  if (!response.ok) throw new Error(`Map style HTTP ${response.status}`);
-  const style = adaptStyle((await response.json()) as StyleSpecification, look, lang);
-  return { gl: gl.default ?? gl, style };
+  const style = adaptStyle(base, look, lang);
+  return { gl: gl.default ?? gl, style, lang };
 }
 
 /** Map library and style (OpenFreeMap, free and without a key). Rejects offline and without WebGL 2. */

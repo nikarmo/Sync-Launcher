@@ -254,6 +254,8 @@ export interface TripComputerState {
 export interface LauncherSettings {
   language: AppLanguage;
   themeMode: ThemeMode;
+  /** Night colours in tunnels, when `themeMode` is `auto` */
+  tunnelDim: boolean;
   skin: SkinVariant;
   brightness: number; // 0 to 100 (manual)
   brightnessMode: BrightnessMode;

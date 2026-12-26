@@ -14,7 +14,7 @@ import {
   toMapZoom,
 } from '../lib/mapCamera';
 import { destinationHtml } from '../lib/mapMarkers';
-import { BUILDINGS_3D, VectorMap } from '../lib/vectorMapStyle';
+import { BUILDINGS_3D, paintChanges, VectorMap } from '../lib/vectorMapStyle';
 
 /** GPS fixes come about once a second; the car glides from one to the next. */
 const USUAL_FIX_MS = 1000;
@@ -52,7 +52,7 @@ interface SyncVectorMapProps {
 
 /** Map that turns with the car and tilts, drawn by the graphics chip. */
 export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
-  map: { gl, style },
+  map: { gl, style, lang },
   position: { lat, lng },
   shown,
   compact,
@@ -68,6 +68,7 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<GlMap | null>(null);
+  const styleRef = useRef(style);
   const carMarkerRef = useRef<Marker | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -172,6 +173,7 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    styleRef.current = style;
     const map = new gl.Map({
       container,
       style,
@@ -223,7 +225,17 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
       setReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl, style, compact]);
+  }, [gl, lang, compact]);
+
+  // Only new colours: a new map would stay empty for a moment, and in a tunnel without a connection
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || styleRef.current === style) return;
+    for (const { layer, name, value } of paintChanges(styleRef.current, style)) {
+      map.setPaintProperty(layer, name as never, value as never);
+    }
+    styleRef.current = style;
+  }, [ready, style]);
 
   useEffect(() => {
     const since = lookingSinceRef.current;
@@ -281,7 +293,7 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
     return () => {
       marker.remove();
     };
-  }, [gl, style, compact, destination]);
+  }, [gl, lang, compact, destination]);
 
   // Route
   const framedRef = useRef<string | null>(null);
@@ -295,14 +307,16 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
       geometry: { type: 'LineString', coordinates: points },
     };
     const source = map.getSource<GeoJSONSource>(ROUTE);
+    const casing = { 'line-color': isDark ? '#1e3a8a' : '#0c3f8f', 'line-width': 11 };
+    const line = { 'line-color': isDark ? '#38bdf8' : '#2b8cf0', 'line-width': 6 };
     if (source) {
       source.setData(data);
+      map.setPaintProperty('route-casing', 'line-color', casing['line-color']);
+      map.setPaintProperty('route-line', 'line-color', line['line-color']);
     } else {
       map.addSource(ROUTE, { type: 'geojson', data });
       const firstLabel = map.getStyle().layers.find((l) => l.id.startsWith('highway_name'))?.id;
       const layout = { 'line-join': 'round', 'line-cap': 'round' } as const;
-      const casing = { 'line-color': isDark ? '#1e3a8a' : '#0c3f8f', 'line-width': 11 };
-      const line = { 'line-color': isDark ? '#38bdf8' : '#2b8cf0', 'line-width': 6 };
       map.addLayer({ id: 'route-casing', type: 'line', source: ROUTE, layout, paint: casing }, firstLabel);
       map.addLayer({ id: 'route-line', type: 'line', source: ROUTE, layout, paint: line }, firstLabel);
     }

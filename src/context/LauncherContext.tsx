@@ -112,6 +112,13 @@ import {
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
 import { isCarArrow } from '../lib/carArrow';
+import {
+  entranceAheadM,
+  findTunnels,
+  nextTunnelState,
+  OUTSIDE,
+  TunnelState,
+} from '../services/tunnel';
 import { CatalogAppEntry, findFmRadioApp, findSourcePackages, realAppTiles } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
 import {
@@ -194,6 +201,8 @@ interface LauncherContextValue {
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
   isDark: boolean;
+  /** In the automatic mode only until the next sunrise or sunset */
+  toggleTheme: () => void;
 
   // Settings & i18n
   lang: AppLanguage;
@@ -382,6 +391,11 @@ const playableSources = (isAndroidApk: boolean): AudioSource[] =>
 const SPOTIFY_PACKAGES = ['com.spotify.music', 'com.spotify.lite'];
 const ANY_APP: string[] = [];
 
+/** Underground the phone still guesses its place from masts and Wi-Fi, but only roughly. */
+const MAX_TUNNEL_ACCURACY_M = 50;
+/** Without a fix for this long the GPS signal is gone. */
+const GPS_SILENCE_MS = 2500;
+
 export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const persisted = useMemo(() => loadPersisted(), []);
   const isAndroidApk = useMemo(() => isRunningInAndroidApk(), []);
@@ -422,6 +436,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       showClimateTemps: persisted.settings?.showClimateTemps ?? DEFAULT_SETTINGS.showClimateTemps,
       showClimateTab: persisted.settings?.showClimateTab ?? DEFAULT_SETTINGS.showClimateTab,
       speedLimitMode: persisted.settings?.speedLimitMode ?? DEFAULT_SETTINGS.speedLimitMode,
+      // The button on the top bar used to turn the automatic mode off for good
+      themeMode:
+        persisted.settings?.tunnelDim === undefined
+          ? 'auto'
+          : persisted.settings.themeMode ?? DEFAULT_SETTINGS.themeMode,
+      tunnelDim: persisted.settings?.tunnelDim ?? DEFAULT_SETTINGS.tunnelDim,
       brightnessMode: persisted.settings?.brightnessMode ?? DEFAULT_SETTINGS.brightnessMode,
       brightnessController:
         persisted.settings?.brightnessController === 'system'
@@ -742,7 +762,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const lastGpsFixRef = useRef<{ lat: number; lon: number; timestamp: number } | null>(null);
   const smoothedSpeedMphRef = useRef<number>(0);
   const carHeadingRef = useRef<number | null>(null);
-  const nearbyRoadsRef = useRef<{ center: LatLng; roads: Road[] } | null>(null);
+  const nearbyRoadsRef = useRef<{ center: LatLng; roads: Road[]; tunnels: Road[] } | null>(null);
+  const gpsAccuracyRef = useRef(Infinity);
+  const tunnelRef = useRef<TunnelState>(OUTSIDE);
+  const tunnelTimerRef = useRef(0);
+  const lastGoodFixRef = useRef(0);
+  const gpsReturnedRef = useRef(false);
   const matchedRoadIdRef = useRef<number | null>(null);
   const lastSpeedLimitQueryRef = useRef<(LatLng & { ts: number; ok: boolean }) | null>(null);
   const speedLimitRequestRef = useRef<AbortController | null>(null);
@@ -838,9 +863,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   // Theme computation & DOM class sync (Auto mode uses GPS Sunrise/Sunset from Open-Meteo)
-  const isDark = useMemo(() => {
-    if (settings.themeMode === 'night') return true;
-    if (settings.themeMode === 'day') return false;
+  const isNight = useMemo(() => {
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const sunriseMin = parseIsoMinutes(weather?.sunriseIso ?? null);
     const sunsetMin = parseIsoMinutes(weather?.sunsetIso ?? null);
@@ -852,7 +875,20 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     const hr = now.getHours();
     return hr < 7 || hr >= 19;
-  }, [settings.themeMode, now, weather]);
+  }, [now, weather]);
+
+  const [inTunnel, setInTunnel] = useState(false);
+  /** What the driver chose with the button on the top bar in the automatic mode */
+  const [darkOverride, setDarkOverride] = useState<boolean | null>(null);
+  useEffect(() => setDarkOverride(null), [isNight, settings.themeMode]);
+  useEffect(() => {
+    // Light chosen in one tunnel by day must not keep the next one light
+    if (!inTunnel) setDarkOverride((chosen) => (chosen === isNight ? null : chosen));
+  }, [inTunnel, isNight]);
+  const isDark =
+    settings.themeMode === 'auto'
+      ? darkOverride ?? (isNight || (inTunnel && settings.tunnelDim))
+      : settings.themeMode === 'night';
 
   const lang: AppLanguage = settings.language === 'en' ? 'en' : 'pl';
   const t = useMemo(() => TRANSLATIONS[lang], [lang]);
@@ -1051,6 +1087,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const lat = Number(pos.coords.latitude.toFixed(5));
         const lng = Number(pos.coords.longitude.toFixed(5));
         const accuracy = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 999;
+        gpsAccuracyRef.current = accuracy;
+        if (accuracy <= MAX_TUNNEL_ACCURACY_M) {
+          const fixAt = performance.now();
+          gpsReturnedRef.current ||= fixAt - lastGoodFixRef.current > GPS_SILENCE_MS * 2;
+          lastGoodFixRef.current = fixAt;
+        }
         const ts = pos.timestamp || Date.now();
         const prevFix = lastGpsFixRef.current;
 
@@ -1141,6 +1183,28 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!nearby) return;
     const car: CarPosition = { ...speedLimitPositionRef.current, headingDeg: carHeadingRef.current };
     const match = matchRoad(nearby.roads, car, matchedRoadIdRef.current);
+    if (!isAndroidApk || gpsAccuracyRef.current <= MAX_TUNNEL_ACCURACY_M) {
+      const { roads, tunnels } = nearby;
+      const setTunnel = (state: TunnelState) => {
+        tunnelRef.current = state;
+        setInTunnel(state.inside);
+      };
+      window.clearTimeout(tunnelTimerRef.current);
+      const gpsReturned = gpsReturnedRef.current;
+      gpsReturnedRef.current = false;
+      setTunnel(
+        nextTunnelState(tunnelRef.current, roads, tunnels, match?.roadId ?? null, gpsReturned)
+      );
+      // GPS often goes silent at the entrance or before it, so nothing would tell that the car is in
+      const entranceM = tunnelRef.current.inside ? null : entranceAheadM(tunnels, car);
+      const speedMs = smoothedSpeedMphRef.current / 2.23694;
+      if (entranceM !== null && speedMs > 0) {
+        tunnelTimerRef.current = window.setTimeout(() => {
+          if (performance.now() - lastGoodFixRef.current < GPS_SILENCE_MS - 100) return;
+          setTunnel({ ...tunnelRef.current, inside: true });
+        }, Math.max(GPS_SILENCE_MS, (entranceM / speedMs) * 1000));
+      }
+    }
     if (match) {
       matchedRoadIdRef.current = match.roadId;
       const { info } = match;
@@ -1159,7 +1223,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       matchedRoadIdRef.current = null;
       setNav((prev) => (prev.speedLimit ? { ...prev, speedLimit: null } : prev));
     }
-  }, []);
+  }, [isAndroidApk]);
+  useEffect(() => () => window.clearTimeout(tunnelTimerRef.current), []);
 
   // Overspeed sound; the sign itself turns red in the components
   const overspeedAlertRef = useRef<OverspeedAlertState>({ armed: true, lastAlertMs: -Infinity });
@@ -1185,8 +1250,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // The download deliberately outlives later GPS fixes: aborting it on every fix would starve it
   // on a slow connection.
+  const needsRoads =
+    settings.speedLimitMode !== 'off' || (settings.themeMode === 'auto' && settings.tunnelDim);
   useEffect(() => {
-    if (settings.speedLimitMode === 'off') {
+    if (!needsRoads) {
       speedLimitRequestRef.current?.abort();
       return;
     }
@@ -1205,7 +1272,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     fetchRoadsNearby(position.lat, position.lng, controller.signal)
       .then((roads) => {
         if (controller.signal.aborted) return;
-        nearbyRoadsRef.current = { center: position, roads };
+        nearbyRoadsRef.current = { center: position, roads, tunnels: findTunnels(roads) };
         updateSpeedLimit();
       })
       .catch(() => {
@@ -1219,7 +1286,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     hasSpeedLimitPosition,
     speedLimitLat,
     speedLimitLng,
-    settings.speedLimitMode,
+    needsRoads,
     updateSpeedLimit,
   ]);
 
@@ -3242,10 +3309,16 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [isAndroidApk, nativeMedia?.packageName, playClickTone, sourceAppPackage]);
 
+  const toggleTheme = useCallback(() => {
+    if (settings.themeMode === 'auto') setDarkOverride(!isDark);
+    else updateSettings({ themeMode: isDark ? 'day' : 'night' });
+  }, [isDark, settings.themeMode, updateSettings]);
+
   const currentValue: LauncherContextValue = {
     activeTab,
     setActiveTab,
     isDark,
+    toggleTheme,
     lang,
     t,
     settings,

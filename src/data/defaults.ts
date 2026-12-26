@@ -381,6 +381,7 @@ export const DEFAULT_MAP_CENTER = { lat: 50.2649, lng: 19.0238 };
 export const DEFAULT_SETTINGS: LauncherSettings = {
   language: 'pl',
   themeMode: 'auto',
+  tunnelDim: true,
   skin: 'sync34',
   brightness: 100,
   brightnessMode: 'auto',
