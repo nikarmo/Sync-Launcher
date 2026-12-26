@@ -48,7 +48,7 @@ import {
   SyncMy20SettingsTileIcon,
   SyncTabIcon,
 } from '../components/SyncIcons';
-import { OnOffChoice } from '../components/OnOffChoice';
+import { OnOffSwitch } from '../components/OnOffSwitch';
 import { ShareReceiverCard } from '../components/ShareReceiverCard';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
@@ -340,7 +340,7 @@ export const SettingsScreen: React.FC = () => {
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="sync-choice grid grid-cols-3 gap-1.5">
                 {(['day', 'night', 'auto'] as ThemeMode[]).map((mode) => (
                   <button
                     key={mode}
@@ -364,7 +364,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             {settings.themeMode === 'auto' && (
-              <div className="flex items-center justify-between gap-3">
+              <div className="sync-switch-row flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                     {t.settings.tunnelDim}
@@ -387,7 +387,7 @@ export const SettingsScreen: React.FC = () => {
                   <Play className="w-3.5 h-3.5 shrink-0" />
                   {t.settings.tunnelDemo}
                 </button>
-                <OnOffChoice
+                <OnOffSwitch
                   isOn={settings.tunnelDim}
                   onToggle={() => updateSettings({ tunnelDim: !settings.tunnelDim })}
                   label={t.settings.tunnelDim}
@@ -404,7 +404,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.mapLookDesc}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="sync-choice grid grid-cols-2 gap-1.5">
                 {(['classic', 'light'] as const).map((look) => (
                   <button
                     key={look}
@@ -433,7 +433,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.nightMap}
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="sync-choice grid grid-cols-3 gap-1.5">
                 {(['dimmed', 'black', 'navy'] as const).map((look) => (
                   <button
                     key={look}
@@ -465,7 +465,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.carArrowDesc}
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="sync-choice grid grid-cols-3 gap-1.5">
                 {(['flat', 'sharp', 'classic'] as const).map((look) => (
                   <button
                     key={look}
@@ -519,7 +519,7 @@ export const SettingsScreen: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+              <div className="sync-choice grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                 {(['auto', 100, 115, 125, 135, 150] as UiScaleOption[]).map((opt) => {
                   const active = settings.uiScale === opt;
                   return (
@@ -680,7 +680,7 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.brightnessModeDesc}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5 shrink-0">
+                <div className="sync-choice grid grid-cols-2 gap-1.5 shrink-0">
                   {(
                     [
                       { id: 'auto' as BrightnessMode, label: t.settings.brightnessAuto },
@@ -933,7 +933,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div
-              className="flex items-center justify-between gap-3 pt-3 border-t"
+              className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <div>
@@ -944,7 +944,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.adaptiveTempLineDesc}
                 </div>
               </div>
-              <OnOffChoice
+              <OnOffSwitch
                 isOn={settings.adaptiveTempLine}
                 onToggle={() =>
                   updateSettings({ adaptiveTempLine: !settings.adaptiveTempLine })
@@ -954,7 +954,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div
-              className="flex items-center justify-between gap-3 pt-3 border-t"
+              className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <div>
@@ -965,7 +965,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.showClimateTabDesc}
                 </div>
               </div>
-              <OnOffChoice
+              <OnOffSwitch
                 isOn={climateTabVisible}
                 onToggle={() =>
                   updateSettings({
@@ -978,7 +978,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div
-              className="flex items-center justify-between gap-3 pt-3 border-t"
+              className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <div>
@@ -989,7 +989,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.showClimateTempsDesc}
                 </div>
               </div>
-              <OnOffChoice
+              <OnOffSwitch
                 isOn={settings.showClimateTemps}
                 onToggle={() =>
                   updateSettings({ showClimateTemps: !settings.showClimateTemps })
@@ -1010,7 +1010,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.speedLimitModeDesc}
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5 shrink-0">
+              <div className="sync-choice grid grid-cols-3 gap-1.5 shrink-0">
                 {(
                   [
                     { id: 'off' as SpeedLimitMode, label: t.settings.speedLimitOff },
@@ -1319,7 +1319,7 @@ export const SettingsScreen: React.FC = () => {
               className="flex flex-col gap-3.5 pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
-              <div className="flex items-center justify-between gap-3">
+              <div className="sync-switch-row flex items-center justify-between gap-3">
                 <div>
                   <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                     {t.settings.dockSlideTitle}
@@ -1328,7 +1328,7 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.dockSlideDesc}
                   </div>
                 </div>
-                <OnOffChoice
+                <OnOffSwitch
                   isOn={settings.dockSlideAnimation}
                   onToggle={() =>
                     updateSettings({ dockSlideAnimation: !settings.dockSlideAnimation })
@@ -1473,7 +1473,7 @@ export const SettingsScreen: React.FC = () => {
                       return (
                         <div
                           key={tabId}
-                          className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border"
+                          className="sync-switch-row flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border"
                           style={{
                             backgroundColor: 'var(--sync-surface-subtle)',
                             borderColor: enabled ? 'var(--sync-border-strong)' : 'var(--sync-border)',
@@ -1514,13 +1514,11 @@ export const SettingsScreen: React.FC = () => {
                               <span>{t.common.enabled}</span>
                             </span>
                           ) : (
-                            <OnOffChoice
+                            <OnOffSwitch
                               isOn={enabled}
                               onToggle={() => toggleDockTabVisible(tabId)}
                               label={t.dock[tabId]}
-                              framed
                               disabled={cannotHide}
-                              className="w-[7.5rem]"
                             />
                           )}
                         </div>
@@ -1536,7 +1534,7 @@ export const SettingsScreen: React.FC = () => {
 
             {/* Home Screen Right Column: Audio & Apps Only Mode */}
             <div
-              className="flex items-center justify-between gap-3 pt-4 border-t"
+              className="sync-switch-row flex items-center justify-between gap-3 pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <div>
@@ -1547,7 +1545,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.homeHidePhoneDesc}
                 </div>
               </div>
-              <OnOffChoice
+              <OnOffSwitch
                 isOn={settings.homeHidePhoneCard}
                 onToggle={() =>
                   updateSettings({ homeHidePhoneCard: !settings.homeHidePhoneCard })
@@ -1801,7 +1799,7 @@ export const SettingsScreen: React.FC = () => {
                       return (
                         <div
                           key={srcId}
-                          className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border"
+                          className="sync-switch-row flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border"
                           style={{
                             backgroundColor: 'var(--sync-surface-subtle)',
                             borderColor: enabled ? 'var(--sync-border-strong)' : 'var(--sync-border)',
@@ -1823,14 +1821,12 @@ export const SettingsScreen: React.FC = () => {
                               {label}
                             </span>
                           </div>
-                          <OnOffChoice
+                          <OnOffSwitch
                             isOn={enabled}
                             onToggle={() => toggleAudioSourceEnabled(srcId)}
                             label={label}
-                            framed
                             disabled={isLastEnabled}
                             title={isLastEnabled ? t.settings.audioSourcesMinHint : undefined}
-                            className="w-[7.5rem]"
                           />
                         </div>
                       );
@@ -1846,7 +1842,7 @@ export const SettingsScreen: React.FC = () => {
             })()}
 
             <div
-              className="flex items-center justify-between gap-3 pt-4 border-t"
+              className="sync-switch-row flex items-center justify-between gap-3 pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <div>
@@ -1857,7 +1853,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.autoResumeRadioDesc}
                 </div>
               </div>
-              <OnOffChoice
+              <OnOffSwitch
                 isOn={settings.resumeRadioAfterIgnition}
                 onToggle={() =>
                   updateSettings({ resumeRadioAfterIgnition: !settings.resumeRadioAfterIgnition })
@@ -1867,7 +1863,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div
-              className="flex items-center justify-between gap-3 pt-4 border-t"
+              className="sync-switch-row flex items-center justify-between gap-3 pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <div>
@@ -1878,7 +1874,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.touchToneDesc}
                 </div>
               </div>
-              <OnOffChoice
+              <OnOffSwitch
                 isOn={settings.touchBeep}
                 onToggle={() => updateSettings({ touchBeep: !settings.touchBeep })}
                 label={t.settings.touchTone}
@@ -1894,7 +1890,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.speedCompVolumeDesc}
                 </div>
               </div>
-              <div className="grid grid-cols-4 gap-1.5 shrink-0">
+              <div className="sync-choice grid grid-cols-4 gap-1.5 shrink-0">
                 {(['off', 'low', 'medium', 'high'] as const).map((lvl) => (
                   <button
                     key={lvl}
@@ -2072,7 +2068,7 @@ export const SettingsScreen: React.FC = () => {
 
             {/* Auto-switch Bluetooth calls from car mic to phone speaker */}
             <div
-              className="flex items-center justify-between gap-3 p-4 rounded-xl border"
+              className="sync-switch-row flex items-center justify-between gap-3 p-4 rounded-xl border"
               style={{
                 backgroundColor: settings.autoSwitchCallToSpeaker
                   ? 'var(--sync-accent-soft)'
@@ -2092,7 +2088,7 @@ export const SettingsScreen: React.FC = () => {
                 </div>
               </div>
               <div className="flex flex-col gap-2 shrink-0">
-                <OnOffChoice
+                <OnOffSwitch
                   isOn={settings.autoSwitchCallToSpeaker}
                   onToggle={() =>
                     updateSettings({
@@ -2100,8 +2096,6 @@ export const SettingsScreen: React.FC = () => {
                     })
                   }
                   label={t.phone.autoSpeakerTitle}
-                  framed
-                  className="w-[9.5rem]"
                 />
                 <button
                   type="button"
@@ -2173,7 +2167,7 @@ export const SettingsScreen: React.FC = () => {
                   : 'var(--sync-border)',
               }}
             >
-              <div className="flex items-center justify-between gap-3">
+              <div className="sync-switch-row flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div
                     className="text-base font-bold flex items-center gap-2"
@@ -2186,13 +2180,12 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.autoStartDesc}
                   </div>
                 </div>
-                <OnOffChoice
+                <OnOffSwitch
                   isOn={settings.autoStartEnabled}
                   onToggle={() =>
                     updateSettings({ autoStartEnabled: !settings.autoStartEnabled })
                   }
                   label={t.settings.autoStartTitle}
-                  framed
                 />
               </div>
 
@@ -2331,7 +2324,7 @@ export const SettingsScreen: React.FC = () => {
                 className="flex flex-col gap-2.5 pt-3 border-t"
                 style={{ borderColor: 'var(--sync-border)' }}
               >
-                <div className="flex items-center justify-between gap-3">
+                <div className="sync-switch-row flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-sm font-bold" style={{ color: 'var(--sync-ink)' }}>
                       {t.settings.autoStartReturnTitle}
@@ -2340,7 +2333,7 @@ export const SettingsScreen: React.FC = () => {
                       {t.settings.autoStartReturnDesc}
                     </div>
                   </div>
-                  <OnOffChoice
+                  <OnOffSwitch
                     isOn={settings.autoStartReturnToLauncher}
                     onToggle={() =>
                       updateSettings({
@@ -2348,7 +2341,6 @@ export const SettingsScreen: React.FC = () => {
                       })
                     }
                     label={t.settings.autoStartReturnTitle}
-                    framed
                   />
                 </div>
 
@@ -2357,7 +2349,7 @@ export const SettingsScreen: React.FC = () => {
                     <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                       {t.settings.autoStartDelayLabel}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="sync-choice flex items-center gap-1.5">
                       {[2, 3, 4, 6, 8].map((sec) => {
                         const active = settings.autoStartReturnDelaySec === sec;
                         return (
@@ -2385,7 +2377,7 @@ export const SettingsScreen: React.FC = () => {
 
               {/* Resume Media Playback Toggle */}
               <div
-                className="flex items-center justify-between gap-3 pt-3 border-t"
+                className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
                 style={{ borderColor: 'var(--sync-border)' }}
               >
                 <div className="min-w-0">
@@ -2396,7 +2388,7 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.autoStartResumeMediaDesc}
                   </div>
                 </div>
-                <OnOffChoice
+                <OnOffSwitch
                   isOn={settings.autoStartResumeMedia}
                   onToggle={() =>
                     updateSettings({
@@ -2404,7 +2396,6 @@ export const SettingsScreen: React.FC = () => {
                     })
                   }
                   label={t.settings.autoStartResumeMediaTitle}
-                  framed
                 />
               </div>
 
@@ -2510,7 +2501,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
             )}
 
-            <div className="flex items-center justify-between gap-3">
+            <div className="sync-switch-row flex items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                   {t.settings.native1TapCalling}
@@ -2534,7 +2525,7 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.allow1TapCall}
                   </button>
                 )}
-                <OnOffChoice
+                <OnOffSwitch
                   isOn={settings.nativeDialerHandoff}
                   onToggle={() =>
                     updateSettings({ nativeDialerHandoff: !settings.nativeDialerHandoff })

@@ -15,8 +15,6 @@ export interface TranslationBundle {
   // Top Status Bar & Common
   common: {
     off: string;
-    switchOn: string;
-    switchOff: string;
     on: string;
     enabled: string;
     disabled: string;
@@ -641,8 +639,6 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     common: {
       off: 'WYŁ.',
-      switchOn: 'Wł.',
-      switchOff: 'Wył.',
       on: 'WŁ.',
       enabled: 'Włączone',
       disabled: 'Wyłączone',
@@ -1296,8 +1292,6 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     common: {
       off: 'OFF',
       on: 'ON',
-      switchOn: 'On',
-      switchOff: 'Off',
       enabled: 'Enabled',
       disabled: 'Disabled',
       done: 'Done',
