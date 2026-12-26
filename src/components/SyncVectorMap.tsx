@@ -177,14 +177,13 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
       style,
       interactive: !compact,
       attributionControl: false,
-      // The view button decides about these
+      // Two fingers turn the map; the view button decides about tilting
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
       pixelRatio: Math.min(window.devicePixelRatio, 2),
       refreshExpiredTiles: false,
     });
-    map.touchZoomRotate.disableRotation();
     mapRef.current = map;
     carRef.current = latestRef.current.target;
     applyCamera(carCamera(carRef.current, latestRef.current.view, latestRef.current.mapZoom));
