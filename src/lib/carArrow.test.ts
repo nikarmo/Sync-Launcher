@@ -36,4 +36,13 @@ describe('carArrow', () => {
       }
     }
   });
+
+  it('makes both flat arrows equally tall on a flat map', () => {
+    const height = (look: 'flat' | 'sharp', pitch: number) => {
+      const { top, bottom } = box(carArrow(0, pitch, look).base);
+      return bottom - top;
+    };
+    expect(height('flat', 0)).toBeCloseTo(height('sharp', 0), 1);
+    expect(height('flat', 58)).toBeGreaterThan(height('sharp', 58));
+  });
 });

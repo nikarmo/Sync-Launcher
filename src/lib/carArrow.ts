@@ -11,6 +11,8 @@ interface Shape {
   outline: Point[];
   /** Without it the arrow is a flat sheet lying on the map */
   solid?: { peak: Point; thickness: number; contrast: number };
+  /** How much longer it gets when the map is tilted, 0.4 when not given */
+  stretch?: number;
   fill: string;
   edge: string;
   edgeWidth: number;
@@ -24,7 +26,8 @@ export const isCarArrow = (look: unknown): look is CarArrowLook =>
 // x to the right, y ahead, z up
 const SHAPES: Record<CarArrowLook, Shape> = {
   flat: {
-    outline: [[0, 27, 0], [-14.5, -18, 0], [0, -10, 0], [14.5, -18, 0]],
+    outline: [[0, 23, 0], [-14.5, -16, 0], [0, -9, 0], [14.5, -16, 0]],
+    stretch: 0.64,
     fill: '#1a73e8',
     edge: '#fff',
     edgeWidth: 2.4,
@@ -85,7 +88,7 @@ export function carArrow(
   const pitch = (pitchDeg * Math.PI) / 180;
   // Tilting makes the arrow lower, so it grows, mostly in length, to stay easy to see
   const size = SIZE * (1 + 0.35 * Math.sin(pitch));
-  const stretch = 1 + 0.4 * Math.sin(pitch);
+  const stretch = 1 + (shape.stretch ?? 0.4) * Math.sin(pitch);
 
   const turned = ([x, y, z]: Point): Point => {
     const ahead = y * stretch;
