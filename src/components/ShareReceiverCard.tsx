@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { OnOffChoice } from './OnOffChoice';
+import { OnOffSwitch } from './OnOffSwitch';
 import { ShareQrCode } from './ShareQrCode';
 import { useLauncher } from '../context/LauncherContext';
 import {
@@ -23,7 +23,7 @@ const SwitchRow: React.FC<{
   onChange: (on: boolean) => void;
 }> = ({ title, description, isOn, onChange }) => {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="sync-switch-row flex items-center justify-between gap-3">
       <div className="min-w-0">
         <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
           {title}
@@ -32,7 +32,7 @@ const SwitchRow: React.FC<{
           {description}
         </div>
       </div>
-      <OnOffChoice isOn={isOn} onToggle={() => onChange(!isOn)} label={title} className="w-[9.5rem]" />
+      <OnOffSwitch isOn={isOn} onToggle={() => onChange(!isOn)} label={title} />
     </div>
   );
 };

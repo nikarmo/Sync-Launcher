@@ -639,6 +639,41 @@
 .sync-press:active {
   transform: scale(0.975);
 }
+/* A switch reacts to a tap anywhere in its row, except on the other buttons there. The switch
+   itself must stay unpositioned, or the area would shrink to it. */
+html {
+  --sync-switch-knob: #ffffff;
+  --sync-switch-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.14) 100%);
+}
+/* Pure white glares at night */
+html.dark {
+  --sync-switch-knob: #cfdcec;
+  --sync-switch-shine: linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.38) 100%);
+}
+.sync-switch-row {
+  position: relative;
+  isolation: isolate;
+}
+.sync-switch-row .sync-switch::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.sync-switch-row .sync-press {
+  position: relative;
+  z-index: 1;
+}
+.sync-switch-row .sync-press + .sync-switch {
+  margin-left: 0;
+}
+.sync-switch-track,
+.sync-switch-knob {
+  transition: translate 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+.sync-switch:active .sync-switch-track {
+  filter: brightness(1.2);
+}
+
 /* Buttons side by side to choose from: the one that shrinks alone looks as if sizes changed */
 .sync-choice > .sync-press:active {
   transform: none;
