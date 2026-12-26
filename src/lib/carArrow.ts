@@ -27,13 +27,13 @@ const SHAPES: Record<CarArrowLook, Shape> = {
     outline: [[0, 27, 0], [-14.5, -18, 0], [0, -10, 0], [14.5, -18, 0]],
     fill: '#1a73e8',
     edge: '#fff',
-    edgeWidth: 4,
+    edgeWidth: 2.4,
   },
   sharp: {
     outline: [[0, 23, 0], [-14.5, -16, 0], [0, -6, 0], [14.5, -16, 0]],
     fill: '#2b98ff',
     edge: '#0a1f44',
-    edgeWidth: 2.5,
+    edgeWidth: 1.6,
     halo: '#dce9fb',
   },
   classic: {
@@ -41,7 +41,7 @@ const SHAPES: Record<CarArrowLook, Shape> = {
     solid: { peak: [0, -7, 9], thickness: 4, contrast: 0.5 },
     fill: 'var(--sync-accent,#105dab)',
     edge: '#fff',
-    edgeWidth: 5,
+    edgeWidth: 3,
   },
 };
 
@@ -147,7 +147,7 @@ export function carArrowSvg(turnDeg: number, pitchDeg: number, look: CarArrowLoo
     `<g fill="${colour}" stroke="${colour}" stroke-width="${width}" stroke-linejoin="round">${all}</g>`;
   return (
     `<polygon points="${base}" transform="translate(0 ${solid ? 5 : 2.5})" fill="#000" stroke="#000" stroke-width="${edgeWidth + 2}" stroke-linejoin="round" opacity="0.22"/>` +
-    (halo ? outlined(halo, edgeWidth + 1.5) : '') +
+    (halo ? outlined(halo, edgeWidth + 1.2) : '') +
     outlined(edge, edgeWidth) +
     `<g fill="${fill}">${all}</g>` +
     (solid
