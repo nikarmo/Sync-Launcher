@@ -165,6 +165,11 @@ export interface MapDestination {
   lng: number;
 }
 
+export interface RecentPlace extends MapDestination {
+  /** The driver gave it a name of their own */
+  renamed?: boolean;
+}
+
 export interface RouteSummary {
   distanceMeters: number;
   durationMillis: number;
@@ -274,6 +279,8 @@ export interface LauncherSettings {
   homeLeftWidget: HomeLeftWidget;
   weatherLocation: WeatherLocationPreference;
   savedPlaces: SavedPlaces;
+  /** Destinations, newest first */
+  recentPlaces: RecentPlace[];
   adaptiveTempLine: boolean;
   showClimateTemps: boolean;
   /** Keep the Climate tab in the dock even before the car reports any climate data */

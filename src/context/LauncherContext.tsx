@@ -116,6 +116,7 @@ import { isCarArrow } from '../lib/carArrow';
 import { forgetRouteOverview } from '../lib/routeOverview';
 import { createTunnelWatch, findTunnels } from '../services/tunnel';
 import { DEMO_SPEED_MS } from '../services/tunnelDemo';
+import { addRecentPlace } from '../lib/recentPlaces';
 import { useSpeedVolume } from '../hooks/useSpeedVolume';
 import { TunnelDemoStage, useTunnelDemo } from '../hooks/useTunnelDemo';
 import { CatalogAppEntry, findFmRadioApp, findSourcePackages, realAppTiles } from '../data/appCatalog';
@@ -436,6 +437,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ...DEFAULT_SETTINGS.savedPlaces,
         ...(persisted.settings?.savedPlaces ?? {}),
       },
+      recentPlaces: persisted.settings?.recentPlaces ?? [],
       adaptiveTempLine: persisted.settings?.adaptiveTempLine ?? DEFAULT_SETTINGS.adaptiveTempLine,
       showClimateTemps: persisted.settings?.showClimateTemps ?? DEFAULT_SETTINGS.showClimateTemps,
       showClimateTab: persisted.settings?.showClimateTab ?? DEFAULT_SETTINGS.showClimateTab,
@@ -2785,6 +2787,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setMapDestination = useCallback(
     (dest: MapDestination | null) => {
       playClickTone();
+      if (dest) {
+        setSettings((prev) => ({ ...prev, recentPlaces: addRecentPlace(prev.recentPlaces, dest) }));
+      }
       setNav((prev) => ({
         ...prev,
         activeMapDestination: dest,

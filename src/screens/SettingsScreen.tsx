@@ -48,6 +48,7 @@ import {
   SyncMy20SettingsTileIcon,
   SyncTabIcon,
 } from '../components/SyncIcons';
+import { RecentPlacesCard } from '../components/RecentPlaces';
 import { OnOffSwitch } from '../components/OnOffSwitch';
 import { ShareReceiverCard } from '../components/ShareReceiverCard';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
@@ -2629,6 +2630,8 @@ export const SettingsScreen: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            <RecentPlacesCard />
 
             <div
               className="p-4 rounded-xl border flex flex-col gap-2"

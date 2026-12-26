@@ -405,6 +405,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
     lng: 19.0238,
     useGps: true,
   },
+  recentPlaces: [],
   savedPlaces: {
     home: null,
     work: null,

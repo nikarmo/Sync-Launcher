@@ -323,6 +323,9 @@ export interface TranslationBundle {
     placeDetailErr: string;
     searchUnavailable: string;
     typeDestinationHint: string;
+    recentPlaces: string;
+    foldRoute: string;
+    unfoldRoute: string;
     activeRouteFallback: string;
     calculatingRoute: string;
     voiceOn: string;
@@ -512,6 +515,12 @@ export interface TranslationBundle {
     adaptiveTempLine: string;
     adaptiveTempLineDesc: string;
     savedPlacesTitle: string;
+    recentPlacesDesc: string;
+    recentPlacesEmpty: string;
+    recentPlacesClear: string;
+    recentPlacesConfirm: string;
+    recentPlacesRename: string;
+    recentPlacesRemove: string;
     notSet: string;
     clear: string;
     brightnessMode: string;
@@ -954,6 +963,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       placeDetailErr: 'Nie udało się wczytać szczegółów miejsca. Spróbuj ponownie.',
       searchUnavailable: 'Wyszukiwanie jest chwilowo niedostępne.',
       typeDestinationHint: 'Wpisz cel podróży, aby wyznaczyć trasę tutaj lub przekazać ją do Waze / Google Maps.',
+      recentPlaces: 'Ostatnie cele',
+      foldRoute: 'Zwiń szczegóły trasy',
+      unfoldRoute: 'Pokaż szczegóły trasy',
       activeRouteFallback: 'Aktywna trasa Google Maps',
       calculatingRoute: 'Wyznaczanie trasy...',
       voiceOn: 'Włącz głos nawigacji',
@@ -1161,6 +1173,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       adaptiveTempLine: 'Adaptacyjny kolor wykresu temperatury',
       adaptiveTempLineDesc: 'Błękitny na mrozie (≤ 0°C), motyw Sync w umiarkowanej pogodzie, ciepły w upale (≥ 25°C)',
       savedPlacesTitle: 'Zapisane cele (Dom / Praca)',
+      recentPlacesDesc: 'Do 10 miejsc. Te z własną nazwą znikają jako ostatnie',
+      recentPlacesEmpty: 'Tu pojawią się miejsca, do których wyznaczysz trasę',
+      recentPlacesClear: 'Wyczyść',
+      recentPlacesConfirm: 'Na pewno?',
+      recentPlacesRename: 'Zmień nazwę',
+      recentPlacesRemove: 'Usuń',
       notSet: 'Nie ustawiono',
       clear: 'Wyczyść',
       brightnessMode: 'Sterowanie podświetleniem',
@@ -1613,6 +1631,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       placeDetailErr: 'Unable to load place details. Please try again.',
       searchUnavailable: 'Search unavailable right now.',
       typeDestinationHint: 'Type a destination to route inside Google Maps or hand off to Waze / Google Maps app.',
+      recentPlaces: 'Recent destinations',
+      foldRoute: 'Hide route details',
+      unfoldRoute: 'Show route details',
       activeRouteFallback: 'Active Google Maps Route',
       calculatingRoute: 'Calculating driving route...',
       voiceOn: 'Turn navigation voice on',
@@ -1820,6 +1841,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       adaptiveTempLine: 'Adaptive Temp Chart Line',
       adaptiveTempLineDesc: 'Ice blue at freezing (≤ 0°C), Sync ink in mild weather, warm heat coral at ≥ 25°C',
       savedPlacesTitle: 'Saved Quick Places (Home / Work)',
+      recentPlacesDesc: 'Up to 10 places. Those you renamed go last',
+      recentPlacesEmpty: 'Places you navigate to will appear here',
+      recentPlacesClear: 'Clear',
+      recentPlacesConfirm: 'Are you sure?',
+      recentPlacesRename: 'Rename',
+      recentPlacesRemove: 'Remove',
       notSet: 'Not set',
       clear: 'Clear',
       brightnessMode: 'Backlight Control',

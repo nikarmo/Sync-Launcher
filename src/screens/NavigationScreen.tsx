@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import {
   Briefcase,
   Check,
+  ChevronDown,
   ArrowLeftRight,
   Compass,
   CornerUpRight,
@@ -33,6 +34,7 @@ import { AppWindowNotice } from '../components/AppWindowNotice';
 import { FavoriteAppsPopup } from '../components/FavoriteAppsPopup';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { TurnIcon } from '../components/TurnIcon';
+import { RecentPlacesList } from '../components/RecentPlaces';
 import { useRouteGuide } from '../context/RouteGuideContext';
 import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
 import { openVoiceSettings, speak } from '../utils/androidBridge';
@@ -72,7 +74,8 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
   onAssignComplete,
 }) => {
   const placesLib = useMapsLibrary('places');
-  const { setMapDestination, saveQuickPlace, t } = useLauncher();
+  const { settings, setMapDestination, saveQuickPlace, t } = useLauncher();
+  const [hasRecentPlaces] = useState(settings.recentPlaces.length > 0);
   const [selectingId, setSelectingId] = useState<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
 
@@ -93,6 +96,16 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
       lng: biasLng,
     });
     onAssignComplete();
+    onClose();
+  };
+
+  const handleSelectPlace = (dest: MapDestination) => {
+    if (assignSlot) {
+      saveQuickPlace(assignSlot, dest);
+      onAssignComplete();
+    }
+    setMapDestination(dest);
+    onQueryChange('');
     onClose();
   };
 
@@ -162,7 +175,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
   return (
     <div
-      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[50vh] overflow-y-auto"
+      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[var(--drawer-height)] overflow-y-auto"
       style={{
         backgroundColor: 'var(--sync-surface-raised)',
         borderColor: 'var(--sync-border-strong)',
@@ -201,7 +214,8 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={t.nav.searchPlaceholder}
-          autoFocus
+          // With places to pick from, the keyboard would only cover them
+          autoFocus={!hasRecentPlaces}
           className="flex-1 min-h-[42px] px-3 rounded-lg border text-sm focus:outline-none"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
@@ -258,9 +272,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
       )}
 
       {!isLoading && query.trim().length < 2 && (
-        <div className="px-2 py-1.5 text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-          {t.nav.typeDestinationHint}
-        </div>
+        <RecentPlacesList onSelect={handleSelectPlace} />
       )}
 
       {suggestions.length > 0 && (
@@ -322,7 +334,8 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
   assignSlot,
   onAssignComplete,
 }) => {
-  const { setMapDestination, saveQuickPlace, lang, t } = useLauncher();
+  const { settings, setMapDestination, saveQuickPlace, lang, t } = useLauncher();
+  const [hasRecentPlaces] = useState(settings.recentPlaces.length > 0);
   const { results, isLoading, error, retry, clear } = useOsmSearch(query, biasLat, biasLng, lang);
 
   const handleSaveCurrentGpsToSlot = () => {
@@ -352,7 +365,7 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
   return (
     <div
-      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[50vh] overflow-y-auto"
+      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[var(--drawer-height)] overflow-y-auto"
       style={{
         backgroundColor: 'var(--sync-surface-raised)',
         borderColor: 'var(--sync-border-strong)',
@@ -391,7 +404,8 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={t.nav.searchPlaceholder}
-          autoFocus
+          // With places to pick from, the keyboard would only cover them
+          autoFocus={!hasRecentPlaces}
           className="flex-1 min-h-[42px] px-3 rounded-lg border text-sm focus:outline-none"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
@@ -446,9 +460,7 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
       )}
 
       {!isLoading && query.trim().length < 2 && (
-        <div className="px-2 py-1.5 text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-          {t.nav.typeDestinationHint}
-        </div>
+        <RecentPlacesList onSelect={handleSelectResult} />
       )}
 
       {results.length > 0 && (
@@ -486,6 +498,9 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
     </div>
   );
 };
+
+/** About 10 km/h */
+const DRIVING_MPH = 6;
 
 /** Lets Android finish closing a window before the same app opens again. */
 const REOPEN_DELAY_MS = 500;
@@ -559,6 +574,10 @@ export const NavigationScreen: React.FC = () => {
     forgetVoiceMissing,
     setOtherNavigationOpen,
   } = useRouteGuide();
+  const hasArrived = nextTurn?.arrived ?? false;
+  useEffect(() => {
+    if (hasArrived) setCardOpen(true);
+  }, [hasArrived]);
   const navigationInWindow = (Object.values(NAV_PACKAGES) as string[]).includes(
     splitWindow.packageName ?? ''
   );
@@ -599,6 +618,20 @@ export const NavigationScreen: React.FC = () => {
   const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);
   const [query, setQuery] = useState<string>('');
   const [routeError, setRouteError] = useState<string | null>(null);
+
+  // Under way only the turn matters. The card stays folded at the lights, until tapped.
+  const isDriving = nav.speedMph >= DRIVING_MPH;
+  const [cardOpen, setCardOpen] = useState(!isDriving);
+  const isTyping = query.trim() !== '' || assignSlot !== null;
+  const isTypingRef = useRef(isTyping);
+  isTypingRef.current = isTyping;
+  const destinationId = nav.activeMapDestination?.id;
+  useEffect(() => setCardOpen(true), [destinationId]);
+  useEffect(() => {
+    if (!isDriving) return;
+    setCardOpen(false);
+    if (!isTypingRef.current) setSearchOpen(false);
+  }, [destinationId, isDriving]);
 
   const speed = formatSpeed(nav.speedMph);
   const overspeed =
@@ -679,7 +712,10 @@ export const NavigationScreen: React.FC = () => {
         )}
 
         {/* Top-Left Destination Search / Active Route Card */}
-        <div className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(17rem,36vw,22.5rem)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10">
+        <div
+          className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(17rem,36vw,22.5rem)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10"
+          style={{ '--drawer-height': nav.activeMapDestination ? '50vh' : '62vh' } as React.CSSProperties}
+        >
           {tunnelDemoStage ? (
             <div
               className="rounded-xl shadow-lg border flex items-center justify-between gap-2 px-3.5 py-2.5"
@@ -714,53 +750,69 @@ export const NavigationScreen: React.FC = () => {
               }}
             >
               <div
-                className="sync-my20-header flex items-center gap-2.5 px-3.5 py-2.5 text-white"
+                className="sync-my20-header flex items-stretch text-white"
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
-                {nextTurn ? (
-                  <>
-                    <TurnIcon turn={nextTurn.turn} className="w-10 h-10 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xl font-bold leading-tight tabular-nums truncate">
-                        {nextTurn.arrived
-                          ? t.nav.arrived
-                          : shownTurnDistance(nextTurn.distanceM, lang, settings.units)}
-                      </div>
-                      <div className="text-sm font-semibold leading-snug truncate">
-                        {nextTurn.arrived ? nav.activeMapDestination.name : shownTurn(nextTurn.turn, lang)}
-                      </div>
-                      {!nextTurn.arrived && nextTurn.turn.place && (
-                        <div className="text-xs font-medium opacity-90 truncate">
-                          {nextTurn.turn.place}
-                        </div>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <CornerUpRight className="w-6 h-6 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-medium opacity-90 truncate">
-                        {nav.activeMapDestination.address || t.nav.activeRouteFallback}
-                      </div>
-                      <div className="text-sm sm:text-base font-bold truncate">
-                        {nav.activeMapDestination.name}
-                      </div>
-                    </div>
-                  </>
-                )}
                 <button
                   type="button"
-                  onClick={() => setSearchOpen((s) => !s)}
-                  aria-label={t.nav.searchDestination}
-                  className="sync-press flex items-center justify-center w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 shrink-0"
+                  onClick={() => setCardOpen((open) => !open)}
+                  aria-expanded={cardOpen}
+                  aria-label={cardOpen ? t.nav.foldRoute : t.nav.unfoldRoute}
+                  className="flex-1 min-w-0 flex items-center gap-2.5 pl-3.5 pr-2.5 py-2.5 text-left"
                 >
-                  <Search className="w-4 h-4" />
+                  {nextTurn ? (
+                    <>
+                      <TurnIcon turn={nextTurn.turn} className="w-10 h-10 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xl font-bold leading-tight tabular-nums truncate">
+                          {nextTurn.arrived
+                            ? t.nav.arrived
+                            : shownTurnDistance(nextTurn.distanceM, lang, settings.units)}
+                        </div>
+                        <div className="text-sm font-semibold leading-snug truncate">
+                          {nextTurn.arrived ? nav.activeMapDestination.name : shownTurn(nextTurn.turn, lang)}
+                        </div>
+                        {!nextTurn.arrived && nextTurn.turn.place && (
+                          <div className="text-xs font-medium opacity-90 truncate">
+                            {nextTurn.turn.place}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <CornerUpRight className="w-6 h-6 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-medium opacity-90 truncate">
+                          {nav.activeMapDestination.address || t.nav.activeRouteFallback}
+                        </div>
+                        <div className="text-sm sm:text-base font-bold truncate">
+                          {nav.activeMapDestination.name}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                  {!hasArrived && (
+                    <ChevronDown
+                      className={`w-6 h-6 shrink-0 transition-transform ${cardOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
+                {cardOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen((s) => !s)}
+                    aria-label={t.nav.searchDestination}
+                    className="sync-press self-center mr-3 flex items-center justify-center w-9 h-11 rounded-lg bg-white/15 hover:bg-white/25 shrink-0"
+                  >
+                    <Search className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <div className={`px-3.5 narrow:px-2.5 py-2 flex flex-col gap-2 ${searchOpen ? 'low:hidden' : ''}`}>
-                {nextTurn && !nextTurn.arrived && (
+                {cardOpen && nextTurn && !nextTurn.arrived && (
                   <div className="low:hidden text-sm font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
                     {nav.activeMapDestination.name}
                   </div>
@@ -785,21 +837,23 @@ export const NavigationScreen: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRouteError(null);
-                      cancelRoute();
-                    }}
-                    className="sync-press px-2.5 min-h-[34px] rounded-lg text-xs font-semibold text-white shrink-0"
-                    style={{ backgroundColor: 'var(--sync-danger)' }}
-                  >
-                    {t.nav.end}
-                  </button>
+                  {cardOpen && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRouteError(null);
+                        cancelRoute();
+                      }}
+                      className="sync-press px-2.5 min-h-[34px] rounded-lg text-xs font-semibold text-white shrink-0"
+                      style={{ backgroundColor: 'var(--sync-danger)' }}
+                    >
+                      {t.nav.end}
+                    </button>
+                  )}
                 </div>
 
                 {/* Save active destination as Home / Work */}
-                {voiceNotice || <div className={`flex items-center gap-1.5 ${split ? 'short:hidden' : ''}`}>
+                {cardOpen && (voiceNotice || <div className={`flex items-center gap-1.5 ${split ? 'short:hidden' : ''}`}>
                   <button
                     type="button"
                     onClick={() =>
@@ -820,7 +874,7 @@ export const NavigationScreen: React.FC = () => {
                       <Home className="w-3.5 h-3.5 shrink-0" />
                     )}
                     <span className="truncate">
-                      {isSavedAsHome ? t.nav.savedAsHome : t.nav.saveAsHome}
+                      {isSavedAsHome ? t.nav.savedAsHome : t.nav.setHome}
                     </span>
                   </button>
                   <button
@@ -843,10 +897,10 @@ export const NavigationScreen: React.FC = () => {
                       <Briefcase className="w-3.5 h-3.5 shrink-0" />
                     )}
                     <span className="truncate">
-                      {isSavedAsWork ? t.nav.savedAsWork : t.nav.saveAsWork}
+                      {isSavedAsWork ? t.nav.savedAsWork : t.nav.setWork}
                     </span>
                   </button>
-                </div>}
+                </div>)}
               </div>
             </div>
           ) : (
@@ -862,7 +916,7 @@ export const NavigationScreen: React.FC = () => {
                   setAssignSlot(null);
                   setSearchOpen((s) => !s);
                 }}
-                className="sync-press flex items-center gap-2.5 px-3.5 min-h-[46px] rounded-xl border shadow-md text-left"
+                className={`sync-press items-center gap-2.5 px-3.5 min-h-[46px] rounded-xl border shadow-md text-left ${searchOpen ? 'hidden' : 'flex'}`}
                 style={{
                   backgroundColor: 'var(--sync-surface-raised)',
                   borderColor: 'var(--sync-border-strong)',
@@ -873,7 +927,7 @@ export const NavigationScreen: React.FC = () => {
                 <span className="text-sm font-semibold truncate">{t.nav.searchDestination}</span>
               </button>
 
-              <div className={`grid grid-cols-2 gap-1.5 ${searchOpen ? 'low:hidden' : ''}`}>
+              <div className={`grid grid-cols-2 gap-1.5 ${searchOpen ? 'short:hidden' : ''}`}>
                 <button
                   type="button"
                   onClick={() => handleQuickPlaceTap('home')}
