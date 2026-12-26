@@ -440,6 +440,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   appWindowSide: 'right',
   mapView: '3d',
   dayMap: 'light',
+  carArrow: 'classic',
   nightMap: 'navy',
   resumeRadioAfterIgnition: true,
   autoSwitchCallToSpeaker: false,

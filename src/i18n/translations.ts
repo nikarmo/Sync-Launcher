@@ -394,6 +394,9 @@ export interface TranslationBundle {
     nightMap: string;
     mapLookDesc: string;
     nightMaps: Record<'dimmed' | 'black' | 'navy', string>;
+    carArrow: string;
+    carArrowDesc: string;
+    carArrows: Record<'flat' | 'ridge' | 'classic', string>;
     uiScaleTitle: string;
     uiScaleDesc: string;
     uiScaleAuto: string;
@@ -1021,6 +1024,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       nightMap: 'Nocna mapa',
       mapLookDesc: 'Obrót i 3D: jasna, czarna i granatowa, z internetem',
       nightMaps: { dimmed: 'Przyciemniona', black: 'Czarna', navy: 'Granatowa' },
+      carArrow: 'Strzałka auta',
+      carArrowDesc: 'Na mapie jasnej, czarnej i granatowej',
+      carArrows: { flat: 'Google', ridge: 'Garmin', classic: 'Klasyczna' },
       uiScaleTitle: 'Skala interfejsu',
       uiScaleDesc: 'Powiększa tekst, ikony i przyciski dla wygody na ekranie w aucie',
       uiScaleAuto: 'Auto',
@@ -1658,6 +1664,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       nightMap: 'Night map',
       mapLookDesc: 'Turning and 3D: light, black and navy, with internet',
       nightMaps: { dimmed: 'Dimmed', black: 'Black', navy: 'Navy' },
+      carArrow: 'Car arrow',
+      carArrowDesc: 'On the light, black and navy map',
+      carArrows: { flat: 'Google', ridge: 'Garmin', classic: 'Classic' },
       uiScaleTitle: 'Interface Scale',
       uiScaleDesc: 'Scales text, icons, and buttons for easier reading on car head units',
       uiScaleAuto: 'Auto',
