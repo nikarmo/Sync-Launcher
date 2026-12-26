@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { useLauncher, useNav } from '../context/LauncherContext';
 import { ShownRoute, useOsmRoute } from '../hooks/useOsmRoute';
 import type { LatLng } from '../lib/geo';
+import { takeRouteOverview } from '../lib/routeOverview';
 import { destinationHtml } from '../lib/mapMarkers';
 import { createOfflineTileLayer } from '../lib/tileCache';
 import { loadVectorMap, VectorMap, vectorLookFor } from '../lib/vectorMapStyle';
@@ -153,10 +154,10 @@ const SyncTileMap: React.FC<SyncTileMapProps> = ({
 
     vehicleMarkerRef.current?.setLatLng([lat, lng]);
 
-    if (!hasDragged && !destination) {
+    if (!hasDragged && (compact || !destination)) {
       map.setView([lat, lng], map.getZoom(), { animate: true });
     }
-  }, [lat, lng, hasDragged, destination]);
+  }, [lat, lng, hasDragged, destination, compact]);
 
   // Sync external zoom controls (+/-)
   useEffect(() => {
@@ -189,7 +190,6 @@ const SyncTileMap: React.FC<SyncTileMapProps> = ({
     };
   }, [destination, compact]);
 
-  const framedRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !shown) return;
@@ -199,13 +199,10 @@ const SyncTileMap: React.FC<SyncTileMapProps> = ({
       L.polyline(points, { color: '#38bdf8', weight: 5, opacity: 0.96 }),
     ].map((line) => line.addTo(map));
 
-    // Frame the whole route once; a reroute must not undo the driver's zoom
-    if (framedRef.current !== shown.destKey) {
-      framedRef.current = shown.destKey;
-      map.fitBounds(L.latLngBounds(points), {
-        padding: compact ? [28, 28] : [56, 56],
-        maxZoom: 16,
-      });
+    // Frame the whole route once; a reroute must not undo the driver's zoom.
+    // The small map on the Home screen always stays with the car.
+    if (!compact && takeRouteOverview(shown.destKey)) {
+      map.fitBounds(L.latLngBounds(points), { padding: [56, 56], maxZoom: 16 });
     }
     return () => lines.forEach((line) => line.remove());
   }, [shown, compact]);

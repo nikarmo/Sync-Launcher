@@ -6,6 +6,8 @@ const MIN_TUNNEL_M = 100;
 /** On a parallel street above the tunnel the match may jump there for a moment. */
 const FIXES_TO_LEAVE = 3;
 const MAX_ENTRANCE_M = 400;
+/** Without a fix for this long the GPS signal is gone. */
+const GPS_SILENCE_MS = 2500;
 
 export interface TunnelState {
   inside: boolean;
@@ -101,4 +103,51 @@ export function entranceAheadM(tunnels: Road[], car: CarPosition): number | null
     }
   }
   return nearest;
+}
+
+export interface TunnelWatch {
+  /** Call for every good GPS fix, also when the car stands */
+  onSignal: () => void;
+  /** Call after `onSignal` with the place of the car */
+  onPlace: (place: {
+    roads: Road[];
+    tunnels: Road[];
+    car: CarPosition;
+    roadId: number | null;
+    speedMs: number;
+  }) => void;
+  stop: () => void;
+}
+
+/** Follows the car through tunnels, also when GPS goes silent at the entrance. */
+export function createTunnelWatch(onChange: (inside: boolean) => void): TunnelWatch {
+  let state = OUTSIDE;
+  let timer = 0;
+  let lastSignalAt = -Infinity;
+  let gpsReturned = false;
+
+  const setState = (next: TunnelState) => {
+    if (next.inside !== state.inside) onChange(next.inside);
+    state = next;
+  };
+
+  return {
+    onSignal() {
+      const now = performance.now();
+      gpsReturned ||= now - lastSignalAt > GPS_SILENCE_MS * 2;
+      lastSignalAt = now;
+    },
+    onPlace({ roads, tunnels, car, roadId, speedMs }) {
+      window.clearTimeout(timer);
+      setState(nextTunnelState(state, roads, tunnels, roadId, gpsReturned));
+      gpsReturned = false;
+      const entranceM = state.inside ? null : entranceAheadM(tunnels, car);
+      if (entranceM === null || speedMs <= 0) return;
+      timer = window.setTimeout(() => {
+        if (performance.now() - lastSignalAt < GPS_SILENCE_MS - 100) return;
+        setState({ ...state, inside: true });
+      }, Math.max(GPS_SILENCE_MS, (entranceM / speedMs) * 1000));
+    },
+    stop: () => window.clearTimeout(timer),
+  };
 }

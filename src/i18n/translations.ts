@@ -326,6 +326,8 @@ export interface TranslationBundle {
     activeRouteFallback: string;
     calculatingRoute: string;
     end: string;
+    demoTitle: string;
+    demoStages: Record<'approach' | 'tunnel' | 'silent' | 'exit', string>;
     openInWaze: string;
     searchDestination: string;
     eta: string;
@@ -394,6 +396,7 @@ export interface TranslationBundle {
     displayModeDesc: string;
     tunnelDim: string;
     tunnelDimDesc: string;
+    tunnelDemo: string;
     dayMap: string;
     dayMaps: Record<'classic' | 'light', string>;
     nightMap: string;
@@ -947,6 +950,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       activeRouteFallback: 'Aktywna trasa Google Maps',
       calculatingRoute: 'Wyznaczanie trasy...',
       end: 'Zakończ',
+      demoTitle: 'Demo · Tunel Katowicki',
+      demoStages: {
+        approach: 'Dojazd do tunelu',
+        tunnel: 'W tunelu – ekran ciemny',
+        silent: 'Brak sygnału GPS',
+        exit: 'GPS wrócił – ekran jasny',
+      },
       openInWaze: 'Otwórz w Waze',
       searchDestination: 'Szukaj celu podróży...',
       eta: 'Przyjazd',
@@ -1028,6 +1038,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       displayModeDesc: 'Auto włącza tryb nocny o zachodzie słońca, a dzienny o wschodzie',
       tunnelDim: 'Ściemniaj w tunelach',
       tunnelDimDesc: 'W trybie Auto, według mapy – bez czujnika światła',
+      tunnelDemo: 'Demo',
       dayMap: 'Dzienna mapa',
       dayMaps: { classic: 'Kolorowa', light: 'Jasna' },
       nightMap: 'Nocna mapa',
@@ -1591,6 +1602,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       activeRouteFallback: 'Active Google Maps Route',
       calculatingRoute: 'Calculating driving route...',
       end: 'End',
+      demoTitle: 'Demo · Katowice tunnel',
+      demoStages: {
+        approach: 'Approaching the tunnel',
+        tunnel: 'In the tunnel – dark screen',
+        silent: 'No GPS signal',
+        exit: 'GPS is back – light screen',
+      },
       openInWaze: 'Open in Waze',
       searchDestination: 'Search destination...',
       eta: 'ETA',
@@ -1672,6 +1690,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       displayModeDesc: 'Auto turns night colours on at sunset and off at sunrise',
       tunnelDim: 'Dim in tunnels',
       tunnelDimDesc: 'In Auto mode, based on the map – no light sensor needed',
+      tunnelDemo: 'Demo',
       dayMap: 'Day map',
       dayMaps: { classic: 'Colourful', light: 'Light' },
       nightMap: 'Night map',

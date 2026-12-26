@@ -13,6 +13,7 @@ import {
   steadyCar,
   toMapZoom,
 } from '../lib/mapCamera';
+import { takeRouteOverview } from '../lib/routeOverview';
 import { destinationHtml } from '../lib/mapMarkers';
 import { BUILDINGS_3D, paintChanges, VectorMap } from '../lib/vectorMapStyle';
 
@@ -35,8 +36,7 @@ const CAR_SVG =
   '<svg width="84" height="84" viewBox="-42 -42 84 84" style="display:block;overflow:visible"></svg>';
 
 /** Keeps the route clear of the destination panel, the map buttons and the bar at the bottom. */
-function routeMargins(width: number, height: number, compact: boolean) {
-  if (compact) return { top: 60, bottom: 50, left: 28, right: 28 };
+function routeMargins(width: number, height: number) {
   // Next to an app window the panel takes the whole width
   if (width < 600) return { top: height * 0.45, bottom: 70, left: 28, right: 28 };
   return { top: 56, bottom: 80, left: width * 0.4, right: width * 0.2 };
@@ -296,7 +296,6 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
   }, [gl, lang, compact, destination]);
 
   // Route
-  const framedRef = useRef<string | null>(null);
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
@@ -321,16 +320,16 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
       map.addLayer({ id: 'route-line', type: 'line', source: ROUTE, layout, paint: line }, firstLabel);
     }
 
-    // The whole route is shown once, while the car stands; on the road the car matters more
-    if (!shown || framedRef.current === shown.destKey) return;
-    framedRef.current = shown.destKey;
+    // The whole route is shown once, while the car stands; on the road the car matters more.
+    // The small map on the Home screen always stays with the car.
+    if (!shown || compact || !takeRouteOverview(shown.destKey)) return;
     if (latestRef.current.isMoving) return;
     const bounds = new gl.LngLatBounds();
     points.forEach((p) => bounds.extend(p as [number, number]));
     const { clientWidth: width, clientHeight: height } = map.getContainer();
     lookingSinceRef.current = performance.now();
     map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    map.fitBounds(bounds, { padding: routeMargins(width, height, compact), maxZoom: 15, pitch: 0, bearing: 0, duration: 600 });
+    map.fitBounds(bounds, { padding: routeMargins(width, height), maxZoom: 15, pitch: 0, bearing: 0, duration: 600 });
   }, [gl, ready, shown, compact, isDark]);
 
   return <div ref={containerRef} className="w-full h-full" />;
