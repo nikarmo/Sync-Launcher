@@ -30,13 +30,13 @@ const SHAPES: Record<CarArrowLook, Shape> = {
     stretch: 0.64,
     fill: '#1a73e8',
     edge: '#fff',
-    edgeWidth: 2.4,
+    edgeWidth: 2,
   },
   sharp: {
     outline: [[0, 23, 0], [-14.5, -16, 0], [0, -6, 0], [14.5, -16, 0]],
     fill: '#2b98ff',
     edge: '#0a1f44',
-    edgeWidth: 1.6,
+    edgeWidth: 1.4,
     halo: '#dce9fb',
   },
   classic: {
@@ -44,7 +44,7 @@ const SHAPES: Record<CarArrowLook, Shape> = {
     solid: { peak: [0, -7, 9], thickness: 4, contrast: 0.5 },
     fill: 'var(--sync-accent,#105dab)',
     edge: '#fff',
-    edgeWidth: 3,
+    edgeWidth: 2.5,
   },
 };
 
@@ -63,7 +63,7 @@ function facesOf({ outline, solid }: Shape): Point[][] {
 const LIGHT: Point = [-0.6, 0.1, 0.79];
 const VIEW_DISTANCE = 110;
 /** Of all arrows, so they do not cover too much of the road */
-const SIZE = 0.82;
+const SIZE = 0.67;
 
 export interface ArrowFace {
   points: string;
