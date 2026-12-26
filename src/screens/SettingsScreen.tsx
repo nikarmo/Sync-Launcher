@@ -48,6 +48,7 @@ import {
   SyncMy20SettingsTileIcon,
   SyncTabIcon,
 } from '../components/SyncIcons';
+import { OnOffChoice } from '../components/OnOffChoice';
 import { ShareReceiverCard } from '../components/ShareReceiverCard';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
@@ -376,29 +377,21 @@ export const SettingsScreen: React.FC = () => {
                   type="button"
                   onClick={startTunnelDemo}
                   disabled={!canStartTunnelDemo}
-                  className="sync-press ml-auto -mr-1.5 shrink-0 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center disabled:opacity-50"
+                  className="sync-press ml-auto mr-1.5 shrink-0 flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',
                     color: 'var(--sync-ink)',
                   }}
                 >
+                  <Play className="w-3.5 h-3.5 shrink-0" />
                   {t.settings.tunnelDemo}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => updateSettings({ tunnelDim: !settings.tunnelDim })}
-                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                  style={{
-                    backgroundColor: settings.tunnelDim
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-surface-subtle)',
-                    borderColor: settings.tunnelDim ? 'var(--sync-accent)' : 'var(--sync-border)',
-                    color: settings.tunnelDim ? '#ffffff' : 'var(--sync-ink)',
-                  }}
-                >
-                  {settings.tunnelDim ? t.common.enabled : t.common.disabled}
-                </button>
+                <OnOffChoice
+                  isOn={settings.tunnelDim}
+                  onToggle={() => updateSettings({ tunnelDim: !settings.tunnelDim })}
+                  label={t.settings.tunnelDim}
+                />
               </div>
             )}
 
@@ -951,24 +944,13 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.adaptiveTempLineDesc}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() =>
+              <OnOffChoice
+                isOn={settings.adaptiveTempLine}
+                onToggle={() =>
                   updateSettings({ adaptiveTempLine: !settings.adaptiveTempLine })
                 }
-                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                style={{
-                  backgroundColor: settings.adaptiveTempLine
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: settings.adaptiveTempLine
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-border)',
-                  color: settings.adaptiveTempLine ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                {settings.adaptiveTempLine ? t.common.enabled : t.common.disabled}
-              </button>
+                label={t.settings.adaptiveTempLine}
+              />
             </div>
 
             <div
@@ -983,28 +965,16 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.showClimateTabDesc}
                 </div>
               </div>
-              <button
-                type="button"
-                aria-pressed={climateTabVisible}
-                onClick={() =>
+              <OnOffChoice
+                isOn={climateTabVisible}
+                onToggle={() =>
                   updateSettings({
                     showClimateTab: !climateTabVisible,
                     visibleDockTabs: { ...settings.visibleDockTabs, climate: !climateTabVisible },
                   })
                 }
-                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                style={{
-                  backgroundColor: climateTabVisible
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: climateTabVisible
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-border)',
-                  color: climateTabVisible ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                {climateTabVisible ? t.common.enabled : t.common.disabled}
-              </button>
+                label={t.settings.showClimateTab}
+              />
             </div>
 
             <div
@@ -1019,24 +989,13 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.showClimateTempsDesc}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() =>
+              <OnOffChoice
+                isOn={settings.showClimateTemps}
+                onToggle={() =>
                   updateSettings({ showClimateTemps: !settings.showClimateTemps })
                 }
-                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                style={{
-                  backgroundColor: settings.showClimateTemps
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: settings.showClimateTemps
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-border)',
-                  color: settings.showClimateTemps ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                {settings.showClimateTemps ? t.common.enabled : t.common.disabled}
-              </button>
+                label={t.settings.showClimateTemps}
+              />
             </div>
 
             <div
@@ -1369,24 +1328,13 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.dockSlideDesc}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
+                <OnOffChoice
+                  isOn={settings.dockSlideAnimation}
+                  onToggle={() =>
                     updateSettings({ dockSlideAnimation: !settings.dockSlideAnimation })
                   }
-                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                  style={{
-                    backgroundColor: settings.dockSlideAnimation
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-surface-subtle)',
-                    borderColor: settings.dockSlideAnimation
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-border)',
-                    color: settings.dockSlideAnimation ? '#ffffff' : 'var(--sync-ink)',
-                  }}
-                >
-                  {settings.dockSlideAnimation ? t.common.enabled : t.common.disabled}
-                </button>
+                  label={t.settings.dockSlideTitle}
+                />
               </div>
 
               {settings.dockSlideAnimation && (
@@ -1555,7 +1503,7 @@ export const SettingsScreen: React.FC = () => {
                           </div>
                           {isLocked ? (
                             <span
-                              className="inline-flex items-center justify-center gap-1 w-[116px] shrink-0 px-3 min-h-[40px] rounded-lg border text-xs font-semibold opacity-70"
+                              className="inline-flex items-center justify-center gap-1 w-[7.5rem] shrink-0 px-3 min-h-[44px] rounded-lg border text-xs font-semibold opacity-70"
                               style={{
                                 backgroundColor: 'var(--sync-surface)',
                                 borderColor: 'var(--sync-border)',
@@ -1566,23 +1514,14 @@ export const SettingsScreen: React.FC = () => {
                               <span>{t.common.enabled}</span>
                             </span>
                           ) : (
-                            <button
-                              type="button"
+                            <OnOffChoice
+                              isOn={enabled}
+                              onToggle={() => toggleDockTabVisible(tabId)}
+                              label={t.dock[tabId]}
+                              framed
                               disabled={cannotHide}
-                              onClick={() => toggleDockTabVisible(tabId)}
-                              className={`sync-press w-[116px] shrink-0 px-3 min-h-[40px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap text-center ${
-                                cannotHide ? 'opacity-60 cursor-not-allowed' : ''
-                              }`}
-                              style={{
-                                backgroundColor: enabled
-                                  ? 'var(--sync-accent)'
-                                  : 'var(--sync-surface)',
-                                borderColor: enabled ? 'var(--sync-accent)' : 'var(--sync-border)',
-                                color: enabled ? '#ffffff' : 'var(--sync-ink)',
-                              }}
-                            >
-                              {enabled ? t.common.enabled : t.common.disabled}
-                            </button>
+                              className="w-[7.5rem]"
+                            />
                           )}
                         </div>
                       );
@@ -1608,24 +1547,13 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.homeHidePhoneDesc}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() =>
+              <OnOffChoice
+                isOn={settings.homeHidePhoneCard}
+                onToggle={() =>
                   updateSettings({ homeHidePhoneCard: !settings.homeHidePhoneCard })
                 }
-                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                style={{
-                  backgroundColor: settings.homeHidePhoneCard
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: settings.homeHidePhoneCard
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-border)',
-                  color: settings.homeHidePhoneCard ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                {settings.homeHidePhoneCard ? t.common.enabled : t.common.disabled}
-              </button>
+                label={t.settings.homeHidePhoneTitle}
+              />
             </div>
 
             <div
@@ -1895,24 +1823,15 @@ export const SettingsScreen: React.FC = () => {
                               {label}
                             </span>
                           </div>
-                          <button
-                            type="button"
+                          <OnOffChoice
+                            isOn={enabled}
+                            onToggle={() => toggleAudioSourceEnabled(srcId)}
+                            label={label}
+                            framed
                             disabled={isLastEnabled}
-                            onClick={() => toggleAudioSourceEnabled(srcId)}
                             title={isLastEnabled ? t.settings.audioSourcesMinHint : undefined}
-                            className={`sync-press w-[116px] shrink-0 px-3 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap text-center ${
-                              isLastEnabled ? 'opacity-60 cursor-not-allowed' : ''
-                            }`}
-                            style={{
-                              backgroundColor: enabled
-                                ? 'var(--sync-accent)'
-                                : 'var(--sync-surface)',
-                              borderColor: enabled ? 'var(--sync-accent)' : 'var(--sync-border)',
-                              color: enabled ? '#ffffff' : 'var(--sync-ink)',
-                            }}
-                          >
-                            {enabled ? t.common.enabled : t.common.disabled}
-                          </button>
+                            className="w-[7.5rem]"
+                          />
                         </div>
                       );
                     })}
@@ -1938,24 +1857,13 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.autoResumeRadioDesc}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() =>
+              <OnOffChoice
+                isOn={settings.resumeRadioAfterIgnition}
+                onToggle={() =>
                   updateSettings({ resumeRadioAfterIgnition: !settings.resumeRadioAfterIgnition })
                 }
-                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                style={{
-                  backgroundColor: settings.resumeRadioAfterIgnition
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: settings.resumeRadioAfterIgnition
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-border)',
-                  color: settings.resumeRadioAfterIgnition ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                {settings.resumeRadioAfterIgnition ? t.common.enabled : t.common.disabled}
-              </button>
+                label={t.settings.autoResumeRadioTitle}
+              />
             </div>
 
             <div
@@ -1970,20 +1878,11 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.touchToneDesc}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => updateSettings({ touchBeep: !settings.touchBeep })}
-                className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                style={{
-                  backgroundColor: settings.touchBeep
-                    ? 'var(--sync-accent)'
-                    : 'var(--sync-surface-subtle)',
-                  borderColor: settings.touchBeep ? 'var(--sync-accent)' : 'var(--sync-border)',
-                  color: settings.touchBeep ? '#ffffff' : 'var(--sync-ink)',
-                }}
-              >
-                {settings.touchBeep ? t.common.enabled : t.common.disabled}
-              </button>
+              <OnOffChoice
+                isOn={settings.touchBeep}
+                onToggle={() => updateSettings({ touchBeep: !settings.touchBeep })}
+                label={t.settings.touchTone}
+              />
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1995,13 +1894,13 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.speedCompVolumeDesc}
                 </div>
               </div>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5 shrink-0">
                 {(['off', 'low', 'medium', 'high'] as const).map((lvl) => (
                   <button
                     key={lvl}
                     type="button"
                     onClick={() => updateSound({ speedComp: lvl })}
-                    className="sync-press px-3 min-h-[44px] rounded-lg border text-xs font-semibold"
+                    className="sync-press px-2 min-h-[44px] rounded-lg border text-xs font-semibold"
                     style={{
                       backgroundColor:
                         sound.speedComp === lvl
@@ -2193,26 +2092,17 @@ export const SettingsScreen: React.FC = () => {
                 </div>
               </div>
               <div className="flex flex-col gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
+                <OnOffChoice
+                  isOn={settings.autoSwitchCallToSpeaker}
+                  onToggle={() =>
                     updateSettings({
                       autoSwitchCallToSpeaker: !settings.autoSwitchCallToSpeaker,
                     })
                   }
-                  className="sync-press w-[9.5rem] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                  style={{
-                    backgroundColor: settings.autoSwitchCallToSpeaker
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-surface)',
-                    borderColor: settings.autoSwitchCallToSpeaker
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-border)',
-                    color: settings.autoSwitchCallToSpeaker ? '#ffffff' : 'var(--sync-ink)',
-                  }}
-                >
-                  {settings.autoSwitchCallToSpeaker ? t.common.enabled : t.common.disabled}
-                </button>
+                  label={t.phone.autoSpeakerTitle}
+                  framed
+                  className="w-[9.5rem]"
+                />
                 <button
                   type="button"
                   onClick={() => transferCallToPhoneSpeaker()}
@@ -2296,24 +2186,14 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.autoStartDesc}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
+                <OnOffChoice
+                  isOn={settings.autoStartEnabled}
+                  onToggle={() =>
                     updateSettings({ autoStartEnabled: !settings.autoStartEnabled })
                   }
-                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                  style={{
-                    backgroundColor: settings.autoStartEnabled
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-surface)',
-                    borderColor: settings.autoStartEnabled
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-border)',
-                    color: settings.autoStartEnabled ? '#ffffff' : 'var(--sync-ink)',
-                  }}
-                >
-                  {settings.autoStartEnabled ? t.common.enabled : t.common.disabled}
-                </button>
+                  label={t.settings.autoStartTitle}
+                  framed
+                />
               </div>
 
               {/* Apps Picker */}
@@ -2460,26 +2340,16 @@ export const SettingsScreen: React.FC = () => {
                       {t.settings.autoStartReturnDesc}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
+                  <OnOffChoice
+                    isOn={settings.autoStartReturnToLauncher}
+                    onToggle={() =>
                       updateSettings({
                         autoStartReturnToLauncher: !settings.autoStartReturnToLauncher,
                       })
                     }
-                    className="sync-press w-[108px] shrink-0 px-3 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap text-center"
-                    style={{
-                      backgroundColor: settings.autoStartReturnToLauncher
-                        ? 'var(--sync-accent)'
-                        : 'var(--sync-surface)',
-                      borderColor: settings.autoStartReturnToLauncher
-                        ? 'var(--sync-accent)'
-                        : 'var(--sync-border)',
-                      color: settings.autoStartReturnToLauncher ? '#ffffff' : 'var(--sync-ink)',
-                    }}
-                  >
-                    {settings.autoStartReturnToLauncher ? t.common.enabled : t.common.disabled}
-                  </button>
+                    label={t.settings.autoStartReturnTitle}
+                    framed
+                  />
                 </div>
 
                 {settings.autoStartReturnToLauncher && (
@@ -2526,26 +2396,16 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.autoStartResumeMediaDesc}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
+                <OnOffChoice
+                  isOn={settings.autoStartResumeMedia}
+                  onToggle={() =>
                     updateSettings({
                       autoStartResumeMedia: !settings.autoStartResumeMedia,
                     })
                   }
-                  className="sync-press w-[108px] shrink-0 px-3 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap text-center"
-                  style={{
-                    backgroundColor: settings.autoStartResumeMedia
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-surface)',
-                    borderColor: settings.autoStartResumeMedia
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-border)',
-                    color: settings.autoStartResumeMedia ? '#ffffff' : 'var(--sync-ink)',
-                  }}
-                >
-                  {settings.autoStartResumeMedia ? t.common.enabled : t.common.disabled}
-                </button>
+                  label={t.settings.autoStartResumeMediaTitle}
+                  framed
+                />
               </div>
 
               {/* Manual Test Trigger */}
@@ -2674,24 +2534,13 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.allow1TapCall}
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() =>
+                <OnOffChoice
+                  isOn={settings.nativeDialerHandoff}
+                  onToggle={() =>
                     updateSettings({ nativeDialerHandoff: !settings.nativeDialerHandoff })
                   }
-                  className="sync-press w-[124px] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-                  style={{
-                    backgroundColor: settings.nativeDialerHandoff
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-surface-subtle)',
-                    borderColor: settings.nativeDialerHandoff
-                      ? 'var(--sync-accent)'
-                      : 'var(--sync-border)',
-                    color: settings.nativeDialerHandoff ? '#ffffff' : 'var(--sync-ink)',
-                  }}
-                >
-                  {settings.nativeDialerHandoff ? t.common.enabled : t.common.disabled}
-                </button>
+                  label={t.settings.native1TapCalling}
+                />
               </div>
             </div>
 

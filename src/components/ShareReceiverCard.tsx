@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { OnOffChoice } from './OnOffChoice';
 import { ShareQrCode } from './ShareQrCode';
 import { useLauncher } from '../context/LauncherContext';
 import {
@@ -21,7 +22,6 @@ const SwitchRow: React.FC<{
   isOn: boolean;
   onChange: (on: boolean) => void;
 }> = ({ title, description, isOn, onChange }) => {
-  const { t } = useLauncher();
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
@@ -32,22 +32,7 @@ const SwitchRow: React.FC<{
           {description}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => onChange(!isOn)}
-        className="sync-press w-[9.5rem] shrink-0 px-3 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap text-center"
-        style={
-          isOn
-            ? {
-                backgroundColor: 'var(--sync-accent)',
-                borderColor: 'var(--sync-accent)',
-                color: '#ffffff',
-              }
-            : quietButton
-        }
-      >
-        {isOn ? t.common.enabled : t.common.disabled}
-      </button>
+      <OnOffChoice isOn={isOn} onToggle={() => onChange(!isOn)} label={title} className="w-[9.5rem]" />
     </div>
   );
 };
