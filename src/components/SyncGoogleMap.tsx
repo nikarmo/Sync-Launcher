@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { takeRouteOverview } from '../lib/routeOverview';
 import {
   AdvancedMarker,
   Map as GoogleMap,
@@ -51,6 +52,7 @@ class GoogleMapErrorBoundary extends React.Component<
 }
 
 interface RouteOverlayProps {
+  compact: boolean;
   originLat: number;
   originLng: number;
   destLat: number;
@@ -66,6 +68,7 @@ type ComputeRoutesPromise = ReturnType<typeof google.maps.routes.Route.computeRo
  * Uses strict primitive dependencies, inFlightRef sharing, and latched error handling.
  */
 const LiveRouteOverlay: React.FC<RouteOverlayProps> = ({
+  compact,
   originLat: carLat,
   originLng: carLng,
   destLat,
@@ -92,7 +95,6 @@ const LiveRouteOverlay: React.FC<RouteOverlayProps> = ({
     origin: { lat: originLat, lng: originLng },
     setRoute,
   } = useTrackedRoute({ lat: carLat, lng: carLng }, destKey, onSummary);
-  const framedDestRef = useRef<string | null>(null);
   const originKey = `${originLat.toFixed(5)},${originLng.toFixed(5)}`;
 
   useEffect(() => {
@@ -158,9 +160,9 @@ const LiveRouteOverlay: React.FC<RouteOverlayProps> = ({
         });
         polylinesRef.current = newPolylines;
 
-        // Frame the whole route once; a reroute must not undo the driver's zoom
-        if (primaryRoute.viewport && framedDestRef.current !== destKey) {
-          framedDestRef.current = destKey;
+        // Frame the whole route once; a reroute must not undo the driver's zoom.
+        // The small map on the Home screen always stays with the car.
+        if (primaryRoute.viewport && !compact && takeRouteOverview(destKey)) {
           map.fitBounds(primaryRoute.viewport, 60);
         }
 
@@ -357,6 +359,7 @@ const SyncGoogleMapInner: React.FC<SyncGoogleMapProps & { quotaExceeded: boolean
               <LiveRouteOverlay
                 originLat={originLat}
                 originLng={originLng}
+                compact={compact}
                 destLat={nav.activeMapDestination.lat}
                 destLng={nav.activeMapDestination.lng}
                 onSummary={setRouteSummary}

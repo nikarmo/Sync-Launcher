@@ -112,6 +112,7 @@ import {
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
 import { isCarArrow } from '../lib/carArrow';
+import { forgetRouteOverview } from '../lib/routeOverview';
 import {
   entranceAheadM,
   findTunnels,
@@ -1250,6 +1251,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // The download deliberately outlives later GPS fixes: aborting it on every fix would starve it
   // on a slow connection.
+  useEffect(() => {
+    if (!nav.activeMapDestination) forgetRouteOverview();
+  }, [nav.activeMapDestination]);
+
   const needsRoads =
     settings.speedLimitMode !== 'off' || (settings.themeMode === 'auto' && settings.tunnelDim);
   useEffect(() => {
