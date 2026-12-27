@@ -106,7 +106,7 @@ export const BottomDock: React.FC = () => {
             aria-current={isActive ? 'page' : undefined}
             className={`sync-press relative ${
               !useSlider && isActive ? 'z-20' : 'z-10'
-            } flex flex-col items-center justify-center h-full min-h-0 gap-[calc(var(--dock-h)*0.06)] px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
+            } flex flex-col items-center justify-center h-full min-h-0 gap-[calc(var(--dock-h)*0.035)] px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
             style={{
               background:
                 !useSlider && isActive
@@ -167,7 +167,7 @@ export const BottomDock: React.FC = () => {
                 active={isActive}
               />
             </span>
-            <span className="text-[length:var(--dock-label)] font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-none">
+            <span className="text-[length:var(--dock-label)] font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-tight">
               {label}
             </span>
           </button>
