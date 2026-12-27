@@ -35,13 +35,15 @@ export const BottomDock: React.FC = () => {
   return (
     <nav
       aria-label="Primary head unit navigation"
-      className="relative z-30 grid shrink-0 border-t overflow-visible h-[clamp(56px,3.9rem,70px)]"
+      className="relative z-30 grid shrink-0 border-t overflow-visible h-[var(--dock-h)]"
       style={{
+        // The label grows with the bar as long as the longest one fits its tab
+        '--dock-label': `min(calc(var(--dock-h) * 0.215), calc(100vw / ${visibleItems.length} * 0.13))`,
         gridTemplateColumns: `repeat(${visibleItems.length}, minmax(0, 1fr))`,
         background: 'var(--sync-dock-bg, var(--sync-bar))',
         borderColor: 'var(--sync-dock-top-border, var(--sync-border))',
         boxShadow: 'var(--sync-dock-inset, none)',
-      }}
+      } as React.CSSProperties}
     >
       {/* Optional Ford Sync 3.4 smoothly sliding active highlight bar */}
       {useSlider && (
@@ -104,7 +106,7 @@ export const BottomDock: React.FC = () => {
             aria-current={isActive ? 'page' : undefined}
             className={`sync-press relative ${
               !useSlider && isActive ? 'z-20' : 'z-10'
-            } flex flex-col items-center justify-center h-full min-h-0 gap-0.5 px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
+            } flex flex-col items-center justify-center h-full min-h-0 gap-[calc(var(--dock-h)*0.035)] px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
             style={{
               background:
                 !useSlider && isActive
@@ -157,15 +159,15 @@ export const BottomDock: React.FC = () => {
                 />
               </>
             )}
-            <span className="flex items-center justify-center h-[clamp(22px,1.6rem,28px)] shrink-0">
+            <span className="flex items-center justify-center h-[calc(var(--dock-h)*0.38)] shrink-0">
               <SyncTabIcon
                 name={id}
                 iconStyle={settings.iconStyle}
-                className={isMy20Icons ? 'w-[clamp(22px,1.6rem,28px)] h-[clamp(22px,1.6rem,28px)] shrink-0' : 'w-[clamp(18px,1.3rem,23px)] h-[clamp(18px,1.3rem,23px)] shrink-0'}
+                className={isMy20Icons ? 'w-[calc(var(--dock-h)*0.38)] h-[calc(var(--dock-h)*0.38)] shrink-0' : 'w-[calc(var(--dock-h)*0.32)] h-[calc(var(--dock-h)*0.32)] shrink-0'}
                 active={isActive}
               />
             </span>
-            <span className="text-[clamp(12px,0.8125rem,16px)] font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-none">
+            <span className="text-[length:var(--dock-label)] font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-tight">
               {label}
             </span>
           </button>

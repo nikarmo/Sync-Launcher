@@ -19,6 +19,7 @@ import { AppUpdateProvider } from './context/AppUpdateContext';
 import { RouteGuideProvider } from './context/RouteGuideContext';
 import { AppModuleModal } from './components/AppModuleModal';
 import { GOOGLE_MAPS_API_KEY } from './lib/mapsKey';
+import { barHeights } from './lib/screenScale';
 import { isGmpQuotaExceeded } from './utils/navHandoff';
 import { HomeScreen } from './screens/HomeScreen';
 import { AudioScreen } from './screens/AudioScreen';
@@ -86,6 +87,9 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
   const dimOpacity = isAndroidApk ? 0 : Math.max(0, (100 - effectiveBrightness) / 100) * 0.48;
   const showQuotaBanner = quotaExceeded && settings.mapProvider === 'google';
 
+  const screenHeight = usePreviewFrame ? '600px' : '100vh';
+  const bars = barHeights(settings.barHeight, screenHeight);
+
   const shellContent = (
     <div
       className={`relative flex flex-col overflow-hidden ${
@@ -97,7 +101,10 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
         background: 'var(--sync-canvas-bg, var(--sync-canvas))',
         transform: usePreviewFrame && previewScale < 1 ? `scale(${previewScale})` : undefined,
         transformOrigin: 'center center',
-      }}
+        '--top-bar-h': bars.top,
+        '--dock-h': bars.dock,
+        '--content-h': `calc(${screenHeight} - ${bars.top} - ${bars.dock})`,
+      } as React.CSSProperties}
     >
       {showQuotaBanner && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-3 py-2 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm flex flex-wrap items-center justify-center gap-2.5">

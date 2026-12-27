@@ -3,7 +3,8 @@
 
 /* The smallest text has to be readable from the driver's seat */
 /* Compact head units: 800x480, and very low screens such as 833x385 */
-@custom-variant short (@media (max-height: 540px));
+/* Set by applyRootTheme when the bars and the interface scale leave little height */
+@custom-variant short (&:where([data-short] *));
 @custom-variant low (@media (max-height: 440px));
 @custom-variant narrow (@media (max-width: 900px));
 

@@ -144,7 +144,7 @@ export const TopStatusBar: React.FC = () => {
 
   return (
     <header
-      className="relative z-30 flex items-center justify-between h-[clamp(44px,3rem,56px)] px-2 sm:px-3 shrink-0 border-b"
+      className="relative z-30 flex items-center justify-between h-[var(--top-bar-h)] px-2 sm:px-3 shrink-0 border-b"
       style={{
         background: 'var(--sync-bar-bg, var(--sync-bar))',
         borderColor: 'var(--sync-border)',
@@ -163,7 +163,7 @@ export const TopStatusBar: React.FC = () => {
             aria-label="Home screen"
             className={
               isMy20Skin
-                ? 'sync-press relative -ml-2 sm:-ml-3 h-full w-[clamp(52px,4.1rem,72px)] flex items-center justify-center border-r hover:bg-black/5 dark:hover:bg-white/5'
+                ? 'sync-press relative -ml-2 sm:-ml-3 h-full w-[calc(var(--top-bar-h)*1.3)] flex items-center justify-center border-r hover:bg-black/5 dark:hover:bg-white/5'
                 : `sync-press flex items-center justify-center min-w-[2.5rem] h-[clamp(34px,2.35rem,42px)] rounded-lg border ${
                     activeTab === 'home'
                       ? 'text-white border-transparent'
@@ -208,7 +208,7 @@ export const TopStatusBar: React.FC = () => {
             <SyncTabIcon
               name="home"
               iconStyle={settings.iconStyle}
-              className={isMy20Skin ? 'w-[1.625rem] h-[1.625rem]' : 'w-[1.375rem] h-[1.375rem]'}
+              className={isMy20Skin ? 'w-[calc(var(--top-bar-h)*0.52)] h-[calc(var(--top-bar-h)*0.52)]' : 'w-[1.375rem] h-[1.375rem]'}
               active={activeTab === 'home'}
             />
             {isMy20Skin && activeTab === 'home' && (
@@ -287,7 +287,7 @@ export const TopStatusBar: React.FC = () => {
       </div>
 
       {/* Center Zone: Iconic Sync 3 Centered Clock & Active Call Banner */}
-      <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-3">
+      <div className="absolute left-1/2 -translate-x-1/2 h-full flex items-center gap-3">
         {activeCall ? (
           <button
             type="button"
@@ -304,10 +304,10 @@ export const TopStatusBar: React.FC = () => {
             type="button"
             onClick={() => setCalmScreen(true)}
             title={t.common.tapClockCalm}
-            className="sync-press px-3 h-[clamp(36px,2.45rem,44px)] rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center"
+            className="sync-press px-3 h-full rounded-lg hover:bg-black/5 dark:hover:bg-white/5 flex items-center justify-center"
           >
             <span
-              className="font-display text-[clamp(1.15rem,1.4rem,1.55rem)] font-semibold tracking-tight tabular-nums whitespace-nowrap"
+              className="font-display leading-none text-[length:calc(var(--top-bar-h)*0.46)] font-semibold tracking-tight tabular-nums whitespace-nowrap"
               style={{ color: 'var(--sync-ink)' }}
             >
               {timeString}
@@ -318,7 +318,7 @@ export const TopStatusBar: React.FC = () => {
 
       {/* Right Half: Real Bluetooth Name/Battery + Real Wi-Fi Signal + Volume + Day/Night + Passenger Temp */}
       <div
-        className={`flex-1 h-full flex items-center justify-end gap-1 sm:gap-1.5 min-w-0 ${
+        className={`@container flex-1 h-full flex items-center justify-end gap-1 sm:gap-1.5 min-w-0 ${
           activeCall ? 'pl-[7rem]' : 'pl-[3rem]'
         }`}
       >
@@ -333,11 +333,11 @@ export const TopStatusBar: React.FC = () => {
             ]
               .filter(Boolean)
               .join(' · ')}
-            className="flex items-center gap-1.5 min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            className={`${activeCall ? 'hidden @min-[32rem]:flex' : 'flex'} items-center gap-1.5 min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap`}
             style={{ color: 'var(--sync-ink-muted)' }}
           >
             <Bluetooth className="w-[1.0625rem] h-[1.0625rem] shrink-0" style={{ color: 'var(--sync-accent)' }} />
-            <span className="hidden lg:inline text-[0.8125rem] font-medium max-w-[5.75rem] truncate">
+            <span className="hidden @min-[26rem]:inline text-[0.8125rem] font-medium max-w-[5.75rem] truncate">
               {connectedDevice.name}
             </span>
             {connectedDevice.signal >= 0 && (

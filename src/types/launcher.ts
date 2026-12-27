@@ -63,6 +63,9 @@ export type IconStyle = 'modern' | 'sync34' | 'sync34-my20';
 export type MapProvider = 'google' | 'osm';
 export type VolumeControlMode = 'internal' | 'system';
 export type UiScaleOption = 'auto' | number;
+
+/** Height of the top and bottom bars; `sync` has the proportions of Sync 3.4 */
+export type BarHeight = 'low' | 'medium' | 'sync';
 export type UnitSystem = 'imperial' | 'metric';
 export type BootLogo = 'oval' | 'st' | 'raptor' | 'mustang' | 'bronco' | 'minimal';
 
@@ -293,6 +296,7 @@ export interface LauncherSettings {
   mapProvider: MapProvider;
   volumeControlMode: VolumeControlMode;
   uiScale: UiScaleOption;
+  barHeight: BarHeight;
   enabledAudioSources: Record<AudioSource, boolean>;
   visibleDockTabs: Record<DockTabId, boolean>;
   homeHidePhoneCard: boolean;

@@ -175,7 +175,7 @@ const PlacesSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
   return (
     <div
-      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[var(--drawer-height)] overflow-y-auto"
+      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[calc(var(--content-h)-var(--drawer-top))] overflow-y-auto"
       style={{
         backgroundColor: 'var(--sync-surface-raised)',
         borderColor: 'var(--sync-border-strong)',
@@ -365,7 +365,7 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 
   return (
     <div
-      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[var(--drawer-height)] overflow-y-auto"
+      className="rounded-xl border shadow-xl p-2.5 flex flex-col gap-2 max-h-[55vh] short:max-h-[calc(var(--content-h)-var(--drawer-top))] overflow-y-auto"
       style={{
         backgroundColor: 'var(--sync-surface-raised)',
         borderColor: 'var(--sync-border-strong)',
@@ -714,7 +714,7 @@ export const NavigationScreen: React.FC = () => {
         {/* Top-Left Destination Search / Active Route Card */}
         <div
           className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(17rem,36vw,22.5rem)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10"
-          style={{ '--drawer-height': nav.activeMapDestination ? '50vh' : '62vh' } as React.CSSProperties}
+          style={{ '--drawer-top': nav.activeMapDestination ? '6.25rem' : '1.25rem' } as React.CSSProperties}
         >
           {tunnelDemoStage ? (
             <div
@@ -811,7 +811,7 @@ export const NavigationScreen: React.FC = () => {
                 )}
               </div>
 
-              <div className={`px-3.5 narrow:px-2.5 py-2 flex flex-col gap-2 ${searchOpen ? 'low:hidden' : ''}`}>
+              <div className={`px-3.5 narrow:px-2.5 py-2 flex flex-col gap-2 ${searchOpen ? 'short:hidden' : ''}`}>
                 {cardOpen && nextTurn && !nextTurn.arrived && (
                   <div className="low:hidden text-sm font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
                     {nav.activeMapDestination.name}

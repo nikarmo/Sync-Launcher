@@ -183,7 +183,8 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
-      pixelRatio: Math.min(window.devicePixelRatio, 2),
+      // The page itself may be enlarged, see the viewport in index.html
+      pixelRatio: Math.min(window.devicePixelRatio * (window.visualViewport?.scale ?? 1), 2),
       refreshExpiredTiles: false,
     });
     mapRef.current = map;
