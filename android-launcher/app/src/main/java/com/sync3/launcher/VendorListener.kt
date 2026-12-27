@@ -20,6 +20,8 @@ class VendorListener(
     /** Told after every message, the way Android's own location service works */
     private val finishedMethod: String?,
     private val packageName: String,
+    /** Names and numbers of callers do not belong in a report */
+    private val hideTexts: Boolean,
     private val log: (String) -> Unit
 ) {
     private class Kind {
@@ -137,7 +139,9 @@ class VendorListener(
         Long::class.javaPrimitiveType -> data.readLong().toString()
         Float::class.javaPrimitiveType -> data.readFloat().toString()
         Boolean::class.javaPrimitiveType -> (data.readInt() != 0).toString()
-        String::class.java -> "\"${data.readString()?.take(80)}\""
+        String::class.java -> data.readString().let { text ->
+            if (hideTexts && !text.isNullOrEmpty()) "text(${text.length})" else "\"${text?.take(80)}\""
+        }
         else -> "${type.simpleName}(${data.dataAvail()} bytes)".also { data.setDataPosition(data.dataSize()) }
     }
 

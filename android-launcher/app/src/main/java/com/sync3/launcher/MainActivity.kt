@@ -150,7 +150,9 @@ class MainActivity : AppCompatActivity() {
     private val vendorListeners by lazy {
         listOf(
             vendorListener("mcu_service", "RPC_RequestMcuInfoChangedListener", "RPC_RemoveMcuInfoChangedListener", "RPC_McuCallbackFinished"),
-            vendorListener("util_service", "RPC_KeyEventChangedListener", "RPC_RemoveListener", null)
+            vendorListener("util_service", "RPC_KeyEventChangedListener", "RPC_RemoveListener", null),
+            // The Bluetooth app knows the signal of the phone, but does not broadcast it
+            vendorListener("bluetooth_server", "registerBluetoothCallBack", "unRegisterBluetoothCallBack", null, hideTexts = true)
         )
     }
     @Volatile private var diagnosticSnifferActive: Boolean = false
@@ -3149,8 +3151,14 @@ class MainActivity : AppCompatActivity() {
             if (fromServices.isEmpty()) "" else "\n\nDATA FROM THE RADIO'S SERVICES\n" + fromServices.joinToString("\n")
     }
 
-    private fun vendorListener(service: String, register: String, remove: String, finished: String?) =
-        VendorListener(service, register, remove, finished, packageName) { text ->
+    private fun vendorListener(
+        service: String,
+        register: String,
+        remove: String,
+        finished: String?,
+        hideTexts: Boolean = false
+    ) =
+        VendorListener(service, register, remove, finished, packageName, hideTexts) { text ->
             val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
             appendDiagnosticLine("[$ts] [${service.uppercase(Locale.ROOT)}] $text")
         }
@@ -3159,7 +3167,8 @@ class MainActivity : AppCompatActivity() {
     @Synchronized
     private fun startVendorListeners() {
         if (!diagnosticSnifferActive) return
-        val loaders = listOfNotNull(classLoader, getQfApkClassLoader("com.qf.framework"))
+        val loaders = listOf("com.qf.framework", "com.qf.bluetooth")
+            .mapNotNull { getQfApkClassLoader(it) } + classLoader
         vendorListeners.forEach { listener ->
             listener.start(getSystemBinder(listener.serviceName)) { name ->
                 loaders.firstNotNullOfOrNull { loader ->

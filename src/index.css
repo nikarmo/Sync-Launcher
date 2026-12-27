@@ -752,7 +752,7 @@ html[data-skin^="sync34-my20"]:not(.dark) main .sync-panel.sync-press {
 }
 
 /* MY20 Day: Floating map & overlay controls (high legibility over maps) */
-html[data-skin^="sync34-my20"]:not(.dark) main .sync-press[style*="var(--sync-surface-raised)"] {
+html[data-skin^="sync34-my20"]:not(.dark) main :is(.sync-press[style*="var(--sync-surface-raised)"], .sync-map-panel) {
   background-color: rgba(244, 249, 255, 0.94) !important;
   background-image: linear-gradient(
     180deg,
@@ -831,7 +831,7 @@ html.dark[data-skin="sync34-my20-navy-oled"] main .sync-panel.sync-press {
 }
 
 /* MY20 Night: Floating map controls (translucent navy glass, high legibility over map) */
-html.dark[data-skin^="sync34-my20"] main .sync-press[style*="var(--sync-surface-raised)"] {
+html.dark[data-skin^="sync34-my20"] main :is(.sync-press[style*="var(--sync-surface-raised)"], .sync-map-panel) {
   background-color: rgba(9, 22, 46, 0.88) !important;
   background-image: linear-gradient(
     180deg,
@@ -932,8 +932,8 @@ html.dark[data-skin^="sync34-my20-black"] main .sync-choice > .sync-press[style*
   border-color: #3d3d46 !important;
 }
 
-html.dark[data-skin="sync34-my20-black"] main .sync-press[style*="var(--sync-surface-raised)"],
-html.dark[data-skin="sync34-my20-black-navy"] main .sync-press[style*="var(--sync-surface-raised)"] {
+html.dark[data-skin="sync34-my20-black"] main :is(.sync-press[style*="var(--sync-surface-raised)"], .sync-map-panel),
+html.dark[data-skin="sync34-my20-black-navy"] main :is(.sync-press[style*="var(--sync-surface-raised)"], .sync-map-panel) {
   background-color: rgba(12, 12, 14, 0.92) !important;
   background-image: none !important;
   border-top-color: #2d2d34 !important;
