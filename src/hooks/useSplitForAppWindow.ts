@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { forgetAppWindow, isLauncherCovered } from '../lib/openAppWindow';
 import { checkLauncherUncovered } from '../utils/androidBridge';
 
 /** A touch this close to the focus change means the driver tapped the launcher, not the window's X. */
@@ -30,27 +31,32 @@ const CHECK_MS = 1500;
 export function useSplitForAppWindow(
   side: 'left' | 'right',
   /** Returns true to keep the room, because the app is about to open again. */
-  onClosed: (packageName: string) => boolean
+  onClosed: (packageName: string) => boolean,
+  /** An app whose window is open already, from another screen */
+  alreadyOpen: string | null = null
 ) {
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(alreadyOpen !== null);
   const loadingTimerRef = useRef<number | undefined>(undefined);
   const startLoading = () => {
     window.clearTimeout(loadingTimerRef.current);
     setLoading(true);
     loadingTimerRef.current = window.setTimeout(() => setLoading(false), LOADING_MS);
   };
-  useEffect(() => () => window.clearTimeout(loadingTimerRef.current), []);
+  useEffect(() => {
+    if (alreadyOpen) startLoading();
+    return () => window.clearTimeout(loadingTimerRef.current);
+  }, []);
 
   const onClosedRef = useRef(onClosed);
   onClosedRef.current = onClosed;
-  const [packageName, setPackageName] = useState<string | null>(null);
+  const [packageName, setPackageName] = useState(alreadyOpen);
   const packageRef = useRef(packageName);
   packageRef.current = packageName;
   const confirmedRef = useRef(false);
   // Tracked also before a window opens: Android reports only changes
-  const coveredRef = useRef(false);
+  const coveredRef = useRef(isLauncherCovered());
   const reportsAloneRef = useRef(false);
-  const openedAtRef = useRef(0);
+  const openedAtRef = useRef(alreadyOpen ? performance.now() : 0);
   const holdUntilRef = useRef(0);
 
   useEffect(() => {
@@ -70,7 +76,10 @@ export function useSplitForAppWindow(
     startLoading();
     setPackageName(name);
   };
-  const close = () => setPackageName(null);
+  const close = () => {
+    forgetAppWindow();
+    setPackageName(null);
+  };
   /** Keeps the split while the window is brought back next to another one. */
   const hold = () => {
     holdUntilRef.current = performance.now() + HOLD_MS;
@@ -95,11 +104,26 @@ export function useSplitForAppWindow(
       wasCovered = false;
       openedAtRef.current = performance.now();
       if (onClosedRef.current(packageName)) startLoading();
-      else setPackageName(null);
+      else {
+        forgetAppWindow();
+        setPackageName(null);
+      }
     };
 
+    // A finger may rest on a button for long, and the button only works once it is lifted
+    let pressed = false;
+    let closesWhenLifted = false;
+    const closeAfterTouch = () => {
+      closesWhenLifted = false;
+      gone = window.setTimeout(windowClosed, AFTER_TOUCH_MS);
+    };
     const onTouch = () => {
       lastTouch = performance.now();
+      pressed = true;
+    };
+    const onLifted = () => {
+      pressed = false;
+      if (closesWhenLifted) closeAfterTouch();
     };
     const onResult = (e: Event) => {
       if ((e as CustomEvent<{ windowed: boolean }>).detail.windowed) confirmedRef.current = true;
@@ -116,6 +140,7 @@ export function useSplitForAppWindow(
     const onCovered = (e: Event) => {
       const { covered, touchX } = (e as CustomEvent<CoveredDetail>).detail;
       window.clearTimeout(gone);
+      closesWhenLifted = false;
       if (covered) {
         wasCovered = true;
         return;
@@ -124,10 +149,14 @@ export function useSplitForAppWindow(
       // The window's half has its own buttons for a window hidden behind the launcher
       const seenOpen = wasCovered || (touchX === null && !isOpening());
       if (!seenOpen || onWindowHalf) return;
-      gone = window.setTimeout(windowClosed, touchX === null ? 0 : AFTER_TOUCH_MS);
+      if (touchX === null) windowClosed();
+      else if (pressed) closesWhenLifted = true;
+      else closeAfterTouch();
     };
 
     window.addEventListener('pointerdown', onTouch, true);
+    window.addEventListener('pointerup', onLifted, true);
+    window.addEventListener('pointercancel', onLifted, true);
     window.addEventListener('sync3-android-covered', onCovered);
     window.addEventListener('sync3-android-app-window', onResult);
     window.addEventListener('sync3-android-window-focus', onFocus);
@@ -137,6 +166,8 @@ export function useSplitForAppWindow(
       window.clearTimeout(gone);
       window.removeEventListener('sync3-android-covered', onCovered);
       window.removeEventListener('pointerdown', onTouch, true);
+      window.removeEventListener('pointerup', onLifted, true);
+      window.removeEventListener('pointercancel', onLifted, true);
       window.removeEventListener('sync3-android-app-window', onResult);
       window.removeEventListener('sync3-android-window-focus', onFocus);
     };

@@ -443,6 +443,12 @@ export const isYoutube = (pkg: string) =>
   SOURCE_APPS.youtube.test(pkg) || SOURCE_APPS.ytmusic.test(pkg);
 
 /** Tiles that do something real on this head unit: installed apps and the launcher's own tools. */
+const NAVIGATION_PACKAGES = new Set(
+  POPULAR_ANDROID_APPS.filter((app) => app.category === 'Navigation').map((app) => app.packageName)
+);
+
+export const isNavigationApp = (packageName: string) => NAVIGATION_PACKAGES.has(packageName);
+
 export function realAppTiles(
   tiles: AndroidAppItem[],
   installed: NativeAndroidAppInfo[],

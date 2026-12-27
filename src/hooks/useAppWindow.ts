@@ -1,5 +1,6 @@
 import { RefObject } from 'react';
 import { useLauncher } from '../context/LauncherContext';
+import { rememberAppWindow } from '../lib/openAppWindow';
 import { AndroidAppItem } from '../types/launcher';
 import { canOpenAppsInWindow, openAppInWindow } from '../utils/androidBridge';
 
@@ -18,7 +19,10 @@ export function useAppWindow(
     if (!enabled || !target.current) return false;
     if (openElsewhere?.(packageName, uri)) return true;
     const opening = openAppInWindow(packageName, target.current, uri);
-    if (opening) onOpening?.(packageName);
+    if (opening) {
+      rememberAppWindow(packageName, target.current);
+      onOpening?.(packageName);
+    }
     return opening;
   };
 
