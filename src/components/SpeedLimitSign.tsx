@@ -6,7 +6,7 @@ interface SpeedLimitSignProps {
   limitKmh: number;
   units: UnitSystem;
   overspeed?: boolean;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm';
   roadName?: string;
   titlePrefix?: string;
 }
@@ -15,7 +15,7 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
   limitKmh,
   units,
   overspeed = false,
-  size = 'md',
+  size = 'sm',
   roadName,
   titlePrefix = 'Limit',
 }) => {
@@ -29,21 +29,9 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
     const boxCls =
       size === 'xs'
         ? 'w-[1.75rem] h-[2.125rem] rounded border-2'
-        : size === 'sm'
-          ? 'w-[2.125rem] h-[2.5rem] rounded-md border-2'
-          : size === 'lg'
-            ? 'w-[2.75rem] h-[3.25rem] rounded-lg border-2'
-            : 'w-[2.5rem] h-[2.875rem] rounded-lg border-2';
-    const labelCls =
-      size === 'xs' ? 'text-[0.3125rem]' : size === 'sm' ? 'text-[0.375rem]' : 'text-[0.4375rem]';
-    const numCls =
-      size === 'xs'
-        ? 'text-xs'
-        : size === 'sm'
-          ? 'text-sm'
-          : size === 'lg'
-            ? 'text-lg'
-            : 'text-base';
+        : 'w-[2.125rem] h-[2.5rem] rounded-md border-2';
+    const labelCls = size === 'xs' ? 'text-[0.3125rem]' : 'text-[0.375rem]';
+    const numCls = size === 'xs' ? 'text-xs' : 'text-sm';
 
     return (
       <div
@@ -69,7 +57,7 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
   }
 
   // Authentic European / Polish B-33 circular speed limit sign (SVG for exact optical centering)
-  const remSize = size === 'xs' ? 2 : size === 'sm' ? 2.375 : size === 'lg' ? 3.125 : 2.75;
+  const remSize = size === 'xs' ? 2 : 2.375;
   const fontSize = isThreeDigits ? 31 : 40;
 
   return (

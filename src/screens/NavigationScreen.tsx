@@ -1285,7 +1285,7 @@ export const NavigationScreen: React.FC = () => {
                 limitKmh={nav.speedLimit.limitKmh}
                 units={settings.units}
                 overspeed={overspeed}
-                size="lg"
+                size="sm"
                 roadName={nav.speedLimit.roadName}
                 titlePrefix={t.nav.speedLimit}
               />

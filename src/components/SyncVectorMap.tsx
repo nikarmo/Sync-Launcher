@@ -33,7 +33,7 @@ const FOLLOW_AGAIN_MS = 10_000;
 const ROUTE = 'route';
 
 const CAR_SVG =
-  '<svg width="84" height="84" viewBox="-42 -42 84 84" style="display:block;overflow:visible"></svg>';
+  '<svg viewBox="-42 -42 84 84" style="display:block;overflow:visible;width:5.25rem;height:5.25rem"></svg>';
 
 /** Keeps the route clear of the destination panel, the map buttons and the bar at the bottom. */
 function routeMargins(width: number, height: number) {

@@ -486,7 +486,7 @@ export const HomeScreen: React.FC = () => {
                   limitKmh={nav.speedLimit.limitKmh}
                   units={settings.units}
                   overspeed={overspeed}
-                  size="md"
+                  size="sm"
                   roadName={nav.speedLimit.roadName}
                   titlePrefix={t.nav.speedLimit}
                 />
