@@ -382,6 +382,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   language: 'pl',
   themeMode: 'auto',
   tunnelDim: true,
+  screenshotButton: false,
   voiceGuidance: true,
   skin: 'sync34',
   brightness: 100,
@@ -422,6 +423,8 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   homeContactsCollapsed: false,
   mapProvider: 'osm',
   volumeControlMode: 'internal',
+  volumeOverApps: true,
+  signalSource: 'radio',
   uiScale: 'auto',
   barHeight: 'sync',
   enabledAudioSources: {

@@ -37,7 +37,7 @@ import { TurnIcon } from '../components/TurnIcon';
 import { RecentPlacesList } from '../components/RecentPlaces';
 import { useRouteGuide } from '../context/RouteGuideContext';
 import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
-import { openVoiceSettings, speak } from '../utils/androidBridge';
+import { openAppInWindow, openVoiceSettings, speak } from '../utils/androidBridge';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { useAppWindow } from '../hooks/useAppWindow';
 import { useSplitForAppWindow } from '../hooks/useSplitForAppWindow';
@@ -505,6 +505,13 @@ const DRIVING_MPH = 6;
 /** Lets Android finish closing a window before the same app opens again. */
 const REOPEN_DELAY_MS = 500;
 const REOPEN_RETRY_MS = 2000;
+/** Android may drop the second of two apps started at once. */
+const SECOND_WINDOW_DELAY_MS = 900;
+/** A touch on the map means its window is gone, unless the window is only on its way. */
+const MAP_WINDOW_OPENING_MS = 4000;
+
+const isNavigationApp = (packageName: string | null) =>
+  packageName !== null && (Object.values(NAV_PACKAGES) as string[]).includes(packageName);
 
 /** Shared look of everything floating on the map: one panel, equal cells, thin dividers. */
 const mapPanelClass =
@@ -532,6 +539,7 @@ export const NavigationScreen: React.FC = () => {
     settings,
     updateSettings,
     apps,
+    installedNativeApps,
     lang,
     t,
   } = useLauncher();
@@ -562,10 +570,50 @@ export const NavigationScreen: React.FC = () => {
     }, REOPEN_DELAY_MS);
     return true;
   });
-  const appWindow = useAppWindow(windowAreaRef, splitWindow.open);
+  const mapAreaRef = useRef<HTMLDivElement>(null);
+  /** Second app, in a window over the map, so that e.g. YouTube and Yanosik are seen together. */
+  const [mapWindow, setMapWindow] = useState<{ packageName: string; openedAt: number } | null>(null);
+  const secondWindowTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(secondWindowTimerRef.current), []);
+
+  /**
+   * Opens the window beside the map and the one over it. A tap on the launcher can hide the open
+   * window behind it, so both are started. The navigation goes last: it is the one that must not
+   * be paused by Android.
+   */
+  const openBothWindows = (beside: string, overMap: string, uri = '') => {
+    const open = (packageName: string) => {
+      const target = packageName === beside ? windowAreaRef.current : mapAreaRef.current;
+      if (target) openAppInWindow(packageName, target, packageName === overMap ? uri : '');
+    };
+    const [first, second] = isNavigationApp(beside) ? [overMap, beside] : [beside, overMap];
+    splitWindow.hold();
+    setMapWindow({ packageName: overMap, openedAt: performance.now() });
+    open(first);
+    window.clearTimeout(secondWindowTimerRef.current);
+    secondWindowTimerRef.current = window.setTimeout(() => open(second), SECOND_WINDOW_DELAY_MS);
+  };
+  const appWindow = useAppWindow(windowAreaRef, splitWindow.open, (packageName, uri) => {
+    const beside = splitWindow.packageName;
+    // Two apps of the same sort replace each other; a navigation and another app go side by side
+    if (!beside || isNavigationApp(beside) === isNavigationApp(packageName)) return false;
+    if (!installedNativeApps.some((app) => app.packageName === packageName)) return false;
+    openBothWindows(beside, packageName, uri);
+    return true;
+  });
+  const handleMapTouch = (e: React.PointerEvent) => {
+    if (!mapWindow || performance.now() - mapWindow.openedAt < MAP_WINDOW_OPENING_MS) return;
+    const area = mapAreaRef.current?.getBoundingClientRect();
+    const isInside =
+      area && e.clientX > area.left && e.clientX < area.right && e.clientY > area.top && e.clientY < area.bottom;
+    if (isInside) setMapWindow(null);
+  };
   const split = splitWindow.packageName !== null;
   useEffect(() => {
-    if (!split) setSwapPending(false);
+    if (split) return;
+    setSwapPending(false);
+    setMapWindow(null);
+    window.clearTimeout(secondWindowTimerRef.current);
   }, [split]);
   const {
     nextTurn,
@@ -578,9 +626,8 @@ export const NavigationScreen: React.FC = () => {
   useEffect(() => {
     if (hasArrived) setCardOpen(true);
   }, [hasArrived]);
-  const navigationInWindow = (Object.values(NAV_PACKAGES) as string[]).includes(
-    splitWindow.packageName ?? ''
-  );
+  const navigationInWindow =
+    isNavigationApp(splitWindow.packageName) || isNavigationApp(mapWindow?.packageName ?? null);
   useEffect(() => {
     setOtherNavigationOpen(navigationInWindow);
     return () => setOtherNavigationOpen(false);
@@ -697,7 +744,10 @@ export const NavigationScreen: React.FC = () => {
   return (
     <div className="relative h-full w-full overflow-hidden">
       {/* The map with all its controls; it folds to one half while an app window is open */}
-      <div className={`relative h-full overflow-hidden ${split ? 'w-1/2' : 'w-full'} ${split && windowOnLeft ? 'ml-auto' : ''}`}>
+      <div
+        onPointerDownCapture={handleMapTouch}
+        className={`relative h-full overflow-hidden ${split ? 'w-1/2' : 'w-full'} ${split && windowOnLeft ? 'ml-auto' : ''}`}
+      >
         <SyncMapView recenterKey={recenterKey} onRouteError={setRouteError} />
 
         <AppWindowNotice />
@@ -1251,6 +1301,14 @@ export const NavigationScreen: React.FC = () => {
         className={`absolute inset-y-2.5 ${windowOnLeft ? 'left-2.5' : 'right-2.5'} w-[calc(50%-1.25rem)] pointer-events-none`}
       />
 
+      {split && (
+        <div
+          ref={mapAreaRef}
+          aria-hidden="true"
+          className={`absolute inset-y-2.5 ${windowOnLeft ? 'right-2.5' : 'left-2.5'} w-[calc(50%-1.25rem)] pointer-events-none`}
+        />
+      )}
+
       {/* Lies under the app window; seen when Android hides the window behind the launcher */}
       {split && (
         <div className={`absolute inset-y-2.5 ${windowOnLeft ? 'left-2.5' : 'right-2.5'} w-[calc(50%-1.25rem)] sync-panel rounded-xl p-4 flex flex-col items-center justify-center gap-3`}>
@@ -1272,9 +1330,13 @@ export const NavigationScreen: React.FC = () => {
               )}
               {[
                 {
-                  label: t.nav.showAppWindow,
+                  label: mapWindow ? t.nav.showBothWindows : t.nav.showAppWindow,
                   Icon: PictureInPicture2,
-                  onClick: () => appWindow.openPackage(splitWindow.packageName ?? ''),
+                  onClick: () => {
+                    const beside = splitWindow.packageName ?? '';
+                    if (mapWindow) openBothWindows(beside, mapWindow.packageName);
+                    else appWindow.openPackage(beside);
+                  },
                 },
                 { label: t.nav.fullMap, Icon: Maximize2, onClick: splitWindow.close },
               ].map(({ label, Icon, onClick }) => (

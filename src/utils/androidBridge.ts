@@ -83,7 +83,9 @@ export interface NativeDiagnosticsState {
   active: boolean;
   watchedActionCount: number;
   customActions: string[];
+  /** The newest ones only, see getNativeDiagnosticLog */
   events: string[];
+  eventCount: number;
 }
 
 export interface Sync3AndroidBridge {
@@ -126,6 +128,10 @@ export interface Sync3AndroidBridge {
   logError?: (message: string) => void;
   clearErrorLog?: () => void;
   shareText?: (name: string, text: string) => boolean;
+  takeScreenshot?: (name: string) => void;
+  getScreenshotCount?: () => number;
+  shareScreenshots?: () => boolean;
+  clearScreenshots?: () => void;
   openBluetoothSettings?: () => boolean;
   openNativePhoneApp?: () => boolean;
   openMediaAccessSettings?: () => boolean;
@@ -157,6 +163,7 @@ export interface Sync3AndroidBridge {
   clearWindowBrightnessOverride?: () => void;
   adjustSystemVolume?: (delta: number) => void;
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
+  setVolumeOverApps?: (enabled: boolean) => void;
   showSystemVolumeBar?: () => void;
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
   getCanbusClimateJson?: () => string;
@@ -164,7 +171,8 @@ export interface Sync3AndroidBridge {
   setDiagnosticSnifferActive?: (active: boolean) => boolean;
   addDiagnosticAction?: (action: string) => boolean;
   clearDiagnosticLog?: () => boolean;
-  scanVehicleDiagnostics?: () => string;
+  startVehicleDiagnosticsScan?: () => void;
+  getDiagnosticLog?: () => string;
   copyTextToClipboard?: (text: string) => boolean;
   setAutoSwitchCallToSpeaker?: (enabled: boolean) => void;
   transferCallAudioToPhoneSpeaker?: () => boolean;
@@ -464,6 +472,7 @@ export function getNativeBluetoothDevices(): PairedDevice[] {
         id: String(d.id),
         name: String(d.name),
         battery: typeof d.battery === 'number' ? d.battery : -1,
+        batteryIsCoarse: Boolean(d.batteryIsCoarse),
         signal: typeof d.signal === 'number' ? d.signal : -1,
         connected: Boolean(d.connected),
         audioProfile: Boolean(d.audioProfile ?? true),
@@ -756,9 +765,10 @@ export function toggleNativeAndroidMute(): boolean | null {
   }
 }
 
-export function setNativeAndroidVolumeUiMode(mode: 'internal' | 'system'): void {
+export function setNativeAndroidVolumeUiMode(mode: 'internal' | 'system', overApps: boolean): void {
   try {
     window.Sync3Android?.setVolumeUiMode?.(mode);
+    window.Sync3Android?.setVolumeOverApps?.(overApps);
   } catch {
     // Ignore when not running inside Android WebView
   }
@@ -863,7 +873,7 @@ export function getNativeDiagnosticsState(): NativeDiagnosticsState {
   try {
     const raw = window.Sync3Android?.getDiagnosticsStateJson?.();
     if (!raw) {
-      return { active: false, watchedActionCount: 0, customActions: [], events: [] };
+      return { active: false, watchedActionCount: 0, customActions: [], events: [], eventCount: 0 };
     }
     const parsed = JSON.parse(raw);
     return {
@@ -876,9 +886,10 @@ export function getNativeDiagnosticsState(): NativeDiagnosticsState {
       events: Array.isArray(parsed?.events)
         ? parsed.events.map((x: unknown) => String(x))
         : [],
+      eventCount: Number(parsed?.eventCount) || 0,
     };
   } catch {
-    return { active: false, watchedActionCount: 0, customActions: [], events: [] };
+    return { active: false, watchedActionCount: 0, customActions: [], events: [], eventCount: 0 };
   }
 }
 
@@ -906,12 +917,36 @@ export function clearNativeDiagnosticLog(): boolean {
   }
 }
 
-export function scanNativeVehicleDiagnostics(): string {
+/** All events, not only the newest ones shown on the screen */
+export function getNativeDiagnosticLog(): string {
   try {
-    return window.Sync3Android?.scanVehicleDiagnostics?.() ?? '';
+    return window.Sync3Android?.getDiagnosticLog?.() ?? '';
   } catch {
     return '';
   }
+}
+
+let runningScan: Promise<string> | null = null;
+
+/** Takes a few seconds the first time. Calls made meanwhile get the same result. */
+export function scanNativeVehicleDiagnostics(): Promise<string> {
+  runningScan ??= new Promise<string>((resolve) => {
+    const finish = (report: string) => {
+      window.removeEventListener('sync3-android-diag-scan', onResult);
+      window.clearTimeout(timeoutId);
+      runningScan = null;
+      resolve(report);
+    };
+    const onResult = (e: Event) => finish((e as CustomEvent<string>).detail);
+    const timeoutId = window.setTimeout(() => finish(''), 60_000);
+    window.addEventListener('sync3-android-diag-scan', onResult);
+    try {
+      window.Sync3Android?.startVehicleDiagnosticsScan?.();
+    } catch {
+      finish('');
+    }
+  });
+  return runningScan;
 }
 
 /** Opens the Android share menu with the text as a file. */
@@ -923,6 +958,34 @@ export async function shareReport(name: string, text: string): Promise<void> {
   } catch {
     // The user closed the share menu
   }
+}
+
+/** Number of kept screenshots, -1 when they cannot be taken here. */
+export function getNativeScreenshotCount(): number {
+  try {
+    return window.Sync3Android?.getScreenshotCount?.() ?? -1;
+  } catch {
+    return -1;
+  }
+}
+
+/** Resolves to whether the picture of the launcher was saved. */
+export function takeNativeScreenshot(name: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const finish = (saved: boolean) => {
+      window.removeEventListener('sync3-android-screenshot', onResult);
+      window.clearTimeout(timeoutId);
+      resolve(saved);
+    };
+    const onResult = (e: Event) => finish((e as CustomEvent<boolean>).detail === true);
+    const timeoutId = window.setTimeout(() => finish(false), 5000);
+    window.addEventListener('sync3-android-screenshot', onResult);
+    try {
+      window.Sync3Android?.takeScreenshot?.(name);
+    } catch {
+      finish(false);
+    }
+  });
 }
 
 export async function copyNativeClipboardText(text: string): Promise<boolean> {

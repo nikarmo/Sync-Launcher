@@ -229,6 +229,8 @@ export interface PairedDevice {
   id: string;
   name: string;
   battery: number;
+  /** The phone told only one of six levels, see phoneBatteryText */
+  batteryIsCoarse?: boolean;
   signal: number; // 1..4
   connected: boolean;
   audioProfile: boolean;
@@ -263,6 +265,8 @@ export interface LauncherSettings {
   themeMode: ThemeMode;
   /** Night colours in tunnels, when `themeMode` is `auto` */
   tunnelDim: boolean;
+  /** Floating button that saves pictures of the launcher, for checking it on a real head unit */
+  screenshotButton: boolean;
   voiceGuidance: boolean;
   skin: SkinVariant;
   brightness: number; // 0 to 100 (manual)
@@ -295,6 +299,10 @@ export interface LauncherSettings {
   homeContactsCollapsed: boolean;
   mapProvider: MapProvider;
   volumeControlMode: VolumeControlMode;
+  /** Whose mobile signal the top bar shows: of the SIM in the head unit or of the connected phone */
+  signalSource: 'radio' | 'phone';
+  /** Show the volume on top of other apps too; needs the Android permission for that */
+  volumeOverApps: boolean;
   uiScale: UiScaleOption;
   barHeight: BarHeight;
   enabledAudioSources: Record<AudioSource, boolean>;

@@ -16,7 +16,7 @@ const quietButton = {
 const accentButton = {
   backgroundColor: 'var(--sync-accent)',
   borderColor: 'var(--sync-accent)',
-  color: '#ffffff',
+  color: 'var(--sync-on-color)',
 };
 
 /** Links sent from a phone, and the question whether a new phone may send them. */

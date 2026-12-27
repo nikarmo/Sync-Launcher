@@ -13,6 +13,8 @@ interface CoveredDetail {
 const LOADING_MS = 3000;
 /** Lets the button under the finger get its click before the layout changes. */
 const AFTER_TOUCH_MS = 350;
+/** While two windows open one after another, the launcher may be uncovered for a moment. */
+const HOLD_MS = 4000;
 /** Must leave Android the half second it needs to answer. */
 const CHECK_MS = 1500;
 
@@ -49,6 +51,7 @@ export function useSplitForAppWindow(
   const coveredRef = useRef(false);
   const reportsAloneRef = useRef(false);
   const openedAtRef = useRef(0);
+  const holdUntilRef = useRef(0);
 
   useEffect(() => {
     const onCovered = (e: Event) => {
@@ -61,12 +64,18 @@ export function useSplitForAppWindow(
   }, []);
 
   const open = (name: string) => {
+    holdUntilRef.current = 0;
     confirmedRef.current = false;
     openedAtRef.current = performance.now();
     startLoading();
     setPackageName(name);
   };
   const close = () => setPackageName(null);
+  /** Keeps the split while the window is brought back next to another one. */
+  const hold = () => {
+    holdUntilRef.current = performance.now() + HOLD_MS;
+    startLoading();
+  };
 
   useEffect(() => {
     if (!packageName) return;
@@ -79,6 +88,7 @@ export function useSplitForAppWindow(
       if (!isOpening()) checkLauncherUncovered();
     }, CHECK_MS);
     const windowClosed = () => {
+      if (performance.now() < holdUntilRef.current) return;
       window.clearTimeout(timer);
       window.clearTimeout(gone);
       confirmedRef.current = false;
@@ -139,5 +149,5 @@ export function useSplitForAppWindow(
   const isWindowMissing = (name: string) =>
     packageRef.current === name && reportsAloneRef.current && !coveredRef.current;
 
-  return { packageName, loading, open, close, isWindowMissing };
+  return { packageName, loading, open, close, hold, isWindowMissing };
 }

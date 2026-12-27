@@ -310,7 +310,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
               className="sync-press px-2 py-0.5 rounded text-xs font-bold whitespace-nowrap"
               style={{
                 backgroundColor: stripMode === 'rain' ? 'var(--sync-accent)' : 'transparent',
-                color: stripMode === 'rain' ? '#ffffff' : 'var(--sync-ink-muted)',
+                color: stripMode === 'rain' ? 'var(--sync-on-color)' : 'var(--sync-ink-muted)',
               }}
             >
               {t.home.rainAndTemp}
@@ -321,7 +321,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
               className="sync-press px-2 py-0.5 rounded text-xs font-bold whitespace-nowrap"
               style={{
                 backgroundColor: stripMode === 'hourly' ? 'var(--sync-accent)' : 'transparent',
-                color: stripMode === 'hourly' ? '#ffffff' : 'var(--sync-ink-muted)',
+                color: stripMode === 'hourly' ? 'var(--sync-on-color)' : 'var(--sync-ink-muted)',
               }}
             >
               {t.home.hourly}

@@ -6,7 +6,9 @@ import { canOpenAppsInWindow, openAppInWindow } from '../utils/androidBridge';
 /** Opens apps in a floating window over `target`, or full screen while windows are switched off. */
 export function useAppWindow(
   target: RefObject<HTMLElement | null>,
-  onOpening?: (packageName: string) => void
+  onOpening?: (packageName: string) => void,
+  /** Returns true when it opened the app itself, in another place */
+  openElsewhere?: (packageName: string, uri: string) => boolean
 ) {
   const { settings, updateSettings, launchAndroidApp } = useLauncher();
   const available = canOpenAppsInWindow();
@@ -14,6 +16,7 @@ export function useAppWindow(
 
   const openPackage = (packageName: string, uri = ''): boolean => {
     if (!enabled || !target.current) return false;
+    if (openElsewhere?.(packageName, uri)) return true;
     const opening = openAppInWindow(packageName, target.current, uri);
     if (opening) onOpening?.(packageName);
     return opening;

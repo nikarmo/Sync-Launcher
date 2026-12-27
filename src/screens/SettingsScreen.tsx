@@ -27,6 +27,7 @@ import {
   Volume2,
   Wifi,
 } from 'lucide-react';
+import { phoneBatteryText } from '../lib/phoneBattery';
 import { carArrowSvg } from '../lib/carArrow';
 import { useLauncher } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
@@ -206,7 +207,7 @@ export const SettingsScreen: React.FC = () => {
     if (!isAndroidApk || section !== null) return;
     const syncMeta = () => {
       const st = getNativeDiagnosticsState();
-      setDiagLiveMeta({ active: st.active, count: st.events.length });
+      setDiagLiveMeta({ active: st.active, count: st.eventCount });
     };
     syncMeta();
     window.addEventListener('sync3-android-diag-updated', syncMeta);
@@ -356,7 +357,7 @@ export const SettingsScreen: React.FC = () => {
                           : 'var(--sync-surface-subtle)',
                       borderColor:
                         settings.themeMode === mode ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: settings.themeMode === mode ? '#ffffff' : 'var(--sync-ink)',
+                      color: settings.themeMode === mode ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     {t.settings.themeModes[mode]}
@@ -420,7 +421,7 @@ export const SettingsScreen: React.FC = () => {
                           : 'var(--sync-surface-subtle)',
                       borderColor:
                         settings.dayMap === look ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: settings.dayMap === look ? '#ffffff' : 'var(--sync-ink)',
+                      color: settings.dayMap === look ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     {t.settings.dayMaps[look]}
@@ -449,7 +450,7 @@ export const SettingsScreen: React.FC = () => {
                           : 'var(--sync-surface-subtle)',
                       borderColor:
                         settings.nightMap === look ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: settings.nightMap === look ? '#ffffff' : 'var(--sync-ink)',
+                      color: settings.nightMap === look ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     {t.settings.nightMaps[look]}
@@ -481,7 +482,7 @@ export const SettingsScreen: React.FC = () => {
                           : 'var(--sync-surface-subtle)',
                       borderColor:
                         settings.carArrow === look ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: settings.carArrow === look ? '#ffffff' : 'var(--sync-ink)',
+                      color: settings.carArrow === look ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     <svg
@@ -538,7 +539,7 @@ export const SettingsScreen: React.FC = () => {
                           ? 'var(--sync-accent)'
                           : 'var(--sync-surface-subtle)',
                         borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                        color: active ? '#ffffff' : 'var(--sync-ink)',
+                        color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                       }}
                     >
                       {opt === 'auto' ? t.settings.uiScaleAuto : `${opt}%`}
@@ -680,7 +681,7 @@ export const SettingsScreen: React.FC = () => {
                       style={{
                         backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                         borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                        color: active ? '#ffffff' : 'var(--sync-ink)',
+                        color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                       }}
                     >
                       {t.settings.barHeights[opt]}
@@ -738,7 +739,7 @@ export const SettingsScreen: React.FC = () => {
                           settings.brightnessMode === id
                             ? 'var(--sync-accent)'
                             : 'var(--sync-border)',
-                        color: settings.brightnessMode === id ? '#ffffff' : 'var(--sync-ink)',
+                        color: settings.brightnessMode === id ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                       }}
                     >
                       {label}
@@ -928,7 +929,7 @@ export const SettingsScreen: React.FC = () => {
                       borderColor: systemBrightness?.canWriteSettings
                         ? 'var(--sync-border)'
                         : 'var(--sync-accent)',
-                      color: systemBrightness?.canWriteSettings ? 'var(--sync-ink)' : '#ffffff',
+                      color: systemBrightness?.canWriteSettings ? 'var(--sync-ink)' : 'var(--sync-on-color)',
                     }}
                   >
                     {systemBrightness?.canWriteSettings
@@ -962,7 +963,7 @@ export const SettingsScreen: React.FC = () => {
                   borderColor: settings.preview1024x600
                     ? 'var(--sync-accent)'
                     : 'var(--sync-border)',
-                  color: settings.preview1024x600 ? '#ffffff' : 'var(--sync-ink)',
+                  color: settings.preview1024x600 ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                 }}
               >
                 {settings.preview1024x600 ? t.settings.frameBox : t.settings.fullScreen}
@@ -1067,7 +1068,7 @@ export const SettingsScreen: React.FC = () => {
                           : 'var(--sync-surface-subtle)',
                       borderColor:
                         settings.speedLimitMode === id ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: settings.speedLimitMode === id ? '#ffffff' : 'var(--sync-ink)',
+                      color: settings.speedLimitMode === id ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     {label}
@@ -1102,7 +1103,7 @@ export const SettingsScreen: React.FC = () => {
                         style={{
                           backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                           borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                          color: active ? '#ffffff' : 'var(--sync-ink)',
+                          color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                         }}
                       >
                         +{kmh}
@@ -1121,7 +1122,7 @@ export const SettingsScreen: React.FC = () => {
                       borderColor: settings.overspeedSound
                         ? 'var(--sync-accent)'
                         : 'var(--sync-border)',
-                      color: settings.overspeedSound ? '#ffffff' : 'var(--sync-ink)',
+                      color: settings.overspeedSound ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     <Volume2 className="w-4 h-4" />
@@ -1424,7 +1425,7 @@ export const SettingsScreen: React.FC = () => {
                             borderColor: active
                               ? 'var(--sync-accent)'
                               : 'var(--sync-border)',
-                            color: active ? '#ffffff' : 'var(--sync-ink)',
+                            color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                           }}
                         >
                           <span className="text-xs font-bold leading-tight whitespace-nowrap">
@@ -1613,7 +1614,7 @@ export const SettingsScreen: React.FC = () => {
                             : 'var(--sync-surface-subtle)',
                         borderColor:
                           settings.bootLogo === logo ? 'var(--sync-accent)' : 'var(--sync-border)',
-                        color: settings.bootLogo === logo ? '#ffffff' : 'var(--sync-ink)',
+                        color: settings.bootLogo === logo ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                       }}
                     >
                       {logo}
@@ -1652,7 +1653,7 @@ export const SettingsScreen: React.FC = () => {
                       backgroundColor:
                         lang === id ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                       borderColor: lang === id ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: lang === id ? '#ffffff' : 'var(--sync-ink)',
+                      color: lang === id ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     {label}
@@ -1687,7 +1688,7 @@ export const SettingsScreen: React.FC = () => {
                           : 'var(--sync-surface-subtle)',
                       borderColor:
                         settings.clock24h === is24 ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: settings.clock24h === is24 ? '#ffffff' : 'var(--sync-ink)',
+                      color: settings.clock24h === is24 ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     {is24 ? t.settings.hour24 : t.settings.hour12}
@@ -1725,7 +1726,7 @@ export const SettingsScreen: React.FC = () => {
                         settings.units === id ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                       borderColor:
                         settings.units === id ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: settings.units === id ? '#ffffff' : 'var(--sync-ink)',
+                      color: settings.units === id ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     {label}
@@ -1941,7 +1942,7 @@ export const SettingsScreen: React.FC = () => {
                           : 'var(--sync-surface-subtle)',
                       borderColor:
                         sound.speedComp === lvl ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: sound.speedComp === lvl ? '#ffffff' : 'var(--sync-ink)',
+                      color: sound.speedComp === lvl ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     {t.settings.speedCompLevels[lvl]}
@@ -1995,6 +1996,30 @@ export const SettingsScreen: React.FC = () => {
                   );
                 })}
               </div>
+              {isAndroidApk && settings.volumeControlMode === 'internal' && (
+                <div className="sync-switch-row flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.volumeOverApps}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.volumeOverAppsDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.volumeOverApps && phonePermissions.overlay}
+                    label={t.settings.volumeOverApps}
+                    onToggle={() => {
+                      if (phonePermissions.overlay) {
+                        updateSettings({ volumeOverApps: !settings.volumeOverApps });
+                      } else {
+                        updateSettings({ volumeOverApps: true });
+                        openOverlayPermission();
+                      }
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             {isAndroidApk && (
@@ -2023,7 +2048,7 @@ export const SettingsScreen: React.FC = () => {
                     borderColor: phonePermissions.mediaListener
                       ? 'var(--sync-border)'
                       : 'var(--sync-accent)',
-                    color: phonePermissions.mediaListener ? 'var(--sync-ink)' : '#ffffff',
+                    color: phonePermissions.mediaListener ? 'var(--sync-ink)' : 'var(--sync-on-color)',
                   }}
                 >
                   {phonePermissions.mediaListener ? t.common.enabled : t.settings.enableAccess}
@@ -2065,7 +2090,7 @@ export const SettingsScreen: React.FC = () => {
                     ? 'var(--sync-accent)'
                     : 'var(--sync-surface-subtle)',
                   borderColor: settings.wifiConnected ? 'var(--sync-accent)' : 'var(--sync-border)',
-                  color: settings.wifiConnected ? '#ffffff' : 'var(--sync-ink)',
+                  color: settings.wifiConnected ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                 }}
               >
                 {settings.wifiConnected ? t.settings.wifiOn : t.settings.wifiOff}
@@ -2093,7 +2118,7 @@ export const SettingsScreen: React.FC = () => {
                     borderColor: phonePermissions.overlay
                       ? 'var(--sync-accent)'
                       : 'var(--sync-border)',
-                    color: phonePermissions.overlay ? '#ffffff' : 'var(--sync-ink)',
+                    color: phonePermissions.overlay ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                   }}
                 >
                   {phonePermissions.overlay ? t.common.enabled : t.common.enable}
@@ -2169,7 +2194,7 @@ export const SettingsScreen: React.FC = () => {
                     </div>
                     <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
                       {d.connected ? t.common.connected : t.common.paired}
-                      {d.battery >= 0 ? ` · ${t.common.battery} ${d.battery}%` : ''}
+                      {d.battery >= 0 ? ` · ${t.common.battery} ${phoneBatteryText(d)}` : ''}
                     </div>
                   </div>
                   <button
@@ -2299,7 +2324,7 @@ export const SettingsScreen: React.FC = () => {
                               borderColor: selected
                                 ? 'var(--sync-accent)'
                                 : 'var(--sync-border)',
-                              color: selected ? '#ffffff' : 'var(--sync-ink)',
+                              color: selected ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                             }}
                           >
                             <div className="flex items-center gap-2 min-w-0">
@@ -2316,7 +2341,7 @@ export const SettingsScreen: React.FC = () => {
                                     backgroundColor: selected
                                       ? 'rgba(255,255,255,0.2)'
                                       : 'var(--sync-surface-subtle)',
-                                    color: selected ? '#ffffff' : 'var(--sync-accent)',
+                                    color: selected ? 'var(--sync-on-color)' : 'var(--sync-accent)',
                                   }}
                                 >
                                   {item.name.slice(0, 1).toUpperCase()}
@@ -2400,7 +2425,7 @@ export const SettingsScreen: React.FC = () => {
                                 ? 'var(--sync-accent)'
                                 : 'var(--sync-surface)',
                               borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                              color: active ? '#ffffff' : 'var(--sync-ink)',
+                              color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                             }}
                           >
                             {sec}s
@@ -2460,7 +2485,7 @@ export const SettingsScreen: React.FC = () => {
                     borderColor: autoStartTestToast
                       ? 'var(--sync-accent)'
                       : 'var(--sync-border)',
-                    color: autoStartTestToast ? '#ffffff' : 'var(--sync-ink)',
+                    color: autoStartTestToast ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                   }}
                 >
                   <Play className="w-3.5 h-3.5 shrink-0" />

@@ -32,6 +32,9 @@ export interface TranslationBundle {
     tapClockCalm: string;
     wifiDisconnected: string;
     signal: string;
+    signalOfRadio: string;
+    signalOfPhone: string;
+    signalUnknown: string;
     battery: string;
     connected: string;
     paired: string;
@@ -313,6 +316,7 @@ export interface TranslationBundle {
   // Navigation Screen
   nav: {
     showAppWindow: string;
+    showBothWindows: string;
     swapSides: string;
     swapHint: string;
     openingApp: string;
@@ -452,6 +456,8 @@ export interface TranslationBundle {
     volumeInternalKnobDesc: string;
     volumeSystemBar: string;
     volumeSystemBarDesc: string;
+    volumeOverApps: string;
+    volumeOverAppsDesc: string;
     liveNowPlaying: string;
     liveNowPlayingGranted: string;
     liveNowPlayingPrompt: string;
@@ -493,10 +499,16 @@ export interface TranslationBundle {
     diagDesc: string;
     diagOpenBtn: string;
     diagScanBtn: string;
+    diagScanning: string;
     diagSnifferStart: string;
     diagSnifferStop: string;
     diagCopyAll: string;
     diagShareAll: string;
+    screenshotTitle: string;
+    screenshotDesc: string;
+    screenshotTake: string;
+    screenshotShare: string;
+    screenshotClear: string;
     diagCopied: string;
     diagCustomActionPlaceholder: string;
     diagAddAction: string;
@@ -675,6 +687,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       tapClockCalm: 'Dotknij zegara, aby włączyć Ekran Spokojny',
       wifiDisconnected: 'Wi-Fi rozłączone',
       signal: 'Sygnał',
+      signalOfRadio: 'Zasięg karty SIM w radiu',
+      signalOfPhone: 'Zasięg telefonu',
+      signalUnknown: 'telefon go nie podał',
       battery: 'Bateria',
       connected: 'Połączono',
       paired: 'Sparowano',
@@ -956,6 +971,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     nav: {
       showAppWindow: 'Pokaż okienko',
+      showBothWindows: 'Pokaż oba okienka',
       swapSides: 'Zamień stronami',
       swapHint: 'Zamknij okienko, a otworzy się po drugiej stronie',
       openingApp: 'Otwieranie…',
@@ -1113,6 +1129,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       volumeInternalKnobDesc: 'Okrągły wskaźnik głośności w launcherze (ukrywa pasek systemowy)',
       volumeSystemBar: 'Systemowy pasek głośności',
       volumeSystemBarDesc: 'Wyświetla natywny pasek głośności systemu Android',
+      volumeOverApps: 'Głośność nad innymi aplikacjami',
+      volumeOverAppsDesc: 'Mały pasek w rogu, także nad Waze i Yanosikiem. Wymaga zgody Androida',
       liveNowPlaying: 'Odtwarzane na żywo (Spotify / YouTube Music)',
       liveNowPlayingGranted: 'Dostęp do powiadomień aktywny — wyświetla okładki i sterowanie',
       liveNowPlayingPrompt: 'Zezwól na dostęp do powiadomień, aby wyświetlać muzykę i okładki na żywo',
@@ -1154,10 +1172,16 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagDesc: 'Skan pakietów radia (QF/FYT/CAN/BT) i przechwytywanie zdarzeń na żywo do wklejenia',
       diagOpenBtn: 'Otwórz diagnostykę',
       diagScanBtn: 'Skanuj radio',
+      diagScanning: 'Skanuję radio…',
       diagSnifferStart: 'Start nasłuchu',
       diagSnifferStop: 'Stop nasłuchu',
       diagCopyAll: 'Kopiuj całość',
       diagShareAll: 'Udostępnij całość',
+      screenshotTitle: 'Pływający przycisk zrzutów ekranu',
+      screenshotDesc: 'Zapisuje obraz launchera. Można go przesuwać, na zrzutach go nie widać',
+      screenshotTake: 'Zrób zrzut ekranu',
+      screenshotShare: 'Udostępnij zrzuty',
+      screenshotClear: 'Usuń zrzuty',
       diagCopied: 'Skopiowano!',
       diagCustomActionPlaceholder: 'Własna akcja Intent (np. com.qf.canbus.air)',
       diagAddAction: 'Dodaj',
@@ -1346,6 +1370,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       tapClockCalm: 'Tap clock for Calm Screen',
       wifiDisconnected: 'Wi-Fi Disconnected',
       signal: 'Signal',
+      signalOfRadio: 'Signal of the head unit’s SIM',
+      signalOfPhone: 'Phone signal',
+      signalUnknown: 'not told by the phone',
       battery: 'Battery',
       connected: 'Connected',
       paired: 'Paired',
@@ -1627,6 +1654,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     nav: {
       showAppWindow: 'Show window',
+      showBothWindows: 'Show both windows',
       swapSides: 'Swap sides',
       swapHint: 'Close the window and it will open on the other side',
       openingApp: 'Opening…',
@@ -1784,6 +1812,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       volumeInternalKnobDesc: 'Built-in Sync rotary volume dial (hides Android system bar)',
       volumeSystemBar: 'System Volume Bar',
       volumeSystemBarDesc: 'Let the native Android system volume bar appear',
+      volumeOverApps: 'Volume over other apps',
+      volumeOverAppsDesc: 'A small bar in the corner, on top of Waze too. Needs Android’s permission',
       liveNowPlaying: 'Live Now Playing (Spotify / YouTube Music)',
       liveNowPlayingGranted: 'Notification Access granted — showing live track info & controls',
       liveNowPlayingPrompt: 'Allow Notification Access so Sync Launcher can show live music artwork & controls',
@@ -1825,10 +1855,16 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagDesc: 'Scan head-unit packages (QF/FYT/CAN/BT) and capture live events to copy & share',
       diagOpenBtn: 'Open Diagnostics',
       diagScanBtn: 'Scan Head Unit',
+      diagScanning: 'Scanning…',
       diagSnifferStart: 'Start Sniffer',
       diagSnifferStop: 'Stop Sniffer',
       diagCopyAll: 'Copy All',
       diagShareAll: 'Share All',
+      screenshotTitle: 'Floating screenshot button',
+      screenshotDesc: 'Saves a picture of the launcher. Drag it anywhere, it is not in the pictures',
+      screenshotTake: 'Take a screenshot',
+      screenshotShare: 'Share screenshots',
+      screenshotClear: 'Delete screenshots',
       diagCopied: 'Copied!',
       diagCustomActionPlaceholder: 'Custom Intent action (e.g. com.qf.canbus.air)',
       diagAddAction: 'Add',

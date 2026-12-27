@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { LauncherProvider, useLauncher } from './context/LauncherContext';
+import { ScreenshotButton } from './components/ScreenshotButton';
 import { TopStatusBar } from './components/TopStatusBar';
 import { BottomDock } from './components/BottomDock';
 import {
@@ -154,6 +155,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
       <VolumeRingOverlay />
       <CalmScreenOverlay />
       <IncomingCallOverlay />
+      {isAndroidApk && settings.screenshotButton && <ScreenshotButton />}
 
       {/* Backlight Dimmer Layer */}
       {dimOpacity > 0.01 && (
