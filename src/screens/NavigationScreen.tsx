@@ -521,7 +521,7 @@ const mapPanelStyle = {
   borderColor: 'var(--sync-border-strong)',
   color: 'var(--sync-ink)',
 };
-const mapButtonClass = 'sync-press flex flex-col items-center justify-center gap-0.5 w-14 h-11';
+const mapButtonClass = 'sync-press flex flex-col items-center justify-center gap-0.5 w-12 h-10 low:h-9';
 
 export const NavigationScreen: React.FC = () => {
   const {
@@ -1073,7 +1073,7 @@ export const NavigationScreen: React.FC = () => {
         </div>
 
         {/* Right-Side Sync 3 Map Controls Stack */}
-        <div className="absolute top-2.5 right-2.5 flex flex-col short:flex-row-reverse gap-1.5 z-10">
+        <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10">
           <div className={mapPanelClass} style={mapPanelStyle}>
             {GOOGLE_MAPS_API_KEY && (
               <button
@@ -1129,7 +1129,7 @@ export const NavigationScreen: React.FC = () => {
           </div>
 
           <div
-            className={`${mapPanelClass} self-start ${split ? 'short:hidden' : ''}`}
+            className={`${mapPanelClass} ${split ? 'short:hidden' : ''}`}
             style={mapPanelStyle}
           >
             {directionsAvailable && (
