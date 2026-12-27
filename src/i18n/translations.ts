@@ -497,6 +497,11 @@ export interface TranslationBundle {
     diagSnifferStop: string;
     diagCopyAll: string;
     diagShareAll: string;
+    screenshotTitle: string;
+    screenshotDesc: string;
+    screenshotTake: string;
+    screenshotShare: string;
+    screenshotClear: string;
     diagCopied: string;
     diagCustomActionPlaceholder: string;
     diagAddAction: string;
@@ -1158,6 +1163,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagSnifferStop: 'Stop nasłuchu',
       diagCopyAll: 'Kopiuj całość',
       diagShareAll: 'Udostępnij całość',
+      screenshotTitle: 'Pływający przycisk zrzutów ekranu',
+      screenshotDesc: 'Zapisuje obraz launchera. Można go przesuwać, na zrzutach go nie widać',
+      screenshotTake: 'Zrób zrzut ekranu',
+      screenshotShare: 'Udostępnij zrzuty',
+      screenshotClear: 'Usuń zrzuty',
       diagCopied: 'Skopiowano!',
       diagCustomActionPlaceholder: 'Własna akcja Intent (np. com.qf.canbus.air)',
       diagAddAction: 'Dodaj',
@@ -1829,6 +1839,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagSnifferStop: 'Stop Sniffer',
       diagCopyAll: 'Copy All',
       diagShareAll: 'Share All',
+      screenshotTitle: 'Floating screenshot button',
+      screenshotDesc: 'Saves a picture of the launcher. Drag it anywhere, it is not in the pictures',
+      screenshotTake: 'Take a screenshot',
+      screenshotShare: 'Share screenshots',
+      screenshotClear: 'Delete screenshots',
       diagCopied: 'Copied!',
       diagCustomActionPlaceholder: 'Custom Intent action (e.g. com.qf.canbus.air)',
       diagAddAction: 'Add',

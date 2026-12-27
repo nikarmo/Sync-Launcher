@@ -126,6 +126,10 @@ export interface Sync3AndroidBridge {
   logError?: (message: string) => void;
   clearErrorLog?: () => void;
   shareText?: (name: string, text: string) => boolean;
+  takeScreenshot?: (name: string) => void;
+  getScreenshotCount?: () => number;
+  shareScreenshots?: () => boolean;
+  clearScreenshots?: () => void;
   openBluetoothSettings?: () => boolean;
   openNativePhoneApp?: () => boolean;
   openMediaAccessSettings?: () => boolean;
@@ -464,6 +468,7 @@ export function getNativeBluetoothDevices(): PairedDevice[] {
         id: String(d.id),
         name: String(d.name),
         battery: typeof d.battery === 'number' ? d.battery : -1,
+        batteryIsCoarse: Boolean(d.batteryIsCoarse),
         signal: typeof d.signal === 'number' ? d.signal : -1,
         connected: Boolean(d.connected),
         audioProfile: Boolean(d.audioProfile ?? true),
@@ -923,6 +928,34 @@ export async function shareReport(name: string, text: string): Promise<void> {
   } catch {
     // The user closed the share menu
   }
+}
+
+/** Number of kept screenshots, -1 when they cannot be taken here. */
+export function getNativeScreenshotCount(): number {
+  try {
+    return window.Sync3Android?.getScreenshotCount?.() ?? -1;
+  } catch {
+    return -1;
+  }
+}
+
+/** Resolves to whether the picture of the launcher was saved. */
+export function takeNativeScreenshot(name: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const finish = (saved: boolean) => {
+      window.removeEventListener('sync3-android-screenshot', onResult);
+      window.clearTimeout(timeoutId);
+      resolve(saved);
+    };
+    const onResult = (e: Event) => finish((e as CustomEvent<boolean>).detail === true);
+    const timeoutId = window.setTimeout(() => finish(false), 5000);
+    window.addEventListener('sync3-android-screenshot', onResult);
+    try {
+      window.Sync3Android?.takeScreenshot?.(name);
+    } catch {
+      finish(false);
+    }
+  });
 }
 
 export async function copyNativeClipboardText(text: string): Promise<boolean> {

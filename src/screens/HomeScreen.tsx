@@ -17,6 +17,7 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-react';
+import { phoneBatteryText } from '../lib/phoneBattery';
 import { useLauncher, useNav } from '../context/LauncherContext';
 import { useRouteGuide } from '../context/RouteGuideContext';
 import { TurnIcon } from '../components/TurnIcon';
@@ -832,7 +833,7 @@ export const HomeScreen: React.FC = () => {
                   >
                     {connectedDevice
                       ? connectedDevice.battery >= 0
-                        ? `${connectedDevice.name} · ${connectedDevice.battery}%`
+                        ? `${connectedDevice.name} · ${phoneBatteryText(connectedDevice)}`
                         : connectedDevice.name
                       : t.home.noPhoneConnected}
                   </span>

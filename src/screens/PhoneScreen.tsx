@@ -21,6 +21,7 @@ import {
   Users,
   Volume2,
 } from 'lucide-react';
+import { phoneBatteryText } from '../lib/phoneBattery';
 import { useLauncher } from '../context/LauncherContext';
 import { CallTimer } from '../components/CallTimer';
 
@@ -184,7 +185,7 @@ export const PhoneScreen: React.FC = () => {
                     ? `${t.common.signal} ${connectedDevice.signal}/4`
                     : null,
                   connectedDevice.battery >= 0
-                    ? `${t.common.battery} ${connectedDevice.battery}%`
+                    ? `${t.common.battery} ${phoneBatteryText(connectedDevice)}`
                     : null,
                 ]
                   .filter(Boolean)
@@ -745,7 +746,7 @@ export const PhoneScreen: React.FC = () => {
                         <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
                           {dev.connected ? t.phone.connectedPhoneMedia : t.phone.pairedStandby}
                           {dev.signal >= 0 ? ` · ${t.common.signal} ${dev.signal}/4` : ''}
-                          {dev.battery >= 0 ? ` · ${t.common.battery} ${dev.battery}%` : ''}
+                          {dev.battery >= 0 ? ` · ${t.common.battery} ${phoneBatteryText(dev)}` : ''}
                         </div>
                       </div>
                     </div>

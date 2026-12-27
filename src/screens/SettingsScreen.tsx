@@ -27,6 +27,7 @@ import {
   Volume2,
   Wifi,
 } from 'lucide-react';
+import { phoneBatteryText } from '../lib/phoneBattery';
 import { carArrowSvg } from '../lib/carArrow';
 import { useLauncher } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
@@ -2169,7 +2170,7 @@ export const SettingsScreen: React.FC = () => {
                     </div>
                     <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
                       {d.connected ? t.common.connected : t.common.paired}
-                      {d.battery >= 0 ? ` · ${t.common.battery} ${d.battery}%` : ''}
+                      {d.battery >= 0 ? ` · ${t.common.battery} ${phoneBatteryText(d)}` : ''}
                     </div>
                   </div>
                   <button

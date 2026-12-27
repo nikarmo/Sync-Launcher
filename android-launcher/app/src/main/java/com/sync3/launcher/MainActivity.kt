@@ -125,6 +125,7 @@ class MainActivity : AppCompatActivity() {
     private var settingsForDeniedPermissions = false
     private var brightnessObserver: ContentObserver? = null
     private var volumeObserver: ContentObserver? = null
+    private var connectedPhoneObserver: ContentObserver? = null
     @Volatile private var lastReportedVolLevel: Int = -1
     @Volatile private var lastReportedVolMuted: Boolean = false
     @Volatile internal var qfVolumeValue: Int = -1
@@ -136,6 +137,8 @@ class MainActivity : AppCompatActivity() {
     private var btProfileListener: BluetoothProfile.ServiceListener? = null
     private var btAndCanbusReceiver: BroadcastReceiver? = null
     private val btDeviceBatteryMap = ConcurrentHashMap<String, Int>()
+    /** Devices that told only one of six levels instead of a percentage */
+    private val btCoarseBatteryMacs = ConcurrentHashMap.newKeySet<String>()
     private val btDeviceSignalMap = ConcurrentHashMap<String, Int>()
     private val btConnectedMacs = ConcurrentHashMap.newKeySet<String>()
     @Volatile internal var latestCanbusClimateJson: String = ""
@@ -215,6 +218,7 @@ class MainActivity : AppCompatActivity() {
         private const val ACTION_QF_CANSET_VOL = "com.xl.action.canset.vol"
 
         // QF001 / ROCO K706 native Bluetooth & Call broadcasts (discovered via QF_Bluetooth.apk)
+        private const val SETTING_QF_CONNECTED_PHONE = "btConnectedName"
         private const val ACTION_QF_BT_STATE = "com.qf.action.BT_STATE"
         private const val ACTION_QF_BT_BATTERY = "com.qf.action.bt.battery"
         private const val ACTION_QF_BT_CALL_STATE = "com.qf.action.bt.call.state"
@@ -234,6 +238,7 @@ class MainActivity : AppCompatActivity() {
         private const val CANBUS_ACTION_MTC_AIR = "com.microntek.canbus.air"
 
         private const val MAX_DIAG_LOG_ENTRIES = 160
+        private val MAC_ADDRESS = Regex("([0-9A-Fa-f]{2}):(?:[0-9A-Fa-f]{2}:){4}([0-9A-Fa-f]{2})")
 
         private val DIAGNOSTIC_BROADCAST_ACTIONS = listOf(
             // Standard & hidden Android Bluetooth Head-Unit (Sink / HFP Client) actions
@@ -601,6 +606,7 @@ class MainActivity : AppCompatActivity() {
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
         unregisterBtAndCanbusReceiver()
+        connectedPhoneObserver?.let { contentResolver.unregisterContentObserver(it) }
         releaseBluetoothProxies()
         unregisterSystemVolumeObserver()
         unregisterSystemBrightnessObserver()
@@ -1654,6 +1660,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun registerBtAndCanbusReceiver() {
+        registerConnectedPhoneObserver()
         if (btAndCanbusReceiver != null) return
         val filter = IntentFilter().apply {
             addAction(ACTION_HFP_CLIENT_AG_EVENT)
@@ -1930,6 +1937,7 @@ class MainActivity : AppCompatActivity() {
                         val level = intent.getIntExtra(EXTRA_BT_BATTERY_LEVEL, -1)
                         if (!mac.isNullOrBlank() && level in 0..100) {
                             btDeviceBatteryMap[mac] = level
+                            btCoarseBatteryMacs.remove(mac)
                             notifyWebPhoneDataUpdated()
                         }
                     }
@@ -2004,7 +2012,7 @@ class MainActivity : AppCompatActivity() {
             if (battInt != null && intent.action == ACTION_QF_BT_BATTERY) {
                 val pct = normalizeHfpBattery(battInt)
                 if (pct in 0..100) {
-                    btDeviceBatteryMap[targetMac] = pct
+                    rememberHfpBattery(targetMac, battInt, pct)
                     btConnectedMacs.add(targetMac)
                     updated = true
                 }
@@ -2024,7 +2032,9 @@ class MainActivity : AppCompatActivity() {
             }
 
             if (intent.action == ACTION_QF_BT_STATE) {
-                val stateRaw = extractFirstExtra(
+                // QF001 sends e.g. state=5, value=false: the number says what changed, not whether it is on
+                @Suppress("DEPRECATION")
+                val stateRaw = extras.get("value") as? Boolean ?: extractFirstExtra(
                     extras,
                     arrayOf("state", "status", "btState", "hfpState", "connected", "value")
                 )
@@ -2500,6 +2510,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun rememberHfpBattery(mac: String, raw: Int, percent: Int) {
+        btDeviceBatteryMap[mac] = percent
+        if (raw in 0..5) btCoarseBatteryMacs.add(mac) else btCoarseBatteryMacs.remove(mac)
+    }
+
+    internal fun isBatteryCoarse(mac: String): Boolean = btCoarseBatteryMacs.contains(mac)
+
     private fun normalizeHfpBattery(raw: Int): Int {
         return when {
             raw in 0..5 -> (raw * 20).coerceIn(0, 100)
@@ -2525,7 +2542,7 @@ class MainActivity : AppCompatActivity() {
                 val rawBatt = bundle.getInt(EXTRA_AG_BATTERY_LEVEL, -1)
                 val pct = normalizeHfpBattery(rawBatt)
                 if (pct in 0..100) {
-                    btDeviceBatteryMap[mac] = pct
+                    rememberHfpBattery(mac, rawBatt, pct)
                 }
             }
             if (bundle.containsKey(EXTRA_AG_NETWORK_STATUS)) {
@@ -2662,13 +2679,46 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** QF001 units keep the connected phone's name here, empty without one. Null on other units. */
+    private fun connectedPhoneFromVendor(): String? = try {
+        Settings.Global.getString(contentResolver, SETTING_QF_CONNECTED_PHONE)?.trim()
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun registerConnectedPhoneObserver() {
+        if (connectedPhoneObserver != null) return
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) = notifyWebPhoneDataUpdated()
+        }
+        try {
+            contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(SETTING_QF_CONNECTED_PHONE), false, observer
+            )
+            connectedPhoneObserver = observer
+        } catch (_: Exception) {
+            // The regular refresh still notices the change
+        }
+    }
+
     @SuppressLint("MissingPermission")
-    internal fun isDeviceConnectedCompat(device: BluetoothDevice, @Suppress("UNUSED_PARAMETER") adapter: BluetoothAdapter): Boolean {
+    internal fun isDeviceConnectedCompat(device: BluetoothDevice, adapter: BluetoothAdapter): Boolean {
         if (isDeviceConnectedViaProxy(hfpClientProxy, device) || isDeviceConnectedViaProxy(a2dpSinkProxy, device)) {
             device.address?.let { btConnectedMacs.add(it) }
             return true
         }
         val mac = device.address
+        val vendorPhone = connectedPhoneFromVendor()
+        if (vendorPhone != null) {
+            val connected = vendorPhone.isNotEmpty() &&
+                (vendorPhone.equals(device.name?.trim(), ignoreCase = true) || adapter.bondedDevices?.size == 1)
+            if (!connected && !mac.isNullOrBlank()) {
+                btConnectedMacs.remove(mac)
+                btDeviceBatteryMap.remove(mac)
+                btDeviceSignalMap.remove(mac)
+            }
+            return connected
+        }
         if (!mac.isNullOrBlank() && btConnectedMacs.contains(mac)) {
             return true
         }
@@ -2699,7 +2749,10 @@ class MainActivity : AppCompatActivity() {
             val method = device.javaClass.getMethod("getBatteryLevel")
             val level = method.invoke(device) as? Int ?: -1
             if (level in 0..100) {
-                if (!mac.isNullOrBlank()) btDeviceBatteryMap[mac] = level
+                if (!mac.isNullOrBlank()) {
+                    btDeviceBatteryMap[mac] = level
+                    btCoarseBatteryMacs.remove(mac)
+                }
                 level
             } else {
                 -1
@@ -2731,7 +2784,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun appendDiagnosticLine(line: String) {
+    /** People share these logs, so they must not carry anyone's number or device address */
+    private fun hideAddresses(text: String): String = MAC_ADDRESS.replace(text, "$1:…:$2")
+
+    private fun appendDiagnosticLine(rawLine: String) {
+        val line = hideAddresses(rawLine)
         synchronized(diagnosticEventLog) {
             diagnosticEventLog.addFirst(line)
             while (diagnosticEventLog.size > MAX_DIAG_LOG_ENTRIES) {
@@ -2786,7 +2843,13 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 "<err>"
             }
-            "$key=${formatExtraValue(v)}"
+            val text = formatExtraValue(v)
+            val shown = if (key.contains("number", ignoreCase = true) && text.count(Char::isDigit) >= 6) {
+                "…" + text.takeLast(2)
+            } else {
+                text
+            }
+            "$key=$shown"
         }
     }
 
@@ -3257,7 +3320,7 @@ class MainActivity : AppCompatActivity() {
                     } catch (e: Exception) {
                         "err:${e.javaClass.simpleName}"
                     }
-                    sb.appendLine("  DEV: $name [$mac] compatConn=${isDeviceConnectedCompat(dev, adapter)}, rawIsConn=$rawIsConn, rawBatt=$rawBatt")
+                    sb.appendLine("  DEV: $name [${hideAddresses(mac)}] compatConn=${isDeviceConnectedCompat(dev, adapter)}, rawIsConn=$rawIsConn, rawBatt=$rawBatt")
                 }
             }
         } catch (e: Exception) {
@@ -3294,6 +3357,20 @@ class MainActivity : AppCompatActivity() {
             true
         } catch (_: Exception) {
             false
+        }
+    }
+
+    internal fun takeScreenshot(name: String) = runOnUiThread {
+        Screenshots.take(this, name) { saved ->
+            if (!::webView.isInitialized) return@take
+            try {
+                webView.evaluateJavascript(
+                    "window.dispatchEvent(new CustomEvent('sync3-android-screenshot', { detail: $saved }));",
+                    null
+                )
+            } catch (_: Exception) {
+                // The page is gone, the picture is not
+            }
         }
     }
 
@@ -3475,6 +3552,20 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun shareText(name: String, text: String): Boolean = activity.shareText(name, text)
 
+        /** Answers with a `sync3-android-screenshot` event */
+        @JavascriptInterface
+        fun takeScreenshot(name: String) = activity.takeScreenshot(name)
+
+        /** Number of kept pictures, -1 when this Android cannot take them */
+        @JavascriptInterface
+        fun getScreenshotCount(): Int = if (Screenshots.isSupported) Screenshots.count(activity) else -1
+
+        @JavascriptInterface
+        fun shareScreenshots(): Boolean = Screenshots.share(activity)
+
+        @JavascriptInterface
+        fun clearScreenshots() = Screenshots.clear(activity)
+
         @JavascriptInterface
         fun openBluetoothSettings(): Boolean = activity.openBluetoothSettingsScreen()
 
@@ -3524,6 +3615,7 @@ class MainActivity : AppCompatActivity() {
                             put("id", "bt-$addr")
                             put("name", if (name.isNotEmpty()) name else addr)
                             put("battery", battery)
+                            put("batteryIsCoarse", activity.isBatteryCoarse(addr))
                             put("signal", signal)
                             put("connected", connected)
                             put("audioProfile", true)

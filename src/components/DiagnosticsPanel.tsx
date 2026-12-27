@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, Check, Copy, Pin, PinOff, Plus, RefreshCw, Share2 } from 'lucide-react';
+import { Activity, Check, Copy, Pin, PinOff, Plus, RefreshCw, Share2, Trash2 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { describeLauncherScreen, formatDiagnosticReport } from '../lib/diagnosticReport';
+import { OnOffSwitch } from './OnOffSwitch';
 import { ReportSection, useReportCopy } from './ReportSection';
 import {
   addNativeDiagnosticAction,
   clearNativeDiagnosticLog,
   getNativeDiagnosticsState,
+  getNativeScreenshotCount,
   NativeDiagnosticsState,
   scanNativeVehicleDiagnostics,
   setNativeDiagnosticSnifferActive,
@@ -16,7 +18,7 @@ import {
 const readErrorLog = () => window.Sync3Android?.getErrorLog?.() ?? '';
 
 export const DiagnosticsPanel: React.FC = () => {
-  const { isAndroidApk, settings, effectiveUiScalePercent, toggleDockTabVisible, t } = useLauncher();
+  const { isAndroidApk, settings, effectiveUiScalePercent, toggleDockTabVisible, updateSettings, t } = useLauncher();
 
   const [diagState, setDiagState] = useState<NativeDiagnosticsState>({
     active: false,
@@ -28,6 +30,13 @@ export const DiagnosticsPanel: React.FC = () => {
   const [diagCustomAction, setDiagCustomAction] = useState<string>('');
   const [errorLog, setErrorLog] = useState(readErrorLog);
   const { copied, copy } = useReportCopy();
+  const [screenshotCount, setScreenshotCount] = useState(getNativeScreenshotCount);
+
+  useEffect(() => {
+    const update = () => setScreenshotCount(getNativeScreenshotCount());
+    window.addEventListener('sync3-android-screenshot', update);
+    return () => window.removeEventListener('sync3-android-screenshot', update);
+  }, []);
 
   const isPinnedToDock = settings.visibleDockTabs.diagnostics !== false;
 
@@ -179,6 +188,57 @@ export const DiagnosticsPanel: React.FC = () => {
           <span>{isPinnedToDock ? t.settings.diagUnpinDock : t.settings.diagPinDock}</span>
         </button>
       </div>
+
+      {isAndroidApk && screenshotCount >= 0 && (
+        <div className="flex flex-col gap-2 py-3 border-y" style={{ borderColor: 'var(--sync-border)' }}>
+          <div className="sync-switch-row flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                {t.settings.screenshotTitle}
+              </div>
+              <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                {t.settings.screenshotDesc}
+              </div>
+            </div>
+            <OnOffSwitch
+              isOn={settings.screenshotButton}
+              label={t.settings.screenshotTitle}
+              onToggle={() => updateSettings({ screenshotButton: !settings.screenshotButton })}
+            />
+          </div>
+          {screenshotCount > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => window.Sync3Android?.shareScreenshots?.()}
+                className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-semibold text-white whitespace-nowrap"
+                style={{ backgroundColor: 'var(--sync-accent)' }}
+              >
+                <Share2 className="w-4 h-4" />
+                <span>
+                  {t.settings.screenshotShare} ({screenshotCount})
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  window.Sync3Android?.clearScreenshots?.();
+                  setScreenshotCount(getNativeScreenshotCount());
+                }}
+                className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--sync-surface-subtle)',
+                  borderColor: 'var(--sync-border)',
+                  color: 'var(--sync-ink)',
+                }}
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>{t.settings.screenshotClear}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Optional Custom Intent Action Input */}
       {isAndroidApk && (

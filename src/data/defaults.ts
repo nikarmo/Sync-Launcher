@@ -382,6 +382,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   language: 'pl',
   themeMode: 'auto',
   tunnelDim: true,
+  screenshotButton: false,
   voiceGuidance: true,
   skin: 'sync34',
   brightness: 100,

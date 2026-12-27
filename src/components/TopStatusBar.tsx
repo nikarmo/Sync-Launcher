@@ -9,6 +9,7 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react';
+import { phoneBatteryText } from '../lib/phoneBattery';
 import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 import { SpeedLimitSign } from './SpeedLimitSign';
 import { SyncTabIcon } from './SyncIcons';
@@ -329,7 +330,7 @@ export const TopStatusBar: React.FC = () => {
             title={[
               connectedDevice.name,
               connectedDevice.signal >= 0 ? `${t.common.signal} ${connectedDevice.signal}/4` : null,
-              connectedDevice.battery >= 0 ? `${t.common.battery} ${connectedDevice.battery}%` : null,
+              connectedDevice.battery >= 0 ? `${t.common.battery} ${phoneBatteryText(connectedDevice)}` : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -346,7 +347,7 @@ export const TopStatusBar: React.FC = () => {
             {connectedDevice.battery >= 0 && (
               <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold tabular-nums">
                 <PhoneBatteryIcon percent={connectedDevice.battery} className="w-5 h-3 shrink-0" />
-                <span>{connectedDevice.battery}%</span>
+                {!connectedDevice.batteryIsCoarse && <span>{connectedDevice.battery}%</span>}
               </span>
             )}
           </button>
