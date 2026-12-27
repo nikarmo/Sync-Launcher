@@ -161,6 +161,7 @@ export interface Sync3AndroidBridge {
   clearWindowBrightnessOverride?: () => void;
   adjustSystemVolume?: (delta: number) => void;
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
+  setVolumeOverApps?: (enabled: boolean) => void;
   showSystemVolumeBar?: () => void;
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
   getCanbusClimateJson?: () => string;
@@ -761,9 +762,10 @@ export function toggleNativeAndroidMute(): boolean | null {
   }
 }
 
-export function setNativeAndroidVolumeUiMode(mode: 'internal' | 'system'): void {
+export function setNativeAndroidVolumeUiMode(mode: 'internal' | 'system', overApps: boolean): void {
   try {
     window.Sync3Android?.setVolumeUiMode?.(mode);
+    window.Sync3Android?.setVolumeOverApps?.(overApps);
   } catch {
     // Ignore when not running inside Android WebView
   }

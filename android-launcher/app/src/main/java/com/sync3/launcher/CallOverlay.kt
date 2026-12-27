@@ -29,16 +29,10 @@ class CallOverlay(
     fun show(name: String, number: String) {
         hide()
         if (!isAllowed(context)) return
-        @Suppress("DEPRECATION")
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
         val params = WindowManager.LayoutParams(
             minOf(dp(560), context.resources.displayMetrics.widthPixels - dp(24)),
             WindowManager.LayoutParams.WRAP_CONTENT,
-            type,
+            WINDOW_TYPE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -121,6 +115,13 @@ class CallOverlay(
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
 
     companion object {
+        @Suppress("DEPRECATION")
+        internal val WINDOW_TYPE = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
         fun isAllowed(context: Context): Boolean = Settings.canDrawOverlays(context)
 
         fun openPermissionScreen(context: Context): Boolean {

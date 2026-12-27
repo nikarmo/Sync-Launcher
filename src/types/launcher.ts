@@ -299,6 +299,8 @@ export interface LauncherSettings {
   homeContactsCollapsed: boolean;
   mapProvider: MapProvider;
   volumeControlMode: VolumeControlMode;
+  /** Show the volume on top of other apps too; needs the Android permission for that */
+  volumeOverApps: boolean;
   uiScale: UiScaleOption;
   barHeight: BarHeight;
   enabledAudioSources: Record<AudioSource, boolean>;

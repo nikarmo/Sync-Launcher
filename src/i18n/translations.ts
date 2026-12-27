@@ -452,6 +452,8 @@ export interface TranslationBundle {
     volumeInternalKnobDesc: string;
     volumeSystemBar: string;
     volumeSystemBarDesc: string;
+    volumeOverApps: string;
+    volumeOverAppsDesc: string;
     liveNowPlaying: string;
     liveNowPlayingGranted: string;
     liveNowPlayingPrompt: string;
@@ -1118,6 +1120,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       volumeInternalKnobDesc: 'Okrągły wskaźnik głośności w launcherze (ukrywa pasek systemowy)',
       volumeSystemBar: 'Systemowy pasek głośności',
       volumeSystemBarDesc: 'Wyświetla natywny pasek głośności systemu Android',
+      volumeOverApps: 'Głośność nad innymi aplikacjami',
+      volumeOverAppsDesc: 'Mały pasek w rogu, także nad Waze i Yanosikiem. Wymaga zgody Androida',
       liveNowPlaying: 'Odtwarzane na żywo (Spotify / YouTube Music)',
       liveNowPlayingGranted: 'Dostęp do powiadomień aktywny — wyświetla okładki i sterowanie',
       liveNowPlayingPrompt: 'Zezwól na dostęp do powiadomień, aby wyświetlać muzykę i okładki na żywo',
@@ -1794,6 +1798,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       volumeInternalKnobDesc: 'Built-in Sync rotary volume dial (hides Android system bar)',
       volumeSystemBar: 'System Volume Bar',
       volumeSystemBarDesc: 'Let the native Android system volume bar appear',
+      volumeOverApps: 'Volume over other apps',
+      volumeOverAppsDesc: 'A small bar in the corner, on top of Waze too. Needs Android’s permission',
       liveNowPlaying: 'Live Now Playing (Spotify / YouTube Music)',
       liveNowPlayingGranted: 'Notification Access granted — showing live track info & controls',
       liveNowPlayingPrompt: 'Allow Notification Access so Sync Launcher can show live music artwork & controls',

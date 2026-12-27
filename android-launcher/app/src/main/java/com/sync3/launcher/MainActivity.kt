@@ -112,7 +112,9 @@ class MainActivity : AppCompatActivity() {
     /** Last call state sent to the web UI, so repeated broadcasts stay quiet. */
     private var ringingNumber: String? = null
     private var ringingOverBluetooth = false
-    private var isInFront = false
+    @Volatile private var isInFront = false
+    private val volumeOverlay by lazy { VolumeOverlay(this) }
+    @Volatile internal var volumeOverApps = false
     private val callOverlay by lazy {
         CallOverlay(this, onAnswer = {
             // Android refused: the launcher's own call screen offers the phone app instead
@@ -601,6 +603,7 @@ class MainActivity : AppCompatActivity() {
             RadioPlaybackService.onStateChanged = null
         }
         callOverlay.hide()
+        volumeOverlay.hide()
         voiceGuide.release()
         shareReceiver.release()
         autoStartHandler.removeCallbacksAndMessages(null)
@@ -629,6 +632,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         isInFront = true
         updateCallOverlay()
+        volumeOverlay.hide()
         // Android may have dropped it while the radio slept
         shareReceiver.start()
     }
@@ -894,12 +898,10 @@ class MainActivity : AppCompatActivity() {
 
     internal fun syncSystemVolumeToWeb(showOverlay: Boolean, force: Boolean = false) {
         val (lvl, muted) = readSystemVolumeState()
-        if (!force && lvl == lastReportedVolLevel && muted == lastReportedVolMuted) {
-            return
-        }
-        lastReportedVolLevel = lvl
-        lastReportedVolMuted = muted
-        notifyWebVolumeChanged(lvl, muted, showOverlay)
+        // The radio repeats its volume, e.g. when a call starts, and that is no reason to show it
+        val changed = lvl != lastReportedVolLevel || muted != lastReportedVolMuted
+        if (!force && !changed) return
+        notifyWebVolumeChanged(lvl, muted, showOverlay && changed)
     }
 
     internal fun notifyWebVolumeChanged(level: Int, muted: Boolean, showOverlay: Boolean = true) {
@@ -907,9 +909,11 @@ class MainActivity : AppCompatActivity() {
         lastReportedVolMuted = muted
         if (!::webView.isInitialized) return
         runOnUiThread {
+            if (showOverlay && !isInFront && volumeOverApps) volumeOverlay.show(level, muted)
+            val showInPage = showOverlay && isInFront
             try {
                 webView.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('sync3-android-volume', { detail: { level: $level, muted: $muted, showOverlay: $showOverlay } }));",
+                    "window.dispatchEvent(new CustomEvent('sync3-android-volume', { detail: { level: $level, muted: $muted, showOverlay: $showInPage } }));",
                     null
                 )
             } catch (e: Exception) {
@@ -1765,8 +1769,10 @@ class MainActivity : AppCompatActivity() {
                             if (parsedVol > 30) {
                                 qfVolumeMax = maxOf(qfVolumeMax, 36, parsedVol)
                             }
+                            val changed = parsedVol != qfVolumeValue
                             qfVolumeValue = parsedVol
-                            if (parsedVol > 0 && rawMute == null) {
+                            // Turning the knob unmutes, a repeated value does not
+                            if (changed && parsedVol > 0 && rawMute == null) {
                                 qfVolumeMuted = false
                             }
                             val fromExternal = System.currentTimeMillis() - lastAppVolumeWriteMs > 400L
@@ -1779,7 +1785,7 @@ class MainActivity : AppCompatActivity() {
                     ACTION_QF_MUTE_EQ -> {
                         val extras = intent.extras
                         val rawMute = extras?.let {
-                            extractFirstExtra(it, arrayOf("isMute", "mute", "muted", "state", "value"))
+                            extractFirstExtra(it, arrayOf("extra_mute_status", "isMute", "mute", "muted", "state", "value"))
                         }
                         qfVolumeMuted = when (rawMute) {
                             is Boolean -> rawMute
@@ -4259,6 +4265,12 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setVolumeUiMode(mode: String) {
             activity.updateUseSystemVolumeUi(mode == "system")
+        }
+
+        /** Whether the volume is also shown on top of other apps */
+        @JavascriptInterface
+        fun setVolumeOverApps(enabled: Boolean) {
+            activity.volumeOverApps = enabled
         }
 
         @JavascriptInterface

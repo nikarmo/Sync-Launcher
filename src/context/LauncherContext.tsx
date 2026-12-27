@@ -2184,12 +2184,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Sync volume UI preference (internal Sync 3 knob vs Android system volume bar) to native APK
   useEffect(() => {
     if (isAndroidApk) {
-      setNativeAndroidVolumeUiMode(settings.volumeControlMode);
+      setNativeAndroidVolumeUiMode(settings.volumeControlMode, settings.volumeOverApps);
       if (settings.volumeControlMode === 'system') {
         setVolumeOverlayVisible(false);
       }
     }
-  }, [isAndroidApk, settings.volumeControlMode]);
+  }, [isAndroidApk, settings.volumeControlMode, settings.volumeOverApps]);
 
   // Volume controls + keyboard shortcuts (steering wheel buttons simulation)
   const showVolumeRing = useCallback(() => {

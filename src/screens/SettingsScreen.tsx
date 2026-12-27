@@ -1996,6 +1996,30 @@ export const SettingsScreen: React.FC = () => {
                   );
                 })}
               </div>
+              {isAndroidApk && settings.volumeControlMode === 'internal' && (
+                <div className="sync-switch-row flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.volumeOverApps}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.volumeOverAppsDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.volumeOverApps && phonePermissions.overlay}
+                    label={t.settings.volumeOverApps}
+                    onToggle={() => {
+                      if (phonePermissions.overlay) {
+                        updateSettings({ volumeOverApps: !settings.volumeOverApps });
+                      } else {
+                        updateSettings({ volumeOverApps: true });
+                        openOverlayPermission();
+                      }
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             {isAndroidApk && (

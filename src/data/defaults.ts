@@ -423,6 +423,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   homeContactsCollapsed: false,
   mapProvider: 'osm',
   volumeControlMode: 'internal',
+  volumeOverApps: true,
   uiScale: 'auto',
   barHeight: 'sync',
   enabledAudioSources: {
