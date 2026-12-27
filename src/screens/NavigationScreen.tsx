@@ -38,7 +38,7 @@ import { RecentPlacesList } from '../components/RecentPlaces';
 import { useRouteGuide } from '../context/RouteGuideContext';
 import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
 import { isNavigationApp } from '../data/appCatalog';
-import { findOpenAppWindow, takeNextApp } from '../lib/openAppWindow';
+import { findOpenAppWindow, onAppWindowClosed, OpenAppWindow, takeNextApp } from '../lib/openAppWindow';
 import { openAppInWindow, openVoiceSettings, speak } from '../utils/androidBridge';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { useAppWindow } from '../hooks/useAppWindow';
@@ -503,9 +503,6 @@ const OsmSearchDrawer: React.FC<PlacesSearchDrawerProps> = ({
 /** About 10 km/h */
 const DRIVING_MPH = 6;
 
-/** Lets Android finish closing a window before the same app opens again. */
-const REOPEN_DELAY_MS = 500;
-const REOPEN_RETRY_MS = 2000;
 /** Android may drop the second of two apps started at once. */
 const SECOND_WINDOW_DELAY_MS = 900;
 /** A touch on the map means its window is gone, unless the window is only on its way. */
@@ -550,30 +547,14 @@ export const NavigationScreen: React.FC = () => {
   // The flat map pictures can neither turn nor tilt
   const canTurnMap = settings.mapProvider === 'google' || vectorLookFor(isDark, settings) !== null;
   const windowAreaRef = useRef<HTMLDivElement>(null);
-  const [swapPending, setSwapPending] = useState(false);
-  /** A window opened on another screen stays where it is, so the map takes the room beside it. */
-  const [windowPlace, setWindowPlace] = useState(findOpenAppWindow);
-  const broughtWindowRef = useRef(windowPlace);
-  const windowOnLeft = windowPlace
-    ? windowPlace.left + windowPlace.right < 1
-    : settings.appWindowSide === 'left';
-  // Android places a window only when it opens, so the sides change once the old one is closed
-  const splitWindow = useSplitForAppWindow(windowOnLeft ? 'left' : 'right', (packageName) => {
-    if (!swapPending) return false;
-    flushSync(() => {
-      setSwapPending(false);
-      setWindowPlace(null);
-      updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' });
-    });
-    window.setTimeout(() => {
-      appWindow.openPackage(packageName);
-      // Android sometimes drops a start that comes while the old window is still closing
-      window.setTimeout(() => {
-        if (splitWindow.isWindowMissing(packageName)) appWindow.openPackage(packageName);
-      }, REOPEN_RETRY_MS);
-    }, REOPEN_DELAY_MS);
-    return true;
-  }, windowPlace?.packageName);
+  /** The window opened on another screen; it moves here, to its half of this one. */
+  const broughtWindowRef = useRef<OpenAppWindow | null | undefined>(undefined);
+  if (broughtWindowRef.current === undefined) broughtWindowRef.current = findOpenAppWindow();
+  const windowOnLeft = settings.appWindowSide === 'left';
+  const splitWindow = useSplitForAppWindow(
+    windowOnLeft ? 'left' : 'right',
+    broughtWindowRef.current?.packageName
+  );
   const mapAreaRef = useRef<HTMLDivElement>(null);
   /** Second app, in a window over the map, so that e.g. YouTube and Yanosik are seen together. */
   const [mapWindow, setMapWindow] = useState<{ packageName: string; openedAt: number } | null>(null);
@@ -605,14 +586,31 @@ export const NavigationScreen: React.FC = () => {
     openBothWindows(beside, packageName, uri);
     return true;
   });
+  const swapButtonRef = useRef<HTMLButtonElement>(null);
+  const swapSides = () => {
+    const beside = splitWindow.packageName;
+    if (!beside) return;
+    flushSync(() => updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' }));
+    if (mapWindow) openBothWindows(beside, mapWindow.packageName);
+    else appWindow.openPackage(beside);
+  };
   const handleMapTouch = (e: React.PointerEvent) => {
     if (!mapWindow || performance.now() - mapWindow.openedAt < MAP_WINDOW_OPENING_MS) return;
+    // This button moves both windows
+    if (swapButtonRef.current?.contains(e.target as Node)) return;
     const area = mapAreaRef.current?.getBoundingClientRect();
     const isInside =
       area && e.clientX > area.left && e.clientX < area.right && e.clientY > area.top && e.clientY < area.bottom;
     if (isInside) setMapWindow(null);
   };
   const split = splitWindow.packageName !== null;
+  useEffect(
+    () =>
+      onAppWindowClosed((packageName) =>
+        setMapWindow((shown) => (shown?.packageName === packageName ? null : shown))
+      ),
+    []
+  );
   useEffect(() => {
     if (split) {
       const brought = broughtWindowRef.current;
@@ -623,9 +621,7 @@ export const NavigationScreen: React.FC = () => {
       else if (brought && windowAreaRef.current) openAppInWindow(brought.packageName, windowAreaRef.current);
       return;
     }
-    setSwapPending(false);
     setMapWindow(null);
-    setWindowPlace(null);
     window.clearTimeout(secondWindowTimerRef.current);
   }, [split]);
   const {
@@ -754,16 +750,7 @@ export const NavigationScreen: React.FC = () => {
         })
       : null;
 
-  const windowStyle = windowPlace
-    ? { left: `${windowPlace.left * 100}%`, right: `${(1 - windowPlace.right) * 100}%` }
-    : { [windowOnLeft ? 'left' : 'right']: '0.625rem', width: 'calc(50% - 1.25rem)' };
-  const mapHalfWidth = !windowPlace
-    ? '50%'
-    : windowOnLeft
-      ? `calc(${(1 - windowPlace.right) * 100}% - 0.625rem)`
-      : `calc(${windowPlace.left * 100}% - 0.625rem)`;
-  /** Beside the wide window of the home screen there is no room for it */
-  const canSwapSides = !windowPlace || windowPlace.right - windowPlace.left < 0.52;
+  const windowStyle = { [windowOnLeft ? 'left' : 'right']: '0.625rem', width: 'calc(50% - 1.25rem)' };
 
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -771,7 +758,7 @@ export const NavigationScreen: React.FC = () => {
       <div
         onPointerDownCapture={handleMapTouch}
         className={`relative h-full overflow-hidden ${split && windowOnLeft ? 'ml-auto' : ''}`}
-        style={{ width: split ? mapHalfWidth : '100%' }}
+        style={{ width: split ? '50%' : '100%' }}
       >
         <SyncMapView recenterKey={recenterKey} onRouteError={setRouteError} />
 
@@ -1184,16 +1171,6 @@ export const NavigationScreen: React.FC = () => {
           </div>
         </div>
 
-        {swapPending && (
-          <div
-            role="status"
-            className="absolute left-2.5 bottom-[4rem] z-10 max-w-[calc(100%-1.25rem)] rounded-xl border shadow-md px-3 py-2 text-sm font-semibold"
-            style={mapPanelStyle}
-          >
-            {t.nav.swapHint}
-          </div>
-        )}
-
         {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
         <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
           {/* Native Android Head Unit Navigation App Handoff Strip */}
@@ -1224,18 +1201,18 @@ export const NavigationScreen: React.FC = () => {
             >
               <LayoutGrid className="w-5 h-5" />
             </button>
-            {split && canSwapSides && (
+            {split && (
               <button
                 type="button"
-                onClick={() => setSwapPending((v) => !v)}
-                aria-pressed={swapPending}
+                ref={swapButtonRef}
+                onClick={swapSides}
                 aria-label={t.nav.swapSides}
                 title={t.nav.swapSides}
                 className="sync-press flex items-center justify-center w-10 h-10 rounded-xl border shadow-md"
                 style={{
-                  backgroundColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
-                  borderColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
-                  color: swapPending ? 'var(--sync-accent-ink)' : 'var(--sync-accent)',
+                  backgroundColor: 'var(--sync-surface-raised)',
+                  borderColor: 'var(--sync-border-strong)',
+                  color: 'var(--sync-accent)',
                 }}
               >
                 <ArrowLeftRight className="w-5 h-5" />
@@ -1332,7 +1309,7 @@ export const NavigationScreen: React.FC = () => {
           ref={mapAreaRef}
           aria-hidden="true"
           className={`absolute inset-y-2.5 ${windowOnLeft ? 'right-2.5' : 'left-2.5'} pointer-events-none`}
-          style={{ width: `calc(${mapHalfWidth} - 1.25rem)` }}
+          style={{ width: 'calc(50% - 1.25rem)' }}
         />
       )}
 

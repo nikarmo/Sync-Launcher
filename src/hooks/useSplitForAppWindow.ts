@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { forgetAppWindow, isLauncherCovered } from '../lib/openAppWindow';
-import { checkLauncherUncovered } from '../utils/androidBridge';
+import { forgetAppWindow, isLauncherCovered, onAppWindowClosed } from '../lib/openAppWindow';
+import { checkLauncherUncovered, isAppWindowOpen } from '../utils/androidBridge';
 
 /** A touch this close to the focus change means the driver tapped the launcher, not the window's X. */
 const TOUCH_WINDOW_MS = 700;
@@ -22,7 +22,8 @@ const CHECK_MS = 1500;
 /**
  * Tracks the app shown in a floating window, so the screen can make room for it.
  *
- * Android does not report when another app's window closes, so there are two signs of it:
+ * The launcher owns the window and hears when it closes. Some apps insist on a window of their own,
+ * and Android does not report when that one closes, so there are two signs of it:
  * - the launcher was covered by a window and is not any more (Android 15+ reports it by itself,
  *   Android 10+ with each touch). Android sometimes skips a window that opens right after another
  *   one closed, so it is also asked again and again while the window is open;
@@ -30,8 +31,6 @@ const CHECK_MS = 1500;
  */
 export function useSplitForAppWindow(
   side: 'left' | 'right',
-  /** Returns true to keep the room, because the app is about to open again. */
-  onClosed: (packageName: string) => boolean,
   /** An app whose window is open already, from another screen */
   alreadyOpen: string | null = null
 ) {
@@ -47,23 +46,16 @@ export function useSplitForAppWindow(
     return () => window.clearTimeout(loadingTimerRef.current);
   }, []);
 
-  const onClosedRef = useRef(onClosed);
-  onClosedRef.current = onClosed;
   const [packageName, setPackageName] = useState(alreadyOpen);
-  const packageRef = useRef(packageName);
-  packageRef.current = packageName;
   const confirmedRef = useRef(false);
   // Tracked also before a window opens: Android reports only changes
   const coveredRef = useRef(isLauncherCovered());
-  const reportsAloneRef = useRef(false);
   const openedAtRef = useRef(alreadyOpen ? performance.now() : 0);
   const holdUntilRef = useRef(0);
 
   useEffect(() => {
     const onCovered = (e: Event) => {
-      const { covered, touchX } = (e as CustomEvent<CoveredDetail>).detail;
-      coveredRef.current = covered;
-      if (touchX === null) reportsAloneRef.current = true;
+      coveredRef.current = (e as CustomEvent<CoveredDetail>).detail.covered;
     };
     window.addEventListener('sync3-android-covered', onCovered);
     return () => window.removeEventListener('sync3-android-covered', onCovered);
@@ -97,18 +89,13 @@ export function useSplitForAppWindow(
       if (!isOpening()) checkLauncherUncovered();
     }, CHECK_MS);
     const windowClosed = () => {
-      if (performance.now() < holdUntilRef.current) return;
-      window.clearTimeout(timer);
-      window.clearTimeout(gone);
-      confirmedRef.current = false;
-      wasCovered = false;
-      openedAtRef.current = performance.now();
-      if (onClosedRef.current(packageName)) startLoading();
-      else {
-        forgetAppWindow();
-        setPackageName(null);
-      }
+      // Only hidden behind the launcher
+      if (performance.now() < holdUntilRef.current || isAppWindowOpen(packageName)) return;
+      close();
     };
+    const stopListening = onAppWindowClosed((closed) => {
+      if (closed === packageName) close();
+    });
 
     // A finger may rest on a button for long, and the button only works once it is lifted
     let pressed = false;
@@ -161,6 +148,7 @@ export function useSplitForAppWindow(
     window.addEventListener('sync3-android-app-window', onResult);
     window.addEventListener('sync3-android-window-focus', onFocus);
     return () => {
+      stopListening();
       window.clearInterval(checks);
       window.clearTimeout(timer);
       window.clearTimeout(gone);
@@ -173,12 +161,5 @@ export function useSplitForAppWindow(
     };
   }, [packageName, side]);
 
-  /**
-   * The app was opened, not closed since, and yet there is no window. Only where Android reports it
-   * by itself; elsewhere a missing window can't be told.
-   */
-  const isWindowMissing = (name: string) =>
-    packageRef.current === name && reportsAloneRef.current && !coveredRef.current;
-
-  return { packageName, loading, open, close, hold, isWindowMissing };
+  return { packageName, loading, open, close, hold };
 }
