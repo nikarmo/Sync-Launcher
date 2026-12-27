@@ -207,7 +207,7 @@ export const SettingsScreen: React.FC = () => {
     if (!isAndroidApk || section !== null) return;
     const syncMeta = () => {
       const st = getNativeDiagnosticsState();
-      setDiagLiveMeta({ active: st.active, count: st.events.length });
+      setDiagLiveMeta({ active: st.active, count: st.eventCount });
     };
     syncMeta();
     window.addEventListener('sync3-android-diag-updated', syncMeta);

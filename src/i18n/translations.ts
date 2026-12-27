@@ -495,6 +495,7 @@ export interface TranslationBundle {
     diagDesc: string;
     diagOpenBtn: string;
     diagScanBtn: string;
+    diagScanning: string;
     diagSnifferStart: string;
     diagSnifferStop: string;
     diagCopyAll: string;
@@ -1163,6 +1164,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagDesc: 'Skan pakietów radia (QF/FYT/CAN/BT) i przechwytywanie zdarzeń na żywo do wklejenia',
       diagOpenBtn: 'Otwórz diagnostykę',
       diagScanBtn: 'Skanuj radio',
+      diagScanning: 'Skanuję radio…',
       diagSnifferStart: 'Start nasłuchu',
       diagSnifferStop: 'Stop nasłuchu',
       diagCopyAll: 'Kopiuj całość',
@@ -1841,6 +1843,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagDesc: 'Scan head-unit packages (QF/FYT/CAN/BT) and capture live events to copy & share',
       diagOpenBtn: 'Open Diagnostics',
       diagScanBtn: 'Scan Head Unit',
+      diagScanning: 'Scanning…',
       diagSnifferStart: 'Start Sniffer',
       diagSnifferStop: 'Stop Sniffer',
       diagCopyAll: 'Copy All',

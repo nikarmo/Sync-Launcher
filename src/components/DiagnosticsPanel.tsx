@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, Check, Copy, Pin, PinOff, Plus, RefreshCw, Share2, Trash2 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { describeLauncherScreen, formatDiagnosticReport } from '../lib/diagnosticReport';
@@ -7,6 +7,7 @@ import { ReportSection, useReportCopy } from './ReportSection';
 import {
   addNativeDiagnosticAction,
   clearNativeDiagnosticLog,
+  getNativeDiagnosticLog,
   getNativeDiagnosticsState,
   getNativeScreenshotCount,
   NativeDiagnosticsState,
@@ -25,8 +26,11 @@ export const DiagnosticsPanel: React.FC = () => {
     watchedActionCount: 0,
     customActions: [],
     events: [],
+    eventCount: 0,
   });
   const [diagScanReport, setDiagScanReport] = useState<string>('');
+  const [scanning, setScanning] = useState(false);
+  const mountedRef = useRef(true);
   const [diagCustomAction, setDiagCustomAction] = useState<string>('');
   const [errorLog, setErrorLog] = useState(readErrorLog);
   const { copied, copy } = useReportCopy();
@@ -45,19 +49,29 @@ export const DiagnosticsPanel: React.FC = () => {
     setDiagState(getNativeDiagnosticsState());
   }, [isAndroidApk]);
 
-  const runDiagnosticsScan = useCallback(() => {
+  const runDiagnosticsScan = useCallback(async () => {
     if (!isAndroidApk) {
       setDiagScanReport(t.settings.diagBrowserNotice);
       return;
     }
-    const report = scanNativeVehicleDiagnostics();
+    setScanning(true);
+    const report = await scanNativeVehicleDiagnostics();
+    if (!mountedRef.current) return;
+    setScanning(false);
     setDiagScanReport(report || '(empty scan)');
     setDiagState(getNativeDiagnosticsState());
   }, [isAndroidApk, t.settings.diagBrowserNotice]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     refreshDiagnosticsState();
-    runDiagnosticsScan();
+    void runDiagnosticsScan();
     if (!isAndroidApk) return;
     const onDiagUpdate = () => refreshDiagnosticsState();
     window.addEventListener('sync3-android-diag-updated', onDiagUpdate);
@@ -91,14 +105,15 @@ export const DiagnosticsPanel: React.FC = () => {
 
   const eventsText = diagState.events.join('\n');
 
-  const buildFullReport = () => {
+  const buildFullReport = async () => {
+    const scanReport = scanning ? await scanNativeVehicleDiagnostics() : diagScanReport;
     const latestErrors = readErrorLog();
     setErrorLog(latestErrors);
     return formatDiagnosticReport([
       ['LAUNCHER SCREEN', describeLauncherScreen(effectiveUiScalePercent, settings)],
       ['ERROR LOG', latestErrors],
-      ['LIVE CAPTURED EVENTS', eventsText],
-      ['SYSTEM SCAN', diagScanReport],
+      ['LIVE CAPTURED EVENTS', getNativeDiagnosticLog()],
+      ['SYSTEM SCAN', scanReport],
     ]);
   };
 
@@ -112,12 +127,13 @@ export const DiagnosticsPanel: React.FC = () => {
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={runDiagnosticsScan}
-          className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-semibold text-white whitespace-nowrap"
+          onClick={() => void runDiagnosticsScan()}
+          disabled={scanning}
+          className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg text-sm font-semibold text-white whitespace-nowrap disabled:opacity-70"
           style={{ backgroundColor: 'var(--sync-accent)' }}
         >
-          <RefreshCw className="w-4 h-4" />
-          <span>{t.settings.diagScanBtn}</span>
+          <RefreshCw className={`w-4 h-4 ${scanning ? 'animate-spin' : ''}`} />
+          <span>{scanning ? t.settings.diagScanning : t.settings.diagScanBtn}</span>
         </button>
 
         <button
@@ -144,7 +160,7 @@ export const DiagnosticsPanel: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => void copy(buildFullReport())}
+          onClick={() => void buildFullReport().then(copy)}
           className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
           style={{
             backgroundColor: copied
@@ -160,7 +176,7 @@ export const DiagnosticsPanel: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => void shareReport('report', buildFullReport())}
+          onClick={() => void buildFullReport().then((text) => shareReport('report', text))}
           className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap"
           style={{
             backgroundColor: 'var(--sync-surface-subtle)',
@@ -286,8 +302,9 @@ export const DiagnosticsPanel: React.FC = () => {
       )}
 
       <ReportSection
-        title={`${t.settings.diagLiveEventsTitle} (${diagState.events.length})`}
+        title={`${t.settings.diagLiveEventsTitle} (${diagState.eventCount})`}
         text={eventsText}
+        getFullText={getNativeDiagnosticLog}
         emptyText={t.settings.diagNoEventsYet}
         shareName="events"
         onClear={handleClearDiagLog}
@@ -297,9 +314,9 @@ export const DiagnosticsPanel: React.FC = () => {
       <ReportSection
         title={t.settings.diagSystemScanTitle}
         text={diagScanReport}
-        emptyText="..."
+        emptyText={t.settings.diagScanning}
         shareName="scan"
-        onRefresh={runDiagnosticsScan}
+        onRefresh={() => void runDiagnosticsScan()}
       />
     </div>
   );

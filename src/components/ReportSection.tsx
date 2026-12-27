@@ -16,6 +16,8 @@ interface ReportSectionProps {
   title: string;
   /** Empty when there is nothing to copy or share yet */
   text: string;
+  /** When the text on the screen is only a part of what should be copied and shared */
+  getFullText?: () => string;
   emptyText: string;
   /** Used for the name of the shared file */
   shareName: string;
@@ -28,6 +30,7 @@ interface ReportSectionProps {
 export const ReportSection: React.FC<ReportSectionProps> = ({
   title,
   text,
+  getFullText = () => text,
   emptyText,
   shareName,
   onRefresh,
@@ -41,10 +44,10 @@ export const ReportSection: React.FC<ReportSectionProps> = ({
     onRefresh && { label: t.system.refresh, onClick: onRefresh, needsText: false },
     {
       label: copied ? t.settings.diagCopied : t.system.copy,
-      onClick: () => void copy(text),
+      onClick: () => void copy(getFullText()),
       needsText: true,
     },
-    { label: t.system.share, onClick: () => void shareReport(shareName, text), needsText: true },
+    { label: t.system.share, onClick: () => void shareReport(shareName, getFullText()), needsText: true },
     onClear && { label: t.system.clear, onClick: onClear, needsText: true },
   ].filter((action) => !!action);
 

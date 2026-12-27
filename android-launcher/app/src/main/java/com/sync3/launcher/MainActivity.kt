@@ -35,6 +35,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
@@ -82,7 +83,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.ZipFile
 
 class MainActivity : AppCompatActivity() {
 
@@ -144,13 +144,22 @@ class MainActivity : AppCompatActivity() {
     private val btDeviceSignalMap = ConcurrentHashMap<String, Int>()
     private val btConnectedMacs = ConcurrentHashMap.newKeySet<String>()
     @Volatile internal var latestCanbusClimateJson: String = ""
-    private val diagnosticEventLog = ArrayDeque<String>()
+    private val diagnosticLog = DiagnosticLog()
+    @Volatile private var lastDiagnosticNoticeMs = 0L
+    /** Services of QF001 units that carry the car's data and the buttons of the panel and the wheel */
+    private val vendorListeners by lazy {
+        listOf(
+            vendorListener("mcu_service", "RPC_RequestMcuInfoChangedListener", "RPC_RemoveMcuInfoChangedListener", "RPC_McuCallbackFinished"),
+            vendorListener("util_service", "RPC_KeyEventChangedListener", "RPC_RemoveListener", null)
+        )
+    }
     @Volatile private var diagnosticSnifferActive: Boolean = false
     private var diagnosticReceiver: BroadcastReceiver? = null
-    private val customDiagnosticActions = linkedSetOf<String>()
-    private val discoveredDiagnosticActions = linkedSetOf<String>()
-    private var settingsPollHandler: Handler? = null
-    private var settingsPollRunnable: Runnable? = null
+    private val customDiagnosticActions = ConcurrentHashMap.newKeySet<String>()
+    private val discoveredDiagnosticActions = ConcurrentHashMap.newKeySet<String>()
+    /** Scans and polls take long enough to freeze the launcher anywhere else */
+    private val diagnosticThread = lazy { HandlerThread("diagnostics").apply { start() } }
+    private val diagnosticHandler by lazy { Handler(diagnosticThread.value.looper) }
     private var lastWatchedSettingsSnapshot: Map<String, String> = emptyMap()
     private var lastAudioStateSnapshot: String = ""
     private var lastGetpropSnapshot: Map<String, String> = emptyMap()
@@ -239,7 +248,10 @@ class MainActivity : AppCompatActivity() {
         private const val CANBUS_ACTION_TW_AIR = "com.tw.canbus.air"
         private const val CANBUS_ACTION_MTC_AIR = "com.microntek.canbus.air"
 
-        private const val MAX_DIAG_LOG_ENTRIES = 160
+        /** The whole log is long and only goes into the copied or shared report */
+        private const val DIAGNOSTIC_LINES_ON_SCREEN = 150
+        private const val DIAGNOSTIC_POLL_MS = 1500L
+        private val NOISY_SETTINGS = setOf("sys.launcher.status", "sys.next_alarm_formatted")
         private val MAC_ADDRESS = Regex("([0-9A-Fa-f]{2}):(?:[0-9A-Fa-f]{2}:){4}([0-9A-Fa-f]{2})")
 
         private val DIAGNOSTIC_BROADCAST_ACTIONS = listOf(
@@ -608,6 +620,7 @@ class MainActivity : AppCompatActivity() {
         shareReceiver.release()
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
+        if (diagnosticThread.isInitialized()) diagnosticThread.value.quit()
         unregisterBtAndCanbusReceiver()
         connectedPhoneObserver?.let { contentResolver.unregisterContentObserver(it) }
         releaseBluetoothProxies()
@@ -2795,12 +2808,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun appendDiagnosticLine(rawLine: String) {
         val line = hideAddresses(rawLine)
-        synchronized(diagnosticEventLog) {
-            diagnosticEventLog.addFirst(line)
-            while (diagnosticEventLog.size > MAX_DIAG_LOG_ENTRIES) {
-                diagnosticEventLog.removeLast()
-            }
-        }
+        diagnosticLog.add(line)
+        // Data from the car can come many times a second; the page also asks on its own
+        val now = System.currentTimeMillis()
+        if (now - lastDiagnosticNoticeMs < 500L) return
+        lastDiagnosticNoticeMs = now
         notifyWebDiagnosticsUpdated()
     }
 
@@ -2874,7 +2886,8 @@ class MainActivity : AppCompatActivity() {
         )
         val tables = listOf(
             "sys" to Settings.System.CONTENT_URI,
-            "glb" to Settings.Global.CONTENT_URI
+            "glb" to Settings.Global.CONTENT_URI,
+            "sec" to Settings.Secure.CONTENT_URI
         )
         for ((prefix, uri) in tables) {
             try {
@@ -2919,23 +2932,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun readFilteredGetpropMap(): Map<String, String> {
+    private fun readGetpropMap(): Map<String, String> {
         val out = linkedMapOf<String, String>()
         try {
             val proc = Runtime.getRuntime().exec(arrayOf("getprop"))
-            val propRegex = Regex(
-                "(qf|syu|fyt|canbus|can\\.|car\\.|air|temp|hvac|mcu|goc|roco|bt|bluetooth|volume|mute)",
-                RegexOption.IGNORE_CASE
-            )
             BufferedReader(InputStreamReader(proc.inputStream)).use { br ->
                 var line = br.readLine()
-                while (line != null && out.size < 160) {
-                    if (propRegex.containsMatchIn(line)) {
-                        val m = Regex("^\\[([^\\]]+)\\]: \\[(.*)\\]$").find(line.trim())
-                        if (m != null) {
-                            out[m.groupValues[1]] = m.groupValues[2].take(100)
-                        }
-                    }
+                while (line != null) {
+                    val split = line.indexOf("]: [")
+                    if (split > 0) out[line.substring(1, split)] = line.substring(split + 4).trimEnd().removeSuffix("]").take(100)
                     line = br.readLine()
                 }
             }
@@ -2943,111 +2948,20 @@ class MainActivity : AppCompatActivity() {
         return out
     }
 
-    private data class ApkIntrospectionResult(
-        val packageName: String,
-        val sourcePath: String,
-        val error: String?,
-        val actions: List<String>,
-        val aidl: List<String>,
-        val signals: List<String>
-    )
-
-    private fun inspectApkDexStrings(packageName: String): ApkIntrospectionResult {
-        val actions = linkedSetOf<String>()
-        val aidl = linkedSetOf<String>()
-        val signals = linkedSetOf<String>()
-        var sourcePath = ""
-        try {
-            val appInfo = packageManager.getApplicationInfo(packageName, 0)
-            sourcePath = appInfo.sourceDir ?: ""
-            if (sourcePath.isBlank()) {
-                return ApkIntrospectionResult(packageName, "", "no sourceDir", emptyList(), emptyList(), emptyList())
-            }
-            val actionRegex = Regex(
-                "^(com\\.(qf|goc|goodocom|carsyso|canbus|syu|tw|microntek|ts|xyauto|car|android\\.bluetooth)\\.[A-Za-z0-9_.$:-]{3,95}|[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+\\.(action|ACTION|broadcast|BROADCAST)[A-Za-z0-9_.-]{1,65})$"
-            )
-            val aidlRegex = Regex(
-                "^(com\\.(qf|goc|goodocom|carsyso)\\.[A-Za-z0-9_.$]*(I[A-Z][A-Za-z0-9_]+|Service|Stub|Callback|Listener|Manager|Provider|Aidl|aidl)[A-Za-z0-9_.$]*)$"
-            )
-            val signalRegex = Regex(
-                "(outTemp|out_temp|OutTemp|EnvTemp|env_temp|EnviromentTemp|airInfo|AirInfo|AcInfo|acInfo|climate|Climate|canbox|Canbox|Raise|raise|getTemp|setTemp|DriverTemp|PassengerTemp|LeftTemp|RightTemp|btBattery|BatteryLevel|getBattery|SignalStrength|getSignal|Hfp|hfp|transfer|Transfer|switchVoice|SwitchVoice|switchAudio|SwitchAudio|phoneVoice|PhoneVoice|carVoice|CarVoice|voiceChannel|VoiceChannel|privateMode|PrivateMode|speaker|Speaker|Gocsdk|gocsdk|TechBT|BtMain|VehicleService|MiscService|setVolume|getVolume|isMute|setMute|AT\\+)",
-                RegexOption.IGNORE_CASE
-            )
-
-            ZipFile(sourcePath).use { zip ->
-                val entries = zip.entries()
-                var dexScanned = 0
-                while (entries.hasMoreElements() && dexScanned < 3) {
-                    val entry = entries.nextElement()
-                    val name = entry.name
-                    if (!name.startsWith("classes") || !name.endsWith(".dex")) continue
-                    if (entry.size > 14_000_000L) continue
-                    dexScanned++
-                    zip.getInputStream(entry).use { input ->
-                        val bytes = input.readBytes()
-                        val sb = StringBuilder(128)
-                        var i = 0
-                        val len = bytes.size
-                        while (i < len) {
-                            val b = bytes[i].toInt() and 0xFF
-                            if (b in 32..126) {
-                                if (sb.length < 140) sb.append(b.toChar())
-                            } else {
-                                if (sb.length in 5..135) {
-                                    val s = sb.toString()
-                                    if (!s.contains(' ') && !s.startsWith("L") && !s.startsWith("[")) {
-                                        when {
-                                            aidl.size < 45 && aidlRegex.matches(s) -> aidl.add(s)
-                                            actions.size < 90 && actionRegex.matches(s) && !s.endsWith(".class") -> actions.add(s)
-                                            signals.size < 70 && s.length <= 72 && signalRegex.containsMatchIn(s) &&
-                                                !s.startsWith("http") && !s.contains("/") -> signals.add(s)
-                                        }
-                                    }
-                                }
-                                sb.setLength(0)
-                            }
-                            i++
-                        }
-                    }
-                }
-            }
-            return ApkIntrospectionResult(
-                packageName,
-                sourcePath,
-                null,
-                actions.toList(),
-                aidl.toList(),
-                signals.toList()
-            )
-        } catch (e: Exception) {
-            return ApkIntrospectionResult(
-                packageName,
-                sourcePath,
-                "${e.javaClass.simpleName}: ${e.message}",
-                actions.toList(),
-                aidl.toList(),
-                signals.toList()
-            )
-        }
-    }
-
-    private fun discoverVendorDiagnosticActionsIfNeeded() {
-        if (discoveredDiagnosticActions.isNotEmpty()) return
-        val targetPkgs = listOf("com.qf.vehicle", "com.qf.bluetooth", "com.qf.framework")
-        for (pkg in targetPkgs) {
-            val res = inspectApkDexStrings(pkg)
-            for (act in res.actions) {
-                if (discoveredDiagnosticActions.size >= 180) break
-                // Filter out obvious class names / resource paths that aren't broadcast actions
-                if (!act.contains('$') && !act.endsWith(".java") && !act.endsWith(".kt")) {
-                    discoveredDiagnosticActions.add(act)
-                }
+    private fun rememberDiscoveredActions(scan: VendorApkScan) {
+        for (act in scan.actions) {
+            if (discoveredDiagnosticActions.size >= 400) return
+            // Filter out obvious class names / resource paths that aren't broadcast actions
+            if (!act.contains('$') && !act.endsWith(".java") && !act.endsWith(".kt")) {
+                discoveredDiagnosticActions.add(act)
             }
         }
     }
 
-    private fun registerDiagnosticReceiverLocked() {
-        unregisterDiagnosticReceiverLocked()
+    @Synchronized
+    private fun registerDiagnosticReceiver() {
+        unregisterDiagnosticReceiver()
+        if (!diagnosticSnifferActive) return
         val filter = IntentFilter()
         val allActions = linkedSetOf<String>()
         allActions.addAll(DIAGNOSTIC_BROADCAST_ACTIONS)
@@ -3084,7 +2998,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun unregisterDiagnosticReceiverLocked() {
+    @Synchronized
+    private fun unregisterDiagnosticReceiver() {
         val rx = diagnosticReceiver ?: return
         try {
             unregisterReceiver(rx)
@@ -3097,78 +3012,83 @@ class MainActivity : AppCompatActivity() {
 
     internal fun startDiagnosticSniffer(): Boolean {
         diagnosticSnifferActive = true
-        discoverVendorDiagnosticActionsIfNeeded()
-        registerDiagnosticReceiverLocked()
-        lastWatchedSettingsSnapshot = querySettingsMap(filteredOnly = false)
-        lastAudioStateSnapshot = readAudioManagerSnapshot()
-        lastGetpropSnapshot = readFilteredGetpropMap()
+        diagnosticHandler.removeCallbacks(diagnosticPoll)
+        diagnosticHandler.post {
+            registerDiagnosticReceiver()
+            startVendorListeners()
+            val knownActions = discoveredDiagnosticActions.size
+            if (knownActions == 0) {
+                VendorApkScan.packages(this).forEach { rememberDiscoveredActions(VendorApkScan.of(this, it)) }
+            }
+            if (discoveredDiagnosticActions.size > knownActions) registerDiagnosticReceiver()
+            lastWatchedSettingsSnapshot = querySettingsMap(filteredOnly = false)
+            lastAudioStateSnapshot = readAudioManagerSnapshot()
+            lastGetpropSnapshot = readGetpropMap()
+            diagnosticHandler.removeCallbacks(diagnosticPoll)
+            diagnosticHandler.postDelayed(diagnosticPoll, DIAGNOSTIC_POLL_MS)
 
-        if (settingsPollHandler == null) {
-            settingsPollHandler = Handler(Looper.getMainLooper())
+            val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+            val count = DIAGNOSTIC_BROADCAST_ACTIONS.size + 6 + discoveredDiagnosticActions.size + customDiagnosticActions.size
+            appendDiagnosticLine(
+                "[$ts] [SNIFFER] Started ($count Intent actions incl. ${discoveredDiagnosticActions.size} auto-discovered QF001 + full Settings/Audio/getprop diff)"
+            )
         }
-        settingsPollRunnable?.let { settingsPollHandler?.removeCallbacks(it) }
-        val runnable = object : Runnable {
-            override fun run() {
-                if (!diagnosticSnifferActive) return
-                try {
-                    val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+        return true
+    }
 
-                    // 1. Full Settings.System / Global diff
-                    val currentSettings = querySettingsMap(filteredOnly = false)
-                    val prevSettings = lastWatchedSettingsSnapshot
-                    for ((k, v) in currentSettings) {
-                        val old = prevSettings[k]
-                        if (old != v) {
-                            appendDiagnosticLine("[$ts] [SETTINGS_DIFF] $k: ${old ?: "<new>"} -> $v")
-                        }
-                    }
-                    lastWatchedSettingsSnapshot = currentSettings
+    private val diagnosticPoll = object : Runnable {
+        override fun run() {
+            if (!diagnosticSnifferActive) return
+            try {
+                val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
 
-                    // 2. AudioManager state diff (call/SCO/speaker/volume)
-                    val currentAudio = readAudioManagerSnapshot()
-                    if (currentAudio.isNotEmpty() && currentAudio != lastAudioStateSnapshot) {
-                        appendDiagnosticLine("[$ts] [AUDIO_DIFF] $currentAudio")
-                        lastAudioStateSnapshot = currentAudio
+                // 1. Full Settings.System / Global diff
+                val currentSettings = querySettingsMap(filteredOnly = false)
+                val prevSettings = lastWatchedSettingsSnapshot
+                for ((k, v) in currentSettings) {
+                    val old = prevSettings[k]
+                    if (old != v && k !in NOISY_SETTINGS) {
+                        appendDiagnosticLine("[$ts] [SETTINGS_DIFF] $k: ${old ?: "<new>"} -> $v")
                     }
-
-                    // 3. Key getprop diff (can/bt/qf/air/temp) — skip noisy foreground activity tracking props
-                    val currentProps = readFilteredGetpropMap()
-                    val prevProps = lastGetpropSnapshot
-                    for ((k, v) in currentProps) {
-                        if (k.contains("top_pkg") || k.contains("top_class") || k.contains("top_package") || k.contains("current.activity")) {
-                            continue
-                        }
-                        val old = prevProps[k]
-                        if (old != null && old != v) {
-                            appendDiagnosticLine("[$ts] [PROP_DIFF] $k: $old -> $v")
-                        }
-                    }
-                    lastGetpropSnapshot = currentProps
-                } catch (_: Exception) {
-                    // Ignore diff poll error
                 }
-                if (diagnosticSnifferActive) {
-                    settingsPollHandler?.postDelayed(this, 1500L)
+                lastWatchedSettingsSnapshot = currentSettings
+
+                // 2. AudioManager state diff (call/SCO/speaker/volume)
+                val currentAudio = readAudioManagerSnapshot()
+                if (currentAudio.isNotEmpty() && currentAudio != lastAudioStateSnapshot) {
+                    appendDiagnosticLine("[$ts] [AUDIO_DIFF] $currentAudio")
+                    lastAudioStateSnapshot = currentAudio
                 }
+
+                // 3. Key getprop diff (can/bt/qf/air/temp) — skip noisy foreground activity tracking props
+                val currentProps = readGetpropMap()
+                val prevProps = lastGetpropSnapshot
+                for ((k, v) in currentProps) {
+                    if (k.contains("top_pkg") || k.contains("top_class") || k.contains("top_package") || k.contains("current.activity") ||
+                        k.startsWith("init.svc") || k.startsWith("debug.")) {
+                        continue
+                    }
+                    val old = prevProps[k]
+                    if (old != null && old != v) {
+                        appendDiagnosticLine("[$ts] [PROP_DIFF] $k: $old -> $v")
+                    }
+                }
+                lastGetpropSnapshot = currentProps
+            } catch (_: Exception) {
+                // Ignore diff poll error
+            }
+            if (diagnosticSnifferActive) {
+                diagnosticHandler.postDelayed(this, DIAGNOSTIC_POLL_MS)
             }
         }
-        settingsPollRunnable = runnable
-        settingsPollHandler?.postDelayed(runnable, 1500L)
-
-        val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
-        val count = DIAGNOSTIC_BROADCAST_ACTIONS.size + 6 + discoveredDiagnosticActions.size + customDiagnosticActions.size
-        appendDiagnosticLine(
-            "[$ts] [SNIFFER] Started ($count Intent actions incl. ${discoveredDiagnosticActions.size} auto-discovered QF001 + full Settings/Audio/getprop diff)"
-        )
-        return true
     }
 
     internal fun stopDiagnosticSniffer(): Boolean {
         val wasActive = diagnosticSnifferActive
         diagnosticSnifferActive = false
-        unregisterDiagnosticReceiverLocked()
-        settingsPollRunnable?.let { settingsPollHandler?.removeCallbacks(it) }
-        settingsPollRunnable = null
+        unregisterDiagnosticReceiver()
+        if (diagnosticThread.isInitialized()) diagnosticHandler.removeCallbacks(diagnosticPoll)
+        if (wasActive) synchronized(this) { vendorListeners.forEach { it.stop() } }
         if (wasActive) {
             val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
             appendDiagnosticLine("[$ts] [SNIFFER] Stopped")
@@ -3181,7 +3101,7 @@ class MainActivity : AppCompatActivity() {
         if (cleaned.isBlank()) return false
         customDiagnosticActions.add(cleaned)
         if (diagnosticSnifferActive) {
-            registerDiagnosticReceiverLocked()
+            registerDiagnosticReceiver()
         }
         val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
         appendDiagnosticLine("[$ts] [SNIFFER] Added custom action: $cleaned")
@@ -3189,20 +3109,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun clearDiagnosticLog(): Boolean {
-        synchronized(diagnosticEventLog) {
-            diagnosticEventLog.clear()
-        }
+        diagnosticLog.clear()
+        vendorListeners.forEach { it.clear() }
         notifyWebDiagnosticsUpdated()
         return true
     }
 
     internal fun getDiagnosticsStateJson(): String {
         val eventsArr = JSONArray()
-        synchronized(diagnosticEventLog) {
-            for (line in diagnosticEventLog) {
-                eventsArr.put(line)
-            }
-        }
+        diagnosticLog.newest(DIAGNOSTIC_LINES_ON_SCREEN).forEach { eventsArr.put(it) }
         val customArr = JSONArray()
         for (act in customDiagnosticActions) {
             customArr.put(act)
@@ -3215,7 +3130,38 @@ class MainActivity : AppCompatActivity() {
             )
             put("customActions", customArr)
             put("events", eventsArr)
+            put("eventCount", diagnosticLog.size)
         }.toString()
+    }
+
+    internal fun fullDiagnosticLog(): String {
+        val fromServices = vendorListeners.flatMap { it.summary() }
+        return hideAddresses(diagnosticLog.newest().joinToString("\n")) +
+            if (fromServices.isEmpty()) "" else "\n\nDATA FROM THE RADIO'S SERVICES\n" + fromServices.joinToString("\n")
+    }
+
+    private fun vendorListener(service: String, register: String, remove: String, finished: String?) =
+        VendorListener(service, register, remove, finished, packageName) { text ->
+            val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+            appendDiagnosticLine("[$ts] [${service.uppercase(Locale.ROOT)}] $text")
+        }
+
+    /** Stopping on another thread must not leave them running */
+    @Synchronized
+    private fun startVendorListeners() {
+        if (!diagnosticSnifferActive) return
+        val loaders = listOfNotNull(classLoader, getQfApkClassLoader("com.qf.framework"))
+        vendorListeners.forEach { listener ->
+            listener.start(getSystemBinder(listener.serviceName)) { name ->
+                loaders.firstNotNullOfOrNull { loader ->
+                    try {
+                        loader.loadClass(name)
+                    } catch (_: ClassNotFoundException) {
+                        null
+                    }
+                }
+            }
+        }
     }
 
     /** Head units often report a density unrelated to their panel, which decides how big things look */
@@ -3228,6 +3174,19 @@ class MainActivity : AppCompatActivity() {
             "panel=${real.xdpi.toInt()}x${real.ydpi.toInt()} ppi | " +
             "launcher window=${webView.width}x${webView.height} | " +
             "font size=${resources.configuration.fontScale}"
+    }
+
+    /** Answers with a `sync3-android-diag-scan` event */
+    internal fun startVehicleDiagnosticsScan() {
+        diagnosticHandler.post {
+            val report = try {
+                hideAddresses(scanVehicleDiagnosticsText())
+            } catch (error: Exception) {
+                ErrorLog.write("DIAGNOSTICS", "The scan failed", error)
+                ""
+            }
+            dispatchToWeb("sync3-android-diag-scan", JSONObject.quote(report))
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -3246,9 +3205,9 @@ class MainActivity : AppCompatActivity() {
 
         // 1. Deep APK Introspection of QF001 / ROCO K706 CANBUS & Bluetooth APKs
         sb.appendLine("=== APK INTROSPECTION (QF001 / CAN / BT / FRAMEWORK) ===")
-        val targetPkgs = listOf("com.qf.vehicle", "com.qf.bluetooth", "com.qf.framework")
-        for (pkg in targetPkgs) {
-            val res = inspectApkDexStrings(pkg)
+        for (pkg in VendorApkScan.packages(this)) {
+            val res = VendorApkScan.of(this, pkg)
+            rememberDiscoveredActions(res)
             sb.appendLine("APK: ${res.packageName} (${res.sourcePath.ifBlank { "not-found" }})")
             if (res.error != null) {
                 sb.appendLine("  ERR: ${res.error}")
@@ -3258,11 +3217,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (res.actions.isNotEmpty()) {
                     sb.appendLine("  ACTIONS (${res.actions.size}): ${res.actions.joinToString(", ")}")
-                    for (act in res.actions) {
-                        if (discoveredDiagnosticActions.size < 180 && !act.contains('$')) {
-                            discoveredDiagnosticActions.add(act)
-                        }
-                    }
                 }
                 if (res.signals.isNotEmpty()) {
                     sb.appendLine("  KEYS/METHODS (${res.signals.size}): ${res.signals.joinToString(", ")}")
@@ -3326,7 +3280,7 @@ class MainActivity : AppCompatActivity() {
                     } catch (e: Exception) {
                         "err:${e.javaClass.simpleName}"
                     }
-                    sb.appendLine("  DEV: $name [${hideAddresses(mac)}] compatConn=${isDeviceConnectedCompat(dev, adapter)}, rawIsConn=$rawIsConn, rawBatt=$rawBatt")
+                    sb.appendLine("  DEV: $name [$mac] compatConn=${isDeviceConnectedCompat(dev, adapter)}, rawIsConn=$rawIsConn, rawBatt=$rawBatt")
                 }
             }
         } catch (e: Exception) {
@@ -4411,7 +4365,10 @@ class MainActivity : AppCompatActivity() {
         fun clearDiagnosticLog(): Boolean = activity.clearDiagnosticLog()
 
         @JavascriptInterface
-        fun scanVehicleDiagnostics(): String = activity.scanVehicleDiagnosticsText()
+        fun getDiagnosticLog(): String = activity.fullDiagnosticLog()
+
+        @JavascriptInterface
+        fun startVehicleDiagnosticsScan() = activity.startVehicleDiagnosticsScan()
 
         @JavascriptInterface
         fun copyTextToClipboard(text: String): Boolean = activity.copyTextToClipboardCompat(text)
