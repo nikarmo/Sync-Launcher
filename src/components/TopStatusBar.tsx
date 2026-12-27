@@ -142,8 +142,9 @@ export const TopStatusBar: React.FC = () => {
   });
 
   const showPhoneSignal = connectedDevice !== undefined && settings.signalSource === 'phone';
-  // Bluetooth tells how strong the phone's signal is at most, never whether it is 4G or 5G
+  // Bluetooth tells how strong the phone's signal is at most, never the kind of network: the 5G is a fixed label
   const phoneSignal = connectedDevice?.signal ?? -1;
+  const networkLabel = showPhoneSignal ? (phoneSignal === 0 ? '' : '5G') : cellularStatus.networkType;
   const signalLabel = showPhoneSignal
     ? `${t.common.signalOfPhone}: ${phoneSignal >= 0 ? `${phoneSignal}/4` : t.common.signalUnknown}`
     : `${t.common.signalOfRadio}: ${[cellularStatus.carrier, cellularStatus.networkType].filter(Boolean).join(' ')} ${cellularStatus.level}/4`;
@@ -374,16 +375,11 @@ export const TopStatusBar: React.FC = () => {
             className="sync-press flex items-center justify-center gap-1 min-w-[2.75rem] min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            {showPhoneSignal ? (
-              <Smartphone className="w-4 h-3.5 shrink-0" />
-            ) : (
-              cellularStatus.networkType && (
-                <span className="min-w-4 text-center text-[0.6875rem] font-bold leading-none">{cellularStatus.networkType}</span>
-              )
+            {showPhoneSignal && <Smartphone className="w-[1.125rem] h-3.5 shrink-0" />}
+            {networkLabel && (
+              <span className="min-w-4 text-center text-[0.6875rem] font-bold leading-none">{networkLabel}</span>
             )}
-            {showPhoneSignal && phoneSignal < 0 ? (
-              <span className="w-[1.125rem] text-center text-sm font-bold leading-none">?</span>
-            ) : (
+            {(!showPhoneSignal || phoneSignal >= 0) && (
               <CellSignalIcon
                 level={showPhoneSignal ? phoneSignal : cellularStatus.level}
                 className="w-[1.125rem] h-4 shrink-0"
