@@ -1190,7 +1190,7 @@ export const NavigationScreen: React.FC = () => {
               onClick={() => setAppsOpen((v) => !v)}
               aria-expanded={appsOpen}
               aria-label={t.home.favoriteApps}
-              className="sync-press flex items-center justify-center w-11 min-h-11 rounded-xl border shadow-md"
+              className="sync-press flex items-center justify-center w-10 h-10 rounded-xl border shadow-md"
               style={{
                 backgroundColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
                 borderColor: appsOpen ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
@@ -1206,7 +1206,7 @@ export const NavigationScreen: React.FC = () => {
                 aria-pressed={swapPending}
                 aria-label={t.nav.swapSides}
                 title={t.nav.swapSides}
-                className="sync-press flex items-center justify-center w-11 min-h-11 rounded-xl border shadow-md"
+                className="sync-press flex items-center justify-center w-10 h-10 rounded-xl border shadow-md"
                 style={{
                   backgroundColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
                   borderColor: swapPending ? 'var(--sync-accent)' : 'var(--sync-border-strong)',
@@ -1221,16 +1221,16 @@ export const NavigationScreen: React.FC = () => {
           {/* The trip gives way to the speed when a large interface scale leaves little room */}
           <div className="@container flex-1 min-w-0 flex items-center justify-end gap-2">
             <div
-              className="pointer-events-auto flex items-stretch h-11 rounded-xl border shadow-md overflow-hidden divide-x divide-[var(--sync-border)] shrink-0"
+              className="sync-map-panel pointer-events-auto flex items-stretch h-10 rounded-xl border shadow-md overflow-hidden divide-x divide-[var(--sync-border)] shrink-0"
               style={{
                 ...mapPanelStyle,
-                borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
+                outline: overspeed ? '1px solid var(--sync-danger)' : undefined,
               }}
             >
-              <div className={`${split ? 'hidden' : 'hidden @min-[21rem]:flex'} items-center px-3`}>
-                <div className="flex items-center gap-3 text-sm leading-tight">
+              <div className={`${split ? 'hidden' : 'hidden @min-[21rem]:flex'} items-center px-2.5`}>
+                <div className="flex items-center gap-2.5 text-xs leading-tight">
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
+                  <div className="text-[0.625rem] font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                     {t.nav.tripDistance}
                   </div>
                   <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
@@ -1239,7 +1239,7 @@ export const NavigationScreen: React.FC = () => {
                 </div>
                 <div className="h-6 w-px" style={{ backgroundColor: 'var(--sync-border)' }} />
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
+                  <div className="text-[0.625rem] font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                     {t.nav.tripTime}
                   </div>
                   <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
@@ -1248,7 +1248,7 @@ export const NavigationScreen: React.FC = () => {
                 </div>
                 <div className="h-6 w-px hidden @min-[26rem]:block" style={{ backgroundColor: 'var(--sync-border)' }} />
                 <div className="hidden @min-[26rem]:block">
-                  <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
+                  <div className="text-[0.625rem] font-bold uppercase tracking-wide" style={{ color: 'var(--sync-ink-subtle)' }}>
                     {t.nav.tripAvg}
                   </div>
                   <div className="font-mono-tabular font-bold" style={{ color: 'var(--sync-ink)' }}>
@@ -1262,19 +1262,19 @@ export const NavigationScreen: React.FC = () => {
                 onClick={resetTrip}
                 title={t.nav.resetTrip}
                 aria-label={t.nav.resetTrip}
-                className={`sync-press items-center justify-center w-11 ${split ? 'hidden' : 'hidden @min-[21rem]:flex'}`}
+                className={`sync-press items-center justify-center w-9 ${split ? 'hidden' : 'hidden @min-[21rem]:flex'}`}
                 style={{ color: 'var(--sync-ink-muted)' }}
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
-              <div className="flex items-center justify-center gap-1.5 px-3 min-w-[5rem]">
+              <div className="flex items-center justify-center gap-1 px-2.5 min-w-[4.5rem]">
                 <span
-                  className="font-mono-tabular text-2xl font-bold leading-none"
+                  className="font-mono-tabular text-xl font-bold leading-none"
                   style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
                 >
                   {speed.value}
                 </span>
-                <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                <span className="text-[0.6875rem] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
                   {speed.unit}
                 </span>
               </div>

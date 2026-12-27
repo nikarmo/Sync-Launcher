@@ -127,10 +127,10 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
   ];
 
   // Unified OEM floating segmented strip for Home mini-map & Navigation map bar
-  const heightClass = isHome ? 'min-h-[2.5rem] min-w-[2.5rem] px-2.5 text-xs' : 'min-h-[44px] px-3 text-xs sm:text-sm';
-  const iconClass = isHome ? 'w-[17px] h-[17px] shrink-0' : 'w-[18px] h-[18px] shrink-0';
-  const firstRadius = isHome ? 'rounded-l-lg' : 'rounded-l-xl';
-  const lastRadius = isHome ? 'rounded-r-lg' : 'rounded-r-xl';
+  const sizeClass = `h-10 min-w-10 text-sm ${isHome ? 'px-2' : 'px-2.5'}`;
+  const iconClass = 'w-[18px] h-[18px] shrink-0';
+  const firstRadius = 'rounded-l-xl';
+  const lastRadius = 'rounded-r-xl';
 
   return (
     <div
@@ -159,7 +159,7 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
               }
               onClick?.(e);
             }}
-            className={`sync-press flex items-center justify-center gap-1.5 border font-semibold whitespace-nowrap backdrop-blur-md ${heightClass} ${edgeClass}`}
+            className={`sync-press flex items-center justify-center gap-1.5 border font-semibold whitespace-nowrap backdrop-blur-md ${sizeClass} ${edgeClass}`}
             style={{
               backgroundColor: 'var(--sync-surface-raised)',
               borderColor: 'var(--sync-border-strong)',
@@ -178,7 +178,7 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
           aria-pressed={windowSwitch.enabled}
           aria-label={windowSwitch.label}
           title={windowSwitch.label}
-          className={`sync-press flex items-center justify-center border -ml-px ${heightClass} ${lastRadius}`}
+          className={`sync-press flex items-center justify-center border -ml-px ${sizeClass} ${lastRadius}`}
           style={{
             backgroundColor: windowSwitch.enabled ? 'var(--sync-accent)' : 'var(--sync-surface-raised)',
             borderColor: windowSwitch.enabled ? 'var(--sync-accent)' : 'var(--sync-border-strong)',

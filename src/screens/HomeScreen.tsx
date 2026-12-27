@@ -439,40 +439,29 @@ export const HomeScreen: React.FC = () => {
             )}
 
             {/* Bottom-right Live Speed Readout & Trip Computer + Speed Limit Sign */}
-            <div className="ml-auto shrink-0 flex items-center gap-2">
+            <div className="ml-auto min-w-0 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowTripBadge((v) => !v)}
-                className="sync-press flex items-center gap-2.5 px-3 py-1.5 rounded-lg border shadow-sm text-left"
+                className="sync-press min-w-0 flex items-center h-10 rounded-xl border shadow-md text-left divide-x divide-[var(--sync-border)]"
                 style={{
                   backgroundColor: 'var(--sync-surface-raised)',
-                  borderColor: overspeed ? 'var(--sync-danger)' : 'var(--sync-border-strong)',
+                  borderColor: 'var(--sync-border-strong)',
+                  outline: overspeed ? '1px solid var(--sync-danger)' : undefined,
                 }}
               >
-                <div className="flex items-baseline gap-1">
-                  <span
-                    className="font-mono-tabular text-2xl font-bold leading-none"
-                    style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
-                  >
-                    {speed.value}
-                  </span>
-                  <span className="text-xs font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
-                    {speed.unit}
-                  </span>
-                </div>
                 {(showTripBadge || trip.distanceMeters >= 100) && (
                   <div
-                    className="pl-2 border-l flex flex-col leading-tight"
-                    style={{ borderColor: 'var(--sync-border)' }}
+                    className="min-w-0 flex flex-col justify-center px-2.5 h-full leading-tight"
                   >
                     <span
-                      className="text-xs font-bold uppercase tracking-wide"
+                      className="text-[0.625rem] font-bold uppercase tracking-wide"
                       style={{ color: 'var(--sync-ink-subtle)' }}
                     >
                       {t.home.trip}
                     </span>
                     <span
-                      className="font-mono-tabular text-xs font-bold"
+                      className="font-mono-tabular text-xs font-bold truncate"
                       style={{ color: 'var(--sync-ink)' }}
                     >
                       {formatDistance(tripMiles)}
@@ -480,6 +469,17 @@ export const HomeScreen: React.FC = () => {
                     </span>
                   </div>
                 )}
+                <div className="shrink-0 flex items-center justify-center gap-1 px-2.5 h-full">
+                  <span
+                    className="font-mono-tabular text-xl font-bold leading-none"
+                    style={{ color: overspeed ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
+                  >
+                    {speed.value}
+                  </span>
+                  <span className="text-[0.6875rem] font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {speed.unit}
+                  </span>
+                </div>
               </button>
               {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
                 <SpeedLimitSign
