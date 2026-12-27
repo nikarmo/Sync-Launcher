@@ -79,6 +79,7 @@ export const HomeScreen: React.FC = () => {
     formatDistance,
     t,
     lang,
+    shortLayout,
   } = useLauncher();
   const { nav, trip } = useNav();
   const { nextTurn } = useRouteGuide();
@@ -142,7 +143,7 @@ export const HomeScreen: React.FC = () => {
   const showQuickSwitch = isLowScreen && !settings.homeHidePhoneCard && !activeCall;
   const showQuickContacts = showQuickSwitch && settings.homeQuickTile === 'contacts';
   const hidePhoneCard = (settings.homeHidePhoneCard || isLowScreen) && !activeCall;
-  const hideAppRow = isLowScreen && (Boolean(activeCall) || showQuickContacts);
+  const hideAppRow = (shortLayout && Boolean(activeCall)) || (isLowScreen && showQuickContacts);
   const contactsCollapsed = settings.homeContactsCollapsed && !activeCall;
   const expandedAudioArt = contactsCollapsed || hidePhoneCard;
 

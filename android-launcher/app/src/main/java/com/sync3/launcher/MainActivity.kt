@@ -490,6 +490,12 @@ class MainActivity : AppCompatActivity() {
                 allowContentAccess = false
                 cacheMode = WebSettings.LOAD_DEFAULT
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                // Android's font size would enlarge the texts but not the buttons around them;
+                // the launcher has an interface scale of its own that enlarges both
+                textZoom = 100
+                // Lets index.html choose the page width on head units with a made-up density
+                useWideViewPort = true
+                loadWithOverviewMode = true
             }
 
             addJavascriptInterface(Sync3AndroidBridge(this@MainActivity), "Sync3Android")
@@ -3143,6 +3149,18 @@ class MainActivity : AppCompatActivity() {
         }.toString()
     }
 
+    /** Head units often report a density unrelated to their panel, which decides how big things look */
+    @Suppress("DEPRECATION")
+    private fun screenInfo(): String {
+        val real = android.util.DisplayMetrics()
+        windowManager.defaultDisplay.getRealMetrics(real)
+        return "Screen: ${real.widthPixels}x${real.heightPixels} | dpi=${real.densityDpi} " +
+            "(factory ${android.util.DisplayMetrics.DENSITY_DEVICE_STABLE}) | " +
+            "panel=${real.xdpi.toInt()}x${real.ydpi.toInt()} ppi | " +
+            "launcher window=${webView.width}x${webView.height} | " +
+            "font size=${resources.configuration.fontScale}"
+    }
+
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     internal fun scanVehicleDiagnosticsText(): String {
@@ -3153,6 +3171,7 @@ class MainActivity : AppCompatActivity() {
         sb.appendLine("Device: ${Build.DEVICE} | Board: ${Build.BOARD} | Hardware: ${Build.HARDWARE}")
         sb.appendLine("Display: ${Build.DISPLAY}")
         sb.appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+        sb.appendLine(screenInfo())
         sb.appendLine("AudioState: ${readAudioManagerSnapshot()} | autoSwitchCallToSpeaker=$autoSwitchCallToSpeaker")
         sb.appendLine()
 

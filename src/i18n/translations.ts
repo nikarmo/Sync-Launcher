@@ -1,4 +1,4 @@
-import { AndroidAppItem, AppLanguage } from '../types/launcher';
+import { AndroidAppItem, AppLanguage, BarHeight } from '../types/launcher';
 import type { ShareReceiverState } from '../utils/androidBridge';
 
 export interface TranslationBundle {
@@ -419,6 +419,9 @@ export interface TranslationBundle {
     uiScaleDesc: string;
     uiScaleAuto: string;
     uiScaleActive: string;
+    barHeightTitle: string;
+    barHeightDesc: string;
+    barHeights: Record<BarHeight, string>;
     backlightBrightness: string;
     framePreviewTitle: string;
     framePreviewDesc: string;
@@ -1077,6 +1080,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       uiScaleDesc: 'Powiększa tekst, ikony i przyciski dla wygody na ekranie w aucie',
       uiScaleAuto: 'Auto',
       uiScaleActive: 'Aktywna',
+      barHeightTitle: 'Wysokość pasków',
+      barHeightDesc: 'Górny pasek i dolne menu. Niższe zostawiają więcej miejsca na mapę',
+      barHeights: { low: 'Niskie', medium: 'Średnie', sync: 'Jak w Sync 3.4' },
       backlightBrightness: 'Jasność podświetlenia',
       framePreviewTitle: 'Podgląd ramki 7" (1024×600)',
       framePreviewDesc: 'Pokazuj dokładną ramkę 1024×600 w przeglądarce (APK na Androidzie zawsze działa na pełnym ekranie)',
@@ -1745,6 +1751,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       uiScaleDesc: 'Scales text, icons, and buttons for easier reading on car head units',
       uiScaleAuto: 'Auto',
       uiScaleActive: 'Active',
+      barHeightTitle: 'Bar height',
+      barHeightDesc: 'The top bar and the bottom menu. Lower ones leave more room for the map',
+      barHeights: { low: 'Low', medium: 'Medium', sync: 'Like Sync 3.4' },
       backlightBrightness: 'Backlight Brightness',
       framePreviewTitle: '7" Head Unit Frame Preview (1024×600)',
       framePreviewDesc: 'Show exact 1024×600 head-unit preview in browser (Android APK always runs full screen)',

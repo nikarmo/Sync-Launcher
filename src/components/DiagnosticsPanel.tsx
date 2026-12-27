@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Activity, Check, Copy, Pin, PinOff, Plus, RefreshCw, Share2 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
-import { formatDiagnosticReport } from '../lib/diagnosticReport';
+import { describeLauncherScreen, formatDiagnosticReport } from '../lib/diagnosticReport';
 import { ReportSection, useReportCopy } from './ReportSection';
 import {
   addNativeDiagnosticAction,
@@ -16,7 +16,7 @@ import {
 const readErrorLog = () => window.Sync3Android?.getErrorLog?.() ?? '';
 
 export const DiagnosticsPanel: React.FC = () => {
-  const { isAndroidApk, settings, toggleDockTabVisible, t } = useLauncher();
+  const { isAndroidApk, settings, effectiveUiScalePercent, toggleDockTabVisible, t } = useLauncher();
 
   const [diagState, setDiagState] = useState<NativeDiagnosticsState>({
     active: false,
@@ -86,6 +86,7 @@ export const DiagnosticsPanel: React.FC = () => {
     const latestErrors = readErrorLog();
     setErrorLog(latestErrors);
     return formatDiagnosticReport([
+      ['LAUNCHER SCREEN', describeLauncherScreen(effectiveUiScalePercent, settings)],
       ['ERROR LOG', latestErrors],
       ['LIVE CAPTURED EVENTS', eventsText],
       ['SYSTEM SCAN', diagScanReport],

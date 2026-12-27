@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <script>
+      /* Some head units claim a tiny density (1280x720 at 118 dpi gives a 1735 px wide page), which
+         makes everything small. Draw those pages 1024 px wide and enlarged, like on a common unit. */
+      (function () {
+        var width = window.innerWidth || screen.width;
+        if (!window.Sync3Android || width <= 1100) return;
+        var scale = (width / 1024).toFixed(4);
+        document.querySelector('meta[name=viewport]').content =
+          'width=1024, initial-scale=' + scale + ', minimum-scale=' + scale +
+          ', maximum-scale=' + scale + ', user-scalable=no';
+      })();
+    </script>
     <title>Sync Launcher</title>
     <meta name="description" content="Automotive touchscreen launcher for Android head units modeled after Ford Sync with navigation, audio, dual-zone climate, hands-free phone, and Android app drawer." />
     <meta property="og:title" content="Sync Launcher" />

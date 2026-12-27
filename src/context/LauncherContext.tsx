@@ -113,6 +113,7 @@ import {
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
 import { isCarArrow } from '../lib/carArrow';
+import { autoUiScale, isShortLayout, MAX_UI_SCALE, MIN_UI_SCALE } from '../lib/screenScale';
 import { forgetRouteOverview } from '../lib/routeOverview';
 import { createTunnelWatch, findTunnels } from '../services/tunnel';
 import { DEMO_SPEED_MS } from '../services/tunnelDemo';
@@ -214,6 +215,8 @@ interface LauncherContextValue {
   t: TranslationBundle;
   settings: LauncherSettings;
   effectiveUiScalePercent: number;
+  /** Little height is left between the bars, see isShortLayout */
+  shortLayout: boolean;
   effectiveBrightness: number;
   systemBrightness: NativeBrightnessStatus | null;
   openAndroidWriteSettings: () => void;
@@ -381,10 +384,17 @@ const ICON_SLICE_MS = 12;
 const ICON_PAUSE_MS = 24;
 const ICON_BATCH = 24;
 
-function applyRootTheme(isDark: boolean, skin: string, lang: AppLanguage, uiScalePercent: number) {
+function applyRootTheme(
+  isDark: boolean,
+  skin: string,
+  lang: AppLanguage,
+  uiScalePercent: number,
+  shortLayout: boolean
+) {
   const root = document.documentElement;
   root.classList.toggle('dark', isDark);
   root.setAttribute('data-skin', skin);
+  root.toggleAttribute('data-short', shortLayout);
   root.lang = lang;
   root.style.fontSize = `${(16 * (uiScalePercent / 100)).toFixed(2)}px`;
 }
@@ -478,7 +488,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? 'auto'
           : typeof persisted.settings?.uiScale === 'number' &&
               Number.isFinite(persisted.settings.uiScale)
-            ? Math.max(80, Math.min(160, Math.round(persisted.settings.uiScale)))
+            ? Math.max(MIN_UI_SCALE, Math.min(MAX_UI_SCALE, Math.round(persisted.settings.uiScale)))
             : DEFAULT_SETTINGS.uiScale,
       enabledAudioSources: (() => {
         const merged: Record<AudioSource, boolean> = {
@@ -905,7 +915,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     const onResize = () => {
-      setViewportSize({ w: window.innerWidth, h: window.innerHeight });
+      const { innerWidth: w, innerHeight: h } = window;
+      // A lower window of the same width is the keyboard, which must not rescale everything
+      setViewportSize((prev) => ({ w, h: prev.w === w ? Math.max(prev.h, h) : h }));
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -913,29 +925,31 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const effectiveUiScalePercent = useMemo(() => {
     if (typeof settings.uiScale === 'number' && Number.isFinite(settings.uiScale)) {
-      return Math.max(80, Math.min(160, Math.round(settings.uiScale)));
+      return Math.max(MIN_UI_SCALE, Math.min(MAX_UI_SCALE, Math.round(settings.uiScale)));
     }
     const { w, h } = viewportSize;
-    if (isAndroidApk) {
-      if (w >= 1200 && h >= 680) return 130;
-      if (w >= 960 && h >= 540) return 115;
-      return 100;
-    }
+    if (isAndroidApk) return autoUiScale(w, h);
     if (!settings.preview1024x600 && w >= 1200 && h >= 680) {
       return 120;
     }
     return 100;
   }, [settings.uiScale, settings.preview1024x600, isAndroidApk, viewportSize]);
 
+  const shortLayout = isShortLayout(
+    settings.preview1024x600 && !isAndroidApk ? 600 : viewportSize.h,
+    effectiveUiScalePercent,
+    settings.barHeight
+  );
+
   // The first time before anything is drawn or measured: a wrong theme would flash and fade over
   const themeAppliedRef = useRef(false);
   if (!themeAppliedRef.current) {
     themeAppliedRef.current = true;
-    applyRootTheme(isDark, settings.skin, lang, effectiveUiScalePercent);
+    applyRootTheme(isDark, settings.skin, lang, effectiveUiScalePercent, shortLayout);
   }
   useLayoutEffect(() => {
-    applyRootTheme(isDark, settings.skin, lang, effectiveUiScalePercent);
-  }, [isDark, settings.skin, lang, effectiveUiScalePercent]);
+    applyRootTheme(isDark, settings.skin, lang, effectiveUiScalePercent, shortLayout);
+  }, [isDark, settings.skin, lang, effectiveUiScalePercent, shortLayout]);
 
   // Sync auto call-to-speaker preference to native Android service/receiver
   useEffect(() => {
@@ -3349,6 +3363,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     t,
     settings,
     effectiveUiScalePercent,
+    shortLayout,
     effectiveBrightness,
     systemBrightness,
     openAndroidWriteSettings,

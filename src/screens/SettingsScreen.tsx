@@ -42,6 +42,7 @@ import {
   TabId,
   ThemeMode,
   UiScaleOption,
+  BarHeight,
 } from '../types/launcher';
 import {
   SettingsTileIconId,
@@ -265,17 +266,17 @@ export const SettingsScreen: React.FC = () => {
               key={id}
               type="button"
               onClick={() => setSection(id)}
-              className="sync-panel sync-press rounded-xl p-3.5 sm:p-4 low:p-2 flex flex-col items-center justify-center gap-3 low:gap-1.5 text-center min-h-[8rem] low:min-h-[7rem]"
+              className="sync-panel sync-press rounded-xl p-2 flex flex-col items-center justify-center gap-[min(0.75rem,1.6vh)] text-center min-h-[min(8rem,28vh)]"
             >
               <div
                 className="flex items-center justify-center"
                 style={{ color: isDark ? 'var(--sync-ink)' : 'var(--sync-accent)' }}
               >
-                <SyncMy20SettingsTileIcon id={id} className="w-12 h-12 low:w-8 low:h-8" />
+                <SyncMy20SettingsTileIcon id={id} className="w-[min(3rem,8.5vh)] h-[min(3rem,8.5vh)]" />
               </div>
               <div>
                 <div
-                  className="font-display text-sm sm:text-base low:text-sm font-bold"
+                  className="font-display text-sm sm:text-base low:text-sm leading-tight font-bold"
                   style={{ color: 'var(--sync-ink)' }}
                 >
                   {title}
@@ -651,6 +652,41 @@ export const SettingsScreen: React.FC = () => {
                     %
                   </span>
                 </div>
+              </div>
+            </div>
+
+            <div
+              className="flex flex-col gap-3 pt-3 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.barHeightTitle}
+                </div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.barHeightDesc}
+                </div>
+              </div>
+              <div className="sync-choice grid grid-cols-3 gap-1.5">
+                {(['low', 'medium', 'sync'] as BarHeight[]).map((opt) => {
+                  const active = settings.barHeight === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => updateSettings({ barHeight: opt })}
+                      className="sync-press px-2 min-h-[2.75rem] rounded-lg border text-xs sm:text-sm font-semibold"
+                      style={{
+                        backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
+                        borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                        color: active ? '#ffffff' : 'var(--sync-ink)',
+                      }}
+                    >
+                      {t.settings.barHeights[opt]}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

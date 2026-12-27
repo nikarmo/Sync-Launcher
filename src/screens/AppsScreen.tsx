@@ -241,7 +241,7 @@ export const AppsScreen: React.FC = () => {
             {filteredApps.map((app) => (
               <div
                 key={app.id}
-                className="sync-panel relative rounded-xl p-3 low:p-1.5 flex flex-col items-center justify-center gap-2 min-h-[112px] low:min-h-[88px]"
+                className="sync-panel relative rounded-xl p-2 low:p-1.5 flex flex-col items-center justify-center gap-2 min-h-[112px] low:min-h-[88px]"
               >
                 {editMode ? (
                   <div className="absolute top-1.5 inset-x-1.5 flex items-center justify-between pointer-events-none">
@@ -287,7 +287,7 @@ export const AppsScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => (editMode ? togglePinApp(app.id) : launchAndroidApp(app))}
-                  className="sync-press w-full flex flex-col items-center justify-center gap-2 low:gap-1 text-center"
+                  className="sync-press w-full flex flex-col items-center justify-center gap-1.5 low:gap-1 text-center"
                 >
                   {(() => {
                     const nativeIcon = getAppIconUrl(app.packageName);
@@ -295,11 +295,11 @@ export const AppsScreen: React.FC = () => {
                       <img
                         src={nativeIcon}
                         alt={app.name}
-                        className="w-12 h-12 low:w-10 low:h-10 rounded-xl object-contain shadow-sm"
+                        className="w-[min(3rem,8vh)] h-[min(3rem,8vh)] low:w-10 low:h-10 rounded-xl object-contain shadow-sm"
                       />
                     ) : (
                       <div
-                        className="w-12 h-12 low:w-10 low:h-10 rounded-xl flex items-center justify-center text-white shadow-sm"
+                        className="w-[min(3rem,8vh)] h-[min(3rem,8vh)] low:w-10 low:h-10 rounded-xl flex items-center justify-center text-white shadow-sm"
                         style={{ backgroundColor: app.accentColor }}
                       >
                         {renderAppIcon(app.iconKey)}

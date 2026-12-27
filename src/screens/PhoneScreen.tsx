@@ -171,7 +171,7 @@ export const PhoneScreen: React.FC = () => {
 
         {connectedDevice && (
           <div
-            className="hidden sm:flex flex-col mt-auto pt-2 px-2 border-t text-xs"
+            className="hidden sm:flex short:hidden flex-col mt-auto pt-2 px-2 border-t text-xs"
             style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink-muted)' }}
           >
             <span className="font-semibold truncate" style={{ color: 'var(--sync-ink)' }}>
@@ -202,7 +202,7 @@ export const PhoneScreen: React.FC = () => {
           <div className="min-h-full flex flex-col items-center justify-between py-2 low:py-0 gap-4 low:gap-2">
             <div className="flex flex-col items-center text-center gap-1.5">
               <div
-                className="low:hidden w-16 h-16 rounded-full flex items-center justify-center font-display text-xl font-bold text-white"
+                className="short:hidden w-16 h-16 rounded-full flex items-center justify-center font-display text-xl font-bold text-white"
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
                 {activeCall.name
