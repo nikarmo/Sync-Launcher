@@ -19,6 +19,20 @@ export const toCameraZoom = (mapZoom: number, view: MapViewMode) => mapZoom + ZO
 export const toMapZoom = (cameraZoom: number, view: MapViewMode) =>
   Math.round(cameraZoom - ZOOM_OFFSET[view]);
 
+/** The zoom the launcher starts with, at which the car has its full size */
+const FULL_SIZE_MAP_ZOOM = 14;
+const SMALLEST_CAR = 0.5;
+
+/**
+ * Seen from farther away the car gets smaller, but much slower than the streets.
+ * @param zoom how close the map is where the car stands
+ */
+export function carSize(zoom: number, view: MapViewMode): number {
+  const stepsAway = toCameraZoom(FULL_SIZE_MAP_ZOOM, view) - zoom;
+  if (!Number.isFinite(stepsAway)) return SMALLEST_CAR;
+  return Math.max(SMALLEST_CAR, Math.min(1, 2 ** (-0.22 * stepsAway)));
+}
+
 export interface CarPlace {
   lat: number;
   lng: number;

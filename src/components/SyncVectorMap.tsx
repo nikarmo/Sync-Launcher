@@ -7,6 +7,7 @@ import { drawCarArrow } from '../lib/carArrow';
 import {
   carCamera,
   CarPlace,
+  carSize,
   MapCamera,
   mixAngle,
   mixCamera,
@@ -29,6 +30,21 @@ const VIEW_CHANGE_MS = 500;
 const FRAME_MS = 32;
 /** A driver who looked around the map gets the car back by itself. */
 const FOLLOW_AGAIN_MS = 10_000;
+
+/** MapLibre's whole world at zoom 0, in pixels */
+const WORLD_PX = 512;
+
+/** The zoom at one place: on a tilted map everything farther away is smaller. */
+function zoomAt(map: GlMap, { lat, lng }: CarPlace): number {
+  const share = 1e-5; // of the world, to the right on the screen, where the distance stays the same
+  const bearing = (map.getBearing() * Math.PI) / 180;
+  const here = map.project([lng, lat]);
+  const right = map.project([
+    lng + 360 * share * Math.cos(bearing),
+    lat - 360 * share * Math.sin(bearing) * Math.cos((lat * Math.PI) / 180),
+  ]);
+  return Math.log2(Math.hypot(right.x - here.x, right.y - here.y) / (share * WORLD_PX));
+}
 
 const ROUTE = 'route';
 
@@ -113,7 +129,12 @@ export const SyncVectorMap: React.FC<SyncVectorMapProps> = ({
     if (!map || !svg) return;
     const turn = Math.round(carRef.current.headingDeg - map.getBearing());
     const pitch = Math.round(map.getPitch());
-    const look = latestRef.current.carArrow;
+    const { carArrow: look, view: currentView } = latestRef.current;
+    const size = carSize(zoomAt(map, carRef.current), currentView).toFixed(2);
+    if (svg.dataset.size !== size) {
+      svg.dataset.size = size;
+      svg.style.transform = `scale(${size})`;
+    }
     const drawing = `${look}|${turn}|${pitch}`;
     if (svg.dataset.drawing === drawing) return;
     svg.dataset.drawing = drawing;

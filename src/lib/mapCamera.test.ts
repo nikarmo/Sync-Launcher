@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carCamera, mixAngle, steadyCar, toCameraZoom, toMapZoom } from './mapCamera';
+import { carCamera, carSize, mixAngle, steadyCar, toCameraZoom, toMapZoom } from './mapCamera';
 
 const car = { lat: 50, lng: 19, headingDeg: 90 };
 
@@ -23,6 +23,19 @@ describe('zoom', () => {
   it('survives the way to the camera and back', () => {
     for (const view of ['2d-heading', '2d-north', '3d'] as const) {
       expect(toMapZoom(toCameraZoom(15, view), view)).toBe(15);
+    }
+  });
+});
+
+describe('carSize', () => {
+  it('gets smaller as the map moves away, down to a half', () => {
+    for (const view of ['2d-heading', '3d'] as const) {
+      const at = (mapZoom: number) => carSize(toCameraZoom(mapZoom, view), view);
+      expect(at(14)).toBe(1);
+      expect(at(17)).toBe(1);
+      expect(at(12)).toBeLessThan(0.8);
+      expect(at(12)).toBeGreaterThan(at(11));
+      expect(at(4)).toBe(0.5);
     }
   });
 });
