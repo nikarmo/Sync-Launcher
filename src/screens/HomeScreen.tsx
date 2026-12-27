@@ -289,7 +289,7 @@ export const HomeScreen: React.FC = () => {
                 className="sync-press flex items-center gap-1.5 px-2.5 h-full rounded-md text-xs font-bold transition-colors"
                 style={{
                   backgroundColor: !showWeather ? 'var(--sync-accent)' : 'transparent',
-                  color: !showWeather ? '#ffffff' : 'var(--sync-ink-muted)',
+                  color: !showWeather ? 'var(--sync-on-color)' : 'var(--sync-ink-muted)',
                 }}
               >
                 <Navigation className="w-3.5 h-3.5" />
@@ -303,7 +303,7 @@ export const HomeScreen: React.FC = () => {
                 className="sync-press flex items-center gap-1.5 px-2.5 h-full rounded-md text-xs font-bold transition-colors"
                 style={{
                   backgroundColor: showWeather ? 'var(--sync-accent)' : 'transparent',
-                  color: showWeather ? '#ffffff' : 'var(--sync-ink-muted)',
+                  color: showWeather ? 'var(--sync-on-color)' : 'var(--sync-ink-muted)',
                 }}
               >
                 <CloudSun className="w-3.5 h-3.5" />

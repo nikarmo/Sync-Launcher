@@ -176,7 +176,7 @@ export const AppsScreen: React.FC = () => {
                 className="sync-press px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap"
                 style={{
                   backgroundColor: active ? 'var(--sync-accent)' : 'transparent',
-                  color: active ? '#ffffff' : 'var(--sync-ink)',
+                  color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                 }}
               >
                 {t.apps.categories[cat]}
@@ -193,7 +193,7 @@ export const AppsScreen: React.FC = () => {
             style={{
               backgroundColor: editMode ? 'var(--sync-accent)' : 'var(--sync-surface)',
               borderColor: editMode ? 'var(--sync-accent)' : 'var(--sync-border)',
-              color: editMode ? '#ffffff' : 'var(--sync-ink)',
+              color: editMode ? 'var(--sync-on-color)' : 'var(--sync-ink)',
             }}
           >
             <Pin className="w-4 h-4" />
@@ -255,7 +255,7 @@ export const AppsScreen: React.FC = () => {
                           ? 'var(--sync-accent)'
                           : 'var(--sync-surface-subtle)',
                         borderColor: app.pinnedToHome ? 'var(--sync-accent)' : 'var(--sync-border)',
-                        color: app.pinnedToHome ? '#ffffff' : 'var(--sync-ink-muted)',
+                        color: app.pinnedToHome ? 'var(--sync-on-color)' : 'var(--sync-ink-muted)',
                       }}
                     >
                       <Pin className="w-3.5 h-3.5" />
@@ -417,7 +417,7 @@ export const AppsScreen: React.FC = () => {
                           ? 'var(--sync-accent)'
                           : 'var(--sync-surface-subtle)',
                         borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                        color: active ? '#ffffff' : 'var(--sync-ink)',
+                        color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                       }}
                     >
                       {t.apps.categories[cat]}
@@ -494,7 +494,7 @@ export const AppsScreen: React.FC = () => {
                             backgroundColor: isAdded
                               ? 'var(--sync-accent)'
                               : 'var(--sync-surface-raised)',
-                            color: isAdded ? '#ffffff' : 'var(--sync-ink)',
+                            color: isAdded ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                             border: isAdded ? 'none' : '1px solid var(--sync-border)',
                           }}
                         >

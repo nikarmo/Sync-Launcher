@@ -37,7 +37,7 @@ export const DefaultLauncherCard: React.FC = () => {
         style={{
           backgroundColor: isDefault ? 'var(--sync-surface-subtle)' : 'var(--sync-accent)',
           borderColor: isDefault ? 'var(--sync-border)' : 'var(--sync-accent)',
-          color: isDefault ? 'var(--sync-ink)' : '#ffffff',
+          color: isDefault ? 'var(--sync-ink)' : 'var(--sync-on-color)',
         }}
       >
         {isDefault ? t.system.defaultChange : t.system.defaultSet}

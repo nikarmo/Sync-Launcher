@@ -2274,6 +2274,15 @@ class MainActivity : AppCompatActivity() {
                         .filter { !it.startsWith("asBinder") && !it.startsWith("getInterfaceDescriptor") }
                         .sorted()
                     sb.appendLine("  $svcName [$desc] (${ownMethods.size}): ${ownMethods.take(65).joinToString(", ")}")
+                    // What the service would tell a listener, e.g. the signal of the phone; names only
+                    proxy.javaClass.declaredMethods.flatMap { it.parameterTypes.toList() }
+                        .filter { it.isInterface && it.name.contains("qf") }.distinct()
+                        .forEach { type ->
+                            val tells = type.declaredMethods.map { m ->
+                                "${m.name}(${m.parameterTypes.joinToString(",") { it.simpleName }})"
+                            }
+                            sb.appendLine("    tells ${type.simpleName}: ${tells.sorted().joinToString(", ")}")
+                        }
                     if (svcName == "btBinderPool") {
                         val qm = proxy.javaClass.methods.firstOrNull {
                             it.name.contains("query", ignoreCase = true) && it.parameterTypes.size == 1 &&

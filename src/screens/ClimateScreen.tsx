@@ -94,7 +94,7 @@ const DemoClimateControls: React.FC = () => {
                 climate.driverSeatHeat > 0 ? 'var(--sync-heat)' : 'var(--sync-surface-subtle)',
               borderColor:
                 climate.driverSeatHeat > 0 ? 'var(--sync-heat)' : 'var(--sync-border)',
-              color: climate.driverSeatHeat > 0 ? '#ffffff' : 'var(--sync-ink)',
+              color: climate.driverSeatHeat > 0 ? 'var(--sync-on-color)' : 'var(--sync-ink)',
             }}
           >
             <Flame className="w-4 h-4 shrink-0" />
@@ -131,7 +131,7 @@ const DemoClimateControls: React.FC = () => {
                 climate.driverSeatCool > 0 ? 'var(--sync-cool)' : 'var(--sync-surface-subtle)',
               borderColor:
                 climate.driverSeatCool > 0 ? 'var(--sync-cool)' : 'var(--sync-border)',
-              color: climate.driverSeatCool > 0 ? '#ffffff' : 'var(--sync-ink)',
+              color: climate.driverSeatCool > 0 ? 'var(--sync-on-color)' : 'var(--sync-ink)',
             }}
           >
             <Snowflake className="w-4 h-4 shrink-0" />
@@ -167,7 +167,7 @@ const DemoClimateControls: React.FC = () => {
             style={{
               backgroundColor: climate.power ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
               borderColor: climate.power ? 'var(--sync-accent)' : 'var(--sync-border)',
-              color: climate.power ? '#ffffff' : 'var(--sync-ink)',
+              color: climate.power ? 'var(--sync-on-color)' : 'var(--sync-ink)',
             }}
           >
             <Power className="w-4 h-4 shrink-0" />
@@ -207,7 +207,7 @@ const DemoClimateControls: React.FC = () => {
                 style={{
                   backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                   borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                  color: active ? '#ffffff' : 'var(--sync-ink)',
+                  color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                 }}
               >
                 <span className="truncate">{label}</span>
@@ -282,7 +282,7 @@ const DemoClimateControls: React.FC = () => {
                   style={{
                     backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                     borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                    color: active ? '#ffffff' : 'var(--sync-ink)',
+                    color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                   }}
                 >
                   {key === 'recirculate' ? (
@@ -430,7 +430,7 @@ const DemoClimateControls: React.FC = () => {
                 climate.passengerSeatHeat > 0 ? 'var(--sync-heat)' : 'var(--sync-surface-subtle)',
               borderColor:
                 climate.passengerSeatHeat > 0 ? 'var(--sync-heat)' : 'var(--sync-border)',
-              color: climate.passengerSeatHeat > 0 ? '#ffffff' : 'var(--sync-ink)',
+              color: climate.passengerSeatHeat > 0 ? 'var(--sync-on-color)' : 'var(--sync-ink)',
             }}
           >
             <Flame className="w-4 h-4 shrink-0" />
@@ -467,7 +467,7 @@ const DemoClimateControls: React.FC = () => {
                 climate.passengerSeatCool > 0 ? 'var(--sync-cool)' : 'var(--sync-surface-subtle)',
               borderColor:
                 climate.passengerSeatCool > 0 ? 'var(--sync-cool)' : 'var(--sync-border)',
-              color: climate.passengerSeatCool > 0 ? '#ffffff' : 'var(--sync-ink)',
+              color: climate.passengerSeatCool > 0 ? 'var(--sync-on-color)' : 'var(--sync-ink)',
             }}
           >
             <Snowflake className="w-4 h-4 shrink-0" />

@@ -379,7 +379,7 @@ export const AppModuleModal: React.FC = () => {
                     borderColor: settings.weatherLocation.useGps
                       ? 'var(--sync-accent)'
                       : 'var(--sync-border)',
-                    color: settings.weatherLocation.useGps ? '#ffffff' : 'var(--sync-ink)',
+                    color: settings.weatherLocation.useGps ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                   }}
                 >
                   <Crosshair className="w-4 h-4" />
@@ -654,7 +654,7 @@ export const AppModuleModal: React.FC = () => {
                       projectionMode === m ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                     borderColor:
                       projectionMode === m ? 'var(--sync-accent)' : 'var(--sync-border)',
-                    color: projectionMode === m ? '#ffffff' : 'var(--sync-ink)',
+                    color: projectionMode === m ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                   }}
                 >
                   {m === 'android-auto' ? t.modals.zlink.androidAuto : t.modals.zlink.carPlay}

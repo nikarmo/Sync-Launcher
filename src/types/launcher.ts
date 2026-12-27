@@ -299,6 +299,8 @@ export interface LauncherSettings {
   homeContactsCollapsed: boolean;
   mapProvider: MapProvider;
   volumeControlMode: VolumeControlMode;
+  /** Whose mobile signal the top bar shows: of the SIM in the head unit or of the connected phone */
+  signalSource: 'radio' | 'phone';
   /** Show the volume on top of other apps too; needs the Android permission for that */
   volumeOverApps: boolean;
   uiScale: UiScaleOption;

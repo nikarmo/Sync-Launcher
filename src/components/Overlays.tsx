@@ -40,7 +40,7 @@ export const VolumeRingOverlay: React.FC = () => {
           style={{
             backgroundColor: muted ? 'var(--sync-danger)' : 'var(--sync-surface-subtle)',
             borderColor: muted ? 'var(--sync-danger)' : 'var(--sync-border)',
-            color: muted ? '#ffffff' : 'var(--sync-accent)',
+            color: muted ? 'var(--sync-on-color)' : 'var(--sync-accent)',
           }}
         >
           {muted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
@@ -163,7 +163,7 @@ export const VolumeRingOverlay: React.FC = () => {
           style={{
             backgroundColor: muted ? 'var(--sync-danger)' : 'var(--sync-surface-subtle)',
             borderColor: muted ? 'var(--sync-danger)' : 'var(--sync-border)',
-            color: muted ? '#ffffff' : 'var(--sync-ink)',
+            color: muted ? 'var(--sync-on-color)' : 'var(--sync-ink)',
           }}
         >
           {muted ? t.overlays.unmute : t.overlays.mute}

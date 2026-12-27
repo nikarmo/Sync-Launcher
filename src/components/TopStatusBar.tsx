@@ -3,6 +3,7 @@ import {
   Bluetooth,
   Moon,
   PhoneCall,
+  Smartphone,
   Snowflake,
   Sun,
   Volume2,
@@ -139,6 +140,13 @@ export const TopStatusBar: React.FC = () => {
     minute: '2-digit',
     hour12: !settings.clock24h,
   });
+
+  const showPhoneSignal = connectedDevice !== undefined && settings.signalSource === 'phone';
+  // Bluetooth tells how strong the phone's signal is at most, never whether it is 4G or 5G
+  const phoneSignal = connectedDevice?.signal ?? -1;
+  const signalLabel = showPhoneSignal
+    ? `${t.common.signalOfPhone}: ${phoneSignal >= 0 ? `${phoneSignal}/4` : t.common.signalUnknown}`
+    : `${t.common.signalOfRadio}: ${[cellularStatus.carrier, cellularStatus.networkType].filter(Boolean).join(' ')} ${cellularStatus.level}/4`;
 
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const isPureBlackMy20 = settings.skin === 'sync34-my20-black';
@@ -341,7 +349,8 @@ export const TopStatusBar: React.FC = () => {
             <span className="hidden @min-[26rem]:inline text-[0.8125rem] font-medium max-w-[5.75rem] truncate">
               {connectedDevice.name}
             </span>
-            {connectedDevice.signal >= 0 && (
+            {/* With a SIM in the head unit the signal has its own button, for both */}
+            {connectedDevice.signal >= 0 && !cellularStatus.hasSim && (
               <CellSignalIcon level={connectedDevice.signal} className="w-[1.0625rem] h-3.5 shrink-0" />
             )}
             {connectedDevice.battery >= 0 && (
@@ -356,16 +365,30 @@ export const TopStatusBar: React.FC = () => {
         {cellularStatus.hasSim && (
           <button
             type="button"
-            onClick={() => setActiveTab('settings')}
-            title={`${cellularStatus.carrier || 'SIM'} ${cellularStatus.networkType} · ${t.common.signal} ${cellularStatus.level}/4`}
-            aria-label={`Head unit cellular signal ${cellularStatus.level} of 4`}
-            className="flex items-center gap-1 min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            onClick={() => {
+              if (connectedDevice) updateSettings({ signalSource: showPhoneSignal ? 'radio' : 'phone' });
+              else setActiveTab('settings');
+            }}
+            title={signalLabel}
+            aria-label={signalLabel}
+            className="sync-press flex items-center justify-center gap-1 min-w-[2.75rem] min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            {cellularStatus.networkType && (
-              <span className="text-[0.6875rem] font-bold leading-none">{cellularStatus.networkType}</span>
+            {showPhoneSignal ? (
+              <Smartphone className="w-4 h-3.5 shrink-0" />
+            ) : (
+              cellularStatus.networkType && (
+                <span className="min-w-4 text-center text-[0.6875rem] font-bold leading-none">{cellularStatus.networkType}</span>
+              )
             )}
-            <CellSignalIcon level={cellularStatus.level} className="w-[1.125rem] h-4" />
+            {showPhoneSignal && phoneSignal < 0 ? (
+              <span className="w-[1.125rem] text-center text-sm font-bold leading-none">?</span>
+            ) : (
+              <CellSignalIcon
+                level={showPhoneSignal ? phoneSignal : cellularStatus.level}
+                className="w-[1.125rem] h-4 shrink-0"
+              />
+            )}
           </button>
         )}
 

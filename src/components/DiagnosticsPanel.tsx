@@ -148,7 +148,7 @@ export const DiagnosticsPanel: React.FC = () => {
               ? 'var(--sync-danger)'
               : 'var(--sync-surface-subtle)',
             borderColor: diagState.active ? 'var(--sync-danger)' : 'var(--sync-border)',
-            color: diagState.active ? '#ffffff' : 'var(--sync-ink)',
+            color: diagState.active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
           }}
         >
           <Activity className="w-4 h-4" />
@@ -167,7 +167,7 @@ export const DiagnosticsPanel: React.FC = () => {
               ? 'var(--sync-success)'
               : 'var(--sync-surface-subtle)',
             borderColor: copied ? 'var(--sync-success)' : 'var(--sync-border)',
-            color: copied ? '#ffffff' : 'var(--sync-ink)',
+            color: copied ? 'var(--sync-on-color)' : 'var(--sync-ink)',
           }}
         >
           {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -197,7 +197,7 @@ export const DiagnosticsPanel: React.FC = () => {
               ? 'var(--sync-accent)'
               : 'var(--sync-surface-subtle)',
             borderColor: isPinnedToDock ? 'var(--sync-accent)' : 'var(--sync-border)',
-            color: isPinnedToDock ? '#ffffff' : 'var(--sync-ink)',
+            color: isPinnedToDock ? 'var(--sync-on-color)' : 'var(--sync-ink)',
           }}
         >
           {isPinnedToDock ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}

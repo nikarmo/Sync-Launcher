@@ -96,7 +96,7 @@ export const RecentPlacesCard: React.FC = () => {
             className="sync-press shrink-0 px-3 min-h-[44px] rounded-lg border text-xs font-semibold whitespace-nowrap"
             style={
               confirmClear
-                ? { backgroundColor: 'var(--sync-danger)', borderColor: 'var(--sync-danger)', color: '#ffffff' }
+                ? { backgroundColor: 'var(--sync-danger)', borderColor: 'var(--sync-danger)', color: 'var(--sync-on-color)' }
                 : buttonStyle
             }
           >

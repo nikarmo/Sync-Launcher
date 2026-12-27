@@ -403,7 +403,7 @@ export const AudioScreen: React.FC = () => {
             style={{
               backgroundColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
               borderColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-border)',
-              color: soundDrawerOpen ? '#ffffff' : 'var(--sync-ink)',
+              color: soundDrawerOpen ? 'var(--sync-on-color)' : 'var(--sync-ink)',
             }}
           >
             <Sliders className="w-4 h-4 shrink-0" />
@@ -521,7 +521,7 @@ export const AudioScreen: React.FC = () => {
                               : 'var(--sync-surface-subtle)',
                           borderColor:
                             sound.occupancy === mode ? 'var(--sync-accent)' : 'var(--sync-border)',
-                          color: sound.occupancy === mode ? '#ffffff' : 'var(--sync-ink)',
+                          color: sound.occupancy === mode ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                         }}
                       >
                         {mode === 'all' ? t.audio.allSeats : t.audio.driverFocus}
@@ -687,7 +687,7 @@ export const AudioScreen: React.FC = () => {
                   style={{
                     backgroundColor: storeMode ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                     borderColor: storeMode ? 'var(--sync-accent)' : 'var(--sync-border)',
-                    color: storeMode ? '#ffffff' : 'var(--sync-ink)',
+                    color: storeMode ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                   }}
                 >
                   <BookmarkPlus className="w-4 h-4 shrink-0" />
@@ -787,7 +787,7 @@ export const AudioScreen: React.FC = () => {
                         : isTuned
                           ? 'var(--sync-accent)'
                           : 'var(--sync-border)',
-                      color: isTuned ? '#ffffff' : 'var(--sync-ink)',
+                      color: isTuned ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     <div className="flex items-baseline justify-between gap-1 w-full">
@@ -847,7 +847,7 @@ export const AudioScreen: React.FC = () => {
                         className="sync-press px-2.5 min-h-[2.25rem] rounded-md text-xs font-bold whitespace-nowrap"
                         style={{
                           backgroundColor: active ? 'var(--sync-accent)' : 'transparent',
-                          color: active ? '#ffffff' : 'var(--sync-ink-muted)',
+                          color: active ? 'var(--sync-on-color)' : 'var(--sync-ink-muted)',
                         }}
                       >
                         {tab.label}
@@ -883,7 +883,7 @@ export const AudioScreen: React.FC = () => {
                                 ? 'var(--sync-accent)'
                                 : 'var(--sync-surface-subtle)',
                               borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                              color: active ? '#ffffff' : 'var(--sync-ink)',
+                              color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                             }}
                           >
                             {cat.label}
@@ -961,7 +961,7 @@ export const AudioScreen: React.FC = () => {
                                   ? 'var(--sync-accent)'
                                   : 'var(--sync-surface-subtle)',
                                 borderColor: isCurrent ? 'var(--sync-accent)' : 'var(--sync-border)',
-                                color: isCurrent ? '#ffffff' : 'var(--sync-ink)',
+                                color: isCurrent ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                               }}
                             >
                               <div
@@ -990,7 +990,7 @@ export const AudioScreen: React.FC = () => {
                                         backgroundColor: isCurrent
                                           ? 'rgba(255,255,255,0.2)'
                                           : 'var(--sync-accent-soft)',
-                                        color: isCurrent ? '#ffffff' : 'var(--sync-accent)',
+                                        color: isCurrent ? 'var(--sync-on-color)' : 'var(--sync-accent)',
                                       }}
                                     >
                                       {t.audio.netRadioCustomBadge}
@@ -1022,7 +1022,7 @@ export const AudioScreen: React.FC = () => {
                                     backgroundColor: isCurrent
                                       ? 'rgba(0,0,0,0.22)'
                                       : 'var(--sync-surface)',
-                                    color: isCurrent ? '#ffffff' : 'var(--sync-danger)',
+                                    color: isCurrent ? 'var(--sync-on-color)' : 'var(--sync-danger)',
                                   }}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1483,7 +1483,7 @@ export const AudioScreen: React.FC = () => {
                             ? 'var(--sync-accent)'
                             : 'var(--sync-surface-subtle)',
                           borderColor: storeMode ? 'var(--sync-accent)' : 'var(--sync-border)',
-                          color: storeMode ? '#ffffff' : 'var(--sync-ink)',
+                          color: storeMode ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                         }}
                       >
                         <BookmarkPlus className="w-4 h-4 shrink-0" />
@@ -1596,7 +1596,7 @@ export const AudioScreen: React.FC = () => {
                             : isTuned
                               ? 'var(--sync-accent)'
                               : 'var(--sync-border)',
-                          color: isTuned ? '#ffffff' : 'var(--sync-ink)',
+                          color: isTuned ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                         }}
                       >
                         <div
@@ -1893,7 +1893,7 @@ export const AudioScreen: React.FC = () => {
                                 ? 'var(--sync-accent)'
                                 : 'var(--sync-surface-subtle)',
                               borderColor: isActive ? 'var(--sync-accent)' : 'var(--sync-border)',
-                              color: isActive ? '#ffffff' : 'var(--sync-ink)',
+                              color: isActive ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                             }}
                           >
                             {thumbUrl ? (
@@ -2086,7 +2086,7 @@ export const AudioScreen: React.FC = () => {
                               ? 'var(--sync-accent)'
                               : 'var(--sync-surface-subtle)',
                             borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                            color: active ? '#ffffff' : 'var(--sync-ink)',
+                            color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                           }}
                         >
                           <img
@@ -2236,7 +2236,7 @@ export const AudioScreen: React.FC = () => {
                       : 'var(--sync-surface-subtle)',
                   borderColor:
                     preferredStreamId === null ? 'var(--sync-accent)' : 'var(--sync-border)',
-                  color: preferredStreamId === null ? '#ffffff' : 'var(--sync-ink)',
+                  color: preferredStreamId === null ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                 }}
               >
                 <div className="min-w-0">
@@ -2268,7 +2268,7 @@ export const AudioScreen: React.FC = () => {
                         ? 'var(--sync-accent)'
                         : 'var(--sync-surface-subtle)',
                       borderColor: isSelected ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: isSelected ? '#ffffff' : 'var(--sync-ink)',
+                      color: isSelected ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     <div className="min-w-0">

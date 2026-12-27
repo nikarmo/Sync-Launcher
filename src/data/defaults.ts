@@ -424,6 +424,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   mapProvider: 'osm',
   volumeControlMode: 'internal',
   volumeOverApps: true,
+  signalSource: 'radio',
   uiScale: 'auto',
   barHeight: 'sync',
   enabledAudioSources: {

@@ -32,6 +32,9 @@ export interface TranslationBundle {
     tapClockCalm: string;
     wifiDisconnected: string;
     signal: string;
+    signalOfRadio: string;
+    signalOfPhone: string;
+    signalUnknown: string;
     battery: string;
     connected: string;
     paired: string;
@@ -313,6 +316,7 @@ export interface TranslationBundle {
   // Navigation Screen
   nav: {
     showAppWindow: string;
+    showBothWindows: string;
     swapSides: string;
     swapHint: string;
     openingApp: string;
@@ -683,6 +687,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       tapClockCalm: 'Dotknij zegara, aby włączyć Ekran Spokojny',
       wifiDisconnected: 'Wi-Fi rozłączone',
       signal: 'Sygnał',
+      signalOfRadio: 'Zasięg karty SIM w radiu',
+      signalOfPhone: 'Zasięg telefonu',
+      signalUnknown: 'telefon go nie podał',
       battery: 'Bateria',
       connected: 'Połączono',
       paired: 'Sparowano',
@@ -964,6 +971,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     nav: {
       showAppWindow: 'Pokaż okienko',
+      showBothWindows: 'Pokaż oba okienka',
       swapSides: 'Zamień stronami',
       swapHint: 'Zamknij okienko, a otworzy się po drugiej stronie',
       openingApp: 'Otwieranie…',
@@ -1362,6 +1370,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       tapClockCalm: 'Tap clock for Calm Screen',
       wifiDisconnected: 'Wi-Fi Disconnected',
       signal: 'Signal',
+      signalOfRadio: 'Signal of the head unit’s SIM',
+      signalOfPhone: 'Phone signal',
+      signalUnknown: 'not told by the phone',
       battery: 'Battery',
       connected: 'Connected',
       paired: 'Paired',
@@ -1643,6 +1654,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     nav: {
       showAppWindow: 'Show window',
+      showBothWindows: 'Show both windows',
       swapSides: 'Swap sides',
       swapHint: 'Close the window and it will open on the other side',
       openingApp: 'Opening…',

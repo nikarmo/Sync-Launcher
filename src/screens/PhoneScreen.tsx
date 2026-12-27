@@ -134,7 +134,7 @@ export const PhoneScreen: React.FC = () => {
               style={{
                 backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                 borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
-                color: active ? '#ffffff' : 'var(--sync-ink)',
+                color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
               }}
             >
               <Icon className="w-4 h-4 shrink-0" />
@@ -158,7 +158,7 @@ export const PhoneScreen: React.FC = () => {
             borderColor: settings.autoSwitchCallToSpeaker
               ? 'var(--sync-accent)'
               : 'var(--sync-border)',
-            color: settings.autoSwitchCallToSpeaker ? '#ffffff' : 'var(--sync-ink)',
+            color: settings.autoSwitchCallToSpeaker ? 'var(--sync-on-color)' : 'var(--sync-ink)',
           }}
         >
           <Volume2 className="w-4 h-4 shrink-0" />
@@ -240,7 +240,7 @@ export const PhoneScreen: React.FC = () => {
                         ? 'var(--sync-accent)'
                         : 'var(--sync-surface-subtle)',
                       borderColor: activeCall.muted ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: activeCall.muted ? '#ffffff' : 'var(--sync-ink)',
+                      color: activeCall.muted ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     {activeCall.muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
@@ -256,7 +256,7 @@ export const PhoneScreen: React.FC = () => {
                         ? 'var(--sync-accent)'
                         : 'var(--sync-surface-subtle)',
                       borderColor: activeCall.onHold ? 'var(--sync-accent)' : 'var(--sync-border)',
-                      color: activeCall.onHold ? '#ffffff' : 'var(--sync-ink)',
+                      color: activeCall.onHold ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                     }}
                   >
                     <Pause className="w-5 h-5" />
@@ -276,7 +276,7 @@ export const PhoneScreen: React.FC = () => {
                   borderColor: activeCall.privacyHandset
                     ? 'var(--sync-accent)'
                     : 'var(--sync-border)',
-                  color: activeCall.privacyHandset ? '#ffffff' : 'var(--sync-ink)',
+                  color: activeCall.privacyHandset ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                 }}
               >
                 <Smartphone className="w-5 h-5" />
@@ -664,7 +664,7 @@ export const PhoneScreen: React.FC = () => {
                     borderColor: settings.autoSwitchCallToSpeaker
                       ? 'var(--sync-accent)'
                       : 'var(--sync-border)',
-                    color: settings.autoSwitchCallToSpeaker ? '#ffffff' : 'var(--sync-ink)',
+                    color: settings.autoSwitchCallToSpeaker ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                   }}
                 >
                   {settings.autoSwitchCallToSpeaker ? t.common.on : t.common.off}
@@ -678,7 +678,7 @@ export const PhoneScreen: React.FC = () => {
                       ? 'var(--sync-success)'
                       : 'var(--sync-surface)',
                     borderColor: switchSentToast ? 'var(--sync-success)' : 'var(--sync-border)',
-                    color: switchSentToast ? '#ffffff' : 'var(--sync-ink)',
+                    color: switchSentToast ? 'var(--sync-on-color)' : 'var(--sync-ink)',
                   }}
                 >
                   {switchSentToast ? t.phone.switchedToPhone : t.phone.switchToPhoneNow}
@@ -760,7 +760,7 @@ export const PhoneScreen: React.FC = () => {
                           : dev.connected
                           ? 'var(--sync-danger)'
                           : 'var(--sync-accent)',
-                        color: '#ffffff',
+                        color: 'var(--sync-on-color)',
                       }}
                     >
                       {isAndroidApk ? t.phone.btSettings : dev.connected ? t.common.disconnect : t.common.connect}
