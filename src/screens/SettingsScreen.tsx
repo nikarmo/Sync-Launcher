@@ -12,7 +12,6 @@ import {
   ExternalLink,
   Globe,
   Home,
-  Lock,
   Moon,
   Music2,
   Play,
@@ -1539,26 +1538,12 @@ export const SettingsScreen: React.FC = () => {
                               {t.dock[tabId]}
                             </span>
                           </div>
-                          {isLocked ? (
-                            <span
-                              className="inline-flex items-center justify-center gap-1 w-[7.5rem] shrink-0 px-3 min-h-[44px] rounded-lg border text-xs font-semibold opacity-70"
-                              style={{
-                                backgroundColor: 'var(--sync-surface)',
-                                borderColor: 'var(--sync-border)',
-                                color: 'var(--sync-ink-muted)',
-                              }}
-                            >
-                              <Lock className="w-3.5 h-3.5" />
-                              <span>{t.common.enabled}</span>
-                            </span>
-                          ) : (
-                            <OnOffSwitch
-                              isOn={enabled}
-                              onToggle={() => toggleDockTabVisible(tabId)}
-                              label={t.dock[tabId]}
-                              disabled={cannotHide}
-                            />
-                          )}
+                          <OnOffSwitch
+                            isOn={enabled}
+                            onToggle={() => toggleDockTabVisible(tabId)}
+                            label={t.dock[tabId]}
+                            disabled={cannotHide}
+                          />
                         </div>
                       );
                     })}
