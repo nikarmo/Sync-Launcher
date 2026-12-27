@@ -315,18 +315,18 @@ export const HomeScreen: React.FC = () => {
           }
 
           return (
-            <div className="relative flex-1 w-full h-full">
-              <div className="absolute top-2.5 right-2.5 z-20 shadow-md rounded-lg">
-                {modeSwitch}
-              </div>
+            <div className="@container relative flex-1 w-full h-full">
               <SyncMapView compact onMapClick={() => setActiveTab('nav')} />
+
+            {/* One row for both groups: with a large interface scale the texts give way, not the buttons */}
+            <div className="absolute top-2.5 inset-x-2.5 z-10 flex items-start justify-between gap-2 pointer-events-none *:pointer-events-auto">
 
             {/* Top-left Active Route Banner or Quick Navigation Trigger */}
             {nav.activeMapDestination ? (
               <button
                 type="button"
                 onClick={() => setActiveTab('nav')}
-                className="sync-press absolute top-2.5 left-2.5 max-w-[calc(100%-190px)] flex items-center gap-2 px-3 py-1.5 rounded-lg text-left text-white shadow-md z-10"
+                className="sync-press min-w-0 flex items-center gap-2 px-3 py-1.5 rounded-lg text-left text-white shadow-md"
                 style={{ backgroundColor: 'var(--sync-accent)' }}
               >
                 {nextTurn ? (
@@ -355,12 +355,12 @@ export const HomeScreen: React.FC = () => {
                 </div>
               </button>
             ) : (
-              <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 max-w-[calc(100%-190px)]">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setActiveTab('nav')}
                   aria-label={t.home.openMap}
-                  className="sync-press flex items-center gap-1.5 px-2.5 min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap"
+                  className="sync-press flex items-center justify-center gap-1.5 px-2.5 min-w-[2.5rem] min-h-[2.5rem] rounded-lg border text-xs sm:text-sm font-semibold shadow-sm whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-raised)',
                     borderColor: 'var(--sync-border-strong)',
@@ -368,7 +368,7 @@ export const HomeScreen: React.FC = () => {
                   }}
                 >
                   <Navigation className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-                  <span className="narrow:hidden">{t.home.openMap}</span>
+                  <span className="hidden @min-[32rem]:inline">{t.home.openMap}</span>
                 </button>
                 <button
                   type="button"
@@ -376,7 +376,7 @@ export const HomeScreen: React.FC = () => {
                     if (!startQuickPlaceRoute('home')) setActiveTab('nav');
                   }}
                   title={settings.savedPlaces.home?.name || t.nav.setHome}
-                  className="sync-press flex items-center gap-1 px-2.5 min-h-[2.5rem] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
+                  className="sync-press flex items-center justify-center gap-1 px-2.5 min-w-[2.5rem] min-h-[2.5rem] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-raised)',
                     borderColor: settings.savedPlaces.home
@@ -386,7 +386,7 @@ export const HomeScreen: React.FC = () => {
                   }}
                 >
                   <Home className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-                  <span className="hidden sm:inline">{t.home.homePlace}</span>
+                  <span className="sr-only @min-[24rem]:not-sr-only">{t.home.homePlace}</span>
                 </button>
                 <button
                   type="button"
@@ -394,7 +394,7 @@ export const HomeScreen: React.FC = () => {
                     if (!startQuickPlaceRoute('work')) setActiveTab('nav');
                   }}
                   title={settings.savedPlaces.work?.name || t.nav.setWork}
-                  className="sync-press flex items-center gap-1 px-2.5 min-h-[2.5rem] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
+                  className="sync-press flex items-center justify-center gap-1 px-2.5 min-w-[2.5rem] min-h-[2.5rem] rounded-lg border text-xs font-semibold shadow-sm whitespace-nowrap"
                   style={{
                     backgroundColor: 'var(--sync-surface-raised)',
                     borderColor: settings.savedPlaces.work
@@ -404,14 +404,17 @@ export const HomeScreen: React.FC = () => {
                   }}
                 >
                   <Briefcase className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-                  <span className="hidden sm:inline">{t.home.workPlace}</span>
+                  <span className="sr-only @min-[24rem]:not-sr-only">{t.home.workPlace}</span>
                 </button>
               </div>
             )}
+              <div className="shrink-0 shadow-md rounded-lg">{modeSwitch}</div>
+            </div>
 
+            <div className="absolute bottom-2.5 inset-x-2.5 z-10 flex items-end justify-between gap-2 pointer-events-none *:pointer-events-auto">
             {/* Bottom-left Quick Yanosik, Waze & Google Maps Android Handoff Strip */}
             {!nav.activeMapDestination && (
-              <div className="absolute bottom-2.5 left-2.5 z-10">
+              <div className="shrink-0">
                 <NavHandoffButtons
                   yanosikUrl={yanosikUrl}
                   wazeUrl={wazeUrl}
@@ -434,7 +437,7 @@ export const HomeScreen: React.FC = () => {
             )}
 
             {/* Bottom-right Live Speed Readout & Trip Computer + Speed Limit Sign */}
-            <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-2">
+            <div className="ml-auto shrink-0 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowTripBadge((v) => !v)}
@@ -486,6 +489,7 @@ export const HomeScreen: React.FC = () => {
                   titlePrefix={t.nav.speedLimit}
                 />
               )}
+            </div>
             </div>
             </div>
           );

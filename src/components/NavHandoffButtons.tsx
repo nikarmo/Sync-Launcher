@@ -127,7 +127,7 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
   ];
 
   // Unified OEM floating segmented strip for Home mini-map & Navigation map bar
-  const heightClass = isHome ? 'min-h-[2.5rem] px-2.5 text-xs' : 'min-h-[44px] px-3 text-xs sm:text-sm';
+  const heightClass = isHome ? 'min-h-[2.5rem] min-w-[2.5rem] px-2.5 text-xs' : 'min-h-[44px] px-3 text-xs sm:text-sm';
   const iconClass = isHome ? 'w-[17px] h-[17px] shrink-0' : 'w-[18px] h-[18px] shrink-0';
   const firstRadius = isHome ? 'rounded-l-lg' : 'rounded-l-xl';
   const lastRadius = isHome ? 'rounded-r-lg' : 'rounded-r-xl';
@@ -167,7 +167,7 @@ export const NavHandoffButtons: React.FC<NavHandoffButtonsProps> = ({
             }}
           >
             <Icon className={iconClass} />
-            <span className={compact ? 'sr-only' : ''}>{label}</span>
+            <span className={compact ? 'sr-only' : isHome ? 'sr-only @min-[33rem]:not-sr-only' : ''}>{label}</span>
           </a>
         );
       })}

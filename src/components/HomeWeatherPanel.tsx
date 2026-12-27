@@ -153,7 +153,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
       </div>
 
       {/* Scrollable Weather Content (never clips on compact screens or high UI scale) */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y flex flex-col gap-2 pr-0.5">
+      <div className="@container flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y flex flex-col gap-2 pr-0.5">
       {/* Hero Temperature & Road Conditions Row (enlarged for 7" screen) */}
       <div
         className="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2 short:py-1 low:flex-1 rounded-xl border"
@@ -224,9 +224,9 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
           }}
         >
           {snowfallCmNow >= 0.05 ? (
-            <Snowflake className="w-5 h-5 shrink-0 narrow:hidden" style={{ color: '#38bdf8' }} />
+            <Snowflake className="w-5 h-5 shrink-0 hidden @min-[28rem]:block narrow:hidden" style={{ color: '#38bdf8' }} />
           ) : (
-            <CloudRain className="w-5 h-5 shrink-0 narrow:hidden" style={{ color: 'var(--sync-accent)' }} />
+            <CloudRain className="w-5 h-5 shrink-0 hidden @min-[28rem]:block narrow:hidden" style={{ color: 'var(--sync-accent)' }} />
           )}
           <div className="min-w-0">
             <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
@@ -247,7 +247,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             borderColor: 'var(--sync-border)',
           }}
         >
-          <Wind className="w-5 h-5 shrink-0 narrow:hidden" style={{ color: 'var(--sync-accent)' }} />
+          <Wind className="w-5 h-5 shrink-0 hidden @min-[28rem]:block narrow:hidden" style={{ color: 'var(--sync-accent)' }} />
           <div className="min-w-0">
             <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.wind}
@@ -265,7 +265,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
             borderColor: 'var(--sync-border)',
           }}
         >
-          <Eye className="w-5 h-5 shrink-0 narrow:hidden" style={{ color: 'var(--sync-accent)' }} />
+          <Eye className="w-5 h-5 shrink-0 hidden @min-[28rem]:block narrow:hidden" style={{ color: 'var(--sync-accent)' }} />
           <div className="min-w-0">
             <div className="text-xs font-semibold leading-tight" style={{ color: 'var(--sync-ink-muted)' }}>
               {t.home.visibility}
