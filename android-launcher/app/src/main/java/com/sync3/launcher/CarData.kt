@@ -36,8 +36,13 @@ internal object CarData {
         )
     }
 
-    /** `22 00` and `22 01`: the headlights were switched on or off */
-    fun isHeadlights(message: ByteArray): Boolean = message.size == 2 && message.at(0) == 0x22
+    /** `22 00` when the headlights go on and `22 01` when they go off; null for other messages */
+    fun headlights(message: ByteArray): Boolean? = when {
+        message.size != 2 || message.at(0) != 0x22 -> null
+        message.at(1) == 0 -> true
+        message.at(1) == 1 -> false
+        else -> null
+    }
 
     /** `29 8F` is 14.3 V */
     fun batteryVolts(message: ByteArray): Double? {

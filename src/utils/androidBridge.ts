@@ -173,6 +173,9 @@ export interface Sync3AndroidBridge {
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
   setVolumeOverApps?: (enabled: boolean) => void;
   setCarPopups?: (json: string) => void;
+  /** 1 on, 0 off, -1 not known */
+  getHeadlights?: () => number;
+  setHeadlightsReminder?: (visible: boolean) => void;
   showSystemVolumeBar?: () => void;
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
   getCanbusClimateJson?: () => string;

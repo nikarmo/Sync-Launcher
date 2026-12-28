@@ -1110,7 +1110,25 @@ export const SettingsScreen: React.FC = () => {
                     label={t.settings.doorsPopup}
                   />
                 </div>
-                {(settings.climatePopup || settings.doorsPopup) && (
+                <div
+                  className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
+                  style={{ borderColor: 'var(--sync-border)' }}
+                >
+                  <div>
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.headlightsReminder}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.headlightsReminderDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.headlightsReminder}
+                    onToggle={() => updateSettings({ headlightsReminder: !settings.headlightsReminder })}
+                    label={t.settings.headlightsReminder}
+                  />
+                </div>
+                {(settings.climatePopup || settings.doorsPopup || settings.headlightsReminder) && (
                   <div
                     className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
                     style={{ borderColor: 'var(--sync-border)' }}

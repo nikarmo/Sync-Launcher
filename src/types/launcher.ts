@@ -305,7 +305,9 @@ export interface LauncherSettings {
   climatePopup: boolean;
   /** Show which doors are open */
   doorsPopup: boolean;
-  /** Show both also on top of other apps; needs the Android permission for that */
+  /** Remind to turn on the headlights after moving off without them */
+  headlightsReminder: boolean;
+  /** Show all of these also on top of other apps; needs the Android permission for that */
   carPopupsOverApps: boolean;
   speedLimitMode: SpeedLimitMode;
   iconStyle: IconStyle;

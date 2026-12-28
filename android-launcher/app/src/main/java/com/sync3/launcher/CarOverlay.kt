@@ -40,13 +40,14 @@ internal class CarPopupSettings(json: JSONObject) {
     }
 }
 
-/** Climate and open doors shown for a moment on top of Waze and other apps. Main thread only. */
+/** Climate, open doors and the headlights reminder on top of Waze and other apps. Main thread only. */
 internal class CarOverlay(private val context: Context) {
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val handler = Handler(Looper.getMainLooper())
     private val hideClimateLater = Runnable { climateView = remove(climateView) }
     private var climateView: CarClimateBar? = null
     private var doorsView: CarDoorsCard? = null
+    private var headlightsView: HeadlightsCard? = null
 
     fun showClimate(climate: CarData.Climate, settings: CarPopupSettings) {
         if (!CallOverlay.isAllowed(context)) return hide()
@@ -80,10 +81,32 @@ internal class CarOverlay(private val context: Context) {
         view.set(doors, settings)
     }
 
+    /** Stays until the lights are on or the window is touched */
+    fun showHeadlights(settings: CarPopupSettings, onDismiss: () -> Unit) {
+        if (headlightsView != null || !CallOverlay.isAllowed(context)) return
+        headlightsView = add(
+            HeadlightsCard(context, settings.text("headlights")),
+            HeadlightsCard.WIDTH_DP,
+            HeadlightsCard.HEIGHT_DP,
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+            0
+        )?.apply {
+            setOnClickListener {
+                hideHeadlights()
+                onDismiss()
+            }
+        }
+    }
+
+    fun hideHeadlights() {
+        headlightsView = remove(headlightsView)
+    }
+
     fun hide() {
         handler.removeCallbacks(hideClimateLater)
         climateView = remove(climateView)
         doorsView = remove(doorsView)
+        hideHeadlights()
     }
 
     private fun <T : View> add(view: T, widthDp: Int, heightDp: Int, place: Int, flags: Int): T? {
@@ -96,7 +119,7 @@ internal class CarOverlay(private val context: Context) {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = place
-            if (place and Gravity.BOTTOM == Gravity.BOTTOM) y = (12 * metrics.density).toInt()
+            if (place != Gravity.CENTER) y = (12 * metrics.density).toInt()
         }
         return try {
             windowManager.addView(view, params)
@@ -124,6 +147,7 @@ internal class CarOverlay(private val context: Context) {
 private val WINDOW_COLOR = Color.argb(240, 15, 23, 36)
 private val MUTED_COLOR = Color.rgb(160, 176, 196)
 private val ACCENT_COLOR = Color.rgb(56, 152, 255)
+private val WARNING_COLOR = Color.rgb(245, 158, 11)
 private val HEAT_COLOR = Color.rgb(249, 98, 54)
 
 /** Draws in dp, not sp, so that a larger system font does not push anything out. */
@@ -285,5 +309,29 @@ internal class CarDoorsCard(context: Context) : CarPopupView(context) {
             Door(0x20, "rearRight", 79f, 88f, 101f, 106f),
             Door(0x08, "trunk", 36f, 146f, 74f, 146f)
         )
+    }
+}
+
+/** The same drawing as HeadlightsReminder in the launcher. */
+internal class HeadlightsCard(context: Context, private val text: String) : CarPopupView(context) {
+    private val lamp = path(
+        "M13 5 C19 5 21.5 8.5 21.5 12 S19 19 13 19 C11.5 17 11 14.5 11 12 S11.5 7 13 5 Z " +
+            "M8 6.5 L2.5 8 M7.5 10.2 L2.5 11.7 M7.5 13.9 L2.5 15.4 M8 17.6 L2.5 19.1"
+    )
+
+    override fun drawContent(canvas: Canvas, right: Float) {
+        canvas.save()
+        canvas.translate(18f, 14f)
+        canvas.scale(1.5f, 1.5f)
+        line.strokeWidth = 2f
+        line.color = WARNING_COLOR
+        canvas.drawPath(lamp, line)
+        canvas.restore()
+        canvas.text(text, 68f, 39f, 21f, Color.WHITE, bold = true, room = right - 84f)
+    }
+
+    companion object {
+        const val WIDTH_DP = 270
+        const val HEIGHT_DP = 64
     }
 }

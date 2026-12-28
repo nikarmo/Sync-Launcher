@@ -192,6 +192,10 @@ export interface TranslationBundle {
     dspFallbackNotice: string;
   };
   // Climate Screen
+  headlights: {
+    on: string;
+    turnOn: string;
+  };
   doors: {
     open: string;
     frontLeft: string;
@@ -584,6 +588,8 @@ export interface TranslationBundle {
     climatePopupDesc: string;
     doorsPopup: string;
     doorsPopupDesc: string;
+    headlightsReminder: string;
+    headlightsReminderDesc: string;
     carPopupsOverApps: string;
     carPopupsOverAppsDesc: string;
     speedLimitMode: string;
@@ -871,6 +877,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       dspOpenDesc: 'Szybkie uruchomienie wbudowanego procesora dźwięku i korektora radia (subwoofer, opóźnienia, EQ).',
       dspDetectedPkg: 'Wykryty pakiet',
       dspFallbackNotice: 'Brak natywnej aplikacji DSP (podgląd) — otwarto korektor barwy.',
+    },
+    headlights: {
+      on: 'Światła włączone',
+      turnOn: 'Włącz światła',
     },
     doors: {
       open: 'Otwarte drzwi',
@@ -1287,8 +1297,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climatePopupDesc: 'Pokazuje się na chwilę, gdy zmienisz coś na panelu klimatyzacji',
       doorsPopup: 'Okienko otwartych drzwi',
       doorsPopupDesc: 'Widać je, dopóki drzwi są otwarte. Dotknij, żeby je schować',
+      headlightsReminder: 'Przypomnienie o światłach',
+      headlightsReminderDesc: 'Gdy przekroczysz 20 km/h bez włączonych świateł. Tylko w autach, które podają ich stan',
       carPopupsOverApps: 'Okienka z auta nad innymi aplikacjami',
-      carPopupsOverAppsDesc: 'Klimatyzacja i drzwi także nad Waze i Android Auto. Wymaga zgody Androida',
+      carPopupsOverAppsDesc: 'Klimatyzacja, drzwi i światła także nad Waze i Android Auto. Wymaga zgody Androida',
       speedLimitMode: 'Znak ograniczenia prędkości',
       speedLimitModeDesc: 'Wyświetlaj limit z OpenStreetMap na górnym pasku, na kafelkach lub całkowicie wyłącz',
       speedLimitOff: 'Wyłączony',
@@ -1584,6 +1596,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       dspOpenDesc: 'One-tap shortcut to your head unit’s built-in hardware DSP & equalizer (subwoofer, time alignment, EQ).',
       dspDetectedPkg: 'Detected package',
       dspFallbackNotice: 'Native DSP app unavailable in preview — opened tone controls.',
+    },
+    headlights: {
+      on: 'Headlights on',
+      turnOn: 'Turn on the headlights',
     },
     doors: {
       open: 'Door open',
@@ -2000,8 +2016,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climatePopupDesc: 'Appears for a moment when you change something on the climate panel',
       doorsPopup: 'Open doors window',
       doorsPopupDesc: 'Visible for as long as a door is open. Tap to hide it',
+      headlightsReminder: 'Headlights reminder',
+      headlightsReminderDesc: 'When you go over 20 km/h without the headlights. Only in cars that report them',
       carPopupsOverApps: 'Car windows over other apps',
-      carPopupsOverAppsDesc: 'Climate and doors on top of Waze and Android Auto too. Needs Android’s permission',
+      carPopupsOverAppsDesc: 'Climate, doors and headlights on top of Waze and Android Auto too. Needs Android’s permission',
       speedLimitMode: 'Speed Limit Sign',
       speedLimitModeDesc: 'Show live OpenStreetMap speed limit in the top bar, on widgets, or turn it off',
       speedLimitOff: 'Off',

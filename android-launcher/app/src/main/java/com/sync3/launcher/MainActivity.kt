@@ -154,6 +154,10 @@ class MainActivity : AppCompatActivity() {
     /** Zero until the head unit tells it */
     @Volatile internal var carBatteryVolts = 0.0
     @Volatile internal var carDoors = 0
+    /** Null until the head unit tells it */
+    @Volatile internal var headlights: Boolean? = null
+    /** Main thread only */
+    private var isRemindingHeadlights = false
     private val diagnosticLog = DiagnosticLog()
     @Volatile private var lastDiagnosticNoticeMs = 0L
     /** Services of QF001 units that carry the car's data and the buttons of the panel and the wheel */
@@ -685,6 +689,7 @@ class MainActivity : AppCompatActivity() {
         isInFront = false
         BackgroundGpsService.isLauncherVisible = false
         updateCallOverlay()
+        updateHeadlightsOverlay()
         super.onStop()
     }
 
@@ -3211,6 +3216,26 @@ class MainActivity : AppCompatActivity() {
     private fun startCarDataListener() {
         diagnosticHandler.post {
             synchronized(this) { if (!isDestroyed) start(listOf(carDataListener)) }
+            readHeadlights()
+        }
+    }
+
+    /** The messages tell only about changes, but QF001 also keeps the present state as a property */
+    private fun readHeadlights() {
+        val on = readGetpropMap()["sys.qf.vehicle.headlight_state"]?.toBooleanStrictOrNull() ?: return
+        if (on == headlights) return
+        headlights = on
+        dispatchToWeb("sync3-android-headlights", "null")
+    }
+
+    internal fun showHeadlightsReminder(visible: Boolean) = runOnUiThread {
+        isRemindingHeadlights = visible
+        if (visible) updateHeadlightsOverlay() else carOverlay.hideHeadlights()
+    }
+
+    private fun updateHeadlightsOverlay() = overOtherApps {
+        if (isRemindingHeadlights) {
+            carOverlay.showHeadlights(it) { dispatchToWeb("sync3-android-headlights-dismissed", "null") }
         }
     }
 
@@ -3228,7 +3253,11 @@ class MainActivity : AppCompatActivity() {
                 overOtherApps { if (it.doors) carOverlay.showDoors(doors, it) }
             }
         }
-        if (CarData.isHeadlights(message)) dispatchToWeb("sync3-android-headlights", "null")
+        CarData.headlights(message)?.let { on ->
+            headlights = on
+            // Every time: the head unit also changes the brightness then
+            dispatchToWeb("sync3-android-headlights", "null")
+        }
         val climate = CarData.climate(message) ?: return
         if (climate == lastCarClimate) return
         val before = lastCarClimate
@@ -4520,6 +4549,17 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getCarDoors(): Int = activity.carDoors
+
+        /** 1 on, 0 off, -1 not known */
+        @JavascriptInterface
+        fun getHeadlights(): Int = when (activity.headlights) {
+            true -> 1
+            false -> 0
+            null -> -1
+        }
+
+        @JavascriptInterface
+        fun setHeadlightsReminder(visible: Boolean) = activity.showHeadlightsReminder(visible)
 
         @JavascriptInterface
         fun getCanbusClimateJson(): String = activity.latestCanbusClimateJson

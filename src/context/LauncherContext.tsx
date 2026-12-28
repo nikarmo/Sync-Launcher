@@ -117,6 +117,7 @@ import {
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
 import { isCarArrow } from '../lib/carArrow';
+import { headlightsWatch, useHeadlights } from '../lib/headlights';
 import { autoUiScale, isShortLayout, MAX_UI_SCALE, MIN_UI_SCALE } from '../lib/screenScale';
 import { forgetRouteOverview } from '../lib/routeOverview';
 import { createTunnelWatch, findTunnels } from '../services/tunnel';
@@ -1237,6 +1238,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       const roundedMph = Math.round(smoothedSpeedMphRef.current);
       const isMoving = smoothedSpeedMphRef.current >= 2.4;
+      headlightsWatch.onSpeed(smoothedSpeedMphRef.current * 1.60934, ts);
 
       // Some receivers report no heading, so fall back to the direction of the last movement
       const gpsHeading = pos.coords.heading;
@@ -1368,7 +1370,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [nav.activeMapDestination]);
 
   const watchesTunnels = isAutoTheme && settings.tunnelDim;
-  useEffect(() => setNativeBackgroundGps(watchesTunnels), [watchesTunnels]);
+  const reportsHeadlights = useHeadlights() !== null;
+  const remindsOverApps =
+    reportsHeadlights && settings.headlightsReminder && settings.carPopupsOverApps;
+  const needsBackgroundGps = watchesTunnels || remindsOverApps;
+  useEffect(() => setNativeBackgroundGps(needsBackgroundGps), [needsBackgroundGps]);
   const needsRoads = settings.speedLimitMode !== 'off' || watchesTunnels;
   useEffect(() => {
     if (!needsRoads) {
@@ -2322,6 +2328,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         rearLeft: t.doors.rearLeft,
         rearRight: t.doors.rearRight,
         trunk: t.doors.trunk,
+        headlights: t.headlights.turnOn,
       },
     });
   }, [
