@@ -33,6 +33,10 @@ class AppWindowActivity : Activity() {
         appPackage = intent.data?.schemeSpecificPart.orEmpty()
         bounds = Rect.unflattenFromString(intent.getStringExtra(EXTRA_BOUNDS)) ?: Rect()
         openedAt = SystemClock.elapsedRealtime()
+        if (intent.getBooleanExtra(EXTRA_FETCH, false)) {
+            fetchEscaped()
+            return
+        }
         open += this
         if (savedInstanceState != null) return
         // Android may move a new window aside when another one already starts in the same corner
@@ -42,7 +46,7 @@ class AppWindowActivity : Activity() {
             // Without "new task": the app has to stay in this window
             startActivityForResult(app!!.setFlags(0), REQUEST_APP)
             // Without floating windows everything is full screen anyway
-            if (isInMultiWindowMode) handler.postDelayed(::checkLeft, CHECK_MS)
+            if (isInMultiWindowMode) handler.postDelayed({ checkLeft() }, CHECK_MS)
         } catch (e: Exception) {
             ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
             openOutside(this, appPackage, "", bounds)
@@ -54,24 +58,47 @@ class AppWindowActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        val wasWindow = isInMultiWindowMode
         finishAndRemoveTask()
+        if (!wasWindow) return
+        // Going on to a full-screen window of its own looks the same as ending
+        val (app, name, place) = Triple(applicationContext, appPackage, bounds)
+        whenLauncherIsCovered(RESULT_CHECKS_MS) { fetch(app, name, place) }
     }
 
     /** Some apps go on from their start screen to a window of their own, usually full screen. */
-    private fun checkLeft() {
+    private fun checkLeft(seenEmpty: Boolean = false) {
         if (isFinishing || isDestroyed) return
         @Suppress("DEPRECATION")
         val windows = ownTasks(this).associate { (_, info) -> info.persistentId to info.numActivities }
-        if (windows[taskId] == 1) {
+        val isEmpty = windows[taskId] == 1
+        if (SystemClock.elapsedRealtime() - openedAt >= WATCH_MS) {
+            // Start screens may take long, or wait for a login. The back button empties the window
+            // as well, but then it closes at once.
+            if (isEmpty && seenEmpty) {
+                fetch(applicationContext, appPackage, bounds)
+                closeQuietly()
+            } else {
+                handler.postDelayed({ checkLeft(isEmpty) }, LATE_CHECK_MS)
+            }
+        } else if (isEmpty) {
             leaving(this).edit().putBoolean(appPackage, true).apply()
             // Windows are numbered one after another, so the app's own one comes right after ours.
             // Android 10 moves it here, also out of the full screen, and remembers the place.
             moveTask(generateSequence(taskId + 1) { it + 1 }.first { it !in windows }, bounds)
             keepInWindow(this, appPackage, "", bounds)
             closeQuietly()
-        } else if (SystemClock.elapsedRealtime() - openedAt < WATCH_MS) {
-            handler.postDelayed(::checkLeft, CHECK_MS)
+        } else {
+            handler.postDelayed({ checkLeft() }, CHECK_MS)
         }
+    }
+
+    /** Moves the app's own window here: the newest one, so its number comes right before ours. */
+    private fun fetchEscaped() {
+        @Suppress("DEPRECATION")
+        val windows = ownTasks(this).map { (_, info) -> info.persistentId }
+        moveTask(generateSequence(taskId - 1) { it - 1 }.first { it !in windows }, bounds)
+        closeQuietly()
     }
 
     private fun moveTo(place: Rect) {
@@ -117,13 +144,21 @@ class AppWindowActivity : Activity() {
     companion object {
         private const val EXTRA_URI = "uri"
         private const val EXTRA_BOUNDS = "bounds"
+        private const val EXTRA_FETCH = "fetch"
         private const val REQUEST_APP = 1
 
         /** Slow head units need a while to get past an app's start screen */
         private const val WATCH_MS = 12_000L
         private const val CHECK_MS = 700L
+        private const val LATE_CHECK_MS = 1500L
         private const val HOME_BUTTON_MS = 5200L
-        private const val FULL_SCREEN_CHECK_MS = 1500L
+
+        /** Slow head units need a while to bring an app up */
+        private val OPENING_CHECKS_MS = longArrayOf(1500, 3000, 5000, 8000)
+        private val RESULT_CHECKS_MS = longArrayOf(1500, 3000)
+
+        private val mainHandler = Handler(Looper.getMainLooper())
+        @Volatile private var expectedVisible = 0
 
         /** Also asked from the web page's thread */
         private val open = CopyOnWriteArrayList<AppWindowActivity>()
@@ -148,6 +183,10 @@ class AppWindowActivity : Activity() {
                 openOutside(context, packageName, uri, bounds)
                 return
             }
+            startWindow(context, packageName, bounds) { putExtra(EXTRA_URI, uri) }
+        }
+
+        private fun startWindow(context: Context, packageName: String, bounds: Rect, extras: Intent.() -> Unit) =
             context.startActivity(
                 Intent(context, AppWindowActivity::class.java)
                     .addFlags(
@@ -156,11 +195,10 @@ class AppWindowActivity : Activity() {
                             Intent.FLAG_ACTIVITY_MULTIPLE_TASK
                     )
                     .setData(Uri.fromParts("package", packageName, null))
-                    .putExtra(EXTRA_URI, uri)
-                    .putExtra(EXTRA_BOUNDS, bounds.flattenToString()),
+                    .putExtra(EXTRA_BOUNDS, bounds.flattenToString())
+                    .apply(extras),
                 AppWindow.options(bounds)
             )
-        }
 
         @Suppress("DEPRECATION")
         private fun ownTasks(context: Context) =
@@ -194,11 +232,31 @@ class AppWindowActivity : Activity() {
         /** An app that covers the whole launcher after all is started anew. */
         private fun keepInWindow(context: Context, packageName: String, uri: String, bounds: Rect) {
             val app = context.applicationContext
-            Handler(Looper.getMainLooper()).postDelayed({
-                if (!isLauncherVisible()) {
-                    start(app, packageName, uri, bounds, Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            whenLauncherIsCovered(OPENING_CHECKS_MS) {
+                ErrorLog.write("AppWindow", "$packageName opened full screen, starting it anew")
+                start(app, packageName, uri, bounds, Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            }
+        }
+
+        private fun whenLauncherIsCovered(checksMs: LongArray, action: () -> Unit) {
+            val expected = ++expectedVisible
+            for (delay in checksMs) mainHandler.postDelayed({
+                if (expected == expectedVisible && !isLauncherVisible()) {
+                    expectedVisible++
+                    action()
                 }
-            }, FULL_SCREEN_CHECK_MS)
+            }, delay)
+        }
+
+        /** The driver opens something else, which may well cover the launcher. */
+        fun allowCovering() {
+            expectedVisible++
+        }
+
+        private fun fetch(context: Context, packageName: String, bounds: Rect) {
+            ErrorLog.write("AppWindow", "$packageName left its window, fetching it")
+            leaving(context).edit().putBoolean(packageName, true).apply()
+            startWindow(context, packageName, bounds) { putExtra(EXTRA_FETCH, true) }
         }
 
         private fun start(context: Context, packageName: String, uri: String, bounds: Rect, flags: Int) {
