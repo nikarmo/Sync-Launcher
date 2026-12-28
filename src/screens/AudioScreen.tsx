@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AudioLines,
   Bluetooth,
@@ -172,8 +172,9 @@ export const AudioScreen: React.FC = () => {
   const isRadio = audioSource === 'fm' || audioSource === 'am';
   const isNetRadio = audioSource === 'netradio';
 
-  // Keep Net Radio logo and Media album art strictly proportional to available stage space
-  useEffect(() => {
+  // Keep Net Radio logo and Media album art strictly proportional to available stage space.
+  // Measured before the first paint, or they would jump to their size after it
+  useLayoutEffect(() => {
     const updateNetLogo = () => {
       const el = netHeroRef.current;
       if (!el) return;

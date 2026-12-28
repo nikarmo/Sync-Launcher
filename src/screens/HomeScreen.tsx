@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
   Briefcase,
   ChevronDown,
@@ -151,7 +151,8 @@ export const HomeScreen: React.FC = () => {
   const contactsCollapsed = settings.homeContactsCollapsed && !activeCall;
   const expandedAudioArt = contactsCollapsed || hidePhoneCard;
 
-  useEffect(() => {
+  // Before the first paint, or the cover would jump to its size after it
+  useLayoutEffect(() => {
     const el = audioRowRef.current;
     if (!el) return;
     const updateSize = () => {
