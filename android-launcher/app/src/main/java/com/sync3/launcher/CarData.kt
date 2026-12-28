@@ -5,7 +5,8 @@ package com.sync3.launcher
  * the FORD-RZ CAN box. The outside temperature has not been seen in any of them yet.
  */
 internal object CarData {
-    private const val TEMPERATURE_OFF = 0x39
+    private const val LO = 0x1F
+    private const val HI = 0x39
 
     data class Climate(
         val driverC: Double?,
@@ -29,19 +30,19 @@ internal object CarData {
         val sum = (2 until message.size - 1).sumOf { message.at(it) }
         if (sum.inv() and 0xFF != message.at(message.size - 1)) return null
         val state = message.at(4)
-        // The other bits stay set when the climate is off, only the temperatures tell it
-        val isOn = state and 0x80 != 0 && (message.at(6) != TEMPERATURE_OFF || message.at(7) != TEMPERATURE_OFF)
+        // Seen as C2 with 28.5 degrees when the climate is off, and as C8 with real temperatures
+        val isOff = state and 0x80 == 0 || (state and 0x02 != 0 && message.at(6) == HI && message.at(7) == HI)
         return Climate(
-            driverC = celsius(message.at(6)),
-            passengerC = celsius(message.at(7)),
+            driverC = if (isOff) null else celsius(message.at(6)),
+            passengerC = if (isOff) null else celsius(message.at(7)),
             fanSpeed = (message.at(5) and 0x0F).coerceAtMost(7),
-            ac = isOn && state and 0x40 != 0,
-            power = isOn
+            ac = !isOff && state and 0x40 != 0,
+            power = !isOff
         )
     }
 
-    /** In halves of a degree */
-    private fun celsius(raw: Int): Double? = (raw / 2.0).takeIf { it in 16.0..28.0 }
+    /** In halves of a degree; the steps next to 16 and 28 degrees stand for LO and HI */
+    private fun celsius(raw: Int): Double = raw.coerceIn(LO, HI) / 2.0
 
     private fun ByteArray.at(index: Int): Int = this[index].toInt() and 0xFF
 }
