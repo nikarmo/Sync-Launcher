@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSunDown, sunAltitudeDeg, sunBrightness } from './sun';
+import { cloudDimmingDeg, isSunDown, sunAltitudeDeg, sunBrightness } from './sun';
 
 const warsaw = { lat: 52.23, lng: 21.01 };
 const highest = (year: number, month: number, day: number) =>
@@ -17,6 +17,33 @@ describe('height of the sun', () => {
     expect(isSunDown(sunAltitudeDeg(warsaw, Date.UTC(2026, 5, 21, 19, 5)))).toBe(true);
     expect(isSunDown(sunAltitudeDeg(warsaw, Date.UTC(2026, 11, 21, 14, 21)))).toBe(false);
     expect(isSunDown(sunAltitudeDeg(warsaw, Date.UTC(2026, 11, 21, 14, 29)))).toBe(true);
+  });
+});
+
+describe('clouds', () => {
+  const fromMs = Date.UTC(2026, 11, 28, 14);
+  const at = (percent: number[], min: number) =>
+    cloudDimmingDeg({ fromMs, percent }, fromMs + min * 60000);
+  it('dims under a closed layer, hardly under broken clouds', () => {
+    expect(at([100, 100], 30)).toBe(3);
+    expect(at([50, 50], 30)).toBeLessThan(0.5);
+    expect(at([0, 0], 30)).toBe(0);
+  });
+  it('goes evenly from hour to hour', () => {
+    expect(at([0, 100, 100], 59)).toBeCloseTo(at([0, 100, 100], 60), 0);
+  });
+  it('counts as clear without a forecast for this time', () => {
+    expect(cloudDimmingDeg(undefined, fromMs)).toBe(0);
+    expect(at([100, 100], -10)).toBe(0);
+    expect(at([100, 100], 90)).toBe(0);
+  });
+  it('never brightens the screen at dusk, even when the sky clears fast', () => {
+    const levels = Array.from({ length: 120 }, (_, min) => {
+      const time = fromMs + min * 60000;
+      const height = sunAltitudeDeg(warsaw, time) - cloudDimmingDeg({ fromMs, percent: [100, 0, 100] }, time);
+      return sunBrightness(height, 0, 100);
+    });
+    levels.slice(1).forEach((level, i) => expect(level).toBeLessThanOrEqual(levels[i]));
   });
 });
 

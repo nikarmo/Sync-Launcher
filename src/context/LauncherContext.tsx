@@ -139,7 +139,7 @@ import {
   nextWeatherAnchor,
   shouldQuerySpeedLimit,
 } from '../lib/geo';
-import { isSunDown, sunAltitudeDeg, sunBrightness } from '../lib/sun';
+import { cloudDimmingDeg, isSunDown, sunAltitudeDeg, sunBrightness } from '../lib/sun';
 import { loadLastPosition, loadSavedWeather, saveLastPosition, saveWeather } from '../lib/offlineStore';
 import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import { findContactByPhone } from '../lib/contacts';
@@ -412,6 +412,8 @@ const playableSources = (isAndroidApk: boolean): AudioSource[] =>
 const SPOTIFY_PACKAGES = ['com.spotify.music', 'com.spotify.lite'];
 const ANY_APP: string[] = [];
 
+/** The driver may have chosen the weather of another city */
+const MAX_CLOUDS_DISTANCE_M = 50000;
 /** Underground the phone still guesses its place from masts and Wi-Fi, but only roughly. */
 const MAX_TUNNEL_ACCURACY_M = 50;
 /** A demo must not hide the real road from the driver. */
@@ -889,10 +891,16 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const followsSun = settings.themeMode === 'sun';
   const isAutoTheme = followsSun || settings.themeMode === 'auto';
   const { lat: sunLat, lng: sunLng } = nav.mapCenter;
-  const sunAltitude = useMemo(
-    () => sunAltitudeDeg({ lat: sunLat, lng: sunLng }, now.getTime() + clockErrorMsRef.current),
-    [now, sunLat, sunLng]
-  );
+  /** Lower than the real one under clouds */
+  const sunAltitude = useMemo(() => {
+    const timeMs = now.getTime() + clockErrorMsRef.current;
+    const isForecastHere =
+      weather && haversineMeters(weather.lat, weather.lng, sunLat, sunLng) < MAX_CLOUDS_DISTANCE_M;
+    return (
+      sunAltitudeDeg({ lat: sunLat, lng: sunLng }, timeMs) -
+      (isForecastHere ? cloudDimmingDeg(weather.clouds, timeMs) : 0)
+    );
+  }, [now, sunLat, sunLng, weather]);
 
   // Theme computation & DOM class sync (Auto mode uses GPS Sunrise/Sunset from Open-Meteo)
   const isNight = useMemo(() => {

@@ -1,3 +1,4 @@
+import type { CloudForecast } from '../services/openMeteo';
 import type { LatLng } from './geo';
 
 const RAD = Math.PI / 180;
@@ -8,6 +9,9 @@ const SUNSET_DEG = -0.833;
 /** The end of civil twilight */
 const DARK_BELOW_DEG = -6;
 const FULL_LIGHT_ABOVE_DEG = 5;
+/** A full cover lets through about 1/7 of the light, as much as a clear sky with the sun this much lower */
+const OVERCAST_DEG = 3;
+const HOUR_MS = 3600000;
 
 /** Degrees above the horizon, good to a fraction of a degree. Needs no connection. */
 export function sunAltitudeDeg({ lat, lng }: LatLng, timeMs: number): number {
@@ -24,6 +28,23 @@ export function sunAltitudeDeg({ lat, lng }: LatLng, timeMs: number): number {
       Math.cos(lat * RAD) * Math.cos(declination) * Math.cos(siderealTime - ascension)
   );
   return altitude / RAD;
+}
+
+/** Broken clouds take little light, a closed layer takes most of it. */
+const dimmingDeg = (coverPercent: number) => OVERCAST_DEG * (coverPercent / 100) ** 3;
+
+/**
+ * How much lower the sun seems to be because of the clouds. Goes evenly from hour to hour, so a new
+ * hour is never a jump; without a forecast for this time the sky counts as clear.
+ */
+export function cloudDimmingDeg(clouds: CloudForecast | undefined, timeMs: number): number {
+  if (!clouds) return 0;
+  const hours = (timeMs - clouds.fromMs) / HOUR_MS;
+  const index = Math.floor(hours);
+  const before = clouds.percent[index];
+  const after = clouds.percent[index + 1];
+  if (before === undefined || after === undefined) return 0;
+  return dimmingDeg(before) + (dimmingDeg(after) - dimmingDeg(before)) * (hours - index);
 }
 
 export const isSunDown = (altitudeDeg: number) => altitudeDeg < SUNSET_DEG;
