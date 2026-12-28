@@ -170,6 +170,7 @@ export interface Sync3AndroidBridge {
   showSystemVolumeBar?: () => void;
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
   getCanbusClimateJson?: () => string;
+  getCarBatteryVolts?: () => number;
   getDiagnosticsStateJson?: () => string;
   setDiagnosticSnifferActive?: (active: boolean) => boolean;
   addDiagnosticAction?: (action: string) => boolean;

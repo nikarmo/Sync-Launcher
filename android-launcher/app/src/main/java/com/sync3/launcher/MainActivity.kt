@@ -144,12 +144,18 @@ class MainActivity : AppCompatActivity() {
     private val btDeviceSignalMap = ConcurrentHashMap<String, Int>()
     private val btConnectedMacs = ConcurrentHashMap.newKeySet<String>()
     @Volatile internal var latestCanbusClimateJson: String = ""
+    @Volatile private var lastCarClimate: CarData.Climate? = null
+    /** Zero until the head unit tells it */
+    @Volatile internal var carBatteryVolts = 0.0
     private val diagnosticLog = DiagnosticLog()
     @Volatile private var lastDiagnosticNoticeMs = 0L
     /** Services of QF001 units that carry the car's data and the buttons of the panel and the wheel */
+    private val carDataListener by lazy {
+        vendorListener("mcu_service", "RPC_RequestMcuInfoChangedListener", "RPC_RemoveMcuInfoChangedListener", "RPC_McuCallbackFinished")
+    }
     private val vendorListeners by lazy {
         listOf(
-            vendorListener("mcu_service", "RPC_RequestMcuInfoChangedListener", "RPC_RemoveMcuInfoChangedListener", "RPC_McuCallbackFinished"),
+            carDataListener,
             vendorListener("util_service", "RPC_KeyEventChangedListener", "RPC_RemoveListener", null),
             // The Bluetooth app knows the signal of the phone, but does not broadcast it
             vendorListener("bluetooth_server", "registerBluetoothCallBack", "unRegisterBluetoothCallBack", null, hideTexts = true)
@@ -628,6 +634,7 @@ class MainActivity : AppCompatActivity() {
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
         if (diagnosticThread.isInitialized()) diagnosticThread.value.quit()
+        synchronized(this) { carDataListener.stop() }
         unregisterBtAndCanbusReceiver()
         connectedPhoneObserver?.let { contentResolver.unregisterContentObserver(it) }
         releaseBluetoothProxies()
@@ -656,6 +663,7 @@ class MainActivity : AppCompatActivity() {
         volumeOverlay.hide()
         // Android may have dropped it while the radio slept
         shareReceiver.start()
+        startCarDataListener()
     }
 
     override fun onStop() {
@@ -3106,7 +3114,7 @@ class MainActivity : AppCompatActivity() {
         diagnosticSnifferActive = false
         unregisterDiagnosticReceiver()
         if (diagnosticThread.isInitialized()) diagnosticHandler.removeCallbacks(diagnosticPoll)
-        if (wasActive) synchronized(this) { vendorListeners.forEach { it.stop() } }
+        if (wasActive) synchronized(this) { (vendorListeners - carDataListener).forEach { it.stop() } }
         if (wasActive) {
             val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
             appendDiagnosticLine("[$ts] [SNIFFER] Stopped")
@@ -3165,7 +3173,7 @@ class MainActivity : AppCompatActivity() {
         finished: String?,
         hideTexts: Boolean = false
     ) =
-        VendorListener(service, register, remove, finished, packageName, hideTexts) { text ->
+        VendorListener(service, register, remove, finished, packageName, hideTexts, { diagnosticSnifferActive }, ::onCarMessage) { text ->
             val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
             appendDiagnosticLine("[$ts] [${service.uppercase(Locale.ROOT)}] $text")
         }
@@ -3173,10 +3181,43 @@ class MainActivity : AppCompatActivity() {
     /** Stopping on another thread must not leave them running */
     @Synchronized
     private fun startVendorListeners() {
-        if (!diagnosticSnifferActive) return
+        if (diagnosticSnifferActive) start(vendorListeners)
+    }
+
+    /** Runs all the time, so that a report also has what the car said only once, at its start */
+    private fun startCarDataListener() {
+        diagnosticHandler.post {
+            synchronized(this) { if (!isDestroyed) start(listOf(carDataListener)) }
+        }
+    }
+
+    private fun onCarMessage(message: ByteArray) {
+        CarData.batteryVolts(message)?.let { volts ->
+            if (volts != carBatteryVolts) {
+                carBatteryVolts = volts
+                dispatchToWeb("sync3-android-car-battery", "$volts")
+            }
+        }
+        val climate = CarData.climate(message) ?: return
+        if (climate == lastCarClimate) return
+        lastCarClimate = climate
+        latestCanbusClimateJson = JSONObject().apply {
+            put("sourceAction", "mcu_service")
+            put("updatedAt", System.currentTimeMillis())
+            climate.driverC?.let { put("driverTempC", it) }
+            climate.passengerC?.let { put("passengerTempC", it) }
+            put("fanSpeed", climate.fanSpeed)
+            put("ac", climate.ac)
+            put("power", climate.power)
+            put("dual", climate.driverC != climate.passengerC)
+        }.toString()
+        notifyWebClimateUpdated()
+    }
+
+    private fun start(listeners: List<VendorListener>) {
         val loaders = listOf("com.qf.framework", "com.qf.bluetooth")
             .mapNotNull { getQfApkClassLoader(it) } + classLoader
-        vendorListeners.forEach { listener ->
+        listeners.forEach { listener ->
             listener.start(getSystemBinder(listener.serviceName)) { name ->
                 loaders.firstNotNullOfOrNull { loader ->
                     try {
@@ -4392,6 +4433,9 @@ class MainActivity : AppCompatActivity() {
                 }
             }.start()
         }
+
+        @JavascriptInterface
+        fun getCarBatteryVolts(): Double = activity.carBatteryVolts
 
         @JavascriptInterface
         fun getCanbusClimateJson(): String = activity.latestCanbusClimateJson

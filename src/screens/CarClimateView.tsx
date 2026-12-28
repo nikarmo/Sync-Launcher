@@ -1,6 +1,7 @@
 import React from 'react';
 import { Fan, Info } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { cabinTempText, useCarBattery } from '../lib/carData';
 
 /** Temperature range shown on the cold-to-warm scale under each zone. */
 const SCALE_MIN_C = 16;
@@ -12,12 +13,9 @@ const ZoneReadout: React.FC<{ label: string; celsius?: number; metric: boolean; 
   metric,
   dimmed,
 }) => {
+  const { lang } = useLauncher();
   const known = celsius !== undefined;
-  const value = !known
-    ? '—'
-    : metric
-      ? `${Number(celsius.toFixed(1))}`
-      : `${Math.round((celsius * 9) / 5 + 32)}`;
+  const text = known ? cabinTempText(celsius, metric, lang) : '—';
   const position = known
     ? Math.max(0, Math.min(1, (celsius - SCALE_MIN_C) / (SCALE_MAX_C - SCALE_MIN_C))) * 100
     : 0;
@@ -37,8 +35,8 @@ const ZoneReadout: React.FC<{ label: string; celsius?: number; metric: boolean; 
           opacity: dimmed ? 0.45 : 1,
         }}
       >
-        {value}
-        {known && <span className="align-top text-[0.5em] leading-none">°</span>}
+        {text.replace('°', '')}
+        {text.endsWith('°') && <span className="align-top text-[0.5em] leading-none">°</span>}
       </div>
       {known && (
         <div
@@ -64,7 +62,8 @@ const ZoneReadout: React.FC<{ label: string; celsius?: number; metric: boolean; 
 
 /** What the car reports over CAN. No controls: the launcher cannot send climate commands. */
 export const CarClimateView: React.FC = () => {
-  const { carClimate, settings, t } = useLauncher();
+  const { carClimate, settings, lang, t } = useLauncher();
+  const battery = useCarBattery(lang);
 
   if (!carClimate) {
     return (
@@ -187,6 +186,14 @@ export const CarClimateView: React.FC = () => {
       >
         <Info className="w-4 h-4 shrink-0" />
         <span>{t.climate.viewOnly}</span>
+        {battery && (
+          <span className="ml-auto text-sm whitespace-nowrap">
+            {t.modals.obd.batteryVoltage}{' '}
+            <b className="tabular-nums" style={{ color: 'var(--sync-ink)' }}>
+              {battery}
+            </b>
+          </span>
+        )}
       </p>
     </div>
   );

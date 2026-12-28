@@ -7,6 +7,9 @@ import android.os.Parcel
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Listens to what a head unit's own service tells its apps, such as raw data from the car.
@@ -22,23 +25,28 @@ class VendorListener(
     private val packageName: String,
     /** Names and numbers of callers do not belong in a report */
     private val hideTexts: Boolean,
+    /** Whether to log every message; the summary has them anyway */
+    private val logsMessages: () -> Boolean = { true },
+    private val onBytes: (ByteArray) -> Unit = {},
     private val log: (String) -> Unit
 ) {
     private class Kind {
         var count = 0
         var lastLoggedMs = 0L
         var last = ""
-        val values = LinkedHashSet<String>()
+        /** With the time each one came last */
+        val values = LinkedHashMap<String, String>()
     }
 
     private val kinds = LinkedHashMap<String, Kind>()
+    private var boundTo: IBinder? = null
     private var service: Any? = null
     private var listener: Any? = null
     private var callbacks: Map<Int, Method> = emptyMap()
 
     @Synchronized
     fun start(binder: IBinder?, loadClass: (String) -> Class<*>?) {
-        if (listener != null || binder == null) return
+        if (binder == null || (listener != null && boundTo?.isBinderAlive == true)) return
         try {
             val stub = loadClass("${binder.interfaceDescriptor}\$Stub") ?: return log("no interface")
             val found = stub.getMethod("asInterface", IBinder::class.java).invoke(null, binder) ?: return log("no service")
@@ -46,6 +54,7 @@ class VendorListener(
             val type = register.parameterTypes.first { it.isInterface }
             callbacks = findCallbacks(type)
             val created = createListener(type)
+            boundTo = binder
             service = found
             listener = created
             register.invoke(found, *arguments(register, created))
@@ -75,7 +84,7 @@ class VendorListener(
     /** Every kind of message with its latest different values, which is what decoding them needs */
     @Synchronized
     fun summary(): List<String> = kinds.map { (name, kind) ->
-        "$serviceName $name x${kind.count}\n" + kind.values.joinToString("\n") { "    $it" }
+        "$serviceName $name x${kind.count}\n" + kind.values.entries.joinToString("\n") { (value, time) -> "    $value $time" }
     }
 
     @Synchronized
@@ -132,7 +141,9 @@ class VendorListener(
     private fun readArgument(type: Class<*>, data: Parcel, name: StringBuilder): String = when (type) {
         Byte::class.javaPrimitiveType -> hex(data.readByte()).also { name.append(' ').append(it) }
         ByteArray::class.java -> data.createByteArray().let { bytes ->
-            bytes?.take(2)?.forEach { name.append('.').append(hex(it)) }
+            bytes?.let(onBytes)
+            // The start tells the kind: command, protocol and type, or only a command before a value
+            bytes?.take(if (bytes.size > 3) 3 else 1)?.forEach { name.append('.').append(hex(it)) }
             bytes?.take(MAX_BYTES)?.joinToString(" ", "[", "]") { hex(it) } ?: "null"
         }
         Int::class.javaPrimitiveType -> data.readInt().toString()
@@ -150,19 +161,16 @@ class VendorListener(
         val isNew = synchronized(this) {
             val kind = kinds[name] ?: if (kinds.size < MAX_KINDS) Kind().also { kinds[name] = it } else return
             kind.count++
-            if (kind.values.remove(value) || kind.values.size < MAX_VALUES) {
-                kind.values.add(value)
-            } else {
-                kind.values.remove(kind.values.first())
-                kind.values.add(value)
-            }
+            kind.values.remove(value)
+            if (kind.values.size >= MAX_VALUES) kind.values.remove(kind.values.keys.first())
+            kind.values[value] = SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(Date(now))
             // Speed and similar values change all the time and would push everything else out
             val log = value != kind.last && now - kind.lastLoggedMs >= MIN_LOG_GAP_MS
             kind.last = value
             if (log) kind.lastLoggedMs = now
             log
         }
-        if (isNew) log("$name | $value")
+        if (isNew && logsMessages()) log("$name | $value")
     }
 
     private fun findCallbacks(type: Class<*>): Map<Int, Method> {

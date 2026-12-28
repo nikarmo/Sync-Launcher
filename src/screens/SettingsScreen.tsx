@@ -53,6 +53,7 @@ import { RecentPlacesCard } from '../components/RecentPlaces';
 import { OnOffSwitch } from '../components/OnOffSwitch';
 import { ShareReceiverCard } from '../components/ShareReceiverCard';
 import { AppIconCard } from '../components/AppIconCard';
+import { CarBatteryRow } from '../components/CarBatteryRow';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
@@ -2201,6 +2202,7 @@ export const SettingsScreen: React.FC = () => {
           </div>
         )}
 
+        {section === 'vehicle' && <CarBatteryRow />}
         {section === 'vehicle' && <DefaultLauncherCard />}
         {section === 'vehicle' && <UpdateCard />}
         {section === 'vehicle' && (

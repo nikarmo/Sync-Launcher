@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { phoneBatteryText } from '../lib/phoneBattery';
 import { useLauncher, useClock, useNav } from '../context/LauncherContext';
+import { cabinTempText } from '../lib/carData';
 import { SpeedLimitSign } from './SpeedLimitSign';
 import { SyncTabIcon } from './SyncIcons';
 import { isOverSpeedLimit } from '../services/speedLimit';
@@ -135,6 +136,13 @@ export const TopStatusBar: React.FC = () => {
   const showPassengerTemp =
     settings.showClimateTemps && (!isAndroidApk || carClimate?.passengerTempC !== undefined);
 
+  const cabinTemp = (fromCarC: number | undefined, tempF: number) => {
+    if (!climate.power) return t.common.off;
+    return fromCarC === undefined
+      ? formatTemp(tempF)
+      : cabinTempText(fromCarC, settings.units === 'metric', lang);
+  };
+
   const timeString = now.toLocaleTimeString(lang === 'pl' ? 'pl-PL' : 'en-US', {
     hour: settings.clock24h ? '2-digit' : 'numeric',
     minute: '2-digit',
@@ -250,7 +258,7 @@ export const TopStatusBar: React.FC = () => {
                 className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
                 style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
               >
-                {climate.power ? formatTemp(climate.driverTempF) : t.common.off}
+                {cabinTemp(carClimate?.driverTempC, climate.driverTempF)}
               </span>
             </button>
           )}
@@ -446,7 +454,7 @@ export const TopStatusBar: React.FC = () => {
               className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
               style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
             >
-              {climate.power ? formatTemp(climate.passengerTempF) : t.common.off}
+              {cabinTemp(carClimate?.passengerTempC, climate.passengerTempF)}
             </span>
           </button>
         )}
