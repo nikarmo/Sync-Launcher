@@ -3497,6 +3497,23 @@ class MainActivity : AppCompatActivity() {
         fun openOverlayPermission(): Boolean = CallOverlay.openPermissionScreen(activity)
 
         @JavascriptInterface
+        fun getAppIconsJson(): String = try {
+            AppIcon.listJson(activity)
+        } catch (e: Exception) {
+            ErrorLog.write("AppIcon", "${e.javaClass.simpleName}: ${e.message}")
+            "[]"
+        }
+
+        @JavascriptInterface
+        fun setAppIcon(id: String) {
+            try {
+                AppIcon.select(activity, id)
+            } catch (e: Exception) {
+                ErrorLog.write("AppIcon", "${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+
+        @JavascriptInterface
         fun isDefaultLauncher(): Boolean = HomeRole.isDefault(activity)
 
         @JavascriptInterface

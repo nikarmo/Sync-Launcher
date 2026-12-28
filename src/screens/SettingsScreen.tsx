@@ -52,6 +52,7 @@ import {
 import { RecentPlacesCard } from '../components/RecentPlaces';
 import { OnOffSwitch } from '../components/OnOffSwitch';
 import { ShareReceiverCard } from '../components/ShareReceiverCard';
+import { AppIconCard } from '../components/AppIconCard';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
@@ -1576,6 +1577,8 @@ export const SettingsScreen: React.FC = () => {
                 label={t.settings.homeHidePhoneTitle}
               />
             </div>
+
+            <AppIconCard />
 
             <div
               className="pt-4 border-t"
