@@ -40,7 +40,7 @@ import {
   MapProvider,
   SkinVariant,
   SpeedLimitMode,
-  TabId,
+  DockTabId,
   ThemeMode,
   UiScaleOption,
   BarHeight,
@@ -281,7 +281,7 @@ export const SettingsScreen: React.FC = () => {
                 className="flex items-center justify-center"
                 style={{ color: isDark ? 'var(--sync-ink)' : 'var(--sync-accent)' }}
               >
-                <SyncMy20SettingsTileIcon id={id} className="w-[min(3rem,8.5vh)] h-[min(3rem,8.5vh)]" />
+                <SyncMy20SettingsTileIcon id={id} iconStyle={settings.iconStyle} className="w-[min(3rem,8.5vh)] h-[min(3rem,8.5vh)]" />
               </div>
               <div>
                 <div
@@ -1292,7 +1292,7 @@ export const SettingsScreen: React.FC = () => {
               <div className="text-xs mb-3" style={{ color: 'var(--sync-ink-muted)' }}>
                 {t.settings.iconStyleDesc}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {(
                   [
                     {
@@ -1310,14 +1310,20 @@ export const SettingsScreen: React.FC = () => {
                       label: t.settings.iconStyleSync34My20,
                       desc: t.settings.iconStyleSync34My20Desc,
                     },
+                    {
+                      id: 'sync-car' as IconStyle,
+                      label: t.settings.iconStyleCar,
+                      desc: t.settings.iconStyleCarDesc,
+                    },
                   ]
                 ).map((opt) => {
                   const active = settings.iconStyle === opt.id;
-                  const previewTabs: TabId[] = [
+                  const previewTabs: DockTabId[] = [
                     'audio',
                     'climate',
                     'phone',
                     'nav',
+                    'projection',
                     'apps',
                     'settings',
                   ];

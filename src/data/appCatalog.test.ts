@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { findFmRadioApp, findSourcePackages, realAppTiles } from './appCatalog';
+import { findFmRadioApp, findProjectionApp, findSourcePackages, realAppTiles } from './appCatalog';
 import { DEFAULT_ANDROID_APPS } from './defaults';
 
 const app = (packageName: string, name = packageName) => ({ name, packageName });
@@ -27,6 +27,16 @@ test('camera, OBD2 and radio tiles open the app this head unit really has', () =
 test('internet radio apps are not taken for the FM tuner', () => {
   expect(findFmRadioApp([app('tunein.player'), app('pl.rmf.fm'), app('com.radio.fmradio')])).toBeNull();
   expect(findFmRadioApp([app('com.android.fmradio')])?.packageName).toBe('com.android.fmradio');
+});
+
+test('finds ZLink by its package or by the name on the head unit', () => {
+  const others = [app('com.waze', 'Waze'), app('com.tplink.tether', 'Tether')];
+  const phoneSide = app('com.google.android.projection.gearhead', 'Android Auto');
+  expect(findProjectionApp([...others, phoneSide])).toBeNull();
+  expect(findProjectionApp([...others, app('com.zjinnova.zlink', 'ZLINK')])?.name).toBe('ZLINK');
+  expect(findProjectionApp([phoneSide, app('com.vendor.link', 'Android Auto')])?.packageName).toBe(
+    'com.vendor.link'
+  );
 });
 
 test('YouTube and YouTube Music are told apart, also in modified versions', () => {

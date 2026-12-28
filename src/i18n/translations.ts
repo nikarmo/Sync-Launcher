@@ -8,6 +8,7 @@ export interface TranslationBundle {
     climate: string;
     phone: string;
     nav: string;
+    projection: string;
     apps: string;
     settings: string;
     diagnostics: string;
@@ -586,6 +587,8 @@ export interface TranslationBundle {
     iconStyleSync34Desc: string;
     iconStyleSync34My20: string;
     iconStyleSync34My20Desc: string;
+    iconStyleCar: string;
+    iconStyleCarDesc: string;
     dockSlideTitle: string;
     dockSlideDesc: string;
     dockSlideSpeedTitle: string;
@@ -673,6 +676,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climate: 'Klimatyzacja',
       phone: 'Telefon',
       nav: 'Nawigacja',
+      projection: 'Android Auto',
       apps: 'Aplikacje',
       settings: 'Ustawienia',
       diagnostics: 'Diagnostyka',
@@ -1269,6 +1273,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       iconStyleSync34Desc: 'Wariant z wiatrakiem i 4 kafelkami',
       iconStyleSync34My20: 'Sync MY20',
       iconStyleSync34My20Desc: 'Termometr, nawigacja w kółku, 2 koła zębate',
+      iconStyleCar: 'Jak w aucie',
+      iconStyleCarDesc: 'Wypełnione, jak na ekranie prawdziwego Synca',
       dockSlideTitle: 'Animacja podświetlenia dolnego paska',
       dockSlideDesc: 'Płynne przesuwanie podświetlenia między zakładkami jak w Sync',
       dockSlideSpeedTitle: 'Szybkość animacji paska',
@@ -1366,6 +1372,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climate: 'Climate',
       phone: 'Phone',
       nav: 'Navigation',
+      projection: 'Android Auto',
       apps: 'Apps',
       settings: 'Settings',
       diagnostics: 'Diagnostics',
@@ -1962,6 +1969,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       iconStyleSync34Desc: 'Blower fan & 4-tile variant',
       iconStyleSync34My20: 'Sync MY20',
       iconStyleSync34My20Desc: 'Thermometer, circled nav, 3×2 apps & dual gears',
+      iconStyleCar: 'As in the car',
+      iconStyleCarDesc: 'Solid, as on the screen of the real Sync',
       dockSlideTitle: 'Sliding Bottom Bar Highlight',
       dockSlideDesc: 'Smoothly glide the active highlight bar across tabs like Sync',
       dockSlideSpeedTitle: 'Bar Animation Speed',

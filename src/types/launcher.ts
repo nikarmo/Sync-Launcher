@@ -1,5 +1,6 @@
 export type TabId = 'home' | 'audio' | 'climate' | 'phone' | 'nav' | 'apps' | 'settings' | 'diagnostics';
-export type DockTabId = Exclude<TabId, 'home'>;
+/** `projection` has no screen of its own: it starts ZLink or a similar app */
+export type DockTabId = Exclude<TabId, 'home'> | 'projection';
 
 /** `media` is whichever app plays now, taken from the notifications */
 export type AudioSource = 'fm' | 'am' | 'netradio' | 'media' | 'spotify' | 'youtube' | 'ytmusic' | 'bluetooth' | 'usb';
@@ -60,7 +61,7 @@ export type SkinVariant =
   | 'sync34-my20-black-navy'
   | 'performance'
   | 'lincoln';
-export type IconStyle = 'modern' | 'sync34' | 'sync34-my20';
+export type IconStyle = 'modern' | 'sync34' | 'sync34-my20' | 'sync-car';
 export type MapProvider = 'google' | 'osm';
 export type VolumeControlMode = 'internal' | 'system';
 export type UiScaleOption = 'auto' | number;

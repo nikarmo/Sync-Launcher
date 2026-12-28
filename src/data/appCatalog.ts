@@ -425,6 +425,19 @@ export function findFmRadioApp(installed: NativeAndroidAppInfo[]): NativeAndroid
   return installed.find((app) => FM_RADIO_PACKAGE.test(app.packageName)) ?? null;
 }
 
+/** Android Auto or CarPlay for the car screen. Google's own Android Auto is the phone's side of it. */
+const PROJECTION_PACKAGE = /zlink|zjinnova|tlink5|carlink|carplay|speedplay|^gb\.xxy\.hr$/i;
+const PROJECTION_NAME = /z-?link|car ?play|android ?auto/i;
+
+export function findProjectionApp(installed: NativeAndroidAppInfo[]): NativeAndroidAppInfo | null {
+  const candidates = installed.filter((app) => !app.packageName.startsWith('com.google.'));
+  return (
+    candidates.find((app) => PROJECTION_PACKAGE.test(app.packageName)) ??
+    candidates.find((app) => PROJECTION_NAME.test(app.name)) ??
+    null
+  );
+}
+
 /** The app of an audio source, also under the names of its modified versions. */
 const SOURCE_APPS = {
   spotify: /^com\.spotify\.(music|lite)$/i,

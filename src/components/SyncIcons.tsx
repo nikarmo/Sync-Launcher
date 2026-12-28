@@ -9,10 +9,12 @@ import {
   Phone,
   Settings,
 } from 'lucide-react';
-import { IconStyle, TabId } from '../types/launcher';
+import { buildGearPath } from '../lib/gearPath';
+import { DockTabId, IconStyle } from '../types/launcher';
+import { CarSettingsTileIcon, CarTabIcon } from './CarIcons';
 
 interface SyncIconProps {
-  name: TabId;
+  name: 'home' | DockTabId;
   iconStyle: IconStyle;
   className?: string;
   active?: boolean;
@@ -198,39 +200,6 @@ const Sync34AppsSvg: React.FC<{ className?: string; active?: boolean }> = ({ cla
     />
   </svg>
 );
-
-function buildGearPath(
-  cx: number,
-  cy: number,
-  teeth: number,
-  rRoot: number,
-  rTip: number,
-  startAngleDeg = 0
-): string {
-  const step = (Math.PI * 2) / teeth;
-  const startRad = (startAngleDeg * Math.PI) / 180;
-  const pt = (r: number, angle: number) =>
-    `${(cx + r * Math.cos(angle)).toFixed(2)} ${(cy + r * Math.sin(angle)).toFixed(2)}`;
-
-  let d = '';
-  let firstP1 = '';
-  for (let i = 0; i < teeth; i++) {
-    const base = startRad + i * step;
-    const p1 = pt(rRoot, base - step * 0.24);
-    const p2 = pt(rTip, base - step * 0.13);
-    const p3 = pt(rTip, base + step * 0.13);
-    const p4 = pt(rRoot, base + step * 0.24);
-    if (i === 0) {
-      firstP1 = p1;
-      d += `M ${p1}`;
-    } else {
-      d += ` A ${rRoot} ${rRoot} 0 0 1 ${p1}`;
-    }
-    d += ` L ${p2} L ${p3} L ${p4}`;
-  }
-  d += ` A ${rRoot} ${rRoot} 0 0 1 ${firstP1} Z`;
-  return d;
-}
 
 const SYNC34_SINGLE_GEAR_PATH = buildGearPath(12, 12, 8, 6.7, 9.0, 0);
 const MY20_BIG_GEAR_PATH = buildGearPath(9.4, 9.2, 8, 4.65, 6.05, 22.5);
@@ -441,12 +410,45 @@ const Sync34My20DiagnosticsSvg: React.FC<{ className?: string; active?: boolean 
   );
 };
 
+/** The Android Auto mark as an outline, in every icon style */
+const ProjectionSvg: React.FC<{ className?: string; strokeWidth: number; size: number }> = ({
+  className,
+  strokeWidth,
+  size,
+}) => (
+  <svg
+    viewBox={`${12 - size / 2} ${11.7 - size / 2} ${size} ${size}`}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={strokeWidth * (size / 24)}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M4.6 19H2.7A1.2 1.2 0 0 1 1.66 17.2L10.96 1.4A1.2 1.2 0 0 1 13.04 1.4L22.34 17.2A1.2 1.2 0 0 1 21.3 19H19.4" />
+    <path d="M12 8.2 4.2 22.2 12 19.4 19.8 22.2Z" />
+  </svg>
+);
+
 export const SyncTabIcon: React.FC<SyncIconProps> = ({
   name,
   iconStyle,
   className = 'w-[22px] h-[22px]',
   active = false,
 }) => {
+  if (iconStyle === 'sync-car') return <CarTabIcon name={name} className={className} />;
+  if (name === 'projection') {
+    const width = iconStyle === 'sync34-my20' ? 1.35 : iconStyle === 'sync34' ? 1.6 : 1.85;
+    return (
+      <ProjectionSvg
+        className={className}
+        strokeWidth={active ? width + 0.1 : width}
+        // As high as its neighbours, whose drawings leave different margins
+        size={iconStyle === 'sync34-my20' ? 33 : 29.5}
+      />
+    );
+  }
   if (iconStyle === 'sync34-my20') {
     switch (name) {
       case 'home':
@@ -524,8 +526,12 @@ export type SettingsTileIconId =
  */
 export const SyncMy20SettingsTileIcon: React.FC<{
   id: SettingsTileIconId;
+  iconStyle: IconStyle;
   className?: string;
-}> = ({ id, className = 'w-12 h-12' }) => {
+}> = ({ id, iconStyle, className = 'w-12 h-12' }) => {
+  if (iconStyle === 'sync-car' && (id === 'display' || id === 'connectivity')) {
+    return <CarSettingsTileIcon id={id} className={className} />;
+  }
   const sw = 1.3;
   switch (id) {
     case 'display':
