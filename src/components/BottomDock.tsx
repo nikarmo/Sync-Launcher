@@ -4,7 +4,7 @@ import { DockTabId } from '../types/launcher';
 import { SyncTabIcon } from './SyncIcons';
 
 export const BottomDock: React.FC = () => {
-  const { activeTab, setActiveTab, settings, availableDockTabs, t } = useLauncher();
+  const { activeTab, openDockTab, settings, availableDockTabs, t } = useLauncher();
 
   const visibleItems: DockTabId[] = availableDockTabs.filter(
     (id) => id === 'settings' || settings.visibleDockTabs[id] !== false
@@ -102,7 +102,7 @@ export const BottomDock: React.FC = () => {
           <button
             key={id}
             type="button"
-            onClick={() => setActiveTab(id)}
+            onClick={() => openDockTab(id)}
             aria-current={isActive ? 'page' : undefined}
             className={`sync-press relative ${
               !useSlider && isActive ? 'z-20' : 'z-10'

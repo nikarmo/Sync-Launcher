@@ -121,7 +121,7 @@ import { DEMO_SPEED_MS } from '../services/tunnelDemo';
 import { addRecentPlace } from '../lib/recentPlaces';
 import { useSpeedVolume } from '../hooks/useSpeedVolume';
 import { TunnelDemoStage, useTunnelDemo } from '../hooks/useTunnelDemo';
-import { CatalogAppEntry, findFmRadioApp, findSourcePackages, realAppTiles } from '../data/appCatalog';
+import { CatalogAppEntry, findFmRadioApp, findProjectionApp, findSourcePackages, realAppTiles } from '../data/appCatalog';
 import { fetchOpenMeteoWeather, LiveWeatherData } from '../services/openMeteo';
 import {
   CarPosition,
@@ -203,6 +203,8 @@ export interface NativeMediaHistoryEntry {
 interface LauncherContextValue {
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
+  /** A tap on the bottom bar: a screen of the launcher or the Android Auto app */
+  openDockTab: (id: DockTabId) => void;
   isDark: boolean;
   /** In the automatic mode only until the next sunrise or sunset */
   toggleTheme: () => void;
@@ -561,12 +563,18 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setCarReportsClimate(true);
     localStorage.setItem(CAR_CLIMATE_SEEN_KEY, '1');
   }, [carClimate, isAndroidApk]);
+  const [installedNativeApps, setInstalledNativeApps] = useState<NativeAndroidAppInfo[]>(() =>
+    isAndroidApk ? readInstalledApps() : []
+  );
+  const projectionApp = useMemo(() => findProjectionApp(installedNativeApps), [installedNativeApps]);
   const availableDockTabs = useMemo(
     () =>
       DOCK_TAB_ORDER.filter(
-        (id) => id !== 'climate' || carReportsClimate || settings.showClimateTab
+        (id) =>
+          (id !== 'climate' || carReportsClimate || settings.showClimateTab) &&
+          (id !== 'projection' || projectionApp !== null)
       ),
-    [carReportsClimate, settings.showClimateTab]
+    [carReportsClimate, settings.showClimateTab, projectionApp]
   );
   const [sound, setSound] = useState<SoundSettings>({
     ...DEFAULT_SOUND,
@@ -579,9 +587,6 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const saved = persisted.apps.filter((a) => (a.module as string) !== 'reverse-cam');
     return persisted.qrTileAdded ? saved : [...saved, PHONE_QR_APP];
   });
-  const [installedNativeApps, setInstalledNativeApps] = useState<NativeAndroidAppInfo[]>(() =>
-    isAndroidApk ? readInstalledApps() : []
-  );
   const fmRadioApp = useMemo(() => findFmRadioApp(installedNativeApps), [installedNativeApps]);
   const youtubePackages = useMemo(
     () => findSourcePackages('youtube', installedNativeApps),
@@ -865,6 +870,18 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setActiveAppModal(null);
     },
     [playClickTone]
+  );
+
+  const openDockTab = useCallback(
+    (id: DockTabId) => {
+      if (id !== 'projection') {
+        setActiveTab(id);
+        return;
+      }
+      playClickTone();
+      if (projectionApp) launchNativeAndroidPackage(projectionApp.packageName);
+    },
+    [playClickTone, projectionApp, setActiveTab]
   );
 
   // Home pressed while the launcher is already in front
@@ -3401,6 +3418,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const currentValue: LauncherContextValue = {
     activeTab,
     setActiveTab,
+    openDockTab,
     isDark,
     toggleTheme,
     tunnelDemoStage: demo?.stage ?? null,

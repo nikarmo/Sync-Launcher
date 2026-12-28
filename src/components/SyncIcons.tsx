@@ -9,10 +9,10 @@ import {
   Phone,
   Settings,
 } from 'lucide-react';
-import { IconStyle, TabId } from '../types/launcher';
+import { DockTabId, IconStyle } from '../types/launcher';
 
 interface SyncIconProps {
-  name: TabId;
+  name: 'home' | DockTabId;
   iconStyle: IconStyle;
   className?: string;
   active?: boolean;
@@ -441,12 +441,37 @@ const Sync34My20DiagnosticsSvg: React.FC<{ className?: string; active?: boolean 
   );
 };
 
+/** A phone in front of the car screen, in every icon style */
+const ProjectionSvg: React.FC<{ className?: string; strokeWidth: number }> = ({
+  className,
+  strokeWidth,
+}) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={strokeWidth}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M11.5 17H4.2A2.2 2.2 0 0 1 2 14.8V6.2A2.2 2.2 0 0 1 4.2 4H18.8A2.2 2.2 0 0 1 21 6.2V7M7.5 20.5H11.5" />
+    <rect x="14.5" y="10" width="7.5" height="11" rx="1.7" />
+    <path d="M17.3 18.5H19.2M6 8.2 9.8 10.5 6 12.8Z" />
+  </svg>
+);
+
 export const SyncTabIcon: React.FC<SyncIconProps> = ({
   name,
   iconStyle,
   className = 'w-[22px] h-[22px]',
   active = false,
 }) => {
+  if (name === 'projection') {
+    const width = iconStyle === 'sync34-my20' ? 1.35 : iconStyle === 'sync34' ? 1.6 : 1.85;
+    return <ProjectionSvg className={className} strokeWidth={active ? width + 0.1 : width} />;
+  }
   if (iconStyle === 'sync34-my20') {
     switch (name) {
       case 'home':

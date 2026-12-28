@@ -8,6 +8,7 @@ export interface TranslationBundle {
     climate: string;
     phone: string;
     nav: string;
+    projection: string;
     apps: string;
     settings: string;
     diagnostics: string;
@@ -673,6 +674,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climate: 'Klimatyzacja',
       phone: 'Telefon',
       nav: 'Nawigacja',
+      projection: 'Android Auto',
       apps: 'Aplikacje',
       settings: 'Ustawienia',
       diagnostics: 'Diagnostyka',
@@ -1366,6 +1368,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climate: 'Climate',
       phone: 'Phone',
       nav: 'Navigation',
+      projection: 'Android Auto',
       apps: 'Apps',
       settings: 'Settings',
       diagnostics: 'Diagnostics',
