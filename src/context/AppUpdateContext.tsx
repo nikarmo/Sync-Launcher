@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_VERSION_INFO } from '../lib/appVersion';
 import { AppUpdateInfo, checkForUpdate } from '../services/appUpdate';
 import { isRunningInAndroidApk, NativeUpdateState } from '../utils/androidBridge';
@@ -26,16 +26,23 @@ export const AppUpdateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [progress, setProgress] = useState<NativeUpdateState | null>(null);
   const [dismissedVersion, setDismissedVersion] = useState(() => localStorage.getItem(DISMISSED_KEY));
 
-  const checkNow = useCallback(async () => {
-    setCheck('checking');
-    try {
-      setUpdate(await checkForUpdate(APP_VERSION_INFO.buildNumber));
-      setCheck('done');
-      return true;
-    } catch {
-      setCheck('failed');
-      return false;
-    }
+  const runningRef = useRef<Promise<boolean> | null>(null);
+  const checkNow = useCallback(() => {
+    const run = async () => {
+      setCheck('checking');
+      try {
+        setUpdate(await checkForUpdate(APP_VERSION_INFO.buildNumber));
+        setCheck('done');
+        return true;
+      } catch {
+        setCheck('failed');
+        return false;
+      } finally {
+        runningRef.current = null;
+      }
+    };
+    runningRef.current ??= run();
+    return runningRef.current;
   }, []);
 
   useEffect(() => {
@@ -73,6 +80,14 @@ export const AppUpdateProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
   return <AppUpdateContext.Provider value={value}>{children}</AppUpdateContext.Provider>;
 };
+
+/** Looks for a new version each time the screen that calls it opens. */
+export function useUpdateCheckOnOpen(): void {
+  const { checkNow } = useAppUpdate();
+  useEffect(() => {
+    if (isRunningInAndroidApk()) void checkNow();
+  }, [checkNow]);
+}
 
 export function useAppUpdate(): AppUpdateValue {
   const value = useContext(AppUpdateContext);

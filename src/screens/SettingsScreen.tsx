@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { phoneBatteryText } from '../lib/phoneBattery';
 import { carArrowSvg } from '../lib/carArrow';
+import { useUpdateCheckOnOpen } from '../context/AppUpdateContext';
 import { useLauncher } from '../context/LauncherContext';
 import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import {
@@ -127,6 +128,7 @@ export const SettingsScreen: React.FC = () => {
   };
 
   const [section, setSection] = useState<SettingsSection>(null);
+  useUpdateCheckOnOpen();
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [scaleDraft, setScaleDraft] = useState<string | null>(null);
   const [dspFeedback, setDspFeedback] = useState<string | null>(null);
