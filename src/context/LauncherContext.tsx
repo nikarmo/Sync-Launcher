@@ -295,6 +295,8 @@ interface LauncherContextValue {
   climate: ClimateState;
   /** Values actually received from the car over CAN; null until the first one arrives */
   carClimate: NativeCanbusClimate | null;
+  /** From the sensor of the car, or from the forecast until the car tells it */
+  outsideTempF: number;
   updateClimate: (patch: Partial<ClimateState>) => void;
   adjustTemp: (zone: 'driver' | 'passenger', delta: number) => void;
 
@@ -515,6 +517,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         persisted.settings?.homeAppsInWindow ?? DEFAULT_SETTINGS.homeAppsInWindow,
       appWindowSide: persisted.settings?.appWindowSide ?? DEFAULT_SETTINGS.appWindowSide,
       mapView: persisted.settings?.mapView ?? DEFAULT_SETTINGS.mapView,
+      topBarFeelsLike: persisted.settings?.topBarFeelsLike ?? DEFAULT_SETTINGS.topBarFeelsLike,
       dayMap: persisted.settings?.dayMap ?? DEFAULT_SETTINGS.dayMap,
       carArrow: isCarArrow(persisted.settings?.carArrow)
         ? persisted.settings.carArrow
@@ -543,6 +546,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     ...(persisted.climate ?? {}),
   });
   const [carClimate, setCarClimate] = useState<NativeCanbusClimate | null>(null);
+  const [carOutsideTempF, setCarOutsideTempF] = useState<number | null>(null);
   const [carReportsClimate, setCarReportsClimate] = useState<boolean>(
     () => !isAndroidApk || localStorage.getItem(CAR_CLIMATE_SEEN_KEY) === '1'
   );
@@ -1515,10 +1519,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     if (data.outsideTempC !== undefined) {
-      const outF = Math.round((data.outsideTempC * 9) / 5 + 32);
-      setSettings((prev) =>
-        prev.outsideTempF === outF ? prev : { ...prev, outsideTempF: outF }
-      );
+      setCarOutsideTempF((data.outsideTempC * 9) / 5 + 32);
     }
   }, [isAndroidApk]);
 
@@ -3429,6 +3430,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toggleAutoStartPackage,
     climate,
     carClimate,
+    outsideTempF: carOutsideTempF ?? settings.outsideTempF,
     updateClimate,
     adjustTemp,
     isAndroidApk,

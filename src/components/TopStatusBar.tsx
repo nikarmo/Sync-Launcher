@@ -116,6 +116,8 @@ export const TopStatusBar: React.FC = () => {
     updateSettings,
     climate,
     carClimate,
+    outsideTempF,
+    weather,
     isAndroidApk,
     connectedDevice,
     wifiStatus,
@@ -127,7 +129,6 @@ export const TopStatusBar: React.FC = () => {
     formatTemp,
     formatWeatherTemp,
     setCalmScreen,
-    setActiveAppModal,
   } = useLauncher();
   const now = useClock();
   // In the car only show cabin temperatures the car has actually reported
@@ -264,7 +265,8 @@ export const TopStatusBar: React.FC = () => {
           )}
 
           {(() => {
-            const outsideC = ((settings.outsideTempF - 32) * 5) / 9;
+            const outsideC = ((outsideTempF - 32) * 5) / 9;
+            const feelsLikeF = settings.topBarFeelsLike ? weather?.current.feelsLikeF : undefined;
             const isIce = outsideC <= 0.4;
             const isFrost = outsideC <= 3.4;
             const frostColor = isIce ? 'var(--sync-danger)' : '#f59e0b';
@@ -276,7 +278,7 @@ export const TopStatusBar: React.FC = () => {
             return (
               <button
                 type="button"
-                onClick={() => setActiveAppModal('weather')}
+                onClick={() => updateSettings({ topBarFeelsLike: !settings.topBarFeelsLike })}
                 title={frostTitle}
                 className="sync-press hidden sm:flex items-center gap-1.5 min-h-[2.5rem] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-sm sm:text-[0.9375rem] whitespace-nowrap shrink-0"
                 style={{ color: 'var(--sync-ink-muted)' }}
@@ -288,12 +290,22 @@ export const TopStatusBar: React.FC = () => {
                     aria-label={frostTitle}
                   />
                 )}
-                <span>{t.common.extTemp}</span>
+                {/* Both names take the same place, so that nothing moves with a change */}
+                <span className="grid justify-items-end">
+                  {[t.common.extTemp, t.common.feelsTemp].map((name, i) => (
+                    <span
+                      key={name}
+                      className={`col-start-1 row-start-1 ${(feelsLikeF !== undefined) === (i === 1) ? '' : 'invisible'}`}
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </span>
                 <span
                   className="text-base font-bold tabular-nums"
                   style={{ color: isIce ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
                 >
-                  {formatWeatherTemp(settings.outsideTempF)}
+                  {formatWeatherTemp(feelsLikeF ?? outsideTempF)}
                 </span>
               </button>
             );

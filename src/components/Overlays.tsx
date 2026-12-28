@@ -195,6 +195,7 @@ const CalmScreen: React.FC = () => {
   const {
     setCalmScreen,
     settings,
+    outsideTempF,
     formatWeatherTemp,
     formatSpeed,
     audioSource,
@@ -225,7 +226,7 @@ const CalmScreen: React.FC = () => {
     day: 'numeric',
   });
 
-  const outsideTempC = (settings.outsideTempF - 32) * (5 / 9);
+  const outsideTempC = (outsideTempF - 32) * (5 / 9);
   const isFrostRisk = outsideTempC <= 3.4;
   const speed = formatSpeed(nav.speedMph);
   const isRadioSource = audioSource === 'netradio' || audioSource === 'fm' || audioSource === 'am';
@@ -263,7 +264,7 @@ const CalmScreen: React.FC = () => {
             style={{ color: isFrostRisk ? '#7dd3fc' : undefined }}
           >
             {isFrostRisk && <Snowflake className="w-4 h-4 shrink-0" />}
-            <span>{formatWeatherTemp(settings.outsideTempF)}</span>
+            <span>{formatWeatherTemp(outsideTempF)}</span>
           </span>
           <span aria-hidden="true" className="text-zinc-600">·</span>
           <span className="font-mono-tabular text-zinc-300 font-semibold">

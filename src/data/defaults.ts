@@ -395,6 +395,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   touchBeep: false,
   bootLogo: 'oval',
   outsideTempF: 64,
+  topBarFeelsLike: false,
   wifiConnected: true,
   wifiSsid: 'CarHotspot_5G',
   nativeDialerHandoff: true,
