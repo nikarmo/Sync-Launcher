@@ -5,6 +5,8 @@ package com.sync3.launcher
  * the FORD-RZ CAN box. The outside temperature has not been seen in any of them yet.
  */
 internal object CarData {
+    private const val TEMPERATURE_OFF = 0x39
+
     data class Climate(
         val driverC: Double?,
         val passengerC: Double?,
@@ -27,17 +29,19 @@ internal object CarData {
         val sum = (2 until message.size - 1).sumOf { message.at(it) }
         if (sum.inv() and 0xFF != message.at(message.size - 1)) return null
         val state = message.at(4)
+        // The other bits stay set when the climate is off, only the temperatures tell it
+        val isOn = state and 0x80 != 0 && (message.at(6) != TEMPERATURE_OFF || message.at(7) != TEMPERATURE_OFF)
         return Climate(
             driverC = celsius(message.at(6)),
             passengerC = celsius(message.at(7)),
             fanSpeed = (message.at(5) and 0x0F).coerceAtMost(7),
-            ac = state and 0x40 != 0,
-            power = state and 0x80 != 0
+            ac = isOn && state and 0x40 != 0,
+            power = isOn
         )
     }
 
-    /** In halves of a degree; one step outside 16..28 the car shows LO or HI */
-    private fun celsius(raw: Int): Double? = (raw / 2.0).takeIf { it in 15.0..30.0 }
+    /** In halves of a degree */
+    private fun celsius(raw: Int): Double? = (raw / 2.0).takeIf { it in 16.0..28.0 }
 
     private fun ByteArray.at(index: Int): Int = this[index].toInt() and 0xFF
 }

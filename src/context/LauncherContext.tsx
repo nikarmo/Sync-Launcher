@@ -1494,7 +1494,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const received = Object.fromEntries(
         Object.entries(data).filter(([, v]) => v !== undefined)
       ) as unknown as NativeCanbusClimate;
-      setCarClimate((prev) => ({ ...prev, ...received }));
+      // The messages of mcu_service are complete: a temperature missing there is not shown by the car
+      setCarClimate((prev) => (data.sourceAction === 'mcu_service' ? data : { ...prev, ...received }));
       setClimate((prev) => ({
         ...prev,
         power: data.power !== undefined ? data.power : prev.power,

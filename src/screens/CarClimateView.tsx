@@ -36,7 +36,7 @@ const ZoneReadout: React.FC<{ label: string; celsius?: number; metric: boolean; 
         }}
       >
         {text.replace('°', '')}
-        {text.endsWith('°') && <span className="align-top text-[0.5em] leading-none">°</span>}
+        {known && <span className="align-top text-[0.5em] leading-none">°</span>}
       </div>
       {known && (
         <div

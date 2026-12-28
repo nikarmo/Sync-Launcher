@@ -132,9 +132,9 @@ export const TopStatusBar: React.FC = () => {
   const now = useClock();
   // In the car only show cabin temperatures the car has actually reported
   const showDriverTemp =
-    settings.showClimateTemps && (!isAndroidApk || carClimate?.driverTempC !== undefined);
+    settings.showClimateTemps && (!isAndroidApk || carClimate?.driverTempC !== undefined || carClimate?.power === false);
   const showPassengerTemp =
-    settings.showClimateTemps && (!isAndroidApk || carClimate?.passengerTempC !== undefined);
+    settings.showClimateTemps && (!isAndroidApk || carClimate?.passengerTempC !== undefined || carClimate?.power === false);
 
   const cabinTemp = (fromCarC: number | undefined, tempF: number) => {
     if (!climate.power) return t.common.off;

@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** What the car shows in place of a number one step below 16° and one above 28° */
 export function cabinTempText(celsius: number, metric: boolean, lang: string): string {
-  if (celsius <= 15.5) return 'LO';
-  if (celsius >= 28.5) return 'HI';
   if (!metric) return `${Math.round((celsius * 9) / 5 + 32)}°`;
   return `${celsius.toLocaleString(lang, { maximumFractionDigits: 1 })}°`;
 }
