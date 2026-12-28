@@ -13,8 +13,36 @@ internal object CarData {
         val passengerC: Double?,
         val fanSpeed: Int,
         val ac: Boolean,
-        val power: Boolean
+        val power: Boolean,
+        val dual: Boolean,
+        val auto: Boolean,
+        val recirculation: Boolean,
+        val toWindshield: Boolean,
+        val toFace: Boolean,
+        val toFeet: Boolean
     )
+
+    /**
+     * Whether somebody changed the climate on the panel. In AUTO the car itself keeps changing the
+     * fan and the airflow, and touching those ends AUTO.
+     */
+    fun isTouched(before: Climate, now: Climate): Boolean {
+        if (!before.auto || !now.auto) return before != now
+        return before != now.copy(
+            fanSpeed = before.fanSpeed,
+            toWindshield = before.toWindshield,
+            toFace = before.toFace,
+            toFeet = before.toFeet
+        )
+    }
+
+    /** `22 00` when the headlights go on and `22 01` when they go off; null for other messages */
+    fun headlights(message: ByteArray): Boolean? = when {
+        message.size != 2 || message.at(0) != 0x22 -> null
+        message.at(1) == 0 -> true
+        message.at(1) == 1 -> false
+        else -> null
+    }
 
     /** `29 8F` is 14.3 V */
     fun batteryVolts(message: ByteArray): Double? {
@@ -22,23 +50,51 @@ internal object CarData {
         return (message.at(1) / 10.0).takeIf { it in 6.0..17.0 }
     }
 
-    /** `41`, then what the CAN box sent: `2E`, type, length, data, checksum */
+    /**
+     * Bits of the open doors, null when the message says nothing about them. Seen: 40 and 80, each
+     * for a second or two and then 00. That 40 is the front left door, and the meaning of the bits
+     * of the rear doors and the trunk, still need checking in the car.
+     */
+    fun doors(message: ByteArray): Int? = data(message, 0x24)?.let { it.at(0) and 0xF8 }
+
     fun climate(message: ByteArray): Climate? {
-        if (message.size < 9 || message.at(0) != 0x41 || message.at(1) != 0x2E || message.at(2) != 0x21) return null
-        val length = message.at(3)
-        if (message.size != length + 5) return null
-        val sum = (2 until message.size - 1).sumOf { message.at(it) }
-        if (sum.inv() and 0xFF != message.at(message.size - 1)) return null
-        val state = message.at(4)
-        // Seen as C2 with 28.5 degrees when the climate is off, and as C8 with real temperatures
-        val isOff = state and 0x80 == 0 || (state and 0x02 != 0 && message.at(6) == HI && message.at(7) == HI)
+        val data = data(message, 0x21)?.takeIf { it.size >= 4 } ?: return null
+        val state = data.at(0)
+        // Off by its button is 40 with 31.5 degrees. Turning the key gives C2 with 28.5 for a moment
+        val isOff = state and 0x80 == 0 || (state and 0x02 != 0 && data.at(2) == HI && data.at(3) == HI)
+        val air = data.at(1)
         return Climate(
-            driverC = if (isOff) null else celsius(message.at(6)),
-            passengerC = if (isOff) null else celsius(message.at(7)),
-            fanSpeed = (message.at(5) and 0x0F).coerceAtMost(7),
+            driverC = if (isOff) null else celsius(data.at(2)),
+            passengerC = if (isOff) null else celsius(data.at(3)),
+            fanSpeed = (air and 0x0F).coerceAtMost(7),
             ac = !isOff && state and 0x40 != 0,
-            power = !isOff
+            power = !isOff,
+            // Its button lights the lamp before the temperatures differ
+            dual = !isOff && (state and 0x04 != 0 || data.at(2) != data.at(3)),
+            auto = !isOff && state and 0x08 != 0,
+            recirculation = !isOff && state and 0x20 != 0,
+            toWindshield = !isOff && air and 0x80 != 0,
+            toFace = !isOff && air and 0x40 != 0,
+            toFeet = !isOff && air and 0x20 != 0
         )
+    }
+
+    /** `41`, then one or more frames of the CAN box: `2E`, type, length, data, checksum */
+    private fun data(message: ByteArray, type: Int): ByteArray? {
+        if (message.isEmpty() || message.at(0) != 0x41) return null
+        var start = 1
+        while (start + 3 < message.size) {
+            val end = start + 3 + message.at(start + 2)
+            val isFrame = message.at(start) == 0x2E && end < message.size &&
+                (start + 1 until end).sumOf { message.at(it) }.inv() and 0xFF == message.at(end)
+            if (!isFrame) {
+                start++
+                continue
+            }
+            if (message.at(start + 1) == type && end > start + 3) return message.copyOfRange(start + 3, end)
+            start = end + 1
+        }
+        return null
     }
 
     /** In halves of a degree; the steps next to 16 and 28 degrees stand for LO and HI */

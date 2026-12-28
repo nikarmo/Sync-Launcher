@@ -11,6 +11,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { phoneBatteryText } from '../lib/phoneBattery';
+import { HeadlightsLamp } from './Headlights';
 import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 import { cabinTempText } from '../lib/carData';
 import { SpeedLimitSign } from './SpeedLimitSign';
@@ -312,6 +313,8 @@ export const TopStatusBar: React.FC = () => {
             );
           })()}
         </div>
+
+        <HeadlightsLamp />
 
         {/* Mathematically centered in the gap between Outside Temp and Centered Clock */}
         {settings.speedLimitMode === 'topbar' && <TopBarSpeedLimit />}

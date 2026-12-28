@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Sync Launcher</string>
     <string name="radio_channel_name">Radio internetowe</string>
-    <string name="gps_channel_name">Ściemnianie w tunelach</string>
+    <string name="gps_channel_name">Tunele i przypomnienie o światłach</string>
     <string name="call_incoming">Połączenie przychodzące</string>
     <string name="call_unknown">Numer nieznany</string>
     <string name="call_answer">Odbierz</string>

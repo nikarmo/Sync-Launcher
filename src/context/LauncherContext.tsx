@@ -105,9 +105,11 @@ import {
   setNativeAndroidVolume,
   setNativeVolumeQuietly,
   setNativeAndroidVolumeUiMode,
+  setNativeCarPopups,
   setNativeAutoStartConfig,
   setNativeAutoSwitchCallToSpeaker,
   setNativeBackgroundGps,
+  setNativeDarkMode,
   showNativeAndroidVolumeBar,
   skipNativeMediaQueueItem,
   toggleNativeAndroidMute,
@@ -115,6 +117,7 @@ import {
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
 import { isCarArrow } from '../lib/carArrow';
+import { headlightsWatch, useHeadlights } from '../lib/headlights';
 import { autoUiScale, isShortLayout, MAX_UI_SCALE, MIN_UI_SCALE } from '../lib/screenScale';
 import { forgetRouteOverview } from '../lib/routeOverview';
 import { createTunnelWatch, findTunnels } from '../services/tunnel';
@@ -389,6 +392,8 @@ const readInstalledApps = () =>
 /** Reading an icon blocks the page for a moment, and a phone has hundreds of them. */
 const ICON_SLICE_MS = 12;
 const ICON_PAUSE_MS = 24;
+/** When to look at the brightness after the headlights changed: the head unit sets its own then */
+const HEADLIGHTS_CHECKS_MS = [700, 2500];
 const ICON_BATCH = 24;
 
 function applyRootTheme(
@@ -469,6 +474,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? 'auto'
           : persisted.settings.themeMode ?? DEFAULT_SETTINGS.themeMode,
       tunnelDim: persisted.settings?.tunnelDim ?? DEFAULT_SETTINGS.tunnelDim,
+      darkAndroid: persisted.settings?.darkAndroid ?? DEFAULT_SETTINGS.darkAndroid,
       voiceGuidance: persisted.settings?.voiceGuidance ?? DEFAULT_SETTINGS.voiceGuidance,
       brightnessMode: persisted.settings?.brightnessMode ?? DEFAULT_SETTINGS.brightnessMode,
       brightnessController:
@@ -949,6 +955,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ? darkOverride ?? (isNight || (inTunnel && settings.tunnelDim))
       : settings.themeMode === 'night';
   const isDark = demo ? demo.inTunnel : themeIsDark;
+  useEffect(() => {
+    if (settings.darkAndroid) setNativeDarkMode(themeIsDark);
+  }, [settings.darkAndroid, themeIsDark]);
 
   const lang: AppLanguage = settings.language === 'en' ? 'en' : 'pl';
   const t = useMemo(() => TRANSLATIONS[lang], [lang]);
@@ -1046,6 +1055,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const userBrightnessEditRef = useRef<boolean>(false);
   const brightnessControllerRef = useRef(settings.brightnessController);
   brightnessControllerRef.current = settings.brightnessController;
+  /** The level that only the launcher decides about */
+  const keptBrightnessRef = useRef<number | null>(null);
+  keptBrightnessRef.current =
+    settings.brightnessController === 'app' || followsSun ? effectiveBrightness : null;
   const prevBrightnessDarkRef = useRef<boolean>(isDark);
   const prevBrightnessRef = useRef<number | null>(null);
 
@@ -1102,6 +1115,18 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (initial) {
       setSystemBrightness(initial);
     }
+    let headlightTimers: number[] = [];
+    const keepBrightness = () => {
+      const wanted = keptBrightnessRef.current;
+      const live = getNativeSystemBrightness();
+      if (wanted === null || !live || live.percent === wanted) return;
+      setNativeAndroidBrightness(wanted, brightnessControllerRef.current === 'app');
+      setSystemBrightness({ ...live, percent: wanted });
+    };
+    const onHeadlights = () => {
+      headlightTimers.forEach(window.clearTimeout);
+      headlightTimers = HEADLIGHTS_CHECKS_MS.map((ms) => window.setTimeout(keepBrightness, ms));
+    };
     const handleNativeBrightness = (e: Event) => {
       const detail = (e as CustomEvent<{ percent?: number; canWriteSettings?: boolean }>).detail;
       if (!detail || typeof detail.percent !== 'number') return;
@@ -1114,8 +1139,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSettings((prev) => (prev.brightness !== pct ? { ...prev, brightness: pct } : prev));
       }
     };
+    window.addEventListener('sync3-android-headlights', onHeadlights);
     window.addEventListener('sync3-android-brightness', handleNativeBrightness);
-    return () => window.removeEventListener('sync3-android-brightness', handleNativeBrightness);
+    return () => {
+      headlightTimers.forEach(window.clearTimeout);
+      window.removeEventListener('sync3-android-headlights', onHeadlights);
+      window.removeEventListener('sync3-android-brightness', handleNativeBrightness);
+    };
   }, [isAndroidApk]);
 
   const openAndroidWriteSettings = useCallback(() => {
@@ -1208,6 +1238,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       const roundedMph = Math.round(smoothedSpeedMphRef.current);
       const isMoving = smoothedSpeedMphRef.current >= 2.4;
+      headlightsWatch.onSpeed(smoothedSpeedMphRef.current * 1.60934, ts);
 
       // Some receivers report no heading, so fall back to the direction of the last movement
       const gpsHeading = pos.coords.heading;
@@ -1339,7 +1370,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [nav.activeMapDestination]);
 
   const watchesTunnels = isAutoTheme && settings.tunnelDim;
-  useEffect(() => setNativeBackgroundGps(watchesTunnels), [watchesTunnels]);
+  const reportsHeadlights = useHeadlights() !== null;
+  const remindsOverApps =
+    reportsHeadlights && settings.headlightsReminder && settings.carPopupsOverApps;
+  const needsBackgroundGps = watchesTunnels || remindsOverApps;
+  useEffect(() => setNativeBackgroundGps(needsBackgroundGps), [needsBackgroundGps]);
   const needsRoads = settings.speedLimitMode !== 'off' || watchesTunnels;
   useEffect(() => {
     if (!needsRoads) {
@@ -2272,6 +2307,38 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }
   }, [isAndroidApk, settings.volumeControlMode, settings.volumeOverApps]);
+
+  useEffect(() => {
+    setNativeCarPopups({
+      climate: settings.climatePopup,
+      doors: settings.doorsPopup,
+      overApps: settings.carPopupsOverApps,
+      metric: settings.units === 'metric',
+      lang,
+      texts: {
+        climate: t.dock.climate,
+        off: t.common.off,
+        recirculate: t.climate.recirculate,
+        windshield: t.climate.windshield,
+        face: t.climate.panelVents,
+        feet: t.climate.floorVents,
+        doorsOpen: t.doors.open,
+        frontLeft: t.doors.frontLeft,
+        frontRight: t.doors.frontRight,
+        rearLeft: t.doors.rearLeft,
+        rearRight: t.doors.rearRight,
+        trunk: t.doors.trunk,
+        headlights: t.headlights.turnOn,
+      },
+    });
+  }, [
+    settings.climatePopup,
+    settings.doorsPopup,
+    settings.carPopupsOverApps,
+    settings.units,
+    lang,
+    t,
+  ]);
 
   // Volume controls + keyboard shortcuts (steering wheel buttons simulation)
   const showVolumeRing = useCallback(() => {

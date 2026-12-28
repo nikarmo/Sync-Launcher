@@ -192,6 +192,18 @@ export interface TranslationBundle {
     dspFallbackNotice: string;
   };
   // Climate Screen
+  headlights: {
+    on: string;
+    turnOn: string;
+  };
+  doors: {
+    open: string;
+    frontLeft: string;
+    frontRight: string;
+    rearLeft: string;
+    rearRight: string;
+    trunk: string;
+  };
   climate: {
     driverZone: string;
     passengerZone: string;
@@ -411,6 +423,9 @@ export interface TranslationBundle {
     displayModeDesc: string;
     tunnelDim: string;
     tunnelDimDesc: string;
+    darkAndroid: string;
+    darkAndroidDesc: string;
+    darkAndroidRefused: string;
     tunnelDemo: string;
     dayMap: string;
     dayMaps: Record<'classic' | 'light', string>;
@@ -569,6 +584,14 @@ export interface TranslationBundle {
     showClimateTempsDesc: string;
     showClimateTab: string;
     showClimateTabDesc: string;
+    climatePopup: string;
+    climatePopupDesc: string;
+    doorsPopup: string;
+    doorsPopupDesc: string;
+    headlightsReminder: string;
+    headlightsReminderDesc: string;
+    carPopupsOverApps: string;
+    carPopupsOverAppsDesc: string;
     speedLimitMode: string;
     speedLimitModeDesc: string;
     speedLimitOff: string;
@@ -855,6 +878,18 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       dspDetectedPkg: 'Wykryty pakiet',
       dspFallbackNotice: 'Brak natywnej aplikacji DSP (podgląd) — otwarto korektor barwy.',
     },
+    headlights: {
+      on: 'Światła włączone',
+      turnOn: 'Włącz światła',
+    },
+    doors: {
+      open: 'Otwarte drzwi',
+      frontLeft: 'Lewe przednie',
+      frontRight: 'Prawe przednie',
+      rearLeft: 'Lewe tylne',
+      rearRight: 'Prawe tylne',
+      trunk: 'Bagażnik',
+    },
     climate: {
       driverZone: 'Strefa kierowcy',
       passengerZone: 'Strefa pasażera',
@@ -1097,6 +1132,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       displayModeDesc: 'Auto włącza tryb nocny o zachodzie słońca, a dzienny o wschodzie. Płynny dodatkowo powoli ściemnia ekran według słońca i chmur',
       tunnelDim: 'Ściemniaj w tunelach',
       tunnelDimDesc: 'Według mapy, także pod Android Auto i innymi aplikacjami',
+      darkAndroid: 'Ciemny i jasny także w innych aplikacjach',
+      darkAndroidDesc: 'Android i Android Auto przełączają się razem z launcherem',
+      darkAndroidRefused: 'To urządzenie nie pozwala launcherowi na zmianę trybu Androida',
       tunnelDemo: 'Demo',
       dayMap: 'Dzienna mapa',
       dayMaps: { classic: 'Kolorowa', light: 'Jasna' },
@@ -1255,6 +1293,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showClimateTempsDesc: 'Pokazuj temperatury stref kierowcy i pasażera na górnym pasku (wyłącz, jeśli brak odczytu z CAN-Bus)',
       showClimateTab: 'Pokaż klimatyzację',
       showClimateTabDesc: 'Zakładka Klimatyzacja na dolnym pasku. Pokazuje dane z auta, nie steruje klimatyzacją',
+      climatePopup: 'Okienko klimatyzacji',
+      climatePopupDesc: 'Pokazuje się na chwilę, gdy zmienisz coś na panelu klimatyzacji',
+      doorsPopup: 'Okienko otwartych drzwi',
+      doorsPopupDesc: 'Widać je, dopóki drzwi są otwarte. Dotknij, żeby je schować',
+      headlightsReminder: 'Przypomnienie o światłach',
+      headlightsReminderDesc: 'Gdy przekroczysz 20 km/h bez włączonych świateł. Tylko w autach, które podają ich stan',
+      carPopupsOverApps: 'Okienka z auta nad innymi aplikacjami',
+      carPopupsOverAppsDesc: 'Klimatyzacja, drzwi i światła także nad Waze i Android Auto. Wymaga zgody Androida',
       speedLimitMode: 'Znak ograniczenia prędkości',
       speedLimitModeDesc: 'Wyświetlaj limit z OpenStreetMap na górnym pasku, na kafelkach lub całkowicie wyłącz',
       speedLimitOff: 'Wyłączony',
@@ -1551,6 +1597,18 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       dspDetectedPkg: 'Detected package',
       dspFallbackNotice: 'Native DSP app unavailable in preview — opened tone controls.',
     },
+    headlights: {
+      on: 'Headlights on',
+      turnOn: 'Turn on the headlights',
+    },
+    doors: {
+      open: 'Door open',
+      frontLeft: 'Front left',
+      frontRight: 'Front right',
+      rearLeft: 'Rear left',
+      rearRight: 'Rear right',
+      trunk: 'Trunk',
+    },
     climate: {
       driverZone: 'Driver Zone',
       passengerZone: 'Passenger Zone',
@@ -1793,6 +1851,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       displayModeDesc: 'Auto turns night colours on at sunset and off at sunrise. Smooth also dims the screen slowly by the sun and the clouds',
       tunnelDim: 'Dim in tunnels',
       tunnelDimDesc: 'Based on the map, also under Android Auto and other apps',
+      darkAndroid: 'Dark and light in other apps too',
+      darkAndroidDesc: 'Android and Android Auto change together with the launcher',
+      darkAndroidRefused: 'This device does not let the launcher change the Android mode',
       tunnelDemo: 'Demo',
       dayMap: 'Day map',
       dayMaps: { classic: 'Colourful', light: 'Light' },
@@ -1951,6 +2012,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showClimateTempsDesc: 'Show driver & passenger climate temperatures in the top status bar (hide if CAN-Bus HVAC is not connected)',
       showClimateTab: 'Show Climate',
       showClimateTabDesc: 'Climate tab in the bottom dock. Shows data from the car, does not control the climate',
+      climatePopup: 'Climate window',
+      climatePopupDesc: 'Appears for a moment when you change something on the climate panel',
+      doorsPopup: 'Open doors window',
+      doorsPopupDesc: 'Visible for as long as a door is open. Tap to hide it',
+      headlightsReminder: 'Headlights reminder',
+      headlightsReminderDesc: 'When you go over 20 km/h without the headlights. Only in cars that report them',
+      carPopupsOverApps: 'Car windows over other apps',
+      carPopupsOverAppsDesc: 'Climate, doors and headlights on top of Waze and Android Auto too. Needs Android’s permission',
       speedLimitMode: 'Speed Limit Sign',
       speedLimitModeDesc: 'Show live OpenStreetMap speed limit in the top bar, on widgets, or turn it off',
       speedLimitOff: 'Off',

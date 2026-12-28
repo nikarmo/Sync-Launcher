@@ -2,6 +2,7 @@ package com.sync3.launcher
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.UiModeManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -15,6 +16,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -116,6 +118,8 @@ class MainActivity : AppCompatActivity() {
     private var wantsBackgroundGps = false
     private val gpsListener: (String) -> Unit = { dispatchToWeb("sync3-android-gps", it) }
     private val volumeOverlay by lazy { VolumeOverlay(this) }
+    private val carOverlay by lazy { CarOverlay(this) }
+    @Volatile internal var carPopups = CarPopupSettings(JSONObject())
     @Volatile internal var volumeOverApps = false
     private val callOverlay by lazy {
         CallOverlay(this, onAnswer = {
@@ -149,6 +153,11 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var lastCarClimate: CarData.Climate? = null
     /** Zero until the head unit tells it */
     @Volatile internal var carBatteryVolts = 0.0
+    @Volatile internal var carDoors = 0
+    /** Null until the head unit tells it */
+    @Volatile internal var headlights: Boolean? = null
+    /** Main thread only */
+    private var isRemindingHeadlights = false
     private val diagnosticLog = DiagnosticLog()
     @Volatile private var lastDiagnosticNoticeMs = 0L
     /** Services of QF001 units that carry the car's data and the buttons of the panel and the wheel */
@@ -636,6 +645,7 @@ class MainActivity : AppCompatActivity() {
         AppWindowActivity.onClosed = null
         callOverlay.hide()
         volumeOverlay.hide()
+        carOverlay.hide()
         voiceGuide.release()
         shareReceiver.release()
         autoStartHandler.removeCallbacksAndMessages(null)
@@ -669,6 +679,7 @@ class MainActivity : AppCompatActivity() {
         AppWindowActivity.launcherShownAt = SystemClock.elapsedRealtime()
         updateCallOverlay()
         volumeOverlay.hide()
+        carOverlay.hide()
         // Android may have dropped it while the radio slept
         shareReceiver.start()
         startCarDataListener()
@@ -678,6 +689,7 @@ class MainActivity : AppCompatActivity() {
         isInFront = false
         BackgroundGpsService.isLauncherVisible = false
         updateCallOverlay()
+        updateHeadlightsOverlay()
         super.onStop()
     }
 
@@ -3204,6 +3216,26 @@ class MainActivity : AppCompatActivity() {
     private fun startCarDataListener() {
         diagnosticHandler.post {
             synchronized(this) { if (!isDestroyed) start(listOf(carDataListener)) }
+            readHeadlights()
+        }
+    }
+
+    /** The messages tell only about changes, but QF001 also keeps the present state as a property */
+    private fun readHeadlights() {
+        val on = readGetpropMap()["sys.qf.vehicle.headlight_state"]?.toBooleanStrictOrNull() ?: return
+        if (on == headlights) return
+        headlights = on
+        dispatchToWeb("sync3-android-headlights", "null")
+    }
+
+    internal fun showHeadlightsReminder(visible: Boolean) = runOnUiThread {
+        isRemindingHeadlights = visible
+        if (visible) updateHeadlightsOverlay() else carOverlay.hideHeadlights()
+    }
+
+    private fun updateHeadlightsOverlay() = overOtherApps {
+        if (isRemindingHeadlights) {
+            carOverlay.showHeadlights(it) { dispatchToWeb("sync3-android-headlights-dismissed", "null") }
         }
     }
 
@@ -3214,8 +3246,21 @@ class MainActivity : AppCompatActivity() {
                 dispatchToWeb("sync3-android-car-battery", "$volts")
             }
         }
+        CarData.doors(message)?.let { doors ->
+            if (doors != carDoors) {
+                carDoors = doors
+                dispatchToWeb("sync3-android-car-doors", "$doors")
+                overOtherApps { if (it.doors) carOverlay.showDoors(doors, it) }
+            }
+        }
+        CarData.headlights(message)?.let { on ->
+            headlights = on
+            // Every time: the head unit also changes the brightness then
+            dispatchToWeb("sync3-android-headlights", "null")
+        }
         val climate = CarData.climate(message) ?: return
         if (climate == lastCarClimate) return
+        val before = lastCarClimate
         lastCarClimate = climate
         latestCanbusClimateJson = JSONObject().apply {
             put("sourceAction", "mcu_service")
@@ -3225,9 +3270,24 @@ class MainActivity : AppCompatActivity() {
             put("fanSpeed", climate.fanSpeed)
             put("ac", climate.ac)
             put("power", climate.power)
-            put("dual", climate.driverC != climate.passengerC)
+            put("dual", climate.dual)
+            put("auto", climate.auto)
+            put("recirculation", climate.recirculation)
+            put("toWindshield", climate.toWindshield)
+            put("toFace", climate.toFace)
+            put("toFeet", climate.toFeet)
         }.toString()
         notifyWebClimateUpdated()
+        if (before != null && CarData.isTouched(before, climate)) {
+            dispatchToWeb("sync3-android-climate-touched", "null")
+            overOtherApps { if (it.climate) carOverlay.showClimate(climate, it) }
+        }
+    }
+
+    /** The launcher shows the same by itself while it is in front */
+    private fun overOtherApps(show: (CarPopupSettings) -> Unit) = runOnUiThread {
+        val settings = carPopups
+        if (!isInFront && !isDestroyed && settings.overApps) show(settings)
     }
 
     private fun start(listeners: List<VendorListener>) {
@@ -3272,6 +3332,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("MissingPermission")
+    /** The maker of the head unit decides whether apps may change the mode of Android. */
+    private fun darkModeInfo(): String {
+        val mode = (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).nightMode
+        val system = Resources.getSystem()
+        val id = system.getIdentifier("config_lockDayNightMode", "bool", "android")
+        val locked = if (id == 0) "?" else system.getBoolean(id).toString()
+        return "DarkMode: $mode (1 light, 2 dark, 0 auto) | locked=$locked"
+    }
+
     @Suppress("DEPRECATION")
     internal fun scanVehicleDiagnosticsText(): String {
         val sb = StringBuilder()
@@ -3282,6 +3351,7 @@ class MainActivity : AppCompatActivity() {
         sb.appendLine("Display: ${Build.DISPLAY}")
         sb.appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
         sb.appendLine(screenInfo())
+        sb.appendLine(darkModeInfo())
         sb.appendLine("AudioState: ${readAudioManagerSnapshot()} | autoSwitchCallToSpeaker=$autoSwitchCallToSpeaker")
         sb.appendLine()
 
@@ -4225,6 +4295,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        /** Dark or light for all of Android. Android 11+ and some head units refuse; false then. */
+        @JavascriptInterface
+        fun setAndroidDarkMode(dark: Boolean): Boolean {
+            val wanted = if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO
+            return try {
+                val uiMode = activity.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+                if (uiMode.nightMode != wanted) uiMode.nightMode = wanted
+                uiMode.nightMode == wanted
+            } catch (e: Exception) {
+                ErrorLog.write("UIMODE", "Android refused the dark mode change", e)
+                false
+            }
+        }
+
         @JavascriptInterface
         fun clearWindowBrightnessOverride() {
             activity.runOnUiThread {
@@ -4328,6 +4412,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setVolumeOverApps(enabled: Boolean) {
             activity.volumeOverApps = enabled
+        }
+
+        /** Climate and open doors on top of other apps, see [CarPopupSettings] */
+        @JavascriptInterface
+        fun setCarPopups(json: String) {
+            activity.carPopups = try {
+                CarPopupSettings(JSONObject(json))
+            } catch (_: org.json.JSONException) {
+                return
+            }
         }
 
         @JavascriptInterface
@@ -4452,6 +4546,20 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getCarBatteryVolts(): Double = activity.carBatteryVolts
+
+        @JavascriptInterface
+        fun getCarDoors(): Int = activity.carDoors
+
+        /** 1 on, 0 off, -1 not known */
+        @JavascriptInterface
+        fun getHeadlights(): Int = when (activity.headlights) {
+            true -> 1
+            false -> 0
+            null -> -1
+        }
+
+        @JavascriptInterface
+        fun setHeadlightsReminder(visible: Boolean) = activity.showHeadlightsReminder(visible)
 
         @JavascriptInterface
         fun getCanbusClimateJson(): String = activity.latestCanbusClimateJson

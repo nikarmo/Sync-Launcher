@@ -269,6 +269,8 @@ export interface LauncherSettings {
   themeMode: ThemeMode;
   /** Night colours in tunnels, when `themeMode` is `auto` or `sun` */
   tunnelDim: boolean;
+  /** Android and the other apps turn dark and light together with the launcher */
+  darkAndroid: boolean;
   /** Floating button that saves pictures of the launcher, for checking it on a real head unit */
   screenshotButton: boolean;
   voiceGuidance: boolean;
@@ -299,6 +301,14 @@ export interface LauncherSettings {
   showClimateTemps: boolean;
   /** Keep the Climate tab in the dock even before the car reports any climate data */
   showClimateTab: boolean;
+  /** Show the climate for a moment after it was changed on the car's panel */
+  climatePopup: boolean;
+  /** Show which doors are open */
+  doorsPopup: boolean;
+  /** Remind to turn on the headlights after moving off without them */
+  headlightsReminder: boolean;
+  /** Show all of these also on top of other apps; needs the Android permission for that */
+  carPopupsOverApps: boolean;
   speedLimitMode: SpeedLimitMode;
   iconStyle: IconStyle;
   dockSlideAnimation: boolean;
