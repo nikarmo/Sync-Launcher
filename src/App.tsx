@@ -15,6 +15,7 @@ import {
 } from './components/Overlays';
 import { IncomingCallOverlay } from './components/IncomingCallOverlay';
 import { SharedFromPhone } from './components/SharedFromPhone';
+import { OpenDoorsNotice } from './components/OpenDoorsNotice';
 import { UpdateBanner } from './components/UpdateBanner';
 import { AppUpdateProvider } from './context/AppUpdateContext';
 import { RouteGuideProvider } from './context/RouteGuideContext';
@@ -148,6 +149,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
       <main className="relative flex-1 min-h-0 w-full overflow-hidden">
         {renderScreen()}
         <AppModuleModal />
+        <OpenDoorsNotice />
       </main>
 
       <BottomDock />

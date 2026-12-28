@@ -192,6 +192,14 @@ export interface TranslationBundle {
     dspFallbackNotice: string;
   };
   // Climate Screen
+  doors: {
+    open: string;
+    frontLeft: string;
+    frontRight: string;
+    rearLeft: string;
+    rearRight: string;
+    trunk: string;
+  };
   climate: {
     driverZone: string;
     passengerZone: string;
@@ -857,6 +865,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       dspOpenDesc: 'Szybkie uruchomienie wbudowanego procesora dźwięku i korektora radia (subwoofer, opóźnienia, EQ).',
       dspDetectedPkg: 'Wykryty pakiet',
       dspFallbackNotice: 'Brak natywnej aplikacji DSP (podgląd) — otwarto korektor barwy.',
+    },
+    doors: {
+      open: 'Otwarte drzwi',
+      frontLeft: 'Lewe przednie',
+      frontRight: 'Prawe przednie',
+      rearLeft: 'Lewe tylne',
+      rearRight: 'Prawe tylne',
+      trunk: 'Bagażnik',
     },
     climate: {
       driverZone: 'Strefa kierowcy',
@@ -1556,6 +1572,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       dspOpenDesc: 'One-tap shortcut to your head unit’s built-in hardware DSP & equalizer (subwoofer, time alignment, EQ).',
       dspDetectedPkg: 'Detected package',
       dspFallbackNotice: 'Native DSP app unavailable in preview — opened tone controls.',
+    },
+    doors: {
+      open: 'Door open',
+      frontLeft: 'Front left',
+      frontRight: 'Front right',
+      rearLeft: 'Rear left',
+      rearRight: 'Rear right',
+      trunk: 'Trunk',
     },
     climate: {
       driverZone: 'Driver Zone',

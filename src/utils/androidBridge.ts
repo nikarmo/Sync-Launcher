@@ -77,6 +77,11 @@ export interface NativeCanbusClimate {
   ac?: boolean;
   power?: boolean;
   dual?: boolean;
+  auto?: boolean;
+  recirculation?: boolean;
+  toWindshield?: boolean;
+  toFace?: boolean;
+  toFeet?: boolean;
 }
 
 export interface NativeDiagnosticsState {
@@ -171,6 +176,8 @@ export interface Sync3AndroidBridge {
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
   getCanbusClimateJson?: () => string;
   getCarBatteryVolts?: () => number;
+  /** Bits of the open doors, see OpenDoorsNotice */
+  getCarDoors?: () => number;
   getDiagnosticsStateJson?: () => string;
   setDiagnosticSnifferActive?: (active: boolean) => boolean;
   addDiagnosticAction?: (action: string) => boolean;
@@ -898,6 +905,11 @@ export function getNativeCanbusClimate(): NativeCanbusClimate | null {
       ac: typeof parsed.ac === 'boolean' ? parsed.ac : undefined,
       power: typeof parsed.power === 'boolean' ? parsed.power : undefined,
       dual: typeof parsed.dual === 'boolean' ? parsed.dual : undefined,
+      auto: typeof parsed.auto === 'boolean' ? parsed.auto : undefined,
+      recirculation: typeof parsed.recirculation === 'boolean' ? parsed.recirculation : undefined,
+      toWindshield: typeof parsed.toWindshield === 'boolean' ? parsed.toWindshield : undefined,
+      toFace: typeof parsed.toFace === 'boolean' ? parsed.toFace : undefined,
+      toFeet: typeof parsed.toFeet === 'boolean' ? parsed.toFeet : undefined,
     };
   } catch {
     return null;

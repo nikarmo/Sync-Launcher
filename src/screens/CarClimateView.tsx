@@ -78,7 +78,7 @@ export const CarClimateView: React.FC = () => {
     );
   }
 
-  const { driverTempC, passengerTempC, fanSpeed, power, ac, dual } = carClimate;
+  const { driverTempC, passengerTempC, fanSpeed, power, ac, dual, auto, recirculation } = carClimate;
   const metric = settings.units === 'metric';
   const isOff = power === false;
   const fanLevel = isOff ? 0 : (fanSpeed ?? 0);
@@ -87,7 +87,16 @@ export const CarClimateView: React.FC = () => {
   const indicators = [
     { label: t.climate.power, value: power },
     { label: 'A/C', value: ac },
+    ...(auto === undefined ? [] : [{ label: 'AUTO', value: auto }]),
+    ...(recirculation === undefined
+      ? []
+      : [{ label: t.climate.recirculate, value: recirculation }]),
     { label: 'DUAL', value: dual },
+  ];
+  const airflow = [
+    { label: t.climate.windshield, value: carClimate.toWindshield },
+    { label: t.climate.panelVents, value: carClimate.toFace },
+    { label: t.climate.floorVents, value: carClimate.toFeet },
   ];
 
   return (
@@ -137,6 +146,22 @@ export const CarClimateView: React.FC = () => {
                 );
               })}
             </div>
+            {airflow.some(({ value }) => value !== undefined) && (
+              <div className="flex justify-center gap-3 w-full text-xs font-semibold">
+                {airflow.map(({ label, value }) => (
+                  <span
+                    key={label}
+                    className="whitespace-nowrap"
+                    style={{
+                      color: value ? 'var(--sync-accent)' : 'var(--sync-ink-subtle)',
+                      opacity: value ? 1 : 0.6,
+                    }}
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <ZoneReadout
@@ -149,8 +174,11 @@ export const CarClimateView: React.FC = () => {
 
         {/* Status lamps: a lit bar under the label means on, as on the Sync 3.4 climate buttons */}
         <div
-          className="grid grid-cols-3 border-t shrink-0"
-          style={{ borderColor: 'var(--sync-border)' }}
+          className="grid border-t shrink-0"
+          style={{
+            borderColor: 'var(--sync-border)',
+            gridTemplateColumns: `repeat(${indicators.length}, minmax(0, 1fr))`,
+          }}
         >
           {indicators.map(({ label, value }, i) => (
             <div
@@ -159,7 +187,7 @@ export const CarClimateView: React.FC = () => {
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <span
-                className="text-base font-bold"
+                className="text-base low:text-sm font-bold whitespace-nowrap"
                 style={{ color: value ? 'var(--sync-ink)' : 'var(--sync-ink-muted)' }}
               >
                 {label}

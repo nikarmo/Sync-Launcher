@@ -390,6 +390,8 @@ const readInstalledApps = () =>
 /** Reading an icon blocks the page for a moment, and a phone has hundreds of them. */
 const ICON_SLICE_MS = 12;
 const ICON_PAUSE_MS = 24;
+/** When to look at the brightness after the headlights changed: the head unit sets its own then */
+const HEADLIGHTS_CHECKS_MS = [700, 2500];
 const ICON_BATCH = 24;
 
 function applyRootTheme(
@@ -1051,6 +1053,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const userBrightnessEditRef = useRef<boolean>(false);
   const brightnessControllerRef = useRef(settings.brightnessController);
   brightnessControllerRef.current = settings.brightnessController;
+  /** The level that only the launcher decides about */
+  const keptBrightnessRef = useRef<number | null>(null);
+  keptBrightnessRef.current =
+    settings.brightnessController === 'app' || followsSun ? effectiveBrightness : null;
   const prevBrightnessDarkRef = useRef<boolean>(isDark);
   const prevBrightnessRef = useRef<number | null>(null);
 
@@ -1107,6 +1113,18 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (initial) {
       setSystemBrightness(initial);
     }
+    let headlightTimers: number[] = [];
+    const keepBrightness = () => {
+      const wanted = keptBrightnessRef.current;
+      const live = getNativeSystemBrightness();
+      if (wanted === null || !live || live.percent === wanted) return;
+      setNativeAndroidBrightness(wanted, brightnessControllerRef.current === 'app');
+      setSystemBrightness({ ...live, percent: wanted });
+    };
+    const onHeadlights = () => {
+      headlightTimers.forEach(window.clearTimeout);
+      headlightTimers = HEADLIGHTS_CHECKS_MS.map((ms) => window.setTimeout(keepBrightness, ms));
+    };
     const handleNativeBrightness = (e: Event) => {
       const detail = (e as CustomEvent<{ percent?: number; canWriteSettings?: boolean }>).detail;
       if (!detail || typeof detail.percent !== 'number') return;
@@ -1119,8 +1137,13 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSettings((prev) => (prev.brightness !== pct ? { ...prev, brightness: pct } : prev));
       }
     };
+    window.addEventListener('sync3-android-headlights', onHeadlights);
     window.addEventListener('sync3-android-brightness', handleNativeBrightness);
-    return () => window.removeEventListener('sync3-android-brightness', handleNativeBrightness);
+    return () => {
+      headlightTimers.forEach(window.clearTimeout);
+      window.removeEventListener('sync3-android-headlights', onHeadlights);
+      window.removeEventListener('sync3-android-brightness', handleNativeBrightness);
+    };
   }, [isAndroidApk]);
 
   const openAndroidWriteSettings = useCallback(() => {

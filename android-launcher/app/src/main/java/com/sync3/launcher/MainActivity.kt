@@ -151,6 +151,7 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var lastCarClimate: CarData.Climate? = null
     /** Zero until the head unit tells it */
     @Volatile internal var carBatteryVolts = 0.0
+    @Volatile internal var carDoors = 0
     private val diagnosticLog = DiagnosticLog()
     @Volatile private var lastDiagnosticNoticeMs = 0L
     /** Services of QF001 units that carry the car's data and the buttons of the panel and the wheel */
@@ -3216,6 +3217,13 @@ class MainActivity : AppCompatActivity() {
                 dispatchToWeb("sync3-android-car-battery", "$volts")
             }
         }
+        CarData.doors(message)?.let { doors ->
+            if (doors != carDoors) {
+                carDoors = doors
+                dispatchToWeb("sync3-android-car-doors", "$doors")
+            }
+        }
+        if (CarData.isHeadlights(message)) dispatchToWeb("sync3-android-headlights", "null")
         val climate = CarData.climate(message) ?: return
         if (climate == lastCarClimate) return
         lastCarClimate = climate
@@ -3227,7 +3235,12 @@ class MainActivity : AppCompatActivity() {
             put("fanSpeed", climate.fanSpeed)
             put("ac", climate.ac)
             put("power", climate.power)
-            put("dual", climate.driverC != climate.passengerC)
+            put("dual", climate.dual)
+            put("auto", climate.auto)
+            put("recirculation", climate.recirculation)
+            put("toWindshield", climate.toWindshield)
+            put("toFace", climate.toFace)
+            put("toFeet", climate.toFeet)
         }.toString()
         notifyWebClimateUpdated()
     }
@@ -4478,6 +4491,9 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getCarBatteryVolts(): Double = activity.carBatteryVolts
+
+        @JavascriptInterface
+        fun getCarDoors(): Int = activity.carDoors
 
         @JavascriptInterface
         fun getCanbusClimateJson(): String = activity.latestCanbusClimateJson
