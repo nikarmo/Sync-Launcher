@@ -163,6 +163,7 @@ export const TopStatusBar: React.FC = () => {
 
   return (
     <header
+      data-font={settings.topBarFont}
       className="relative z-30 flex items-center justify-between h-[var(--top-bar-h)] px-2 sm:px-3 shrink-0 border-b"
       style={{
         background: 'var(--sync-bar-bg, var(--sync-bar))',

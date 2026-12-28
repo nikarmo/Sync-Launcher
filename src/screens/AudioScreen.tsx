@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AudioLines,
   Bluetooth,
@@ -172,8 +172,9 @@ export const AudioScreen: React.FC = () => {
   const isRadio = audioSource === 'fm' || audioSource === 'am';
   const isNetRadio = audioSource === 'netradio';
 
-  // Keep Net Radio logo and Media album art strictly proportional to available stage space
-  useEffect(() => {
+  // Keep Net Radio logo and Media album art strictly proportional to available stage space.
+  // Measured before the first paint, or they would jump to their size after it
+  useLayoutEffect(() => {
     const updateNetLogo = () => {
       const el = netHeroRef.current;
       if (!el) return;
@@ -373,7 +374,7 @@ export const AudioScreen: React.FC = () => {
         </div>
 
         <div
-          className="sm:mt-auto sm:pt-1.5 low:pt-1 sm:border-t flex sm:flex-col low:flex-row gap-1.5 low:gap-1 shrink-0"
+          className="sync-my20-foot sm:mt-auto sm:pt-1.5 low:pt-1 sm:border-t flex sm:flex-col low:flex-row gap-1.5 low:gap-1 shrink-0"
           style={{ borderColor: 'var(--sync-border)' }}
         >
           <button

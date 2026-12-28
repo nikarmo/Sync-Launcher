@@ -428,6 +428,8 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   signalSource: 'radio',
   uiScale: 'auto',
   barHeight: 'sync',
+  uiFont: 'sync',
+  topBarFont: 'sync',
   enabledAudioSources: {
     fm: true,
     am: true,

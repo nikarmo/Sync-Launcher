@@ -54,6 +54,7 @@ import { OnOffSwitch } from '../components/OnOffSwitch';
 import { ShareReceiverCard } from '../components/ShareReceiverCard';
 import { AppIconCard } from '../components/AppIconCard';
 import { CarBatteryRow } from '../components/CarBatteryRow';
+import { FontChoice } from '../components/FontChoice';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
@@ -691,6 +692,9 @@ export const SettingsScreen: React.FC = () => {
                 })}
               </div>
             </div>
+
+            <FontChoice setting="uiFont" />
+            <FontChoice setting="topBarFont" />
 
             <div
               className="flex flex-col gap-3.5 pt-3 border-t"

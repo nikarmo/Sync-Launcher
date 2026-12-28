@@ -426,6 +426,11 @@ export interface TranslationBundle {
     barHeightTitle: string;
     barHeightDesc: string;
     barHeights: Record<BarHeight, string>;
+    uiFont: string;
+    uiFontDesc: string;
+    topBarFont: string;
+    topBarFontDesc: string;
+    fontSync: string;
     backlightBrightness: string;
     framePreviewTitle: string;
     framePreviewDesc: string;
@@ -1102,6 +1107,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeightTitle: 'Wysokość pasków',
       barHeightDesc: 'Górny pasek i dolne menu. Niższe zostawiają więcej miejsca na mapę',
       barHeights: { low: 'Niskie', medium: 'Średnie', sync: 'Jak w Sync 3.4' },
+      uiFont: 'Czcionka',
+      uiFontDesc: 'Google Sans jest taka jak w Android Auto',
+      topBarFont: 'Czcionka górnego paska',
+      topBarFontDesc: 'Zegar, temperatury i ikony stanu',
+      fontSync: 'Domyślna',
       backlightBrightness: 'Jasność podświetlenia',
       framePreviewTitle: 'Podgląd ramki 7" (1024×600)',
       framePreviewDesc: 'Pokazuj dokładną ramkę 1024×600 w przeglądarce (APK na Androidzie zawsze działa na pełnym ekranie)',
@@ -1788,6 +1798,11 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeightTitle: 'Bar height',
       barHeightDesc: 'The top bar and the bottom menu. Lower ones leave more room for the map',
       barHeights: { low: 'Low', medium: 'Medium', sync: 'Like Sync 3.4' },
+      uiFont: 'Font',
+      uiFontDesc: 'Google Sans is the one of Android Auto',
+      topBarFont: 'Top bar font',
+      topBarFontDesc: 'The clock, temperatures and status icons',
+      fontSync: 'Default',
       backlightBrightness: 'Backlight Brightness',
       framePreviewTitle: '7" Head Unit Frame Preview (1024×600)',
       framePreviewDesc: 'Show exact 1024×600 head-unit preview in browser (Android APK always runs full screen)',

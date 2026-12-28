@@ -15,9 +15,22 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  :root {
+  /* The top bar has a font of its own, so these can also be set inside the page */
+  :root,
+  [data-font='sync'] {
     --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  [data-font='google'] {
+    --font-display: 'Google Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: var(--font-display);
+  }
+  [data-font='roboto'] {
+    --font-display: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: var(--font-display);
+  }
+
+  :root {
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
     /* Sync 3.4 Day Mode — Cool brushed automotive ice-blue & crisp white panels */
@@ -595,6 +608,10 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  [data-font] {
+    font-family: var(--font-body);
+  }
+
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
   }
@@ -1019,6 +1036,13 @@ html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-pre
     border-bottom-color: var(--sync-border) !important;
     margin-top: 0;
   }
+  html[data-skin^="sync34-my20"] main .sync-my20-foot {
+    padding-top: 0;
+  }
+  /* At the bottom of the panel its own border follows, and two lines make the panel look shorter */
+  html[data-skin^="sync34-my20"] main aside.sync-my20-list > .sync-my20-foot.sync-my20-foot > .sync-press.sync-press:last-child {
+    border-bottom-width: 0 !important;
+  }
   html[data-skin^="sync34-my20"] main .sync-my20-list.sync-my20-list .sync-press.sync-press:not([style*="background-color: var(--sync-accent);"]):not(:active) {
     background-color: transparent !important;
     background-image: none !important;
@@ -1026,6 +1050,12 @@ html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-pre
   }
   html[data-skin^="sync34-my20"] main .sync-my20-list.sync-my20-list .sync-press.sync-press[style*="background-color: var(--sync-accent);"] {
     box-shadow: inset 3px 0 0 #6bc8ff !important;
+  }
+}
+
+@media (min-width: 640px) and (max-height: 440px) {
+  html[data-skin^="sync34-my20"] main aside.sync-my20-list > .sync-my20-foot.sync-my20-foot > .sync-press.sync-press {
+    border-bottom-width: 0 !important;
   }
 }
 
