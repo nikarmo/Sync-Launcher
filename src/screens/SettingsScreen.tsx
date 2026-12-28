@@ -265,6 +265,15 @@ export const SettingsScreen: React.FC = () => {
         ? `LIVE · ${diagLiveMeta.count}`
         : t.settings.diagTileSubtitle,
     },
+    ...(isAndroidApk
+      ? [
+          {
+            id: 'system' as const,
+            title: t.settings.tiles.system,
+            subtitle: t.settings.systemTileSubtitle,
+          },
+        ]
+      : []),
   ];
 
   if (!section) {
@@ -275,7 +284,9 @@ export const SettingsScreen: React.FC = () => {
             <button
               key={id}
               type="button"
-              onClick={() => setSection(id)}
+              onClick={() =>
+                id === 'system' ? window.Sync3Android?.openAndroidSettings?.() : setSection(id)
+              }
               className="sync-panel sync-press rounded-xl p-2 flex flex-col items-center justify-center gap-[min(0.75rem,1.6vh)] text-center min-h-[min(8rem,28vh)]"
             >
               <div
@@ -284,7 +295,8 @@ export const SettingsScreen: React.FC = () => {
               >
                 <SyncMy20SettingsTileIcon id={id} iconStyle={settings.iconStyle} className="w-[min(3rem,8.5vh)] h-[min(3rem,8.5vh)]" />
               </div>
-              <div>
+              {/* Room for three lines everywhere, so that the icons and the titles are level */}
+              <div className="min-h-[3.75rem]">
                 <div
                   className="font-display text-sm sm:text-base low:text-sm leading-tight font-bold"
                   style={{ color: 'var(--sync-ink)' }}

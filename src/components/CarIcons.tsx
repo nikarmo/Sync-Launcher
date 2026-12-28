@@ -116,46 +116,51 @@ export const CarTabIcon: React.FC<{ name: 'home' | DockTabId; className?: string
   </svg>
 );
 
+const SCREEN =
+  'M6.5 8.3c6.3-1.1 12.7-1.1 19 0a1.8 1.8 0 0 1 1.5 1.5c.8 4.1.8 8.3 0 12.4a1.8 1.8 0 0 1-1.5 1.5c-6.3 1.1-12.7 1.1-19 0a1.8 1.8 0 0 1-1.5-1.5c-.8-4.1-.8-8.3 0-12.4a1.8 1.8 0 0 1 1.5-1.5Z';
+
 /** Drawn after photos of the settings of a real Sync 3 in a Ford; Lincoln has some of them different */
 const SETTINGS_TILES: Record<SettingsTileIconId, React.ReactNode> = {
-  display: (
-    <path
-      d="M6.5 8.3c6.3-1.1 12.7-1.1 19 0a1.8 1.8 0 0 1 1.5 1.5c.8 4.1.8 8.3 0 12.4a1.8 1.8 0 0 1-1.5 1.5c-6.3 1.1-12.7 1.1-19 0a1.8 1.8 0 0 1-1.5-1.5c-.8-4.1-.8-8.3 0-12.4a1.8 1.8 0 0 1 1.5-1.5Z"
-      {...LINE}
-    />
-  ),
+  display: <path d={SCREEN} {...LINE} />,
   // "General" in the car
   appearance: (
     <>
-      <path d="M4.5 9h23M4.5 16h23M4.5 23h23" {...LINE} />
-      <path d="M20.5 6.4v5.2M11.5 13.4v5.2M20.5 20.4v5.2" {...LINE} strokeWidth={3.2} strokeLinecap="butt" />
+      <path d="M5 9.5h22M5 16h22M5 22.5h22" {...LINE} />
+      <path d="M20.5 7.1v4.8M11.5 13.6v4.8M20.5 20.1v4.8" {...LINE} strokeWidth={3.2} strokeLinecap="butt" />
     </>
   ),
   clock: (
     <>
-      <circle cx="16" cy="16" r="11.2" {...LINE} />
-      <path d="M16 9v7.4l4.6 3" {...LINE} />
+      <circle cx="16" cy="16" r="10" {...LINE} />
+      <path d="M16 9.8v6.6l4.1 2.7" {...LINE} />
     </>
   ),
-  audio: <path d="M8.5 11.6h5.4l9.6-6.4v21.6l-9.6-6.4H8.5Z" {...LINE} />,
+  audio: <path d="M9.3 12.1h4.9l8.5-5.7v19.2l-8.5-5.7H9.3Z" {...LINE} />,
   connectivity: (
-    <>
+    <g transform="translate(0 -1.6)">
       <path d="M4.5 13a16.5 16.5 0 0 1 23 0M8.3 17a11 11 0 0 1 15.4 0M12.1 20.9a5.6 5.6 0 0 1 7.8 0" {...LINE} />
       <circle cx="16" cy="25" r="1.9" fill="currentColor" />
-    </>
+    </g>
   ),
   vehicle: (
-    <>
+    <g transform="translate(0.8 -0.4) scale(0.95)">
       <path
         d="M5.6 21.3H4.4a1.7 1.7 0 0 1-1.7-1.7v-1.9c0-1.2.8-2.2 2-2.5l4.5-1c2.6-2.7 5.7-4.1 9.3-4.1 3.5 0 6.3 1.2 8.7 3.6l1.4 1.5c.5.5.7 1.1.7 1.8v2.6a1.7 1.7 0 0 1-1.7 1.7h-1M12.4 21.3h7.4"
         {...LINE}
       />
       <circle cx="9" cy="21.7" r="2.7" {...LINE} />
       <circle cx="23.2" cy="21.7" r="2.7" {...LINE} />
+    </g>
+  ),
+  // "General" in a Lincoln
+  system: <g transform="translate(3.5 3.5) scale(1.04)">{GLYPHS.settings}</g>,
+  // Not in the car
+  diagnostics: (
+    <>
+      <path d={SCREEN} {...LINE} />
+      <path d="M9.4 16.4h3.2l2.2-4.9 3 8.8 2-4.6h2.8" {...LINE} />
     </>
   ),
-  // Not in the car: the same as in the bottom bar
-  diagnostics: <g transform="translate(1.6 1.6) scale(1.2)">{GLYPHS.diagnostics}</g>,
 };
 
 export const CarSettingsTileIcon: React.FC<{ id: SettingsTileIconId; className?: string }> = ({
