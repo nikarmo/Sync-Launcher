@@ -411,6 +411,9 @@ export interface TranslationBundle {
     displayModeDesc: string;
     tunnelDim: string;
     tunnelDimDesc: string;
+    darkAndroid: string;
+    darkAndroidDesc: string;
+    darkAndroidRefused: string;
     tunnelDemo: string;
     dayMap: string;
     dayMaps: Record<'classic' | 'light', string>;
@@ -1097,6 +1100,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       displayModeDesc: 'Auto włącza tryb nocny o zachodzie słońca, a dzienny o wschodzie. Płynny dodatkowo powoli ściemnia ekran według słońca i chmur',
       tunnelDim: 'Ściemniaj w tunelach',
       tunnelDimDesc: 'Według mapy, także pod Android Auto i innymi aplikacjami',
+      darkAndroid: 'Ciemny i jasny także w innych aplikacjach',
+      darkAndroidDesc: 'Android i Android Auto przełączają się razem z launcherem',
+      darkAndroidRefused: 'To urządzenie nie pozwala launcherowi na zmianę trybu Androida',
       tunnelDemo: 'Demo',
       dayMap: 'Dzienna mapa',
       dayMaps: { classic: 'Kolorowa', light: 'Jasna' },
@@ -1793,6 +1799,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       displayModeDesc: 'Auto turns night colours on at sunset and off at sunrise. Smooth also dims the screen slowly by the sun and the clouds',
       tunnelDim: 'Dim in tunnels',
       tunnelDimDesc: 'Based on the map, also under Android Auto and other apps',
+      darkAndroid: 'Dark and light in other apps too',
+      darkAndroidDesc: 'Android and Android Auto change together with the launcher',
+      darkAndroidRefused: 'This device does not let the launcher change the Android mode',
       tunnelDemo: 'Demo',
       dayMap: 'Day map',
       dayMaps: { classic: 'Colourful', light: 'Light' },

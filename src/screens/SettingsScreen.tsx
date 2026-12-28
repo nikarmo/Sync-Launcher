@@ -59,7 +59,7 @@ import { FontChoice } from '../components/FontChoice';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
-import { getNativeDiagnosticsState } from '../utils/androidBridge';
+import { getNativeDiagnosticsState, setNativeDarkMode } from '../utils/androidBridge';
 
 type SettingsSection =
   | null
@@ -129,6 +129,7 @@ export const SettingsScreen: React.FC = () => {
 
   const [section, setSection] = useState<SettingsSection>(null);
   useUpdateCheckOnOpen();
+  const [darkAndroidRefused, setDarkAndroidRefused] = useState(false);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [scaleDraft, setScaleDraft] = useState<string | null>(null);
   const [dspFeedback, setDspFeedback] = useState<string | null>(null);
@@ -402,6 +403,28 @@ export const SettingsScreen: React.FC = () => {
                   isOn={settings.tunnelDim}
                   onToggle={() => updateSettings({ tunnelDim: !settings.tunnelDim })}
                   label={t.settings.tunnelDim}
+                />
+              </div>
+            )}
+
+            {isAndroidApk && (
+              <div className="sync-switch-row flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.darkAndroid}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {darkAndroidRefused ? t.settings.darkAndroidRefused : t.settings.darkAndroidDesc}
+                  </div>
+                </div>
+                <OnOffSwitch
+                  isOn={settings.darkAndroid}
+                  onToggle={() => {
+                    const refused = !settings.darkAndroid && !setNativeDarkMode(isDark);
+                    setDarkAndroidRefused(refused);
+                    if (!refused) updateSettings({ darkAndroid: !settings.darkAndroid });
+                  }}
+                  label={t.settings.darkAndroid}
                 />
               </div>
             )}

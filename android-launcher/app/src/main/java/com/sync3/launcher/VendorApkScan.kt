@@ -33,7 +33,7 @@ class VendorApkScan(
         }
 
         /** Change it when the search below changes, so that old results are not used */
-        private const val CACHE_FORMAT = 1
+        private const val CACHE_FORMAT = 2
         private const val MAX_PACKAGES = 14
         private const val MAX_ACTIONS = 90
         private const val MAX_AIDL = 45
@@ -46,7 +46,7 @@ class VendorApkScan(
             "^(com\\.(qf|goc|goodocom|carsyso)\\.[A-Za-z0-9_.$]*(I[A-Z][A-Za-z0-9_]+|Service|Stub|Callback|Listener|Manager|Provider|Aidl|aidl)[A-Za-z0-9_.$]*)$"
         )
         private val signalRegex = Regex(
-            "(outTemp|out_temp|EnvTemp|env_temp|EnviromentTemp|airInfo|acInfo|climate|canbox|raise|getTemp|setTemp|DriverTemp|PassengerTemp|LeftTemp|RightTemp|btBattery|BatteryLevel|getBattery|SignalStrength|getSignal|hfp|transfer|switchVoice|switchAudio|phoneVoice|carVoice|voiceChannel|privateMode|speaker|gocsdk|TechBT|BtMain|VehicleService|MiscService|setVolume|getVolume|isMute|setMute|AT\\+)",
+            "(outTemp|out_temp|EnvTemp|env_temp|EnviromentTemp|airInfo|acInfo|climate|canbox|raise|getTemp|setTemp|DriverTemp|PassengerTemp|LeftTemp|RightTemp|btBattery|BatteryLevel|getBattery|SignalStrength|getSignal|hfp|transfer|switchVoice|switchAudio|phoneVoice|carVoice|voiceChannel|privateMode|speaker|gocsdk|TechBT|BtMain|VehicleService|MiscService|setVolume|getVolume|isMute|setMute|AT\\+|uiMode|ui_mode|nightMode|night_mode|darkMode|dark_mode|dayNight)",
             RegexOption.IGNORE_CASE
         )
 

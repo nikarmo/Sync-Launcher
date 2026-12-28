@@ -2,6 +2,7 @@ package com.sync3.launcher
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.UiModeManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -15,6 +16,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -3272,6 +3274,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("MissingPermission")
+    /** The maker of the head unit decides whether apps may change the mode of Android. */
+    private fun darkModeInfo(): String {
+        val mode = (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).nightMode
+        val system = Resources.getSystem()
+        val id = system.getIdentifier("config_lockDayNightMode", "bool", "android")
+        val locked = if (id == 0) "?" else system.getBoolean(id).toString()
+        return "DarkMode: $mode (1 light, 2 dark, 0 auto) | locked=$locked"
+    }
+
     @Suppress("DEPRECATION")
     internal fun scanVehicleDiagnosticsText(): String {
         val sb = StringBuilder()
@@ -3282,6 +3293,7 @@ class MainActivity : AppCompatActivity() {
         sb.appendLine("Display: ${Build.DISPLAY}")
         sb.appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
         sb.appendLine(screenInfo())
+        sb.appendLine(darkModeInfo())
         sb.appendLine("AudioState: ${readAudioManagerSnapshot()} | autoSwitchCallToSpeaker=$autoSwitchCallToSpeaker")
         sb.appendLine()
 
@@ -4222,6 +4234,20 @@ class MainActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     // Window-level brightness already applied above
                 }
+            }
+        }
+
+        /** Dark or light for all of Android. Android 11+ and some head units refuse; false then. */
+        @JavascriptInterface
+        fun setAndroidDarkMode(dark: Boolean): Boolean {
+            val wanted = if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO
+            return try {
+                val uiMode = activity.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+                if (uiMode.nightMode != wanted) uiMode.nightMode = wanted
+                uiMode.nightMode == wanted
+            } catch (e: Exception) {
+                ErrorLog.write("UIMODE", "Android refused the dark mode change", e)
+                false
             }
         }
 

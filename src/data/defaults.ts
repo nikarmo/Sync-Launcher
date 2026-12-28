@@ -383,6 +383,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   language: 'pl',
   themeMode: 'auto',
   tunnelDim: true,
+  darkAndroid: false,
   screenshotButton: false,
   voiceGuidance: true,
   skin: 'sync34',

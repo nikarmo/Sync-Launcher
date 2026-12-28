@@ -108,6 +108,7 @@ import {
   setNativeAutoStartConfig,
   setNativeAutoSwitchCallToSpeaker,
   setNativeBackgroundGps,
+  setNativeDarkMode,
   showNativeAndroidVolumeBar,
   skipNativeMediaQueueItem,
   toggleNativeAndroidMute,
@@ -469,6 +470,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? 'auto'
           : persisted.settings.themeMode ?? DEFAULT_SETTINGS.themeMode,
       tunnelDim: persisted.settings?.tunnelDim ?? DEFAULT_SETTINGS.tunnelDim,
+      darkAndroid: persisted.settings?.darkAndroid ?? DEFAULT_SETTINGS.darkAndroid,
       voiceGuidance: persisted.settings?.voiceGuidance ?? DEFAULT_SETTINGS.voiceGuidance,
       brightnessMode: persisted.settings?.brightnessMode ?? DEFAULT_SETTINGS.brightnessMode,
       brightnessController:
@@ -949,6 +951,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ? darkOverride ?? (isNight || (inTunnel && settings.tunnelDim))
       : settings.themeMode === 'night';
   const isDark = demo ? demo.inTunnel : themeIsDark;
+  useEffect(() => {
+    if (settings.darkAndroid) setNativeDarkMode(themeIsDark);
+  }, [settings.darkAndroid, themeIsDark]);
 
   const lang: AppLanguage = settings.language === 'en' ? 'en' : 'pl';
   const t = useMemo(() => TRANSLATIONS[lang], [lang]);

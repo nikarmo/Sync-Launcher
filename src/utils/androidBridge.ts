@@ -180,6 +180,7 @@ export interface Sync3AndroidBridge {
   copyTextToClipboard?: (text: string) => boolean;
   setAutoSwitchCallToSpeaker?: (enabled: boolean) => void;
   setBackgroundGps?: (enabled: boolean) => void;
+  setAndroidDarkMode?: (dark: boolean) => boolean;
   transferCallAudioToPhoneSpeaker?: () => boolean;
   setAutoStartConfig?: (json: string) => void;
   triggerAutoStartNow?: () => boolean;
@@ -1050,6 +1051,15 @@ export function setNativeAutoSwitchCallToSpeaker(enabled: boolean): void {
     window.Sync3Android?.setAutoSwitchCallToSpeaker?.(enabled);
   } catch {
     // Ignore outside Android APK
+  }
+}
+
+/** Dark or light for the other apps too. Returns false when Android does not allow it. */
+export function setNativeDarkMode(dark: boolean): boolean {
+  try {
+    return window.Sync3Android?.setAndroidDarkMode?.(dark) ?? false;
+  } catch {
+    return false;
   }
 }
 

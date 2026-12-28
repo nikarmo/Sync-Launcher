@@ -269,6 +269,8 @@ export interface LauncherSettings {
   themeMode: ThemeMode;
   /** Night colours in tunnels, when `themeMode` is `auto` or `sun` */
   tunnelDim: boolean;
+  /** Android and the other apps turn dark and light together with the launcher */
+  darkAndroid: boolean;
   /** Floating button that saves pictures of the launcher, for checking it on a real head unit */
   screenshotButton: boolean;
   voiceGuidance: boolean;
