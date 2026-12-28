@@ -588,6 +588,8 @@ export interface TranslationBundle {
     climatePopupDesc: string;
     doorsPopup: string;
     doorsPopupDesc: string;
+    headlightsLamp: string;
+    headlightsLampDesc: string;
     headlightsReminder: string;
     headlightsReminderDesc: string;
     carPopupsOverApps: string;
@@ -1297,6 +1299,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climatePopupDesc: 'Pokazuje się na chwilę, gdy zmienisz coś na panelu klimatyzacji',
       doorsPopup: 'Okienko otwartych drzwi',
       doorsPopupDesc: 'Widać je, dopóki drzwi są otwarte. Dotknij, żeby je schować',
+      headlightsLamp: 'Lampka świateł na pasku',
+      headlightsLampDesc: 'Zielona ikona na górnym pasku, gdy światła są włączone',
       headlightsReminder: 'Przypomnienie o światłach',
       headlightsReminderDesc: 'Gdy przekroczysz 20 km/h bez włączonych świateł. Tylko w autach, które podają ich stan',
       carPopupsOverApps: 'Okienka z auta nad innymi aplikacjami',
@@ -2016,6 +2020,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climatePopupDesc: 'Appears for a moment when you change something on the climate panel',
       doorsPopup: 'Open doors window',
       doorsPopupDesc: 'Visible for as long as a door is open. Tap to hide it',
+      headlightsLamp: 'Headlights lamp in the bar',
+      headlightsLampDesc: 'A green icon in the top bar while the headlights are on',
       headlightsReminder: 'Headlights reminder',
       headlightsReminderDesc: 'When you go over 20 km/h without the headlights. Only in cars that report them',
       carPopupsOverApps: 'Car windows over other apps',

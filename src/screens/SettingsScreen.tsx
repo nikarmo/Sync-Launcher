@@ -1116,6 +1116,24 @@ export const SettingsScreen: React.FC = () => {
                 >
                   <div>
                     <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.headlightsLamp}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.headlightsLampDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.headlightsLamp}
+                    onToggle={() => updateSettings({ headlightsLamp: !settings.headlightsLamp })}
+                    label={t.settings.headlightsLamp}
+                  />
+                </div>
+                <div
+                  className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
+                  style={{ borderColor: 'var(--sync-border)' }}
+                >
+                  <div>
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                       {t.settings.headlightsReminder}
                     </div>
                     <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
