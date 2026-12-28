@@ -4414,6 +4414,16 @@ class MainActivity : AppCompatActivity() {
             activity.volumeOverApps = enabled
         }
 
+        /** The settings of Android itself or of the head unit's maker, whichever answers */
+        @JavascriptInterface
+        fun openAndroidSettings(): Boolean = try {
+            activity.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (e: Exception) {
+            ErrorLog.write("SETTINGS", "Could not open the Android settings", e)
+            false
+        }
+
         /** Climate and open doors on top of other apps, see [CarPopupSettings] */
         @JavascriptInterface
         fun setCarPopups(json: String) {

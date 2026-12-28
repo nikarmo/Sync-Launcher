@@ -20,8 +20,9 @@ const LampIcon: React.FC<{ className: string }> = ({ className }) => (
 
 /** Green as on the instrument cluster. Nothing while the lights are off or not reported. */
 export const HeadlightsLamp: React.FC = () => {
-  const { t } = useLauncher();
-  if (!useHeadlights()) return null;
+  const { settings, t } = useLauncher();
+  const isOn = useHeadlights();
+  if (!isOn || !settings.headlightsLamp) return null;
   return (
     <span
       role="img"

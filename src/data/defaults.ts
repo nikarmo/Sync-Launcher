@@ -429,6 +429,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   volumeOverApps: true,
   climatePopup: true,
   doorsPopup: true,
+  headlightsLamp: true,
   headlightsReminder: true,
   carPopupsOverApps: true,
   signalSource: 'radio',

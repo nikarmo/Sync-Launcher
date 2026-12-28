@@ -305,6 +305,8 @@ export interface LauncherSettings {
   climatePopup: boolean;
   /** Show which doors are open */
   doorsPopup: boolean;
+  /** Lamp in the top bar while the headlights are on */
+  headlightsLamp: boolean;
   /** Remind to turn on the headlights after moving off without them */
   headlightsReminder: boolean;
   /** Show all of these also on top of other apps; needs the Android permission for that */

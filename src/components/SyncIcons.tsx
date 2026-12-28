@@ -519,7 +519,10 @@ export type SettingsTileIconId =
   | 'audio'
   | 'connectivity'
   | 'vehicle'
-  | 'diagnostics';
+  | 'diagnostics'
+  | 'system';
+
+const SYSTEM_GEAR = buildGearPath(16, 16, 10, 8.8, 11.6, 0);
 
 /**
  * Authentic Ford Sync 3.4 MY20 thin-outline vector icons for every Settings tile.
@@ -529,9 +532,7 @@ export const SyncMy20SettingsTileIcon: React.FC<{
   iconStyle: IconStyle;
   className?: string;
 }> = ({ id, iconStyle, className = 'w-12 h-12' }) => {
-  if (iconStyle === 'sync-car' && (id === 'display' || id === 'connectivity')) {
-    return <CarSettingsTileIcon id={id} className={className} />;
-  }
+  if (iconStyle === 'sync-car') return <CarSettingsTileIcon id={id} className={className} />;
   const sw = 1.3;
   switch (id) {
     case 'display':
@@ -560,6 +561,13 @@ export const SyncMy20SettingsTileIcon: React.FC<{
             strokeWidth={sw}
             strokeLinecap="round"
           />
+        </svg>
+      );
+    case 'system':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+          <path d={SYSTEM_GEAR} stroke="currentColor" strokeWidth={sw} strokeLinejoin="round" />
+          <circle cx="16" cy="16" r="4.2" stroke="currentColor" strokeWidth={sw} />
         </svg>
       );
     case 'appearance':

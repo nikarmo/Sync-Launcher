@@ -406,6 +406,7 @@ export interface TranslationBundle {
       connectivity: string;
       vehicle: string;
       diagnostics: string;
+      system: string;
     };
     themeModes: Record<ThemeMode, string>;
     skins: {
@@ -520,6 +521,7 @@ export interface TranslationBundle {
     canProtocol: string;
     diagTitle: string;
     diagTileSubtitle: string;
+    systemTileSubtitle: string;
     diagDesc: string;
     diagOpenBtn: string;
     diagScanBtn: string;
@@ -588,6 +590,8 @@ export interface TranslationBundle {
     climatePopupDesc: string;
     doorsPopup: string;
     doorsPopupDesc: string;
+    headlightsLamp: string;
+    headlightsLampDesc: string;
     headlightsReminder: string;
     headlightsReminderDesc: string;
     carPopupsOverApps: string;
@@ -1105,6 +1109,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         connectivity: 'Bluetooth i Wi-Fi',
         vehicle: 'Radio i Pojazd',
         diagnostics: 'Diagnostyka CAN/BT',
+        system: 'Ustawienia systemowe',
       },
       themeModes: {
         day: 'Dzień',
@@ -1229,6 +1234,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       canProtocol: 'Protokół CAN: Ford MS-CAN Sync',
       diagTitle: 'Diagnostyka CAN-Bus i Bluetooth',
       diagTileSubtitle: 'CAN-Bus, BT i Logi',
+      systemTileSubtitle: 'Android',
       diagDesc: 'Skan pakietów radia (QF/FYT/CAN/BT) i przechwytywanie zdarzeń na żywo do wklejenia',
       diagOpenBtn: 'Otwórz diagnostykę',
       diagScanBtn: 'Skanuj radio',
@@ -1297,6 +1303,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climatePopupDesc: 'Pokazuje się na chwilę, gdy zmienisz coś na panelu klimatyzacji',
       doorsPopup: 'Okienko otwartych drzwi',
       doorsPopupDesc: 'Widać je, dopóki drzwi są otwarte. Dotknij, żeby je schować',
+      headlightsLamp: 'Lampka świateł na pasku',
+      headlightsLampDesc: 'Zielona ikona na górnym pasku, gdy światła są włączone',
       headlightsReminder: 'Przypomnienie o światłach',
       headlightsReminderDesc: 'Gdy przekroczysz 20 km/h bez włączonych świateł. Tylko w autach, które podają ich stan',
       carPopupsOverApps: 'Okienka z auta nad innymi aplikacjami',
@@ -1824,6 +1832,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         connectivity: 'Bluetooth & Wi-Fi',
         vehicle: 'Head Unit & Vehicle',
         diagnostics: 'CAN/BT Diagnostics',
+        system: 'System Settings',
       },
       themeModes: {
         day: 'Day',
@@ -1948,6 +1957,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       canProtocol: 'CAN Protocol: Ford MS-CAN Sync',
       diagTitle: 'CAN-Bus & Bluetooth Diagnostics',
       diagTileSubtitle: 'CAN-Bus, BT & Logs',
+      systemTileSubtitle: 'Android',
       diagDesc: 'Scan head-unit packages (QF/FYT/CAN/BT) and capture live events to copy & share',
       diagOpenBtn: 'Open Diagnostics',
       diagScanBtn: 'Scan Head Unit',
@@ -2016,6 +2026,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climatePopupDesc: 'Appears for a moment when you change something on the climate panel',
       doorsPopup: 'Open doors window',
       doorsPopupDesc: 'Visible for as long as a door is open. Tap to hide it',
+      headlightsLamp: 'Headlights lamp in the bar',
+      headlightsLampDesc: 'A green icon in the top bar while the headlights are on',
       headlightsReminder: 'Headlights reminder',
       headlightsReminderDesc: 'When you go over 20 km/h without the headlights. Only in cars that report them',
       carPopupsOverApps: 'Car windows over other apps',

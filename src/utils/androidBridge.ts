@@ -173,6 +173,7 @@ export interface Sync3AndroidBridge {
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
   setVolumeOverApps?: (enabled: boolean) => void;
   setCarPopups?: (json: string) => void;
+  openAndroidSettings?: () => boolean;
   /** 1 on, 0 off, -1 not known */
   getHeadlights?: () => number;
   setHeadlightsReminder?: (visible: boolean) => void;
