@@ -529,9 +529,7 @@ export const SyncMy20SettingsTileIcon: React.FC<{
   iconStyle: IconStyle;
   className?: string;
 }> = ({ id, iconStyle, className = 'w-12 h-12' }) => {
-  if (iconStyle === 'sync-car' && (id === 'display' || id === 'connectivity')) {
-    return <CarSettingsTileIcon id={id} className={className} />;
-  }
+  if (iconStyle === 'sync-car') return <CarSettingsTileIcon id={id} className={className} />;
   const sw = 1.3;
   switch (id) {
     case 'display':

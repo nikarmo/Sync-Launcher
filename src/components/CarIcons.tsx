@@ -1,5 +1,6 @@
 import React from 'react';
 import type { DockTabId } from '../types/launcher';
+import type { SettingsTileIconId } from './SyncIcons';
 import { buildGearPath } from '../lib/gearPath';
 
 /** Rounded corners for shapes that are filled in one piece */
@@ -115,22 +116,53 @@ export const CarTabIcon: React.FC<{ name: 'home' | DockTabId; className?: string
   </svg>
 );
 
-/** The two settings tiles that look different in the real car */
-export const CarSettingsTileIcon: React.FC<{
-  id: 'display' | 'connectivity';
-  className?: string;
-}> = ({ id, className }) => (
-  <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
-    {id === 'display' ? (
+/** Drawn after photos of the settings of a real Sync 3 in a Ford; Lincoln has some of them different */
+const SETTINGS_TILES: Record<SettingsTileIconId, React.ReactNode> = {
+  display: (
+    <path
+      d="M6.5 8.3c6.3-1.1 12.7-1.1 19 0a1.8 1.8 0 0 1 1.5 1.5c.8 4.1.8 8.3 0 12.4a1.8 1.8 0 0 1-1.5 1.5c-6.3 1.1-12.7 1.1-19 0a1.8 1.8 0 0 1-1.5-1.5c-.8-4.1-.8-8.3 0-12.4a1.8 1.8 0 0 1 1.5-1.5Z"
+      {...LINE}
+    />
+  ),
+  // "General" in the car
+  appearance: (
+    <>
+      <path d="M4.5 9h23M4.5 16h23M4.5 23h23" {...LINE} />
+      <path d="M20.5 6.4v5.2M11.5 13.4v5.2M20.5 20.4v5.2" {...LINE} strokeWidth={3.2} strokeLinecap="butt" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="16" cy="16" r="11.2" {...LINE} />
+      <path d="M16 9v7.4l4.6 3" {...LINE} />
+    </>
+  ),
+  audio: <path d="M8.5 11.6h5.4l9.6-6.4v21.6l-9.6-6.4H8.5Z" {...LINE} />,
+  connectivity: (
+    <>
+      <path d="M4.5 13a16.5 16.5 0 0 1 23 0M8.3 17a11 11 0 0 1 15.4 0M12.1 20.9a5.6 5.6 0 0 1 7.8 0" {...LINE} />
+      <circle cx="16" cy="25" r="1.9" fill="currentColor" />
+    </>
+  ),
+  vehicle: (
+    <>
       <path
-        d="M6.5 8.3c6.3-1.1 12.7-1.1 19 0a1.8 1.8 0 0 1 1.5 1.5c.8 4.1.8 8.3 0 12.4a1.8 1.8 0 0 1-1.5 1.5c-6.3 1.1-12.7 1.1-19 0a1.8 1.8 0 0 1-1.5-1.5c-.8-4.1-.8-8.3 0-12.4a1.8 1.8 0 0 1 1.5-1.5Z"
+        d="M5.6 21.3H4.4a1.7 1.7 0 0 1-1.7-1.7v-1.9c0-1.2.8-2.2 2-2.5l4.5-1c2.6-2.7 5.7-4.1 9.3-4.1 3.5 0 6.3 1.2 8.7 3.6l1.4 1.5c.5.5.7 1.1.7 1.8v2.6a1.7 1.7 0 0 1-1.7 1.7h-1M12.4 21.3h7.4"
         {...LINE}
       />
-    ) : (
-      <>
-        <path d="M4.5 13a16.5 16.5 0 0 1 23 0M8.3 17a11 11 0 0 1 15.4 0M12.1 20.9a5.6 5.6 0 0 1 7.8 0" {...LINE} />
-        <circle cx="16" cy="25" r="1.9" fill="currentColor" />
-      </>
-    )}
+      <circle cx="9" cy="21.7" r="2.7" {...LINE} />
+      <circle cx="23.2" cy="21.7" r="2.7" {...LINE} />
+    </>
+  ),
+  // Not in the car: the same as in the bottom bar
+  diagnostics: <g transform="translate(1.6 1.6) scale(1.2)">{GLYPHS.diagnostics}</g>,
+};
+
+export const CarSettingsTileIcon: React.FC<{ id: SettingsTileIconId; className?: string }> = ({
+  id,
+  className,
+}) => (
+  <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
+    {SETTINGS_TILES[id]}
   </svg>
 );
