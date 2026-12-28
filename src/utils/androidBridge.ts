@@ -122,6 +122,8 @@ export interface Sync3AndroidBridge {
   allowSharePairing?: () => void;
   answerSharePairing?: (accept: boolean) => void;
   forgetSharePhones?: () => void;
+  getAppIconsJson?: () => string;
+  setAppIcon?: (id: string) => void;
   isDefaultLauncher?: () => boolean;
   requestDefaultLauncher?: () => void;
   installUpdate?: (url: string) => void;
@@ -303,6 +305,26 @@ export function forgetSharePhones(): void {
 /** Opens a link in the app that belongs to it; false when there is none. */
 export function openLink(url: string): boolean {
   return Boolean(window.Sync3Android?.openUrl?.(url));
+}
+
+export interface AppIconChoice {
+  id: 'sync' | 'ford';
+  selected: boolean;
+  /** Data URL */
+  image: string;
+}
+
+/** Icons for the list of apps; empty outside the Android app. */
+export function getAppIcons(): AppIconChoice[] {
+  try {
+    return JSON.parse(window.Sync3Android?.getAppIconsJson?.() ?? '[]') as AppIconChoice[];
+  } catch {
+    return [];
+  }
+}
+
+export function setAppIcon(id: AppIconChoice['id']): void {
+  window.Sync3Android?.setAppIcon?.(id);
 }
 
 /** Null outside the Android app, where there is no Home key to take over. */

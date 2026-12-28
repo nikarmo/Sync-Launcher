@@ -434,6 +434,9 @@ export interface TranslationBundle {
     calmScreenDesc: string;
     activateCalmScreen: string;
     oemColorSkin: string;
+    appIcon: string;
+    appIconDesc: string;
+    appIcons: Record<'sync' | 'ford', string>;
     bootLogo: string;
     language: string;
     languageDesc: string;
@@ -1106,6 +1109,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       calmScreenDesc: 'Minimalistyczny czarny zegar do jazdy nocą',
       activateCalmScreen: 'Włącz Ekran Spokojny',
       oemColorSkin: 'Kolorystyka OEM',
+      appIcon: 'Ikona aplikacji',
+      appIconDesc: 'Po zmianie skrót na pulpicie może zniknąć. Dodasz go z listy aplikacji',
+      appIcons: { sync: 'Sync', ford: 'Ford' },
       bootLogo: 'Logo startowe radia',
       language: 'Język interfejsu',
       languageDesc: 'Zmień język całego launchera, pogody i ustawień',
@@ -1788,6 +1794,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       calmScreenDesc: 'Minimal dark night-driving clock overlay',
       activateCalmScreen: 'Activate Calm Screen',
       oemColorSkin: 'OEM Color Skin',
+      appIcon: 'App icon',
+      appIconDesc: 'The shortcut on the home screen may disappear. Add it again from the list of apps',
+      appIcons: { sync: 'Sync', ford: 'Ford' },
       bootLogo: 'Head Unit Boot Splash Logo',
       language: 'Interface Language',
       languageDesc: 'Switch language across all screens, weather, and settings',
