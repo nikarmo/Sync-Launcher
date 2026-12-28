@@ -441,10 +441,23 @@ const Sync34My20DiagnosticsSvg: React.FC<{ className?: string; active?: boolean 
   );
 };
 
-/** The Android Auto mark, solid as on the bottom bar of the real Sync 3. Shape from Simple Icons (CC0). */
-const AndroidAutoSvg: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="-2 -2 28 28" fill="currentColor" className={className} aria-hidden="true">
-    <path d="M12 0c-.6 0-1.11.32-1.39.8L.48 18.4a1.6 1.6 0 0 0 1.39 2.4h2l7.7-13.58.43-.77 8.13 14.35h2a1.6 1.6 0 0 0 1.39-2.4L13.39.8A1.6 1.6 0 0 0 12 0zm0 7.47l-9.07 16 .54.53L12 20.8l8.53 3.2.54-.53z" />
+/** The Android Auto mark as an outline, in every icon style */
+const ProjectionSvg: React.FC<{ className?: string; strokeWidth: number }> = ({
+  className,
+  strokeWidth,
+}) => (
+  <svg
+    viewBox="-2 -2 28 28"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={strokeWidth * (28 / 24)}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M4.6 19H2.7A1.2 1.2 0 0 1 1.66 17.2L10.96 1.4A1.2 1.2 0 0 1 13.04 1.4L22.34 17.2A1.2 1.2 0 0 1 21.3 19H19.4" />
+    <path d="M12 8.2 4.2 22.2 12 19.4 19.8 22.2Z" />
   </svg>
 );
 
@@ -454,8 +467,10 @@ export const SyncTabIcon: React.FC<SyncIconProps> = ({
   className = 'w-[22px] h-[22px]',
   active = false,
 }) => {
-  if (name === 'projection') return <AndroidAutoSvg className={className} />;
-
+  if (name === 'projection') {
+    const width = iconStyle === 'sync34-my20' ? 1.35 : iconStyle === 'sync34' ? 1.6 : 1.85;
+    return <ProjectionSvg className={className} strokeWidth={active ? width + 0.1 : width} />;
+  }
   if (iconStyle === 'sync34-my20') {
     switch (name) {
       case 'home':
