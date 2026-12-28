@@ -65,6 +65,8 @@ export type VolumeControlMode = 'internal' | 'system';
 export type UiScaleOption = 'auto' | number;
 
 /** Height of the top and bottom bars; `sync` has the proportions of Sync 3.4 */
+/** 'sync' is the launcher's own pair of fonts, 'google' the one of Android Auto */
+export type UiFont = 'sync' | 'google' | 'roboto';
 export type BarHeight = 'low' | 'medium' | 'sync';
 export type UnitSystem = 'imperial' | 'metric';
 export type BootLogo = 'oval' | 'st' | 'raptor' | 'mustang' | 'bronco' | 'minimal';
@@ -308,6 +310,8 @@ export interface LauncherSettings {
   volumeOverApps: boolean;
   uiScale: UiScaleOption;
   barHeight: BarHeight;
+  uiFont: UiFont;
+  topBarFont: UiFont;
   enabledAudioSources: Record<AudioSource, boolean>;
   visibleDockTabs: Record<DockTabId, boolean>;
   homeHidePhoneCard: boolean;

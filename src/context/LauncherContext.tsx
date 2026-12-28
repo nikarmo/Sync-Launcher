@@ -26,6 +26,7 @@ import {
   TabId,
   TripComputerState,
   UiScaleOption,
+  UiFont,
 } from '../types/launcher';
 import { TRANSLATIONS, TranslationBundle } from '../i18n/translations';
 import {
@@ -389,6 +390,7 @@ const ICON_BATCH = 24;
 function applyRootTheme(
   isDark: boolean,
   skin: string,
+  font: UiFont,
   lang: AppLanguage,
   uiScalePercent: number,
   shortLayout: boolean
@@ -396,6 +398,7 @@ function applyRootTheme(
   const root = document.documentElement;
   root.classList.toggle('dark', isDark);
   root.setAttribute('data-skin', skin);
+  root.setAttribute('data-font', font);
   root.toggleAttribute('data-short', shortLayout);
   root.lang = lang;
   root.style.fontSize = `${(16 * (uiScalePercent / 100)).toFixed(2)}px`;
@@ -949,11 +952,11 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const themeAppliedRef = useRef(false);
   if (!themeAppliedRef.current) {
     themeAppliedRef.current = true;
-    applyRootTheme(isDark, settings.skin, lang, effectiveUiScalePercent, shortLayout);
+    applyRootTheme(isDark, settings.skin, settings.uiFont, lang, effectiveUiScalePercent, shortLayout);
   }
   useLayoutEffect(() => {
-    applyRootTheme(isDark, settings.skin, lang, effectiveUiScalePercent, shortLayout);
-  }, [isDark, settings.skin, lang, effectiveUiScalePercent, shortLayout]);
+    applyRootTheme(isDark, settings.skin, settings.uiFont, lang, effectiveUiScalePercent, shortLayout);
+  }, [isDark, settings.skin, settings.uiFont, lang, effectiveUiScalePercent, shortLayout]);
 
   // Sync auto call-to-speaker preference to native Android service/receiver
   useEffect(() => {

@@ -374,7 +374,7 @@ export const AudioScreen: React.FC = () => {
         </div>
 
         <div
-          className="sm:mt-auto sm:pt-1.5 low:pt-1 sm:border-t flex sm:flex-col low:flex-row gap-1.5 low:gap-1 shrink-0"
+          className="sync-my20-foot sm:mt-auto sm:pt-1.5 low:pt-1 sm:border-t flex sm:flex-col low:flex-row gap-1.5 low:gap-1 shrink-0"
           style={{ borderColor: 'var(--sync-border)' }}
         >
           <button
