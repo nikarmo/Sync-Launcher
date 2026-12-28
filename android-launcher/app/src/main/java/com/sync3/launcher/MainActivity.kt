@@ -113,6 +113,8 @@ class MainActivity : AppCompatActivity() {
     private var ringingNumber: String? = null
     private var ringingOverBluetooth = false
     @Volatile private var isInFront = false
+    private var wantsBackgroundGps = false
+    private val gpsListener: (String) -> Unit = { dispatchToWeb("sync3-android-gps", it) }
     private val volumeOverlay by lazy { VolumeOverlay(this) }
     @Volatile internal var volumeOverApps = false
     private val callOverlay by lazy {
@@ -599,6 +601,7 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(webView)
         RadioPlaybackService.onStateChanged = radioListener
+        BackgroundGpsService.onFix = gpsListener
         AppWindowActivity.isLauncherVisible = { isInFront }
         AppWindowActivity.onClosed = { closed ->
             dispatchToWeb("sync3-android-window-closed", JSONObject().put("packageName", closed).toString())
@@ -625,6 +628,10 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         if (RadioPlaybackService.onStateChanged === radioListener) {
             RadioPlaybackService.onStateChanged = null
+        }
+        if (BackgroundGpsService.onFix === gpsListener) {
+            BackgroundGpsService.onFix = null
+            BackgroundGpsService.stop()
         }
         AppWindowActivity.onClosed = null
         callOverlay.hide()
@@ -658,6 +665,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         isInFront = true
+        BackgroundGpsService.isLauncherVisible = true
         AppWindowActivity.launcherShownAt = SystemClock.elapsedRealtime()
         updateCallOverlay()
         volumeOverlay.hide()
@@ -668,6 +676,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         isInFront = false
+        BackgroundGpsService.isLauncherVisible = false
         updateCallOverlay()
         super.onStop()
     }
@@ -682,12 +691,19 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         enableFullscreenImmersiveMode()
+        // Also right after the driver has allowed the location
+        updateBackgroundGps(wantsBackgroundGps)
         if (hfpClientProxy == null || a2dpSinkProxy == null) {
             initBluetoothProxies()
         }
         notifyWebPhoneDataUpdated()
         notifyWebBrightnessChanged(readSystemBrightnessPercent(), canWriteSystemSettings())
         syncSystemVolumeToWeb(showOverlay = false, force = true)
+    }
+
+    internal fun updateBackgroundGps(enabled: Boolean) {
+        wantsBackgroundGps = enabled
+        if (!enabled) BackgroundGpsService.stop() else if (isInFront) BackgroundGpsService.start(this)
     }
 
     /** Tells the UI whether another app's window covers a part of the launcher. */
@@ -4462,6 +4478,11 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun copyTextToClipboard(text: String): Boolean = activity.copyTextToClipboardCompat(text)
+
+        @JavascriptInterface
+        fun setBackgroundGps(enabled: Boolean) {
+            activity.runOnUiThread { activity.updateBackgroundGps(enabled) }
+        }
 
         @JavascriptInterface
         fun setAutoSwitchCallToSpeaker(enabled: Boolean) {

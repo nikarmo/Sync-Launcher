@@ -179,6 +179,7 @@ export interface Sync3AndroidBridge {
   getDiagnosticLog?: () => string;
   copyTextToClipboard?: (text: string) => boolean;
   setAutoSwitchCallToSpeaker?: (enabled: boolean) => void;
+  setBackgroundGps?: (enabled: boolean) => void;
   transferCallAudioToPhoneSpeaker?: () => boolean;
   setAutoStartConfig?: (json: string) => void;
   triggerAutoStartNow?: () => boolean;
@@ -1047,6 +1048,15 @@ export async function copyNativeClipboardText(text: string): Promise<boolean> {
 export function setNativeAutoSwitchCallToSpeaker(enabled: boolean): void {
   try {
     window.Sync3Android?.setAutoSwitchCallToSpeaker?.(enabled);
+  } catch {
+    // Ignore outside Android APK
+  }
+}
+
+/** Positions keep coming as `sync3-android-gps` while another app covers the launcher. */
+export function setNativeBackgroundGps(enabled: boolean): void {
+  try {
+    window.Sync3Android?.setBackgroundGps?.(enabled);
   } catch {
     // Ignore outside Android APK
   }

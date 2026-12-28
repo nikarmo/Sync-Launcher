@@ -107,6 +107,7 @@ import {
   setNativeAndroidVolumeUiMode,
   setNativeAutoStartConfig,
   setNativeAutoSwitchCallToSpeaker,
+  setNativeBackgroundGps,
   showNativeAndroidVolumeBar,
   skipNativeMediaQueueItem,
   toggleNativeAndroidMute,
@@ -1165,92 +1166,105 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Continuous high-accuracy GPS watch for live speed smoothing, standstill deadzone & trip computer
   useEffect(() => {
-    if (!navigator.geolocation) return;
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(5));
-        const lng = Number(pos.coords.longitude.toFixed(5));
-        const accuracy = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 999;
-        gpsAccuracyRef.current = accuracy;
-        if (accuracy <= MAX_TUNNEL_ACCURACY_M) tunnelWatch.onSignal();
-        const ts = pos.timestamp || Date.now();
-        const prevFix = lastGpsFixRef.current;
+    const onFix = (pos: Pick<GeolocationPosition, 'timestamp'> & {
+      coords: Pick<
+        GeolocationCoordinates,
+        'latitude' | 'longitude' | 'accuracy' | 'speed' | 'heading'
+      >;
+    }) => {
+      const lat = Number(pos.coords.latitude.toFixed(5));
+      const lng = Number(pos.coords.longitude.toFixed(5));
+      const accuracy = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 999;
+      gpsAccuracyRef.current = accuracy;
+      if (accuracy <= MAX_TUNNEL_ACCURACY_M) tunnelWatch.onSignal();
+      const ts = pos.timestamp || Date.now();
+      const prevFix = lastGpsFixRef.current;
 
-        let rawSpeedMs: number | null =
-          typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed) && pos.coords.speed >= 0
-            ? pos.coords.speed
-            : null;
+      let rawSpeedMs: number | null =
+        typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed) && pos.coords.speed >= 0
+          ? pos.coords.speed
+          : null;
 
-        let deltaM = 0;
-        let dtSec = 0;
-        if (prevFix) {
-          dtSec = Math.max(0, (ts - prevFix.timestamp) / 1000);
-          deltaM = haversineMeters(prevFix.lat, prevFix.lon, lat, lng);
-          if (rawSpeedMs === null && dtSec >= 0.8 && dtSec <= 15 && accuracy <= 35) {
-            rawSpeedMs = deltaM / dtSec;
-          }
+      let deltaM = 0;
+      let dtSec = 0;
+      if (prevFix) {
+        dtSec = Math.max(0, (ts - prevFix.timestamp) / 1000);
+        deltaM = haversineMeters(prevFix.lat, prevFix.lon, lat, lng);
+        if (rawSpeedMs === null && dtSec >= 0.8 && dtSec <= 15 && accuracy <= 35) {
+          rawSpeedMs = deltaM / dtSec;
         }
+      }
 
-        // Standstill deadzone (< 1.1 m/s ≈ 4 km/h) prevents 0-2 km/h GPS jitter at traffic lights
-        if (rawSpeedMs === null || rawSpeedMs < 1.1 || accuracy > 45) {
-          smoothedSpeedMphRef.current = 0;
-        } else {
-          const rawMph = rawSpeedMs * 2.23694;
-          smoothedSpeedMphRef.current =
-            smoothedSpeedMphRef.current === 0
-              ? rawMph
-              : 0.65 * rawMph + 0.35 * smoothedSpeedMphRef.current;
-        }
+      // Standstill deadzone (< 1.1 m/s ≈ 4 km/h) prevents 0-2 km/h GPS jitter at traffic lights
+      if (rawSpeedMs === null || rawSpeedMs < 1.1 || accuracy > 45) {
+        smoothedSpeedMphRef.current = 0;
+      } else {
+        const rawMph = rawSpeedMs * 2.23694;
+        smoothedSpeedMphRef.current =
+          smoothedSpeedMphRef.current === 0
+            ? rawMph
+            : 0.65 * rawMph + 0.35 * smoothedSpeedMphRef.current;
+      }
 
-        const roundedMph = Math.round(smoothedSpeedMphRef.current);
-        const isMoving = smoothedSpeedMphRef.current >= 2.4;
+      const roundedMph = Math.round(smoothedSpeedMphRef.current);
+      const isMoving = smoothedSpeedMphRef.current >= 2.4;
 
-        // Some receivers report no heading, so fall back to the direction of the last movement
-        const gpsHeading = pos.coords.heading;
-        if (!isMoving) {
-          carHeadingRef.current = null;
-        } else if (typeof gpsHeading === 'number' && !Number.isNaN(gpsHeading)) {
-          carHeadingRef.current = gpsHeading;
-        } else if (prevFix && accuracy <= 35 && deltaM >= 8) {
-          carHeadingRef.current = bearingDeg({ lat: prevFix.lat, lng: prevFix.lon }, { lat, lng });
-        }
-        if (accuracy <= 50) saveLastPosition({ lat, lng });
-        // Car radios often have a wrong time zone, with the clock moved by hand to match
-        const clockErrorMs = ts - Date.now();
-        clockErrorMsRef.current = Math.abs(clockErrorMs) > 600000 ? clockErrorMs : 0;
+      // Some receivers report no heading, so fall back to the direction of the last movement
+      const gpsHeading = pos.coords.heading;
+      if (!isMoving) {
+        carHeadingRef.current = null;
+      } else if (typeof gpsHeading === 'number' && !Number.isNaN(gpsHeading)) {
+        carHeadingRef.current = gpsHeading;
+      } else if (prevFix && accuracy <= 35 && deltaM >= 8) {
+        carHeadingRef.current = bearingDeg({ lat: prevFix.lat, lng: prevFix.lon }, { lat, lng });
+      }
+      if (accuracy <= 50) saveLastPosition({ lat, lng });
+      // Car radios often have a wrong time zone, with the clock moved by hand to match
+      const clockErrorMs = ts - Date.now();
+      clockErrorMsRef.current = Math.abs(clockErrorMs) > 600000 ? clockErrorMs : 0;
 
-        setTrip((prev) => {
-          const addDist =
-            prevFix && accuracy <= 35 && isMoving && deltaM >= 4 && deltaM <= 500 ? deltaM : 0;
-          const addMovingSec = addDist > 0 ? Math.min(dtSec, 15) : 0;
-          return {
-            ...prev,
-            liveGpsActive: true,
-            distanceMeters: prev.distanceMeters + addDist,
-            movingSeconds: prev.movingSeconds + addMovingSec,
-            maxSpeedMph: Math.max(prev.maxSpeedMph, roundedMph),
-          };
-        });
-
-        if (accuracy <= 50) {
-          lastGpsFixRef.current = { lat, lon: lng, timestamp: ts };
-        }
-
-        setNav((prev) => ({
+      setTrip((prev) => {
+        const addDist =
+          prevFix && accuracy <= 35 && isMoving && deltaM >= 4 && deltaM <= 500 ? deltaM : 0;
+        const addMovingSec = addDist > 0 ? Math.min(dtSec, 15) : 0;
+        return {
           ...prev,
-          gpsCoords: { lat, lon: lng },
-          mapCenter: { lat, lng },
-          speedMph: roundedMph,
-          headingDeg: carHeadingRef.current ?? prev.headingDeg,
-          drivingSim: false,
-        }));
-      },
+          liveGpsActive: true,
+          distanceMeters: prev.distanceMeters + addDist,
+          movingSeconds: prev.movingSeconds + addMovingSec,
+          maxSpeedMph: Math.max(prev.maxSpeedMph, roundedMph),
+        };
+      });
+
+      if (accuracy <= 50) {
+        lastGpsFixRef.current = { lat, lon: lng, timestamp: ts };
+      }
+
+      setNav((prev) => ({
+        ...prev,
+        gpsCoords: { lat, lon: lng },
+        mapCenter: { lat, lng },
+        speedMph: roundedMph,
+        headingDeg: carHeadingRef.current ?? prev.headingDeg,
+        drivingSim: false,
+      }));
+    };
+    // Android gives the page no positions of its own while another app covers it
+    const onBackgroundFix = (event: Event) => {
+      if (document.hidden) onFix((event as CustomEvent).detail);
+    };
+    window.addEventListener('sync3-android-gps', onBackgroundFix);
+    const watchId = navigator.geolocation?.watchPosition(
+      onFix,
       () => {
         // Keep demo / fallback location if geolocation permission is denied
       },
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
     );
-    return () => navigator.geolocation.clearWatch(watchId);
+    return () => {
+      window.removeEventListener('sync3-android-gps', onBackgroundFix);
+      if (watchId !== undefined) navigator.geolocation.clearWatch(watchId);
+    };
   }, []);
 
   // Speed limit: the roads around the car come from OpenStreetMap, then every GPS fix is matched
@@ -1324,14 +1338,15 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!nav.activeMapDestination) forgetRouteOverview();
   }, [nav.activeMapDestination]);
 
-  const needsRoads =
-    settings.speedLimitMode !== 'off' || (isAutoTheme && settings.tunnelDim);
+  const watchesTunnels = isAutoTheme && settings.tunnelDim;
+  useEffect(() => setNativeBackgroundGps(watchesTunnels), [watchesTunnels]);
+  const needsRoads = settings.speedLimitMode !== 'off' || watchesTunnels;
   useEffect(() => {
     if (!needsRoads) {
       speedLimitRequestRef.current?.abort();
       return;
     }
-    if (!hasSpeedLimitPosition || document.hidden) return;
+    if (!hasSpeedLimitPosition || (document.hidden && !watchesTunnels)) return;
     updateSpeedLimit();
     if (speedLimitRequestRef.current) return;
     const position = { lat: speedLimitLat, lng: speedLimitLng };
@@ -1361,6 +1376,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     speedLimitLat,
     speedLimitLng,
     needsRoads,
+    watchesTunnels,
     updateSpeedLimit,
   ]);
 
