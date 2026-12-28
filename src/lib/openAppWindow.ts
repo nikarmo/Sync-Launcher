@@ -1,10 +1,9 @@
-/** The app in a floating window, remembered between screens: Android does not tell what is open. */
+import { isAppWindowOpen } from '../utils/androidBridge';
+
+/** The app in a floating window, remembered between screens. */
 
 export interface OpenAppWindow {
   packageName: string;
-  /** Its edges, as shares of the screen width. Android does not move a window that is open. */
-  left: number;
-  right: number;
 }
 
 interface NextApp {
@@ -14,25 +13,41 @@ interface NextApp {
 
 /** Until then the launcher may not be covered yet */
 const OPENING_MS = 3000;
+/** A tap on the launcher hides the window behind it; for so long the driver still means it as open */
+const HIDDEN_MS = 30_000;
 
 let current: OpenAppWindow | null = null;
 let openedAt = 0;
 let covered = false;
+let coveredAt = -Infinity;
 let next: NextApp | null = null;
+
+/** Tells which app's window the driver closed. Not for apps that insist on a window of their own. */
+export function onAppWindowClosed(listener: (packageName: string) => void): () => void {
+  const onClosed = (e: Event) =>
+    listener((e as CustomEvent<{ packageName: string }>).detail.packageName);
+  window.addEventListener('sync3-android-window-closed', onClosed);
+  return () => window.removeEventListener('sync3-android-window-closed', onClosed);
+}
 
 window.addEventListener('sync3-android-covered', (e) => {
   covered = (e as CustomEvent<{ covered: boolean }>).detail.covered;
-  if (!covered && performance.now() - openedAt > OPENING_MS) current = null;
+  if (covered) coveredAt = performance.now();
+  else if (current && performance.now() - openedAt > OPENING_MS && !isAppWindowOpen(current.packageName)) {
+    current = null;
+  }
 });
 window.addEventListener('sync3-android-app-window', (e) => {
   if (!(e as CustomEvent<{ windowed: boolean }>).detail.windowed) current = null;
 });
+onAppWindowClosed((packageName) => {
+  if (current?.packageName === packageName) current = null;
+});
 
 export const isLauncherCovered = () => covered;
 
-export function rememberAppWindow(packageName: string, target: Element) {
-  const { left, right } = target.getBoundingClientRect();
-  current = { packageName, left: left / window.innerWidth, right: right / window.innerWidth };
+export function rememberAppWindow(packageName: string) {
+  current = { packageName };
   openedAt = performance.now();
 }
 
@@ -40,8 +55,9 @@ export function forgetAppWindow() {
   current = null;
 }
 
-/** Null also when the window was closed or is hidden behind the launcher */
-export const findOpenAppWindow = () => (covered ? current : null);
+/** Null also when the window was closed or has been hidden behind the launcher for long */
+export const findOpenAppWindow = () =>
+  covered || performance.now() - coveredAt < HIDDEN_MS ? current : null;
 
 /** Leaves an app for the navigation screen to open beside the window */
 export function openNextBeside(app: NextApp) {

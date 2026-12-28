@@ -91,6 +91,7 @@ export interface NativeDiagnosticsState {
 export interface Sync3AndroidBridge {
   isAndroidLauncher?: () => boolean;
   launchPackage?: (packageName: string) => boolean;
+  isWindowOpen?: (packageName: string) => boolean;
   openInWindow?: (
     packageName: string,
     uri: string,
@@ -353,6 +354,15 @@ export function openAppInWindow(packageName: string, target: Element, uri = ''):
     return Boolean(
       window.Sync3Android?.openInWindow?.(packageName, uri, left / w, top / h, right / w, bottom / h)
     );
+  } catch {
+    return false;
+  }
+}
+
+/** True while the app is in one of the launcher's windows, also one hidden behind the launcher. */
+export function isAppWindowOpen(packageName: string): boolean {
+  try {
+    return Boolean(window.Sync3Android?.isWindowOpen?.(packageName));
   } catch {
     return false;
   }

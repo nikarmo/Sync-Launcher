@@ -20,7 +20,7 @@ export function useAppWindow(
     if (openElsewhere?.(packageName, uri)) return true;
     const opening = openAppInWindow(packageName, target.current, uri);
     if (opening) {
-      rememberAppWindow(packageName, target.current);
+      rememberAppWindow(packageName);
       onOpening?.(packageName);
     }
     return opening;

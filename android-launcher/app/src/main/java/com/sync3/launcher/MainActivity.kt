@@ -593,6 +593,10 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(webView)
         RadioPlaybackService.onStateChanged = radioListener
+        AppWindowActivity.isLauncherVisible = { isInFront }
+        AppWindowActivity.onClosed = { closed ->
+            dispatchToWeb("sync3-android-window-closed", JSONObject().put("packageName", closed).toString())
+        }
         webView.loadUrl(LAUNCHER_URL)
 
         registerSystemBrightnessObserver()
@@ -616,6 +620,7 @@ class MainActivity : AppCompatActivity() {
         if (RadioPlaybackService.onStateChanged === radioListener) {
             RadioPlaybackService.onStateChanged = null
         }
+        AppWindowActivity.onClosed = null
         callOverlay.hide()
         volumeOverlay.hide()
         voiceGuide.release()
@@ -646,6 +651,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         isInFront = true
+        AppWindowActivity.launcherShownAt = SystemClock.elapsedRealtime()
         updateCallOverlay()
         volumeOverlay.hide()
         // Android may have dropped it while the radio slept
@@ -1282,7 +1288,7 @@ class MainActivity : AppCompatActivity() {
                 origin[1] + (bottom * webView.height).toInt()
             )
             try {
-                startActivity(intent, AppWindow.options(bounds))
+                AppWindowActivity.show(this, packageName, uri, bounds)
             } catch (e: Exception) {
                 ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
                 try {
@@ -1293,9 +1299,10 @@ class MainActivity : AppCompatActivity() {
             }
             // A full-screen app stops the launcher; behind a floating window it stays visible
             webView.postDelayed({
+                val windowed = isInFront || AppWindowActivity.isOpen(packageName)
                 webView.evaluateJavascript(
                     "window.dispatchEvent(new CustomEvent('sync3-android-app-window'," +
-                        "{detail:{windowed:$isInFront}}));",
+                        "{detail:{windowed:$windowed}}));",
                     null
                 )
             }, APP_WINDOW_CHECK_MS)
@@ -3390,6 +3397,7 @@ class MainActivity : AppCompatActivity() {
             return try {
                 val intent = activity.packageManager.getLaunchIntentForPackage(packageName)
                 if (intent != null) {
+                    activity.runOnUiThread { AppWindowActivity.close(packageName) }
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     activity.startActivity(intent)
                     true
@@ -3410,6 +3418,9 @@ class MainActivity : AppCompatActivity() {
             right: Double,
             bottom: Double
         ): Boolean = activity.openAppInWindow(packageName, uri, left, top, right, bottom)
+
+        @JavascriptInterface
+        fun isWindowOpen(packageName: String): Boolean = AppWindowActivity.isOpen(packageName)
 
         @JavascriptInterface
         fun checkUncovered() = activity.checkUncovered()
