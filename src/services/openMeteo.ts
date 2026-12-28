@@ -52,6 +52,12 @@ export interface DailyWeatherPoint {
   weatherCode: number;
 }
 
+/** Low and middle clouds hour by hour; high ones hardly take any light. */
+export interface CloudForecast {
+  fromMs: number;
+  percent: number[];
+}
+
 export interface LiveWeatherData {
   locationName: string;
   lat: number;
@@ -76,6 +82,8 @@ export interface LiveWeatherData {
   daily: DailyWeatherPoint[];
   sunriseIso: string | null;
   sunsetIso: string | null;
+  /** Missing in a forecast saved by an older version */
+  clouds?: CloudForecast;
 }
 
 export interface OpenMeteoCityResult {
@@ -398,7 +406,7 @@ export async function fetchOpenMeteoWeather(
     current:
       'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,snowfall,weather_code,wind_speed_10m,wind_direction_10m,is_day',
     hourly:
-      'temperature_2m,precipitation_probability,precipitation,rain,snowfall,weather_code,visibility,is_day',
+      'temperature_2m,precipitation_probability,precipitation,rain,snowfall,weather_code,visibility,is_day,cloud_cover_low,cloud_cover_mid',
     daily:
       'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,sunrise,sunset',
     temperature_unit: 'fahrenheit',
@@ -509,6 +517,16 @@ export async function fetchOpenMeteoWeather(
     weatherCode: Number(dailyRaw?.weather_code?.[i] ?? cur.weather_code ?? 0),
   }));
 
+  // The hours are local to the place, without an offset
+  const cloudsFromMs =
+    Date.parse(`${hourlyTimes[startIdx]}Z`) - Number(data?.utc_offset_seconds ?? 0) * 1000;
+  const cloudPercent = hourlyTimes.slice(startIdx, startIdx + 25).map((_, i) =>
+    Math.max(
+      Number(hourlyRaw?.cloud_cover_low?.[startIdx + i] ?? 0),
+      Number(hourlyRaw?.cloud_cover_mid?.[startIdx + i] ?? 0)
+    )
+  );
+
   const windDirDeg = Number(cur.wind_direction_10m ?? 0);
 
   return {
@@ -535,6 +553,9 @@ export async function fetchOpenMeteoWeather(
     daily,
     sunriseIso: typeof dailyRaw?.sunrise?.[0] === 'string' ? dailyRaw.sunrise[0] : null,
     sunsetIso: typeof dailyRaw?.sunset?.[0] === 'string' ? dailyRaw.sunset[0] : null,
+    clouds: Number.isFinite(cloudsFromMs)
+      ? { fromMs: cloudsFromMs, percent: cloudPercent }
+      : undefined,
   };
 }
 

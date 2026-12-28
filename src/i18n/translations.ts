@@ -1,4 +1,4 @@
-import { AndroidAppItem, AppLanguage, BarHeight } from '../types/launcher';
+import { AndroidAppItem, AppLanguage, BarHeight, ThemeMode } from '../types/launcher';
 import type { ShareReceiverState } from '../utils/androidBridge';
 
 export interface TranslationBundle {
@@ -394,7 +394,7 @@ export interface TranslationBundle {
       vehicle: string;
       diagnostics: string;
     };
-    themeModes: Record<'day' | 'night' | 'auto', string>;
+    themeModes: Record<ThemeMode, string>;
     skins: {
       sync34: { label: string; desc: string };
       'sync34-my20': { label: string; desc: string };
@@ -548,6 +548,7 @@ export interface TranslationBundle {
     clear: string;
     brightnessMode: string;
     brightnessModeDesc: string;
+    brightnessSunDesc: string;
     brightnessControllerTitle: string;
     brightnessControllerDesc: string;
     brightnessControllerApp: string;
@@ -1070,6 +1071,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         day: 'Dzień',
         night: 'Noc',
         auto: 'Auto',
+        sun: 'Płynny',
       },
       skins: {
         sync34: { label: 'Sync Klasyczny', desc: 'Domyślny styl i czarny OLED w nocy' },
@@ -1088,9 +1090,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         high: 'Wysoki',
       },
       displayMode: 'Tryb wyświetlania',
-      displayModeDesc: 'Auto włącza tryb nocny o zachodzie słońca, a dzienny o wschodzie',
+      displayModeDesc: 'Auto włącza tryb nocny o zachodzie słońca, a dzienny o wschodzie. Płynny dodatkowo powoli ściemnia ekran według słońca i chmur',
       tunnelDim: 'Ściemniaj w tunelach',
-      tunnelDimDesc: 'W trybie Auto, według mapy – bez czujnika światła',
+      tunnelDimDesc: 'Według mapy – bez czujnika światła',
       tunnelDemo: 'Demo',
       dayMap: 'Dzienna mapa',
       dayMaps: { classic: 'Kolorowa', light: 'Jasna' },
@@ -1229,6 +1231,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       clear: 'Wyczyść',
       brightnessMode: 'Sterowanie podświetleniem',
       brightnessModeDesc: 'Automatyczne ściemnianie po zmroku (GPS) lub ręczny suwak',
+      brightnessSunDesc: 'Tryb Płynny: między tymi poziomami, zależnie od słońca i zachmurzenia',
       brightnessControllerTitle: 'Źródło sterowania jasnością',
       brightnessControllerDesc: 'Wybierz, czy aplikacja nadpisuje jasność ekranu (override), czy steruje nią system Android',
       brightnessControllerApp: 'Aplikacja (Override)',
@@ -1761,6 +1764,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         day: 'Day',
         night: 'Night',
         auto: 'Auto',
+        sun: 'Smooth',
       },
       skins: {
         sync34: { label: 'Sync Classic', desc: 'Default flat theme & pure OLED night' },
@@ -1779,9 +1783,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         high: 'High',
       },
       displayMode: 'Display Mode',
-      displayModeDesc: 'Auto turns night colours on at sunset and off at sunrise',
+      displayModeDesc: 'Auto turns night colours on at sunset and off at sunrise. Smooth also dims the screen slowly by the sun and the clouds',
       tunnelDim: 'Dim in tunnels',
-      tunnelDimDesc: 'In Auto mode, based on the map – no light sensor needed',
+      tunnelDimDesc: 'Based on the map – no light sensor needed',
       tunnelDemo: 'Demo',
       dayMap: 'Day map',
       dayMaps: { classic: 'Colourful', light: 'Light' },
@@ -1920,6 +1924,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       clear: 'Clear',
       brightnessMode: 'Backlight Control',
       brightnessModeDesc: 'Auto-dim after sunset (GPS) or manual brightness slider',
+      brightnessSunDesc: 'Smooth mode: between these levels, by the sun and the clouds',
       brightnessControllerTitle: 'Brightness Priority',
       brightnessControllerDesc: 'Choose whether the app overrides display brightness or lets Android control it',
       brightnessControllerApp: 'App (Override)',

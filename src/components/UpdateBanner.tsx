@@ -1,6 +1,6 @@
 import React from 'react';
 import { Download } from 'lucide-react';
-import { useAppUpdate } from '../context/AppUpdateContext';
+import { useAppUpdate, useUpdateCheckOnOpen } from '../context/AppUpdateContext';
 import { useLauncher } from '../context/LauncherContext';
 import { TranslationBundle } from '../i18n/translations';
 import { APP_VERSION_INFO } from '../lib/appVersion';
@@ -72,14 +72,15 @@ export const SETTINGS_BUTTON_WIDTH = 'w-[12.5rem] shrink-0';
 /** Version and manual check in Settings. */
 export const UpdateCard: React.FC = () => {
   const { update, check, progress, checkNow } = useAppUpdate();
+  useUpdateCheckOnOpen();
   const { isAndroidApk, t } = useLauncher();
 
   let status = '';
   if (!isAndroidApk) status = t.system.browserOnly;
   else if (progress) status = describeProgress(progress, t);
+  else if (update) status = `${t.system.available} ${update.version}`;
   else if (check === 'checking') status = t.system.checking;
   else if (check === 'failed') status = t.system.checkFailed;
-  else if (update) status = `${t.system.available} ${update.version}`;
   else if (check === 'done') status = t.system.upToDate;
 
   return (

@@ -46,7 +46,8 @@ export interface InternetRadioStation {
   isCustom?: boolean;
 }
 
-export type ThemeMode = 'day' | 'night' | 'auto';
+/** `sun` is `auto` that also dims the screen little by little with the sun */
+export type ThemeMode = 'day' | 'night' | 'auto' | 'sun';
 export type BrightnessMode = 'auto' | 'manual';
 export type BrightnessController = 'app' | 'system';
 export type SpeedLimitMode = 'off' | 'widgets' | 'topbar';
@@ -265,7 +266,7 @@ export interface TripComputerState {
 export interface LauncherSettings {
   language: AppLanguage;
   themeMode: ThemeMode;
-  /** Night colours in tunnels, when `themeMode` is `auto` */
+  /** Night colours in tunnels, when `themeMode` is `auto` or `sun` */
   tunnelDim: boolean;
   /** Floating button that saves pictures of the launcher, for checking it on a real head unit */
   screenshotButton: boolean;

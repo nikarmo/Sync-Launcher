@@ -139,6 +139,7 @@ import {
   nextWeatherAnchor,
   shouldQuerySpeedLimit,
 } from '../lib/geo';
+import { cloudDimmingDeg, isSunDown, sunAltitudeDeg, sunBrightness } from '../lib/sun';
 import { loadLastPosition, loadSavedWeather, saveLastPosition, saveWeather } from '../lib/offlineStore';
 import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import { findContactByPhone } from '../lib/contacts';
@@ -411,6 +412,8 @@ const playableSources = (isAndroidApk: boolean): AudioSource[] =>
 const SPOTIFY_PACKAGES = ['com.spotify.music', 'com.spotify.lite'];
 const ANY_APP: string[] = [];
 
+/** The driver may have chosen the weather of another city */
+const MAX_CLOUDS_DISTANCE_M = 50000;
 /** Underground the phone still guesses its place from masts and Wi-Fi, but only roughly. */
 const MAX_TUNNEL_ACCURACY_M = 50;
 /** A demo must not hide the real road from the driver. */
@@ -785,6 +788,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const lastGpsFixRef = useRef<{ lat: number; lon: number; timestamp: number } | null>(null);
   const smoothedSpeedMphRef = useRef<number>(0);
   const carHeadingRef = useRef<number | null>(null);
+  /** How far the clock is from the time given by GPS */
+  const clockErrorMsRef = useRef(0);
   const nearbyRoadsRef = useRef<{ center: LatLng; roads: Road[]; tunnels: Road[] } | null>(null);
   const gpsAccuracyRef = useRef(Infinity);
   const [inTunnel, setInTunnel] = useState(false);
@@ -883,8 +888,23 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => window.clearInterval(id);
   }, []);
 
+  const followsSun = settings.themeMode === 'sun';
+  const isAutoTheme = followsSun || settings.themeMode === 'auto';
+  const { lat: sunLat, lng: sunLng } = nav.mapCenter;
+  /** Lower than the real one under clouds */
+  const sunAltitude = useMemo(() => {
+    const timeMs = now.getTime() + clockErrorMsRef.current;
+    const isForecastHere =
+      weather && haversineMeters(weather.lat, weather.lng, sunLat, sunLng) < MAX_CLOUDS_DISTANCE_M;
+    return (
+      sunAltitudeDeg({ lat: sunLat, lng: sunLng }, timeMs) -
+      (isForecastHere ? cloudDimmingDeg(weather.clouds, timeMs) : 0)
+    );
+  }, [now, sunLat, sunLng, weather]);
+
   // Theme computation & DOM class sync (Auto mode uses GPS Sunrise/Sunset from Open-Meteo)
   const isNight = useMemo(() => {
+    if (followsSun) return isSunDown(sunAltitude);
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const sunriseMin = parseIsoMinutes(weather?.sunriseIso ?? null);
     const sunsetMin = parseIsoMinutes(weather?.sunsetIso ?? null);
@@ -896,7 +916,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
     const hr = now.getHours();
     return hr < 7 || hr >= 19;
-  }, [now, weather]);
+  }, [now, weather, followsSun, sunAltitude]);
 
   /** What the driver chose with the button on the top bar in the automatic mode */
   const [darkOverride, setDarkOverride] = useState<boolean | null>(null);
@@ -907,7 +927,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [inTunnel, isNight]);
   const { demo, start: startDemo, stop: stopDemo } = useTunnelDemo(() => setActiveTabRaw('settings'));
   const themeIsDark =
-    settings.themeMode === 'auto'
+    isAutoTheme
       ? darkOverride ?? (isNight || (inTunnel && settings.tunnelDim))
       : settings.themeMode === 'night';
   const isDark = demo ? demo.inTunnel : themeIsDark;
@@ -981,17 +1001,35 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   ]);
 
   // Compute active brightness (Auto follows GPS Day/Night theme, Manual uses slider)
+  const isRunningDemo = demo !== null;
+  const isDarkPlace = demo ? demo.inTunnel : inTunnel && settings.tunnelDim;
   const effectiveBrightness = useMemo(() => {
+    if (followsSun) {
+      const { nightBrightness, dayBrightness } = settings;
+      if (isDarkPlace) return nightBrightness;
+      return isRunningDemo ? dayBrightness : sunBrightness(sunAltitude, nightBrightness, dayBrightness);
+    }
     if (settings.brightnessMode === 'auto') {
       return Math.max(0, Math.min(100, isDark ? settings.nightBrightness : settings.dayBrightness));
     }
     return Math.max(0, Math.min(100, settings.brightness));
-  }, [settings.brightnessMode, settings.dayBrightness, settings.nightBrightness, settings.brightness, isDark]);
+  }, [
+    settings.brightnessMode,
+    settings.dayBrightness,
+    settings.nightBrightness,
+    settings.brightness,
+    isDark,
+    followsSun,
+    isDarkPlace,
+    isRunningDemo,
+    sunAltitude,
+  ]);
 
   const userBrightnessEditRef = useRef<boolean>(false);
   const brightnessControllerRef = useRef(settings.brightnessController);
   brightnessControllerRef.current = settings.brightnessController;
   const prevBrightnessDarkRef = useRef<boolean>(isDark);
+  const prevBrightnessRef = useRef<number | null>(null);
 
   // Sync hardware brightness & observe external Android system brightness changes (headlights / status bar)
   useEffect(() => {
@@ -999,6 +1037,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     userBrightnessEditRef.current = false;
     const themeFlipped = prevBrightnessDarkRef.current !== isDark;
     prevBrightnessDarkRef.current = isDark;
+    const sunMoved = followsSun && prevBrightnessRef.current !== effectiveBrightness;
+    prevBrightnessRef.current = effectiveBrightness;
 
     if (settings.brightnessController === 'app') {
       setNativeAndroidBrightness(effectiveBrightness, true);
@@ -1012,7 +1052,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     // System brightness mode: release any per-window override so Android controls brightness freely,
     // while still letting explicit app slider moves (or auto day/night flips) write to system brightness.
-    if (isUserEdit || (themeFlipped && settings.brightnessMode === 'auto')) {
+    if (isUserEdit || sunMoved || (!followsSun && themeFlipped && settings.brightnessMode === 'auto')) {
       setNativeAndroidBrightness(effectiveBrightness, false);
       if (isAndroidApk) {
         setSystemBrightness((prev) =>
@@ -1033,6 +1073,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     effectiveBrightness,
     settings.brightnessController,
     settings.brightnessMode,
+    followsSun,
     isDark,
     isAndroidApk,
   ]);
@@ -1157,6 +1198,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           carHeadingRef.current = bearingDeg({ lat: prevFix.lat, lng: prevFix.lon }, { lat, lng });
         }
         if (accuracy <= 50) saveLastPosition({ lat, lng });
+        // Car radios often have a wrong time zone, with the clock moved by hand to match
+        const clockErrorMs = ts - Date.now();
+        clockErrorMsRef.current = Math.abs(clockErrorMs) > 600000 ? clockErrorMs : 0;
 
         setTrip((prev) => {
           const addDist =
@@ -1264,7 +1308,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [nav.activeMapDestination]);
 
   const needsRoads =
-    settings.speedLimitMode !== 'off' || (settings.themeMode === 'auto' && settings.tunnelDim);
+    settings.speedLimitMode !== 'off' || (isAutoTheme && settings.tunnelDim);
   useEffect(() => {
     if (!needsRoads) {
       speedLimitRequestRef.current?.abort();
@@ -3336,11 +3380,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [isAndroidApk, nativeMedia?.packageName, playClickTone, sourceAppPackage]);
 
   const toggleTheme = useCallback(() => {
-    if (settings.themeMode === 'auto') setDarkOverride(!isDark);
+    if (isAutoTheme) setDarkOverride(!isDark);
     else updateSettings({ themeMode: isDark ? 'day' : 'night' });
-  }, [isDark, settings.themeMode, updateSettings]);
+  }, [isDark, isAutoTheme, updateSettings]);
 
-  const isRunningDemo = demo !== null;
   const canStartTunnelDemo = nav.speedMph <= MAX_DEMO_SPEED_MPH;
   useEffect(() => {
     if (isRunningDemo && (activeTab !== 'nav' || !canStartTunnelDemo)) stopDemo();
