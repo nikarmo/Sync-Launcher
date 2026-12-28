@@ -216,6 +216,10 @@ export const SettingsScreen: React.FC = () => {
     return () => window.removeEventListener('sync3-android-diag-updated', syncMeta);
   }, [isAndroidApk, section]);
 
+  const followsSun = settings.themeMode === 'sun';
+  const isAtDayLevel = followsSun ? effectiveBrightness === settings.dayBrightness : !isDark;
+  const isAtNightLevel = followsSun ? effectiveBrightness === settings.nightBrightness : isDark;
+
   const tiles: Array<{
     id: SettingsTileIconId;
     title: string;
@@ -224,7 +228,7 @@ export const SettingsScreen: React.FC = () => {
     {
       id: 'display',
       title: t.settings.tiles.display,
-      subtitle: `${t.settings.themeModes[settings.themeMode]} · ${effectiveBrightness}%${settings.brightnessMode === 'auto' ? ' (Auto)' : ''}`,
+      subtitle: `${t.settings.themeModes[settings.themeMode]} · ${effectiveBrightness}%${!followsSun && settings.brightnessMode === 'auto' ? ' (Auto)' : ''}`,
     },
     {
       id: 'appearance',
@@ -345,8 +349,8 @@ export const SettingsScreen: React.FC = () => {
                   </div>
                 )}
               </div>
-              <div className="sync-choice grid grid-cols-3 gap-1.5">
-                {(['day', 'night', 'auto'] as ThemeMode[]).map((mode) => (
+              <div className="sync-choice grid grid-cols-4 gap-1.5 shrink-0">
+                {(['day', 'night', 'auto', 'sun'] as ThemeMode[]).map((mode) => (
                   <button
                     key={mode}
                     type="button"
@@ -368,7 +372,7 @@ export const SettingsScreen: React.FC = () => {
               </div>
             </div>
 
-            {settings.themeMode === 'auto' && (
+            {(followsSun || settings.themeMode === 'auto') && (
               <div className="sync-switch-row flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
@@ -720,37 +724,39 @@ export const SettingsScreen: React.FC = () => {
                     </span>
                   </div>
                   <div className="text-xs mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
-                    {t.settings.brightnessModeDesc}
+                    {followsSun ? t.settings.brightnessSunDesc : t.settings.brightnessModeDesc}
                   </div>
                 </div>
-                <div className="sync-choice grid grid-cols-2 gap-1.5 shrink-0">
-                  {(
-                    [
-                      { id: 'auto' as BrightnessMode, label: t.settings.brightnessAuto },
-                      { id: 'manual' as BrightnessMode, label: t.settings.brightnessManual },
-                    ]
-                  ).map(({ id, label }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => updateSettings({ brightnessMode: id })}
-                      className="sync-press px-3.5 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
-                      style={{
-                        backgroundColor:
-                          settings.brightnessMode === id
-                            ? 'var(--sync-accent)'
-                            : 'var(--sync-surface-subtle)',
-                        borderColor:
-                          settings.brightnessMode === id
-                            ? 'var(--sync-accent)'
-                            : 'var(--sync-border)',
-                        color: settings.brightnessMode === id ? 'var(--sync-on-color)' : 'var(--sync-ink)',
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                {!followsSun && (
+                  <div className="sync-choice grid grid-cols-2 gap-1.5 shrink-0">
+                    {(
+                      [
+                        { id: 'auto' as BrightnessMode, label: t.settings.brightnessAuto },
+                        { id: 'manual' as BrightnessMode, label: t.settings.brightnessManual },
+                      ]
+                    ).map(({ id, label }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => updateSettings({ brightnessMode: id })}
+                        className="sync-press px-3.5 min-h-[42px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap"
+                        style={{
+                          backgroundColor:
+                            settings.brightnessMode === id
+                              ? 'var(--sync-accent)'
+                              : 'var(--sync-surface-subtle)',
+                          borderColor:
+                            settings.brightnessMode === id
+                              ? 'var(--sync-accent)'
+                              : 'var(--sync-border)',
+                          color: settings.brightnessMode === id ? 'var(--sync-on-color)' : 'var(--sync-ink)',
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-2">
@@ -797,13 +803,13 @@ export const SettingsScreen: React.FC = () => {
                 </div>
               </div>
 
-              {settings.brightnessMode === 'auto' ? (
+              {followsSun || settings.brightnessMode === 'auto' ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
                     className="p-3 rounded-xl border flex flex-col gap-2"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
-                      borderColor: !isDark ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      borderColor: isAtDayLevel ? 'var(--sync-accent)' : 'var(--sync-border)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -813,7 +819,7 @@ export const SettingsScreen: React.FC = () => {
                       >
                         <Sun className="w-3.5 h-3.5" style={{ color: 'var(--sync-accent)' }} />
                         <span>{t.settings.dayBrightness}</span>
-                        {!isDark && (
+                        {isAtDayLevel && (
                           <span
                             className="text-xs font-semibold"
                             style={{ color: 'var(--sync-accent)' }}
@@ -843,7 +849,7 @@ export const SettingsScreen: React.FC = () => {
                     className="p-3 rounded-xl border flex flex-col gap-2"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
-                      borderColor: isDark ? 'var(--sync-accent)' : 'var(--sync-border)',
+                      borderColor: isAtNightLevel ? 'var(--sync-accent)' : 'var(--sync-border)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -853,7 +859,7 @@ export const SettingsScreen: React.FC = () => {
                       >
                         <Moon className="w-3.5 h-3.5" style={{ color: 'var(--sync-accent)' }} />
                         <span>{t.settings.nightBrightness}</span>
-                        {isDark && (
+                        {isAtNightLevel && (
                           <span
                             className="text-xs font-semibold"
                             style={{ color: 'var(--sync-accent)' }}
