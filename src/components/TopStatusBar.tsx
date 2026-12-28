@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { phoneBatteryText } from '../lib/phoneBattery';
 import { useLauncher, useClock, useNav } from '../context/LauncherContext';
+import { cabinTempText } from '../lib/carData';
 import { SpeedLimitSign } from './SpeedLimitSign';
 import { SyncTabIcon } from './SyncIcons';
 import { isOverSpeedLimit } from '../services/speedLimit';
@@ -115,6 +116,8 @@ export const TopStatusBar: React.FC = () => {
     updateSettings,
     climate,
     carClimate,
+    outsideTempF,
+    weather,
     isAndroidApk,
     connectedDevice,
     wifiStatus,
@@ -126,14 +129,20 @@ export const TopStatusBar: React.FC = () => {
     formatTemp,
     formatWeatherTemp,
     setCalmScreen,
-    setActiveAppModal,
   } = useLauncher();
   const now = useClock();
   // In the car only show cabin temperatures the car has actually reported
   const showDriverTemp =
-    settings.showClimateTemps && (!isAndroidApk || carClimate?.driverTempC !== undefined);
+    settings.showClimateTemps && (!isAndroidApk || carClimate?.driverTempC !== undefined || carClimate?.power === false);
   const showPassengerTemp =
-    settings.showClimateTemps && (!isAndroidApk || carClimate?.passengerTempC !== undefined);
+    settings.showClimateTemps && (!isAndroidApk || carClimate?.passengerTempC !== undefined || carClimate?.power === false);
+
+  const cabinTemp = (fromCarC: number | undefined, tempF: number) => {
+    if (!climate.power) return t.common.off;
+    return fromCarC === undefined
+      ? formatTemp(tempF)
+      : cabinTempText(fromCarC, settings.units === 'metric', lang);
+  };
 
   const timeString = now.toLocaleTimeString(lang === 'pl' ? 'pl-PL' : 'en-US', {
     hour: settings.clock24h ? '2-digit' : 'numeric',
@@ -250,13 +259,14 @@ export const TopStatusBar: React.FC = () => {
                 className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
                 style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
               >
-                {climate.power ? formatTemp(climate.driverTempF) : t.common.off}
+                {cabinTemp(carClimate?.driverTempC, climate.driverTempF)}
               </span>
             </button>
           )}
 
           {(() => {
-            const outsideC = ((settings.outsideTempF - 32) * 5) / 9;
+            const outsideC = ((outsideTempF - 32) * 5) / 9;
+            const feelsLikeF = settings.topBarFeelsLike ? weather?.current.feelsLikeF : undefined;
             const isIce = outsideC <= 0.4;
             const isFrost = outsideC <= 3.4;
             const frostColor = isIce ? 'var(--sync-danger)' : '#f59e0b';
@@ -268,7 +278,7 @@ export const TopStatusBar: React.FC = () => {
             return (
               <button
                 type="button"
-                onClick={() => setActiveAppModal('weather')}
+                onClick={() => updateSettings({ topBarFeelsLike: !settings.topBarFeelsLike })}
                 title={frostTitle}
                 className="sync-press hidden sm:flex items-center gap-1.5 min-h-[2.5rem] px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-sm sm:text-[0.9375rem] whitespace-nowrap shrink-0"
                 style={{ color: 'var(--sync-ink-muted)' }}
@@ -280,12 +290,22 @@ export const TopStatusBar: React.FC = () => {
                     aria-label={frostTitle}
                   />
                 )}
-                <span>{t.common.extTemp}</span>
+                {/* Both names take the same place, so that nothing moves with a change */}
+                <span className="grid justify-items-end">
+                  {[t.common.extTemp, t.common.feelsTemp].map((name, i) => (
+                    <span
+                      key={name}
+                      className={`col-start-1 row-start-1 ${(feelsLikeF !== undefined) === (i === 1) ? '' : 'invisible'}`}
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </span>
                 <span
                   className="text-base font-bold tabular-nums"
                   style={{ color: isIce ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
                 >
-                  {formatWeatherTemp(settings.outsideTempF)}
+                  {formatWeatherTemp(feelsLikeF ?? outsideTempF)}
                 </span>
               </button>
             );
@@ -446,7 +466,7 @@ export const TopStatusBar: React.FC = () => {
               className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
               style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
             >
-              {climate.power ? formatTemp(climate.passengerTempF) : t.common.off}
+              {cabinTemp(carClimate?.passengerTempC, climate.passengerTempF)}
             </span>
           </button>
         )}

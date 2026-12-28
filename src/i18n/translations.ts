@@ -29,6 +29,7 @@ export interface TranslationBundle {
     allowAccess: string;
     enable: string;
     extTemp: string;
+    feelsTemp: string;
     tapClockCalm: string;
     wifiDisconnected: string;
     signal: string;
@@ -686,6 +687,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       allowAccess: 'Zezwól',
       enable: 'Włącz',
       extTemp: 'Zewn.',
+      feelsTemp: 'Odczuw.',
       tapClockCalm: 'Dotknij zegara, aby włączyć Ekran Spokojny',
       wifiDisconnected: 'Wi-Fi rozłączone',
       signal: 'Sygnał',
@@ -1371,6 +1373,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       allowAccess: 'Allow Access',
       enable: 'Enable',
       extTemp: 'Ext',
+      feelsTemp: 'Feels',
       tapClockCalm: 'Tap clock for Calm Screen',
       wifiDisconnected: 'Wi-Fi Disconnected',
       signal: 'Signal',

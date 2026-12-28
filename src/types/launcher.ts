@@ -278,7 +278,10 @@ export interface LauncherSettings {
   units: UnitSystem;
   touchBeep: boolean;
   bootLogo: BootLogo;
+  /** From the weather forecast, see outsideTempF of the context for the one to show */
   outsideTempF: number;
+  /** The top bar shows the temperature outside, or what it feels like by the forecast */
+  topBarFeelsLike: boolean;
   wifiConnected: boolean;
   wifiSsid: string;
   nativeDialerHandoff: boolean;
