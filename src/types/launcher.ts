@@ -61,7 +61,7 @@ export type SkinVariant =
   | 'sync34-my20-black-navy'
   | 'performance'
   | 'lincoln';
-export type IconStyle = 'modern' | 'sync34' | 'sync34-my20';
+export type IconStyle = 'modern' | 'sync34' | 'sync34-my20' | 'sync-car';
 export type MapProvider = 'google' | 'osm';
 export type VolumeControlMode = 'internal' | 'system';
 export type UiScaleOption = 'auto' | number;
