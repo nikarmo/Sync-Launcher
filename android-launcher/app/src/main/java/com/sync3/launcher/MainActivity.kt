@@ -118,6 +118,8 @@ class MainActivity : AppCompatActivity() {
     private var wantsBackgroundGps = false
     private val gpsListener: (String) -> Unit = { dispatchToWeb("sync3-android-gps", it) }
     private val volumeOverlay by lazy { VolumeOverlay(this) }
+    private val carOverlay by lazy { CarOverlay(this) }
+    @Volatile internal var carPopups = CarPopupSettings(JSONObject())
     @Volatile internal var volumeOverApps = false
     private val callOverlay by lazy {
         CallOverlay(this, onAnswer = {
@@ -639,6 +641,7 @@ class MainActivity : AppCompatActivity() {
         AppWindowActivity.onClosed = null
         callOverlay.hide()
         volumeOverlay.hide()
+        carOverlay.hide()
         voiceGuide.release()
         shareReceiver.release()
         autoStartHandler.removeCallbacksAndMessages(null)
@@ -672,6 +675,7 @@ class MainActivity : AppCompatActivity() {
         AppWindowActivity.launcherShownAt = SystemClock.elapsedRealtime()
         updateCallOverlay()
         volumeOverlay.hide()
+        carOverlay.hide()
         // Android may have dropped it while the radio slept
         shareReceiver.start()
         startCarDataListener()
@@ -3221,11 +3225,13 @@ class MainActivity : AppCompatActivity() {
             if (doors != carDoors) {
                 carDoors = doors
                 dispatchToWeb("sync3-android-car-doors", "$doors")
+                overOtherApps { if (it.doors) carOverlay.showDoors(doors, it) }
             }
         }
         if (CarData.isHeadlights(message)) dispatchToWeb("sync3-android-headlights", "null")
         val climate = CarData.climate(message) ?: return
         if (climate == lastCarClimate) return
+        val before = lastCarClimate
         lastCarClimate = climate
         latestCanbusClimateJson = JSONObject().apply {
             put("sourceAction", "mcu_service")
@@ -3243,6 +3249,16 @@ class MainActivity : AppCompatActivity() {
             put("toFeet", climate.toFeet)
         }.toString()
         notifyWebClimateUpdated()
+        if (before != null && CarData.isTouched(before, climate)) {
+            dispatchToWeb("sync3-android-climate-touched", "null")
+            overOtherApps { if (it.climate) carOverlay.showClimate(climate, it) }
+        }
+    }
+
+    /** The launcher shows the same by itself while it is in front */
+    private fun overOtherApps(show: (CarPopupSettings) -> Unit) = runOnUiThread {
+        val settings = carPopups
+        if (!isInFront && !isDestroyed && settings.overApps) show(settings)
     }
 
     private fun start(listeners: List<VendorListener>) {
@@ -4367,6 +4383,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setVolumeOverApps(enabled: Boolean) {
             activity.volumeOverApps = enabled
+        }
+
+        /** Climate and open doors on top of other apps, see [CarPopupSettings] */
+        @JavascriptInterface
+        fun setCarPopups(json: String) {
+            activity.carPopups = try {
+                CarPopupSettings(JSONObject(json))
+            } catch (_: org.json.JSONException) {
+                return
+            }
         }
 
         @JavascriptInterface

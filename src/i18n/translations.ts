@@ -580,6 +580,12 @@ export interface TranslationBundle {
     showClimateTempsDesc: string;
     showClimateTab: string;
     showClimateTabDesc: string;
+    climatePopup: string;
+    climatePopupDesc: string;
+    doorsPopup: string;
+    doorsPopupDesc: string;
+    carPopupsOverApps: string;
+    carPopupsOverAppsDesc: string;
     speedLimitMode: string;
     speedLimitModeDesc: string;
     speedLimitOff: string;
@@ -1277,6 +1283,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showClimateTempsDesc: 'Pokazuj temperatury stref kierowcy i pasażera na górnym pasku (wyłącz, jeśli brak odczytu z CAN-Bus)',
       showClimateTab: 'Pokaż klimatyzację',
       showClimateTabDesc: 'Zakładka Klimatyzacja na dolnym pasku. Pokazuje dane z auta, nie steruje klimatyzacją',
+      climatePopup: 'Okienko klimatyzacji',
+      climatePopupDesc: 'Pokazuje się na chwilę, gdy zmienisz coś na panelu klimatyzacji',
+      doorsPopup: 'Okienko otwartych drzwi',
+      doorsPopupDesc: 'Widać je, dopóki drzwi są otwarte. Dotknij, żeby je schować',
+      carPopupsOverApps: 'Okienka z auta nad innymi aplikacjami',
+      carPopupsOverAppsDesc: 'Klimatyzacja i drzwi także nad Waze i Android Auto. Wymaga zgody Androida',
       speedLimitMode: 'Znak ograniczenia prędkości',
       speedLimitModeDesc: 'Wyświetlaj limit z OpenStreetMap na górnym pasku, na kafelkach lub całkowicie wyłącz',
       speedLimitOff: 'Wyłączony',
@@ -1984,6 +1996,12 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showClimateTempsDesc: 'Show driver & passenger climate temperatures in the top status bar (hide if CAN-Bus HVAC is not connected)',
       showClimateTab: 'Show Climate',
       showClimateTabDesc: 'Climate tab in the bottom dock. Shows data from the car, does not control the climate',
+      climatePopup: 'Climate window',
+      climatePopupDesc: 'Appears for a moment when you change something on the climate panel',
+      doorsPopup: 'Open doors window',
+      doorsPopupDesc: 'Visible for as long as a door is open. Tap to hide it',
+      carPopupsOverApps: 'Car windows over other apps',
+      carPopupsOverAppsDesc: 'Climate and doors on top of Waze and Android Auto too. Needs Android’s permission',
       speedLimitMode: 'Speed Limit Sign',
       speedLimitModeDesc: 'Show live OpenStreetMap speed limit in the top bar, on widgets, or turn it off',
       speedLimitOff: 'Off',

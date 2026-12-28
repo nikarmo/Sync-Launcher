@@ -301,6 +301,12 @@ export interface LauncherSettings {
   showClimateTemps: boolean;
   /** Keep the Climate tab in the dock even before the car reports any climate data */
   showClimateTab: boolean;
+  /** Show the climate for a moment after it was changed on the car's panel */
+  climatePopup: boolean;
+  /** Show which doors are open */
+  doorsPopup: boolean;
+  /** Show both also on top of other apps; needs the Android permission for that */
+  carPopupsOverApps: boolean;
   speedLimitMode: SpeedLimitMode;
   iconStyle: IconStyle;
   dockSlideAnimation: boolean;

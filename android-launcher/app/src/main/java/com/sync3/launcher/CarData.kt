@@ -22,6 +22,20 @@ internal object CarData {
         val toFeet: Boolean
     )
 
+    /**
+     * Whether somebody changed the climate on the panel. In AUTO the car itself keeps changing the
+     * fan and the airflow, and touching those ends AUTO.
+     */
+    fun isTouched(before: Climate, now: Climate): Boolean {
+        if (!before.auto || !now.auto) return before != now
+        return before != now.copy(
+            fanSpeed = before.fanSpeed,
+            toWindshield = before.toWindshield,
+            toFace = before.toFace,
+            toFeet = before.toFeet
+        )
+    }
+
     /** `22 00` and `22 01`: the headlights were switched on or off */
     fun isHeadlights(message: ByteArray): Boolean = message.size == 2 && message.at(0) == 0x22
 

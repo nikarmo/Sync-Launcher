@@ -1072,6 +1072,74 @@ export const SettingsScreen: React.FC = () => {
               />
             </div>
 
+            {isAndroidApk && (
+              <>
+                <div
+                  className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
+                  style={{ borderColor: 'var(--sync-border)' }}
+                >
+                  <div>
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.climatePopup}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.climatePopupDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.climatePopup}
+                    onToggle={() => updateSettings({ climatePopup: !settings.climatePopup })}
+                    label={t.settings.climatePopup}
+                  />
+                </div>
+                <div
+                  className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
+                  style={{ borderColor: 'var(--sync-border)' }}
+                >
+                  <div>
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.doorsPopup}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.doorsPopupDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.doorsPopup}
+                    onToggle={() => updateSettings({ doorsPopup: !settings.doorsPopup })}
+                    label={t.settings.doorsPopup}
+                  />
+                </div>
+                {(settings.climatePopup || settings.doorsPopup) && (
+                  <div
+                    className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
+                    style={{ borderColor: 'var(--sync-border)' }}
+                  >
+                    <div>
+                      <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                        {t.settings.carPopupsOverApps}
+                      </div>
+                      <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                        {t.settings.carPopupsOverAppsDesc}
+                      </div>
+                    </div>
+                    <OnOffSwitch
+                      isOn={settings.carPopupsOverApps && phonePermissions.overlay}
+                      onToggle={() => {
+                        if (phonePermissions.overlay) {
+                          updateSettings({ carPopupsOverApps: !settings.carPopupsOverApps });
+                        } else {
+                          updateSettings({ carPopupsOverApps: true });
+                          openOverlayPermission();
+                        }
+                      }}
+                      label={t.settings.carPopupsOverApps}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+
             <div
               className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t"
               style={{ borderColor: 'var(--sync-border)' }}

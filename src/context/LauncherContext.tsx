@@ -105,6 +105,7 @@ import {
   setNativeAndroidVolume,
   setNativeVolumeQuietly,
   setNativeAndroidVolumeUiMode,
+  setNativeCarPopups,
   setNativeAutoStartConfig,
   setNativeAutoSwitchCallToSpeaker,
   setNativeBackgroundGps,
@@ -2300,6 +2301,37 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }
   }, [isAndroidApk, settings.volumeControlMode, settings.volumeOverApps]);
+
+  useEffect(() => {
+    setNativeCarPopups({
+      climate: settings.climatePopup,
+      doors: settings.doorsPopup,
+      overApps: settings.carPopupsOverApps,
+      metric: settings.units === 'metric',
+      lang,
+      texts: {
+        climate: t.dock.climate,
+        off: t.common.off,
+        recirculate: t.climate.recirculate,
+        windshield: t.climate.windshield,
+        face: t.climate.panelVents,
+        feet: t.climate.floorVents,
+        doorsOpen: t.doors.open,
+        frontLeft: t.doors.frontLeft,
+        frontRight: t.doors.frontRight,
+        rearLeft: t.doors.rearLeft,
+        rearRight: t.doors.rearRight,
+        trunk: t.doors.trunk,
+      },
+    });
+  }, [
+    settings.climatePopup,
+    settings.doorsPopup,
+    settings.carPopupsOverApps,
+    settings.units,
+    lang,
+    t,
+  ]);
 
   // Volume controls + keyboard shortcuts (steering wheel buttons simulation)
   const showVolumeRing = useCallback(() => {

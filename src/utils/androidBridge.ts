@@ -172,6 +172,7 @@ export interface Sync3AndroidBridge {
   adjustSystemVolume?: (delta: number) => void;
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
   setVolumeOverApps?: (enabled: boolean) => void;
+  setCarPopups?: (json: string) => void;
   showSystemVolumeBar?: () => void;
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
   getCanbusClimateJson?: () => string;
@@ -811,6 +812,22 @@ export function setNativeAndroidVolumeUiMode(mode: 'internal' | 'system', overAp
   try {
     window.Sync3Android?.setVolumeUiMode?.(mode);
     window.Sync3Android?.setVolumeOverApps?.(overApps);
+  } catch {
+    // Ignore when not running inside Android WebView
+  }
+}
+
+/** Which data of the car appear on top of other apps, with the texts in the launcher's language */
+export function setNativeCarPopups(popups: {
+  climate: boolean;
+  doors: boolean;
+  overApps: boolean;
+  metric: boolean;
+  lang: string;
+  texts: Record<string, string>;
+}): void {
+  try {
+    window.Sync3Android?.setCarPopups?.(JSON.stringify(popups));
   } catch {
     // Ignore when not running inside Android WebView
   }

@@ -14,7 +14,7 @@ const DOORS: { bit: number; name: DoorName; path: string }[] = [
 
 /** Shows which doors are open for as long as they are; a tap hides it until something changes. */
 export const OpenDoorsNotice: React.FC = () => {
-  const { t } = useLauncher();
+  const { settings, t } = useLauncher();
   const [doors, setDoors] = useState(() => window.Sync3Android?.getCarDoors?.() ?? 0);
   const [hidden, setHidden] = useState(false);
 
@@ -28,7 +28,7 @@ export const OpenDoorsNotice: React.FC = () => {
   }, []);
 
   const open = DOORS.filter(({ bit }) => doors & bit);
-  if (hidden || open.length === 0) return null;
+  if (!settings.doorsPopup || hidden || open.length === 0) return null;
 
   return (
     <button
