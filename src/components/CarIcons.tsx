@@ -60,6 +60,7 @@ const GLYPHS: Record<'home' | DockTabId, React.ReactNode> = {
   ),
   nav: (
     <path
+      transform="translate(1.6 1.6) scale(0.867)"
       fill="currentColor"
       fillRule="evenodd"
       d="M10.7 2.5a1.8 1.8 0 0 1 2.6 0l8.2 8.2a1.8 1.8 0 0 1 0 2.6l-8.2 8.2a1.8 1.8 0 0 1-2.6 0l-8.2-8.2a1.8 1.8 0 0 1 0-2.6ZM7.8 15.6h2.2v-2.8h3.2v2.6l4.3-3.7-4.3-3.7v2.6H7.8Z"
@@ -68,7 +69,7 @@ const GLYPHS: Record<'home' | DockTabId, React.ReactNode> = {
   // Shape from Simple Icons (CC0)
   projection: (
     <path
-      transform="translate(1.7 1.7) scale(0.86)"
+      transform="translate(3.6 3.3) scale(0.7)"
       fill="currentColor"
       d="M12 0c-.6 0-1.11.32-1.39.8L.48 18.4a1.6 1.6 0 0 0 1.39 2.4h2l7.7-13.58.43-.77 8.13 14.35h2a1.6 1.6 0 0 0 1.39-2.4L13.39.8A1.6 1.6 0 0 0 12 0zm0 7.47l-9.07 16 .54.53L12 20.8l8.53 3.2.54-.53z"
     />

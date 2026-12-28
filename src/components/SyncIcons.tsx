@@ -411,15 +411,16 @@ const Sync34My20DiagnosticsSvg: React.FC<{ className?: string; active?: boolean 
 };
 
 /** The Android Auto mark as an outline, in every icon style */
-const ProjectionSvg: React.FC<{ className?: string; strokeWidth: number }> = ({
+const ProjectionSvg: React.FC<{ className?: string; strokeWidth: number; size: number }> = ({
   className,
   strokeWidth,
+  size,
 }) => (
   <svg
-    viewBox="-2 -2 28 28"
+    viewBox={`${12 - size / 2} ${11.7 - size / 2} ${size} ${size}`}
     fill="none"
     stroke="currentColor"
-    strokeWidth={strokeWidth * (28 / 24)}
+    strokeWidth={strokeWidth * (size / 24)}
     strokeLinecap="round"
     strokeLinejoin="round"
     className={className}
@@ -439,7 +440,14 @@ export const SyncTabIcon: React.FC<SyncIconProps> = ({
   if (iconStyle === 'sync-car') return <CarTabIcon name={name} className={className} />;
   if (name === 'projection') {
     const width = iconStyle === 'sync34-my20' ? 1.35 : iconStyle === 'sync34' ? 1.6 : 1.85;
-    return <ProjectionSvg className={className} strokeWidth={active ? width + 0.1 : width} />;
+    return (
+      <ProjectionSvg
+        className={className}
+        strokeWidth={active ? width + 0.1 : width}
+        // As high as its neighbours, whose drawings leave different margins
+        size={iconStyle === 'sync34-my20' ? 33 : 29.5}
+      />
+    );
   }
   if (iconStyle === 'sync34-my20') {
     switch (name) {
