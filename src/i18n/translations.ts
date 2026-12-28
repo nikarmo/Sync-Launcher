@@ -530,6 +530,9 @@ export interface TranslationBundle {
     diagSnifferStop: string;
     diagCopyAll: string;
     diagShareAll: string;
+    diagCarAppShare: string;
+    diagCarAppPreparing: string;
+    diagCarAppFailed: string;
     screenshotTitle: string;
     screenshotDesc: string;
     screenshotTake: string;
@@ -1243,6 +1246,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagSnifferStop: 'Stop nasłuchu',
       diagCopyAll: 'Kopiuj całość',
       diagShareAll: 'Udostępnij całość',
+      diagCarAppShare: 'Udostępnij kod aplikacji auta',
+      diagCarAppPreparing: 'Przygotowuję plik…',
+      diagCarAppFailed: 'Nie udało się, spróbuj ponownie',
       screenshotTitle: 'Pływający przycisk zrzutów ekranu',
       screenshotDesc: 'Zapisuje obraz launchera. Można go przesuwać, na zrzutach go nie widać',
       screenshotTake: 'Zrób zrzut ekranu',
@@ -1966,6 +1972,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       diagSnifferStop: 'Stop Sniffer',
       diagCopyAll: 'Copy All',
       diagShareAll: 'Share All',
+      diagCarAppShare: "Share the car app's code",
+      diagCarAppPreparing: 'Preparing the file…',
+      diagCarAppFailed: 'It did not work, try again',
       screenshotTitle: 'Floating screenshot button',
       screenshotDesc: 'Saves a picture of the launcher. Drag it anywhere, it is not in the pictures',
       screenshotTake: 'Take a screenshot',

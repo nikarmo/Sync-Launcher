@@ -139,6 +139,7 @@ export interface Sync3AndroidBridge {
   takeScreenshot?: (name: string) => void;
   getScreenshotCount?: () => number;
   shareScreenshots?: () => boolean;
+  shareCarApp?: () => void;
   clearScreenshots?: () => void;
   openBluetoothSettings?: () => boolean;
   openNativePhoneApp?: () => boolean;

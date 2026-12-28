@@ -42,6 +42,13 @@ export const DiagnosticsPanel: React.FC = () => {
     return () => window.removeEventListener('sync3-android-screenshot', update);
   }, []);
 
+  const [carAppShare, setCarAppShare] = useState<'idle' | 'preparing' | 'failed'>('idle');
+  useEffect(() => {
+    const onShared = (e: Event) => setCarAppShare((e as CustomEvent<boolean>).detail ? 'idle' : 'failed');
+    window.addEventListener('sync3-android-car-app-shared', onShared);
+    return () => window.removeEventListener('sync3-android-car-app-shared', onShared);
+  }, []);
+
   const isPinnedToDock = settings.visibleDockTabs.diagnostics !== false;
 
   const refreshDiagnosticsState = useCallback(() => {
@@ -187,6 +194,33 @@ export const DiagnosticsPanel: React.FC = () => {
           <Share2 className="w-4 h-4" />
           <span>{t.settings.diagShareAll}</span>
         </button>
+
+        {/* Only on head units that have this app */}
+        {diagScanReport.includes('APK: com.qf.vehicle') && (
+          <button
+            type="button"
+            disabled={carAppShare === 'preparing'}
+            onClick={() => {
+              setCarAppShare('preparing');
+              window.Sync3Android?.shareCarApp?.();
+            }}
+            className="sync-press flex items-center gap-2 px-4 min-h-[44px] rounded-lg border text-sm font-semibold whitespace-nowrap disabled:opacity-70"
+            style={{
+              backgroundColor: 'var(--sync-surface-subtle)',
+              borderColor: 'var(--sync-border)',
+              color: 'var(--sync-ink)',
+            }}
+          >
+            <Share2 className="w-4 h-4" />
+            <span>
+              {carAppShare === 'preparing'
+                ? t.settings.diagCarAppPreparing
+                : carAppShare === 'failed'
+                  ? t.settings.diagCarAppFailed
+                  : t.settings.diagCarAppShare}
+            </span>
+          </button>
+        )}
 
         <button
           type="button"

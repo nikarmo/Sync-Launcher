@@ -3685,6 +3685,24 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun shareText(name: String, text: String): Boolean = activity.shareText(name, text)
 
+        /** Answers with a `sync3-android-car-app-shared` event: false when it did not work */
+        @JavascriptInterface
+        fun shareCarApp() {
+            Thread {
+                val shared = CarAppExport.share(activity)
+                activity.runOnUiThread {
+                    try {
+                        activity.webView.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent('sync3-android-car-app-shared', { detail: $shared }));",
+                            null
+                        )
+                    } catch (_: Exception) {
+                        // The page is gone
+                    }
+                }
+            }.start()
+        }
+
         /** Answers with a `sync3-android-screenshot` event */
         @JavascriptInterface
         fun takeScreenshot(name: String) = activity.takeScreenshot(name)
