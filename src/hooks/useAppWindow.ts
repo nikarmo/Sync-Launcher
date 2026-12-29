@@ -1,6 +1,6 @@
 import { RefObject } from 'react';
 import { useLauncher } from '../context/LauncherContext';
-import { rememberAppWindow } from '../lib/openAppWindow';
+import { isWindowedLayout, rememberAppWindow, setWindowedLayout } from '../lib/openAppWindow';
 import { AndroidAppItem } from '../types/launcher';
 import { canOpenAppsInWindow, openAppInWindow } from '../utils/androidBridge';
 
@@ -18,10 +18,14 @@ export function useAppWindow(
   const openPackage = (packageName: string, uri = ''): boolean => {
     if (!enabled || !target.current) return false;
     if (openElsewhere?.(packageName, uri)) return true;
+    const wasWindowed = isWindowedLayout();
+    setWindowedLayout(true);
     const opening = openAppInWindow(packageName, target.current, uri);
     if (opening) {
       rememberAppWindow(packageName);
       onOpening?.(packageName);
+    } else {
+      setWindowedLayout(wasWindowed);
     }
     return opening;
   };

@@ -92,10 +92,11 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
 
   const screenHeight = usePreviewFrame ? '600px' : '100vh';
   const bars = barHeights(settings.barHeight, screenHeight);
+  const lowDock = barHeights('low', screenHeight).dock;
 
   const shellContent = (
     <div
-      className={`relative flex flex-col overflow-hidden ${
+      className={`sync-shell relative flex flex-col overflow-hidden ${
         usePreviewFrame
           ? 'w-[1024px] h-[600px] shrink-0 rounded-xl border border-zinc-800 shadow-2xl'
           : 'h-screen w-screen'
@@ -105,8 +106,9 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
         transform: usePreviewFrame && previewScale < 1 ? `scale(${previewScale})` : undefined,
         transformOrigin: 'center center',
         '--top-bar-h': bars.top,
-        '--dock-h': bars.dock,
-        '--content-h': `calc(${screenHeight} - ${bars.top} - ${bars.dock})`,
+        '--dock-full': bars.dock,
+        '--dock-low': lowDock,
+        '--content-h': `calc(${screenHeight} - ${bars.top} - var(--dock-h))`,
       } as React.CSSProperties}
     >
       {showQuotaBanner && (

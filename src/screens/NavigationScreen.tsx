@@ -42,13 +42,13 @@ import {
   findWindowOverMap,
   onAppWindowClosed,
   OpenAppWindow,
+  rememberAppWindow,
   rememberWindowOverMap,
   takeNextApp,
 } from '../lib/openAppWindow';
-import { openAppInWindow, openVoiceSettings, speak } from '../utils/androidBridge';
+import { closeAppWindow, openAppInWindow, openVoiceSettings, speak } from '../utils/androidBridge';
 import { isOverSpeedLimit } from '../services/speedLimit';
-import { SwapSidesButton } from '../components/SwapSidesButton';
-import { useSwapButton } from '../hooks/useSwapButton';
+import { useOfferWindowControls } from '../lib/windowControls';
 import { useAppWindow } from '../hooks/useAppWindow';
 import { useSplitForAppWindow } from '../hooks/useSplitForAppWindow';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
@@ -594,7 +594,6 @@ export const NavigationScreen: React.FC = () => {
     openBothWindows(beside, packageName, uri);
     return true;
   });
-  const swapButtonRef = useRef<HTMLButtonElement>(null);
   const swapSides = () => {
     const beside = splitWindow.packageName;
     if (!beside) return;
@@ -604,18 +603,43 @@ export const NavigationScreen: React.FC = () => {
   };
   const handleMapTouch = (e: React.PointerEvent) => {
     if (!mapWindow || performance.now() - mapWindow.openedAt < MAP_WINDOW_OPENING_MS) return;
-    // This button moves both windows
-    if (swapButtonRef.current?.contains(e.target as Node)) return;
     const area = mapAreaRef.current?.getBoundingClientRect();
     const isInside =
       area && e.clientX > area.left && e.clientX < area.right && e.clientY > area.top && e.clientY < area.bottom;
     if (isInside) setMapWindow(null);
   };
   const split = splitWindow.packageName !== null;
-  const swapFloats = useSwapButton(
-    !split ? null : mapWindow ? 'both' : settings.appWindowSide,
-    swapSides
-  );
+  const closeWindow = (side: 'left' | 'right') => {
+    const beside = splitWindow.packageName;
+    if (!beside) return;
+    const closesBeside = side === settings.appWindowSide;
+    window.clearTimeout(secondWindowTimerRef.current);
+    if (!mapWindow) {
+      closeAppWindow(beside);
+      splitWindow.close();
+      return;
+    }
+    // The other window stays where it is, and the map comes back in the half that is free now
+    const [closed, left] = closesBeside ? [beside, mapWindow.packageName] : [mapWindow.packageName, beside];
+    closeAppWindow(closed);
+    flushSync(() => {
+      setMapWindow(null);
+      if (closesBeside) {
+        updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' });
+        rememberAppWindow(left);
+        splitWindow.open(left);
+      }
+      splitWindow.hold();
+    });
+    // The tap may have hidden it behind the launcher
+    if (windowAreaRef.current) openAppInWindow(left, windowAreaRef.current);
+  };
+  useOfferWindowControls({
+    left: split && (windowOnLeft || mapWindow !== null),
+    right: split && (!windowOnLeft || mapWindow !== null),
+    swap: swapSides,
+    close: closeWindow,
+  });
   useEffect(
     () =>
       onAppWindowClosed((packageName) =>
@@ -1214,14 +1238,6 @@ export const NavigationScreen: React.FC = () => {
             >
               <LayoutGrid className="w-5 h-5" />
             </button>
-            {split && !swapFloats && (
-              <SwapSidesButton
-                buttonRef={swapButtonRef}
-                onClick={swapSides}
-                className="w-10 h-10 rounded-xl shadow-md"
-                iconClass="w-5 h-5"
-              />
-            )}
           </div>
 
           {/* The trip gives way to the speed when a large interface scale leaves little room */}
@@ -1331,7 +1347,7 @@ export const NavigationScreen: React.FC = () => {
                 else appWindow.openPackage(beside);
               },
             },
-            { label: t.nav.fullMap, Icon: Maximize2, onClick: splitWindow.close },
+            { label: t.nav.fullMap, Icon: Maximize2, onClick: () => closeWindow(settings.appWindowSide) },
           ]}
         />
       )}

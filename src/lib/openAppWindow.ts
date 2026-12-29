@@ -24,6 +24,13 @@ let next: NextApp | null = null;
 /** The app in the window over the map */
 let overMap: string | null = null;
 
+/** Lowers the bottom bar while a window is open. At once, so that the window's place can be measured. */
+export function setWindowedLayout(windowed: boolean) {
+  document.documentElement.toggleAttribute('data-windowed', windowed);
+}
+
+export const isWindowedLayout = () => document.documentElement.hasAttribute('data-windowed');
+
 /** Tells which app's window the driver closed. Not for apps that insist on a window of their own. */
 export function onAppWindowClosed(listener: (packageName: string) => void): () => void {
   const onClosed = (e: Event) =>

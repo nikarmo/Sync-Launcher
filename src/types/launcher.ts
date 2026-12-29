@@ -322,8 +322,6 @@ export interface LauncherSettings {
   signalSource: 'radio' | 'phone';
   /** Show the volume on top of other apps too; needs the Android permission for that */
   volumeOverApps: boolean;
-  /** Swap button on top of the app windows */
-  swapOverApps: boolean;
   uiScale: UiScaleOption;
   barHeight: BarHeight;
   uiFont: UiFont;

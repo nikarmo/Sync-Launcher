@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { forgetAppWindow, isLauncherCovered, onAppWindowClosed } from '../lib/openAppWindow';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { forgetAppWindow, isLauncherCovered, onAppWindowClosed, setWindowedLayout } from '../lib/openAppWindow';
 import { checkLauncherUncovered, isAppWindowOpen } from '../utils/androidBridge';
 
 /** A touch this close to the focus change means the driver tapped the launcher, not the window's X. */
@@ -47,6 +47,11 @@ export function useSplitForAppWindow(
   }, []);
 
   const [packageName, setPackageName] = useState(alreadyOpen);
+  const isOpen = packageName !== null;
+  useLayoutEffect(() => {
+    setWindowedLayout(isOpen);
+    return () => setWindowedLayout(false);
+  }, [isOpen]);
   const confirmedRef = useRef(false);
   // Tracked also before a window opens: Android reports only changes
   const coveredRef = useRef(isLauncherCovered());

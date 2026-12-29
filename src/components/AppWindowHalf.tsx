@@ -3,13 +3,13 @@ import { LucideIcon } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { AppShortcutIcon } from './AppShortcutIcon';
 
-/** A whole half of the screen between the two bars: head units have no room to spare. */
 /**
  * Android takes touches up to 30 px around an app window as a grip that resizes it, so the
  * launcher's buttons keep this far from it, on top of the 10 px margin that every screen has.
  */
 export const WINDOW_GRIP_PX = 20;
 
+/** A whole half of the screen between the two bars: head units have no room to spare. */
 export const appWindowPlace = (side: 'left' | 'right'): React.CSSProperties => ({
   [side]: 0,
   top: 0,

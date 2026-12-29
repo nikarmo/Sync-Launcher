@@ -430,7 +430,6 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   mapProvider: 'osm',
   volumeControlMode: 'internal',
   volumeOverApps: true,
-  swapOverApps: true,
   climatePopup: true,
   doorsPopup: true,
   headlightsLamp: true,

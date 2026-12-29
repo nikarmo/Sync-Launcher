@@ -194,10 +194,10 @@ class AppWindowActivity : Activity() {
         private var placed = 0
         private val ownWindows = HashMap<String, OwnWindow>()
 
-        private fun moveTask(context: Context, id: Int, place: Rect) {
+        private fun moveTask(context: Context, id: Int, place: Rect?) {
             try {
                 context.getSystemService(ActivityManager::class.java)
-                    .moveTaskToFront(id, 0, AppWindow.options(place))
+                    .moveTaskToFront(id, 0, place?.let(AppWindow::options))
             } catch (e: Exception) {
                 ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
             }
@@ -377,6 +377,13 @@ class AppWindowActivity : Activity() {
         fun hideOthers(packageName: String) {
             open.filter { it.appPackage != packageName }.forEach { it.moveTaskToBack(true) }
             ownWindows.filter { (name, _) -> name != packageName }.values.forEach { it.left = true }
+        }
+
+        /** An app in a window of its own cannot be closed from here, so it goes behind the launcher. */
+        fun closeWindow(launcher: Activity, packageName: String) {
+            val isOurs = open.any { it.appPackage == packageName }
+            close(packageName)
+            if (!isOurs) moveTask(launcher, launcher.taskId, null)
         }
 
         /** The same app is about to open full screen. */

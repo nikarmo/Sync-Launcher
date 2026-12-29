@@ -5,11 +5,10 @@ import { useLauncher } from '../context/LauncherContext';
 import { useAppWindow } from '../hooks/useAppWindow';
 import { useOpenBesideWindow } from '../hooks/useOpenBesideWindow';
 import { useSplitForAppWindow } from '../hooks/useSplitForAppWindow';
-import { useSwapButton } from '../hooks/useSwapButton';
 import { findOpenAppWindow } from '../lib/openAppWindow';
-import { hideOtherWindows, openAppInWindow } from '../utils/androidBridge';
+import { useOfferWindowControls } from '../lib/windowControls';
+import { closeAppWindow, hideOtherWindows, openAppInWindow } from '../utils/androidBridge';
 import { AppWindowHalf, appWindowPlace, WINDOW_GRIP_PX } from './AppWindowHalf';
-import { SwapSidesButton } from './SwapSidesButton';
 
 interface WindowSplitValue {
   /** The screen has only half of the width, beside an app window */
@@ -51,7 +50,16 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
     flushSync(() => updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' }));
     showWindow();
   };
-  const swapFloats = useSwapButton(split ? settings.appWindowSide : null, swapSides);
+  const closeWindow = () => {
+    if (splitWindow.packageName) closeAppWindow(splitWindow.packageName);
+    splitWindow.close();
+  };
+  useOfferWindowControls({
+    left: split && windowOnLeft,
+    right: split && !windowOnLeft,
+    swap: swapSides,
+    close: closeWindow,
+  });
 
   return (
     <WindowSplitContext.Provider value={{ split, appWindow }}>
@@ -67,14 +75,6 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         >
           {children}
-          {/* Not in the top bar: Android puts its own bar over it while a window is open */}
-          {split && !swapFloats && (
-            <SwapSidesButton
-              onClick={swapSides}
-              className={`absolute bottom-2.5 z-10 w-14 h-14 rounded-full shadow-lg ${windowOnLeft ? 'left-8' : 'right-8'}`}
-              iconClass="w-6 h-6"
-            />
-          )}
         </div>
         <div
           ref={windowAreaRef}
@@ -88,7 +88,7 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
             loading={splitWindow.loading}
             actions={[
               { label: t.nav.showAppWindow, Icon: PictureInPicture2, onClick: showWindow },
-              { label: t.nav.fullScreen, Icon: Maximize2, onClick: splitWindow.close },
+              { label: t.nav.fullScreen, Icon: Maximize2, onClick: closeWindow },
             ]}
           />
         )}
