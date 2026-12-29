@@ -16,10 +16,10 @@ const WindowButton: React.FC<{ label: string; Icon: LucideIcon; onClick: () => v
     onClick={onClick}
     aria-label={label}
     title={label}
-    className="sync-press relative z-10 flex items-center justify-center h-full min-h-0 pt-[var(--dock-drop)] focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+    className="sync-press relative z-10 flex items-center justify-center h-full min-h-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
     style={{ color: 'var(--sync-dock-ink, var(--sync-ink))', background: 'rgba(127, 160, 200, 0.22)' }}
   >
-    <Icon className="w-[calc(var(--dock-h)*0.42)] h-[calc(var(--dock-h)*0.42)]" strokeWidth={2.2} />
+    <Icon className="w-[calc(var(--dock-full)*0.32)] h-[calc(var(--dock-full)*0.32)]" strokeWidth={2.2} />
   </button>
 );
 
@@ -180,7 +180,7 @@ export const BottomDock: React.FC = () => {
               aria-current={isActive ? 'page' : undefined}
               className={`sync-press relative ${
                 !useSlider && isActive ? 'z-20' : 'z-10'
-              } flex flex-col items-center justify-center h-full min-h-0 gap-[calc(var(--dock-h)*0.035)] windowed:pt-[var(--dock-drop)] px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
+              } flex flex-col items-center justify-center h-full min-h-0 gap-[calc(var(--dock-h)*0.035)] px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
               style={{
                 background:
                   !useSlider && isActive
@@ -237,7 +237,7 @@ export const BottomDock: React.FC = () => {
                 <SyncTabIcon
                   name={id}
                   iconStyle={settings.iconStyle}
-                  className={`shrink-0 windowed:w-[calc(var(--dock-h)*0.46)] windowed:h-[calc(var(--dock-h)*0.46)] ${isMy20Icons ? 'w-[calc(var(--dock-h)*0.38)] h-[calc(var(--dock-h)*0.38)]' : 'w-[calc(var(--dock-h)*0.32)] h-[calc(var(--dock-h)*0.32)]'}`}
+                  className={`shrink-0 ${isMy20Icons ? 'w-[calc(var(--dock-full)*0.38)] h-[calc(var(--dock-full)*0.38)]' : 'w-[calc(var(--dock-full)*0.32)] h-[calc(var(--dock-full)*0.32)]'}`}
                   active={isActive}
                 />
               </span>
