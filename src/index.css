@@ -1062,6 +1062,7 @@ html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-pre
 }
 [data-windowed] .sync-shell[data-hide-top-bar] > header {
   border-bottom-width: 0;
+  background: #0a1730 !important; /* Android's clock and icons are white */
 }
 [data-windowed] .sync-shell[data-hide-top-bar] > header > * {
   display: none;
