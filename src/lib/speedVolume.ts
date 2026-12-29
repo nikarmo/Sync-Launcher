@@ -1,6 +1,6 @@
 import type { SoundSettings } from '../types/launcher';
 
-/** Speeds in km/h at which the music gets one step (of 30) louder. */
+/** Speeds in km/h at which the music gets one step louder. */
 const STEPS_AT: Record<SoundSettings['speedComp'], number[]> = {
   off: [],
   low: [60, 100],
@@ -9,7 +9,6 @@ const STEPS_AT: Record<SoundSettings['speedComp'], number[]> = {
 };
 /** Slowing down a little must not make the volume go up and down. */
 const SLACK_KMH = 8;
-const MAX_LEVEL = 30;
 
 export interface SpeedVolumeState {
   /** Steps added for the speed at the moment */
@@ -30,7 +29,7 @@ export function boostFor(mode: SoundSettings['speedComp'], speedKmh: number, cur
 /** Returns the level to set, or null. The driver's own changes always win. */
 export function nextSpeedVolume(
   previous: SpeedVolumeState | null,
-  now: { level: number; muted: boolean; speedKmh: number; mode: SoundSettings['speedComp'] }
+  now: { level: number; max: number; muted: boolean; speedKmh: number; mode: SoundSettings['speedComp'] }
 ): { state: SpeedVolumeState | null; setTo: number | null } {
   if (now.muted) return { state: previous, setTo: null };
   const boost = boostFor(now.mode, now.speedKmh, previous?.boost ?? 0);
@@ -42,5 +41,5 @@ export function nextSpeedVolume(
   const state = { boost, base, level: now.level };
   // Turned down to silence stays silent
   if (boost === previous.boost || now.level === 0) return { state, setTo: null };
-  return { state, setTo: Math.min(MAX_LEVEL, base + boost) };
+  return { state, setTo: Math.min(now.max, base + boost) };
 }

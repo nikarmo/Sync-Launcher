@@ -21,10 +21,10 @@ class VolumeOverlay(private val context: Context) {
     private val hideLater = Runnable { hide() }
     private var bar: VolumeBarView? = null
 
-    fun show(level: Int, muted: Boolean) {
+    fun show(level: Int, max: Int, muted: Boolean) {
         if (!CallOverlay.isAllowed(context)) return hide()
         val view = bar ?: addBar() ?: return
-        view.set(level, muted)
+        view.set(level, max, muted)
         handler.removeCallbacks(hideLater)
         handler.postDelayed(hideLater, VISIBLE_MS)
     }
@@ -76,6 +76,7 @@ class VolumeOverlay(private val context: Context) {
 /** Sized in dp, not sp: a larger system font must not push the number out of the bar. */
 internal class VolumeBarView(context: Context) : View(context) {
     private var level = 0
+    private var max = 1
     private var muted = false
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -100,8 +101,9 @@ internal class VolumeBarView(context: Context) : View(context) {
         close()
     }
 
-    fun set(level: Int, muted: Boolean) {
-        this.level = if (muted) 0 else level.coerceIn(0, MAX_LEVEL)
+    fun set(level: Int, max: Int, muted: Boolean) {
+        this.max = max
+        this.level = if (muted) 0 else level.coerceIn(0, max)
         this.muted = muted
         invalidate()
     }
@@ -123,7 +125,7 @@ internal class VolumeBarView(context: Context) : View(context) {
             canvas.drawLine(48f, 27f, 38f, 37f, line)
         } else {
             canvas.drawArc(RectF(31f, 25f, 41f, 39f), -55f, 110f, false, line)
-            if (level > MAX_LEVEL / 2) canvas.drawArc(RectF(31f, 19f, 48f, 45f), -55f, 110f, false, line)
+            if (level > max / 2) canvas.drawArc(RectF(31f, 19f, 48f, 45f), -55f, 110f, false, line)
         }
 
         val barLeft = 62f
@@ -132,13 +134,9 @@ internal class VolumeBarView(context: Context) : View(context) {
         canvas.drawRoundRect(RectF(barLeft, 28f, barRight, 36f), 4f, 4f, fill)
         if (level > 0) {
             fill.color = color
-            val end = barLeft + (barRight - barLeft) * level / MAX_LEVEL
+            val end = barLeft + (barRight - barLeft) * level / max
             canvas.drawRoundRect(RectF(barLeft, 28f, maxOf(end, barLeft + 8f), 36f), 4f, 4f, fill)
         }
         canvas.drawText(level.toString(), right - 16f, 42f, number)
-    }
-
-    private companion object {
-        const val MAX_LEVEL = 30
     }
 }

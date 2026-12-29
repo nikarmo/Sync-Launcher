@@ -113,6 +113,7 @@ export const SettingsScreen: React.FC = () => {
     lang,
     t,
     volume,
+    volumeMax,
     muted,
   } = useLauncher();
 
@@ -299,7 +300,7 @@ export const SettingsScreen: React.FC = () => {
                 <SyncMy20SettingsTileIcon
                   id={id}
                   iconStyle={settings.iconStyle}
-                  soundLevel={soundLevelOf(volume, muted)}
+                  soundLevel={soundLevelOf(volume, volumeMax, muted)}
                   className="w-[min(3rem,8.5vh)] h-[min(3rem,8.5vh)]"
                 />
               </div>

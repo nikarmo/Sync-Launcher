@@ -8,7 +8,7 @@ describe('volume that follows the speed', () => {
     return {
       set: (v: number) => (level = v),
       at: (speedKmh: number, muted = false, mode: 'off' | 'medium' = 'medium') => {
-        const answer = nextSpeedVolume(state, { level, muted, speedKmh, mode });
+        const answer = nextSpeedVolume(state, { level, max: 30, muted, speedKmh, mode });
         state = answer.state;
         if (answer.setTo !== null) {
           level = Math.round((Math.round((answer.setTo / 30) * steps) / steps) * 30);

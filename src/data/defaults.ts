@@ -379,6 +379,9 @@ export const DEFAULT_DEVICES: PairedDevice[] = [
 
 export const DEFAULT_MAP_CENTER = { lat: 50.2649, lng: 19.0238 };
 
+/** Where the volume ends, unless the head unit says otherwise */
+export const DEFAULT_VOLUME_MAX = 30;
+
 export const DEFAULT_SETTINGS: LauncherSettings = {
   language: 'pl',
   themeMode: 'auto',
