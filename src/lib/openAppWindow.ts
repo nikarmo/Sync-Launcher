@@ -21,6 +21,8 @@ let openedAt = 0;
 let covered = false;
 let coveredAt = -Infinity;
 let next: NextApp | null = null;
+/** The app in the window over the map */
+let overMap: string | null = null;
 
 /** Tells which app's window the driver closed. Not for apps that insist on a window of their own. */
 export function onAppWindowClosed(listener: (packageName: string) => void): () => void {
@@ -59,8 +61,17 @@ export function forgetAppWindow() {
 export const findOpenAppWindow = () =>
   covered || performance.now() - coveredAt < HIDDEN_MS ? current : null;
 
-/** Leaves an app for the navigation screen to open beside the window */
-export function openNextBeside(app: NextApp) {
+export function rememberWindowOverMap(packageName: string | null) {
+  overMap = packageName;
+}
+
+/** Null also when the window was closed on another screen */
+export const findWindowOverMap = () => (overMap && isAppWindowOpen(overMap) ? overMap : null);
+
+/** Leaves an app for the navigation screen to open beside the window, even a hidden one */
+export function openNextBeside(app: NextApp, open: string) {
+  current = { packageName: open };
+  coveredAt = performance.now();
   next = app;
 }
 

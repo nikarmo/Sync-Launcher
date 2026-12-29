@@ -332,6 +332,7 @@ export interface TranslationBundle {
     showAppWindow: string;
     showBothWindows: string;
     swapSides: string;
+    fullAppList: string;
     openingApp: string;
     fullMap: string;
     searchPlaceholder: string;
@@ -1029,6 +1030,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showAppWindow: 'Pokaż okienko',
       showBothWindows: 'Pokaż oba okienka',
       swapSides: 'Zamień stronami',
+      fullAppList: 'Cała lista aplikacji',
       openingApp: 'Otwieranie…',
       fullMap: 'Cała mapa',
       searchPlaceholder: 'Szukaj adresu, miasta lub miejsca...',
@@ -1755,6 +1757,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showAppWindow: 'Show window',
       showBothWindows: 'Show both windows',
       swapSides: 'Swap sides',
+      fullAppList: 'Full app list',
       openingApp: 'Opening…',
       fullMap: 'Full map',
       searchPlaceholder: 'Search address, city, or place...',

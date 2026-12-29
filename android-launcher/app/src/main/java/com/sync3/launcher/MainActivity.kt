@@ -115,6 +115,7 @@ class MainActivity : AppCompatActivity() {
     private var ringingNumber: String? = null
     private var ringingOverBluetooth = false
     @Volatile private var isInFront = false
+    @Volatile internal var androidBarOnTop = false
     private var wantsBackgroundGps = false
     private val gpsListener: (String) -> Unit = { dispatchToWeb("sync3-android-gps", it) }
     private val volumeOverlay by lazy { VolumeOverlay(this) }
@@ -620,6 +621,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(webView)
+        webView.viewTreeObserver.addOnGlobalLayoutListener(::watchAndroidBar)
         RadioPlaybackService.onStateChanged = radioListener
         BackgroundGpsService.onFix = gpsListener
         AppWindowActivity.isLauncherVisible = { isInFront }
@@ -732,6 +734,16 @@ class MainActivity : AppCompatActivity() {
     internal fun updateBackgroundGps(enabled: Boolean) {
         wantsBackgroundGps = enabled
         if (!enabled) BackgroundGpsService.stop() else if (isInFront) BackgroundGpsService.start(this)
+    }
+
+    /** Android shows its own bar over the launcher, although hidden, as long as an app is in a window. */
+    private fun watchAndroidBar() {
+        val visible = Rect().also(webView::getWindowVisibleDisplayFrame)
+        val origin = IntArray(2).also(webView::getLocationOnScreen)
+        val onTop = visible.top > origin[1]
+        if (onTop == androidBarOnTop) return
+        androidBarOnTop = onTop
+        webView.evaluateJavascript("window.dispatchEvent(new Event('sync3-android-bar'));", null)
     }
 
     /** Tells the UI whether another app's window covers a part of the launcher. */
@@ -3609,6 +3621,13 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isWindowOpen(packageName: String): Boolean = AppWindowActivity.isOpen(packageName)
+
+        @JavascriptInterface
+        fun isAndroidBarOnTop(): Boolean = activity.androidBarOnTop
+
+        @JavascriptInterface
+        fun hideOtherWindows(packageName: String) =
+            activity.runOnUiThread { AppWindowActivity.hideOthers(packageName) }
 
         @JavascriptInterface
         fun checkUncovered() = activity.checkUncovered()
