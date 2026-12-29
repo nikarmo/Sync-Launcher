@@ -164,12 +164,20 @@ class MainActivity : AppCompatActivity() {
     private val carDataListener by lazy {
         vendorListener("mcu_service", "RPC_RequestMcuInfoChangedListener", "RPC_RemoveMcuInfoChangedListener", "RPC_McuCallbackFinished")
     }
+    /** Calls on the phone that is paired with the head unit */
+    private val phoneListener by lazy {
+        vendorListener(
+            "bluetooth_server", "registerBluetoothCallBack", "unRegisterBluetoothCallBack", null,
+            hideTexts = true, onMessage = ::onPhoneMessage
+        )
+    }
+    private val alwaysListening by lazy { listOf(carDataListener, phoneListener) }
+    @Volatile private var dialedOverBluetooth = false
     private val vendorListeners by lazy {
         listOf(
             carDataListener,
-            vendorListener("util_service", "RPC_KeyEventChangedListener", "RPC_RemoveListener", null),
-            // The Bluetooth app knows the signal of the phone, but does not broadcast it
-            vendorListener("bluetooth_server", "registerBluetoothCallBack", "unRegisterBluetoothCallBack", null, hideTexts = true)
+            phoneListener,
+            vendorListener("util_service", "RPC_KeyEventChangedListener", "RPC_RemoveListener", null)
         )
     }
     @Volatile private var diagnosticSnifferActive: Boolean = false
@@ -651,7 +659,7 @@ class MainActivity : AppCompatActivity() {
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
         if (diagnosticThread.isInitialized()) diagnosticThread.value.quit()
-        synchronized(this) { carDataListener.stop() }
+        synchronized(this) { alwaysListening.forEach { it.stop() } }
         unregisterBtAndCanbusReceiver()
         connectedPhoneObserver?.let { contentResolver.unregisterContentObserver(it) }
         releaseBluetoothProxies()
@@ -1282,8 +1290,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** A connected phone comes first; the head unit's own SIM card is for driving without one. */
     @SuppressLint("MissingPermission")
     internal fun placeCallOrDial(telUri: String): Boolean {
+        val number = Uri.decode(telUri.substringAfter(':'))
+        if (number.isNotBlank() && isPhoneConnected()) {
+            // The radio may have restarted the service
+            synchronized(this) { start(listOf(phoneListener)) }
+            val way = when {
+                // Which of the two texts is the name is not documented, so both are the number
+                phoneListener.call("dialing", number, number) -> "bluetooth_server"
+                dialOnBluetoothPhone(number) -> "HeadsetClient"
+                else -> null
+            }
+            dialedOverBluetooth = way != null
+            val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+            appendDiagnosticLine("[$ts] [CALL] on the phone -> ${way ?: "refused, opening the phone app"}")
+            return way != null || openNativeHeadUnitPhone()
+        }
         if (hasPermission(Manifest.permission.CALL_PHONE) && telUri.length > 4) {
             try {
                 val callIntent = Intent(Intent.ACTION_CALL, Uri.parse(telUri)).apply {
@@ -2448,6 +2472,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun isPhoneConnected(): Boolean =
+        !connectedPhoneFromVendor().isNullOrEmpty() || connectedToHeadsetClient().isNotEmpty()
+
+    @SuppressLint("MissingPermission")
+    private fun connectedToHeadsetClient(): List<BluetoothDevice> = try {
+        if (hasBluetoothConnectPermission()) hfpClientProxy?.connectedDevices.orEmpty() else emptyList()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /** Hidden BluetoothHeadsetClient API: dial(device, number) returns the new call */
+    private fun dialOnBluetoothPhone(number: String): Boolean {
+        val proxy = hfpClientProxy ?: return false
+        val phone = connectedToHeadsetClient().firstOrNull() ?: return false
+        return try {
+            val call = proxy.javaClass.getMethod("dial", BluetoothDevice::class.java, String::class.java)
+                .invoke(proxy, phone, number)
+            call != null && call != false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun onPhoneMessage(name: String) {
+        if (name != "onHandUp" && name != "onCallCancel" && name != "onCallFail") return
+        dialedOverBluetooth = false
+        notifyWebCallEnded()
+    }
+
     /** Hidden BluetoothHeadsetClient calls: acceptCall(device, flag) and rejectCall(device). */
     @SuppressLint("MissingPermission")
     private fun invokeOnRingingBluetoothCall(method: String, vararg args: Any): Boolean {
@@ -2470,6 +2523,11 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("MissingPermission")
     internal fun endActiveCall(): Boolean {
         if (endTelecomCall()) return true
+        if (!connectedPhoneFromVendor().isNullOrEmpty()) {
+            // Nobody has answered yet, or the call is on: the head unit knows which
+            val canceled = dialedOverBluetooth && phoneListener.call("dialCancel")
+            if (phoneListener.call("hangUp") || canceled) return true
+        }
 
         // Call on a phone paired over Bluetooth: hidden BluetoothHeadsetClient API, null = current call
         val proxy = hfpClientProxy ?: return false
@@ -3148,7 +3206,7 @@ class MainActivity : AppCompatActivity() {
         diagnosticSnifferActive = false
         unregisterDiagnosticReceiver()
         if (diagnosticThread.isInitialized()) diagnosticHandler.removeCallbacks(diagnosticPoll)
-        if (wasActive) synchronized(this) { (vendorListeners - carDataListener).forEach { it.stop() } }
+        if (wasActive) synchronized(this) { (vendorListeners - alwaysListening).forEach { it.stop() } }
         if (wasActive) {
             val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
             appendDiagnosticLine("[$ts] [SNIFFER] Stopped")
@@ -3205,9 +3263,10 @@ class MainActivity : AppCompatActivity() {
         register: String,
         remove: String,
         finished: String?,
-        hideTexts: Boolean = false
+        hideTexts: Boolean = false,
+        onMessage: (String) -> Unit = {}
     ) =
-        VendorListener(service, register, remove, finished, packageName, hideTexts, { diagnosticSnifferActive }, ::onCarMessage) { text ->
+        VendorListener(service, register, remove, finished, packageName, hideTexts, { diagnosticSnifferActive }, ::onCarMessage, onMessage) { text ->
             val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
             appendDiagnosticLine("[$ts] [${service.uppercase(Locale.ROOT)}] $text")
         }
@@ -3221,7 +3280,7 @@ class MainActivity : AppCompatActivity() {
     /** Runs all the time, so that a report also has what the car said only once, at its start */
     private fun startCarDataListener() {
         diagnosticHandler.post {
-            synchronized(this) { if (!isDestroyed) start(listOf(carDataListener)) }
+            synchronized(this) { if (!isDestroyed) start(alwaysListening) }
             readHeadlights()
         }
     }

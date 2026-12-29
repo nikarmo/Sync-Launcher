@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * Listens to what a head unit's own service tells its apps, such as raw data from the car.
- * It only reads: nothing is ever sent to the car. The service's classes are not known when
+ * It only listens, except for [call], which makes phone calls: nothing is ever sent to the car. The service's classes are not known when
  * building, so its methods are found by name.
  */
 class VendorListener(
@@ -28,6 +28,8 @@ class VendorListener(
     /** Whether to log every message; the summary has them anyway */
     private val logsMessages: () -> Boolean = { true },
     private val onBytes: (ByteArray) -> Unit = {},
+    /** Told the name of every message */
+    private val onMessage: (String) -> Unit = {},
     private val log: (String) -> Unit
 ) {
     private class Kind {
@@ -81,6 +83,20 @@ class VendorListener(
         }
     }
 
+    /** Asks the service to do something. False when it is not there or refuses. */
+    fun call(name: String, vararg arguments: Any): Boolean {
+        val target = synchronized(this) { service } ?: return false
+        return try {
+            target.javaClass.methods
+                .first { it.name == name && it.parameterTypes.size == arguments.size }
+                .invoke(target, *arguments)
+            true
+        } catch (e: Exception) {
+            log("$name did not work: ${reason(e)}")
+            false
+        }
+    }
+
     /** Every kind of message with its latest different values, which is what decoding them needs */
     @Synchronized
     fun summary(): List<String> = kinds.map { (name, kind) ->
@@ -127,6 +143,7 @@ class VendorListener(
                 .take(64).joinToString(" ") { "%08X".format(it) }
         }
         remember(name.toString(), value)
+        callback?.let { onMessage(it.name) }
 
         val (from, to) = synchronized(this) { service to listener }
         if (finishedMethod == null || from == null || to == null) return
