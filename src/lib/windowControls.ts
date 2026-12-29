@@ -9,6 +9,10 @@ export interface WindowControls {
   right: boolean;
   swap: () => void;
   close: (side: Side) => void;
+  /** The only window takes the whole width between the bars */
+  wide: boolean;
+  /** Missing while there are two windows */
+  toggleWide?: () => void;
 }
 
 let current: WindowControls | null = null;
@@ -20,9 +24,10 @@ function publish(controls: WindowControls | null) {
 }
 
 /** The screen on show offers its windows to the bottom bar. */
-export function useOfferWindowControls({ left, right, swap, close }: WindowControls) {
-  const actionsRef = useRef({ swap, close });
-  actionsRef.current = { swap, close };
+export function useOfferWindowControls({ left, right, wide, ...actions }: WindowControls) {
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
+  const canWiden = actions.toggleWide !== undefined;
   useLayoutEffect(() => {
     if (!left && !right) return;
     publish({
@@ -30,9 +35,11 @@ export function useOfferWindowControls({ left, right, swap, close }: WindowContr
       right,
       swap: () => actionsRef.current.swap(),
       close: (side) => actionsRef.current.close(side),
+      wide,
+      toggleWide: canWiden ? () => actionsRef.current.toggleWide?.() : undefined,
     });
     return () => publish(null);
-  }, [left, right]);
+  }, [left, right, wide, canWiden]);
 }
 
 export const useWindowControls = () =>

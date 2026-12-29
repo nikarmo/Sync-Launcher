@@ -279,7 +279,7 @@ class AppWindowActivity : Activity() {
             open.filter { it.appPackage == packageName || overlap(it.bounds, bounds) }
                 .forEach { it.closeQuietly() }
             closeForgotten(context, packageName)
-            if (leaves(context, packageName)) {
+            if (leaves(context, packageName) && canFollowOutside(packageName)) {
                 openOutside(context, packageName, uri, bounds)
                 return
             }
@@ -322,6 +322,13 @@ class AppWindowActivity : Activity() {
 
         private fun leaves(context: Context, packageName: String): Boolean =
             leaving(context).getBoolean(packageName, false)
+
+        /**
+         * Without the number of the app's window it could not be moved later. Android 11 and older
+         * tell it only when the app leaves a window of ours.
+         */
+        private fun canFollowOutside(packageName: String): Boolean =
+            canAskNumbers || ownWindows[packageName]?.let { it.ids.isNotEmpty() && !it.isClosed } == true
 
         /** Opens the app in a window of its own. An app that runs already comes back where it was. */
         private fun openOutside(context: Activity, packageName: String, uri: String, bounds: Rect) {

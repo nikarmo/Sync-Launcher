@@ -593,7 +593,7 @@ export const NavigationScreen: React.FC = () => {
     if (!installedNativeApps.some((app) => app.packageName === packageName)) return false;
     openBothWindows(beside, packageName, uri);
     return true;
-  });
+  }, splitWindow.packageName !== null);
   const swapSides = () => {
     const beside = splitWindow.packageName;
     if (!beside) return;
@@ -609,6 +609,12 @@ export const NavigationScreen: React.FC = () => {
     if (isInside) setMapWindow(null);
   };
   const split = splitWindow.packageName !== null;
+  /** The only window may also cover the map */
+  const [wide, setWide] = useState(false);
+  const toggleWide = () => {
+    flushSync(() => setWide(!wide));
+    if (splitWindow.packageName) appWindow.openPackage(splitWindow.packageName);
+  };
   const closeWindow = (side: 'left' | 'right') => {
     const beside = splitWindow.packageName;
     if (!beside) return;
@@ -639,6 +645,8 @@ export const NavigationScreen: React.FC = () => {
     right: split && (!windowOnLeft || mapWindow !== null),
     swap: swapSides,
     close: closeWindow,
+    wide,
+    toggleWide: mapWindow ? undefined : toggleWide,
   });
   useEffect(
     () =>
@@ -659,6 +667,7 @@ export const NavigationScreen: React.FC = () => {
       return;
     }
     setMapWindow(null);
+    setWide(false);
     window.clearTimeout(secondWindowTimerRef.current);
   }, [split]);
   const {
@@ -1321,7 +1330,7 @@ export const NavigationScreen: React.FC = () => {
         ref={windowAreaRef}
         aria-hidden="true"
         className="absolute pointer-events-none"
-        style={appWindowPlace(settings.appWindowSide)}
+        style={appWindowPlace(settings.appWindowSide, wide)}
       />
 
       {split && (
@@ -1337,6 +1346,7 @@ export const NavigationScreen: React.FC = () => {
         <AppWindowHalf
           packageName={splitWindow.packageName}
           loading={splitWindow.loading}
+          wide={wide}
           actions={[
             {
               label: mapWindow ? t.nav.showBothWindows : t.nav.showAppWindow,

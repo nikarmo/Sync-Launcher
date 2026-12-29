@@ -464,6 +464,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   homeHidePhoneCard: false,
   homeQuickTile: 'contacts',
   homeAppsInWindow: false,
+  appsOpenAs: 'wide',
   appWindowSide: 'right',
   mapView: '3d',
   dayMap: 'light',

@@ -333,6 +333,8 @@ export interface TranslationBundle {
     showBothWindows: string;
     swapSides: string;
     closeAppWindow: string;
+    wideWindow: string;
+    halfWindow: string;
     fullScreen: string;
     openingApp: string;
     fullMap: string;
@@ -382,6 +384,7 @@ export interface TranslationBundle {
   apps: {
     categories: Record<'All' | AndroidAppItem['category'], string>;
     editApps: string;
+    openAs: Record<'full' | 'wide' | 'half', string>;
     addApp: string;
     noAppsInCategory: string;
     weatherTool: string;
@@ -1032,6 +1035,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showBothWindows: 'Pokaż oba okienka',
       swapSides: 'Zamień stronami',
       closeAppWindow: 'Zamknij aplikację',
+      wideWindow: 'Okno na całą szerokość',
+      halfWindow: 'Okno na pół ekranu',
       fullScreen: 'Cały ekran',
       openingApp: 'Otwieranie…',
       fullMap: 'Cała mapa',
@@ -1091,6 +1096,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         System: 'System',
       },
       editApps: 'Edytuj',
+      openAs: { full: 'Otwieraj na pełnym ekranie', wide: 'Otwieraj w oknie na całą szerokość', half: 'Otwieraj na pół ekranu' },
       addApp: 'Dodaj',
       noAppsInCategory: 'Brak aplikacji w tej kategorii',
       weatherTool: 'Radar pogodowy',
@@ -1760,6 +1766,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       showBothWindows: 'Show both windows',
       swapSides: 'Swap sides',
       closeAppWindow: 'Close the app',
+      wideWindow: 'Window over the whole width',
+      halfWindow: 'Window in one half',
       fullScreen: 'Full screen',
       openingApp: 'Opening…',
       fullMap: 'Full map',
@@ -1819,6 +1827,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         System: 'System',
       },
       editApps: 'Edit Apps',
+      openAs: { full: 'Open full screen', wide: 'Open in a window over the whole width', half: 'Open in one half' },
       addApp: 'Add App',
       noAppsInCategory: 'No apps in this category yet',
       weatherTool: 'Weather radar',

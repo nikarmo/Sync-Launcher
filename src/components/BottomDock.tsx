@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowLeftRight, LucideIcon, X } from 'lucide-react';
+import { ArrowLeftRight, Columns2, LucideIcon, Maximize2, X } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { DockTabId } from '../types/launcher';
 import { useWindowControls } from '../lib/windowControls';
@@ -19,7 +19,7 @@ const WindowButton: React.FC<{ label: string; Icon: LucideIcon; onClick: () => v
     className="sync-press relative z-10 flex items-center justify-center h-full min-h-0 pt-[var(--dock-drop)] focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
     style={{ color: 'var(--sync-dock-ink, var(--sync-ink))', background: 'rgba(127, 160, 200, 0.22)' }}
   >
-    <Icon className="w-[calc(var(--dock-h)*0.38)] h-[calc(var(--dock-h)*0.38)]" strokeWidth={2.2} />
+    <Icon className="w-[calc(var(--dock-h)*0.42)] h-[calc(var(--dock-h)*0.42)]" strokeWidth={2.2} />
   </button>
 );
 
@@ -55,24 +55,36 @@ export const BottomDock: React.FC = () => {
     : windows.left && !windows.right
       ? Math.floor(visibleItems.length / 2)
       : Math.ceil(visibleItems.length / 2);
-  const tabWidth = (closes: boolean, tabs: number) =>
-    `calc((50vw - ${closes ? 1.5 : 0.5} * var(--dock-control)) / ${Math.max(1, tabs)})`;
+  const canSwap = windows !== null && !windows.wide;
+  const controlsPerWindow = windows?.toggleWide ? 2 : 1;
+  const leftControls = windows?.left ? controlsPerWindow : 0;
+  const rightControls = windows?.right ? controlsPerWindow : 0;
+  const tabWidth = (controls: number, tabs: number) =>
+    `calc((50vw - ${controls + (canSwap ? 0.5 : 0)} * var(--dock-control)) / ${Math.max(1, tabs)})`;
   const sliderStyle: React.CSSProperties = !windows
     ? { width: `${100 / visibleItems.length}%`, transform: `translate3d(${displayIndex * 100}%, 0, 0)` }
     : displayIndex < swapAt
       ? {
           width: 'var(--dock-tab-left)',
-          transform: `translate3d(calc(${displayIndex * 100}% + ${windows.left ? 1 : 0} * var(--dock-control)), 0, 0)`,
+          transform: `translate3d(calc(${displayIndex * 100}% + ${leftControls} * var(--dock-control)), 0, 0)`,
         }
       : {
           width: 'var(--dock-tab-right)',
-          transform: `translate3d(calc(${(displayIndex - swapAt) * 100}% + 50vw + 0.5 * var(--dock-control)), 0, 0)`,
+          transform: `translate3d(calc(${(displayIndex - swapAt) * 100}% + 50vw + ${canSwap ? 0.5 : 0} * var(--dock-control)), 0, 0)`,
         };
 
   const useSlider = settings.dockSlideAnimation;
   const slideDurationMs = Math.max(140, Math.min(1000, Math.round(settings.dockSlideDurationMs || 280)));
   const fadeDurationMs = Math.max(100, Math.round(slideDurationMs * 0.64));
   const isMy20Icons = settings.iconStyle === 'sync34-my20' || settings.iconStyle === 'sync-car';
+
+  const widthButton = windows?.toggleWide && (
+    <WindowButton
+      label={windows.wide ? t.nav.halfWindow : t.nav.wideWindow}
+      Icon={windows.wide ? Columns2 : Maximize2}
+      onClick={windows.toggleWide}
+    />
+  );
 
   return (
     <nav
@@ -81,18 +93,16 @@ export const BottomDock: React.FC = () => {
       style={{
         // The label grows with the bar as long as the longest one fits its tab
         '--dock-label': `min(calc(var(--dock-h) * 0.215), calc(100vw / ${visibleItems.length} * 0.13))`,
-        '--dock-row-label':
-          'min(calc(var(--dock-h) * 0.23), calc(min(var(--dock-tab-left), var(--dock-tab-right)) * 0.098))',
         '--dock-control': 'max(4rem, 7vw)',
-        '--dock-tab-left': tabWidth(windows?.left ?? false, swapAt),
-        '--dock-tab-right': tabWidth(windows?.right ?? false, visibleItems.length - swapAt),
+        '--dock-tab-left': tabWidth(leftControls, swapAt),
+        '--dock-tab-right': tabWidth(rightControls, visibleItems.length - swapAt),
         gridTemplateColumns: windows
           ? [
-              windows.left && 'var(--dock-control)',
+              leftControls > 0 && `repeat(${leftControls}, var(--dock-control))`,
               swapAt > 0 && `repeat(${swapAt}, var(--dock-tab-left))`,
-              'var(--dock-control)',
+              canSwap && 'var(--dock-control)',
               swapAt < visibleItems.length && `repeat(${visibleItems.length - swapAt}, var(--dock-tab-right))`,
-              windows.right && 'var(--dock-control)',
+              rightControls > 0 && `repeat(${rightControls}, var(--dock-control))`,
             ]
               .filter(Boolean)
               .join(' ')
@@ -150,6 +160,7 @@ export const BottomDock: React.FC = () => {
       )}
 
       {windows?.left && <WindowButton label={t.nav.closeAppWindow} Icon={X} onClick={() => windows.close('left')} />}
+      {windows?.left && widthButton}
 
       {visibleItems.map((id, idx) => {
         const isActive = activeTab === id;
@@ -158,16 +169,18 @@ export const BottomDock: React.FC = () => {
         const label = t.dock[id];
         return (
           <React.Fragment key={id}>
-            {windows && idx === swapAt && (
+            {canSwap && idx === swapAt && (
               <WindowButton label={t.nav.swapSides} Icon={ArrowLeftRight} onClick={windows.swap} />
             )}
             <button
               type="button"
-              onClick={() => openDockTab(id)}
+              // A window over the whole width hides the screen under it
+              onClick={() => (windows?.wide && isActive ? windows.toggleWide?.() : openDockTab(id))}
+              aria-label={label}
               aria-current={isActive ? 'page' : undefined}
               className={`sync-press relative ${
                 !useSlider && isActive ? 'z-20' : 'z-10'
-              } flex flex-col items-center justify-center h-full min-h-0 gap-[calc(var(--dock-h)*0.035)] windowed:flex-row windowed:gap-2 windowed:pt-[var(--dock-drop)] windowed:@container px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
+              } flex flex-col items-center justify-center h-full min-h-0 gap-[calc(var(--dock-h)*0.035)] windowed:pt-[var(--dock-drop)] px-1 focus-visible:outline-2 focus-visible:outline-offset-[-2px]`}
               style={{
                 background:
                   !useSlider && isActive
@@ -220,15 +233,15 @@ export const BottomDock: React.FC = () => {
                   />
                 </>
               )}
-              <span className="flex items-center justify-center h-[calc(var(--dock-h)*0.38)] shrink-0">
+              <span className="flex items-center justify-center h-[calc(var(--dock-h)*0.38)] windowed:h-auto shrink-0">
                 <SyncTabIcon
                   name={id}
                   iconStyle={settings.iconStyle}
-                  className={isMy20Icons ? 'w-[calc(var(--dock-h)*0.38)] h-[calc(var(--dock-h)*0.38)] shrink-0' : 'w-[calc(var(--dock-h)*0.32)] h-[calc(var(--dock-h)*0.32)] shrink-0'}
+                  className={`shrink-0 windowed:w-[calc(var(--dock-h)*0.46)] windowed:h-[calc(var(--dock-h)*0.46)] ${isMy20Icons ? 'w-[calc(var(--dock-h)*0.38)] h-[calc(var(--dock-h)*0.38)]' : 'w-[calc(var(--dock-h)*0.32)] h-[calc(var(--dock-h)*0.32)]'}`}
                   active={isActive}
                 />
               </span>
-              <span className="text-[length:var(--dock-label)] windowed:text-[length:var(--dock-row-label)] windowed:@max-[117px]:hidden font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-tight">
+              <span className="text-[length:var(--dock-label)] windowed:hidden font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-tight">
                 {label}
               </span>
             </button>
@@ -236,6 +249,7 @@ export const BottomDock: React.FC = () => {
         );
       })}
 
+      {windows?.right && widthButton}
       {windows?.right && (
         <WindowButton label={t.nav.closeAppWindow} Icon={X} onClick={() => windows.close('right')} />
       )}
