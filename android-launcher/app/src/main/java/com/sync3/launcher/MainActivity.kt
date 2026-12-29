@@ -748,6 +748,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Tells the UI whether another app's window covers a part of the launcher. */
     private fun notifyWebCovered(covered: Boolean, touchX: Float? = null) {
+        AppWindowActivity.onLauncherCovered(covered)
         if (!::webView.isInitialized) return
         webView.evaluateJavascript(
             "window.dispatchEvent(new CustomEvent('sync3-android-covered'," +
@@ -801,7 +802,11 @@ class MainActivity : AppCompatActivity() {
             val covering = MotionEvent.FLAG_WINDOW_IS_OBSCURED or
                 MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED
             val width = window.decorView.width.coerceAtLeast(1)
-            notifyWebCovered(event.flags and covering != 0, event.x / width)
+            val covered = event.flags and covering != 0
+            // Samsung does not mark touches beside a floating window; Android 15+ tells without them
+            if (covered || Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                notifyWebCovered(covered, event.x / width)
+            }
         }
         return super.dispatchTouchEvent(event)
     }

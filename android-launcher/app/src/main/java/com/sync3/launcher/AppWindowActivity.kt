@@ -5,6 +5,7 @@ import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
@@ -59,6 +60,11 @@ class AppWindowActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         val wasWindow = isInMultiWindowMode
+        val escaped = if (wasWindow && !isWatchOver() && canAskNumbers) newWindowSince(this, taskId) else null
+        if (escaped != null) {
+            follow(escaped)
+            return
+        }
         finishAndRemoveTask()
         if (!wasWindow) return
         // Going on to a full-screen window of its own looks the same as ending
@@ -72,7 +78,7 @@ class AppWindowActivity : Activity() {
         @Suppress("DEPRECATION")
         val windows = ownTasks(this).associate { (_, info) -> info.persistentId to info.numActivities }
         val isEmpty = windows[taskId] == 1
-        if (SystemClock.elapsedRealtime() - openedAt >= WATCH_MS) {
+        if (isWatchOver()) {
             // Start screens may take long, or wait for a login. The back button empties the window
             // as well, but then it closes at once.
             if (isEmpty && seenEmpty) {
@@ -82,28 +88,36 @@ class AppWindowActivity : Activity() {
                 handler.postDelayed({ checkLeft(isEmpty) }, LATE_CHECK_MS)
             }
         } else if (isEmpty) {
-            leaving(this).edit().putBoolean(appPackage, true).apply()
-            // Windows are numbered one after another, so the app's own one comes right after ours.
-            // Android 10 moves it here, also out of the full screen, and remembers the place.
-            moveTask(generateSequence(taskId + 1) { it + 1 }.first { it !in windows }, bounds)
-            keepInWindow(this, appPackage, "", bounds)
-            closeQuietly()
+            follow(newWindowSince(this, taskId))
         } else {
             handler.postDelayed({ checkLeft() }, CHECK_MS)
         }
+    }
+
+    private fun isWatchOver() = SystemClock.elapsedRealtime() - openedAt >= WATCH_MS
+
+    /**
+     * The app went on to a window of its own: full screen, or wherever Android likes. It can be
+     * moved here all the same, and Android remembers the place.
+     */
+    private fun follow(window: Int?) {
+        leaving(this).edit().putBoolean(appPackage, true).apply()
+        place(this, appPackage, window, bounds)
+        keepInWindow(this, appPackage, "", bounds)
+        closeQuietly()
     }
 
     /** Moves the app's own window here: the newest one, so its number comes right before ours. */
     private fun fetchEscaped() {
         @Suppress("DEPRECATION")
         val windows = ownTasks(this).map { (_, info) -> info.persistentId }
-        moveTask(generateSequence(taskId - 1) { it - 1 }.first { it !in windows }, bounds)
+        place(this, appPackage, generateSequence(taskId - 1) { it - 1 }.first { it !in windows }, bounds)
         closeQuietly()
     }
 
     private fun moveTo(place: Rect) {
         bounds = place
-        moveTask(taskId, place)
+        moveTask(this, taskId, place)
     }
 
     /** For five seconds after the home button Android 11 and older ignore requests to show a window. */
@@ -112,15 +126,6 @@ class AppWindowActivity : Activity() {
         val wait = launcherShownAt + HOME_BUTTON_MS - SystemClock.elapsedRealtime()
         val place = bounds
         if (wait > 0) handler.postDelayed({ if (bounds == place && !isFinishing) moveTo(place) }, wait)
-    }
-
-    private fun moveTask(id: Int, place: Rect) {
-        try {
-            getSystemService(ActivityManager::class.java)
-                .moveTaskToFront(id, 0, AppWindow.options(place))
-        } catch (e: Exception) {
-            ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
-        }
     }
 
     override fun onDestroy() {
@@ -134,11 +139,6 @@ class AppWindowActivity : Activity() {
         replaced = true
         open -= this
         finishAndRemoveTask()
-    }
-
-    private fun isUnder(place: Rect): Boolean {
-        val common = Rect()
-        return common.setIntersect(bounds, place) && common.width() * 2 > minOf(bounds.width(), place.width())
     }
 
     companion object {
@@ -157,6 +157,10 @@ class AppWindowActivity : Activity() {
         private val OPENING_CHECKS_MS = longArrayOf(1500, 3000, 5000, 8000)
         private val RESULT_CHECKS_MS = longArrayOf(1500, 3000)
 
+        private val canAskNumbers = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        private const val MAX_NUMBERS = 20
+        private val PLACE_AGAIN_MS = longArrayOf(1000, 2500, 5000)
+
         private val mainHandler = Handler(Looper.getMainLooper())
         @Volatile private var expectedVisible = 0
 
@@ -168,15 +172,104 @@ class AppWindowActivity : Activity() {
         var launcherShownAt = 0L
         var isLauncherVisible: () -> Boolean = { true }
 
+        private fun overlap(one: Rect, other: Rect): Boolean {
+            val common = Rect()
+            return common.setIntersect(one, other) && common.width() * 2 > minOf(one.width(), other.width())
+        }
+
+        /**
+         * An app in a window of its own, with the last place given to it. Android sometimes uses up
+         * a number without a new window, so all of them are kept; it ignores those without one.
+         */
+        private class OwnWindow(val ids: List<Int>, val bounds: Rect) {
+            /** The driver has gone on to something else */
+            var left = false
+            var isShown = false
+            var isClosed = false
+        }
+        private val ownWindows = HashMap<String, OwnWindow>()
+
+        private fun moveTask(context: Context, id: Int, place: Rect) {
+            try {
+                context.getSystemService(ActivityManager::class.java)
+                    .moveTaskToFront(id, 0, AppWindow.options(place))
+            } catch (e: Exception) {
+                ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+
+        /** Android does not tell when an app's own window closes, only that nothing covers the launcher. */
+        fun onLauncherCovered(covered: Boolean) = ownWindows.values.forEach {
+            if (covered) {
+                it.isShown = true
+            } else if (it.isShown) {
+                it.isClosed = true
+            }
+        }
+
+        /** Moves an app's own window: the one with this number, or the one it had before. */
+        private fun place(context: Context, packageName: String, window: Int?, bounds: Rect, isStarting: Boolean = true) {
+            val before = ownWindows[packageName]
+            before?.left = true
+            val ids = (before?.ids.orEmpty() + listOfNotNull(window)).takeLast(MAX_NUMBERS)
+            val own = OwnWindow(ids, bounds)
+            ownWindows[packageName] = own
+            ids.forEach { moveTask(context, it, bounds) }
+            // Newer versions put the window back in the middle when the app goes on from its start screen
+            if (!isStarting || !canAskNumbers) return
+            val app = context.applicationContext
+            for (delay in PLACE_AGAIN_MS) mainHandler.postDelayed({
+                if (!own.left && !own.isClosed && isLauncherVisible()) ids.forEach { moveTask(app, it, bounds) }
+            }, delay)
+        }
+
+        /**
+         * The number Android gives to the next window, told by one added to the recent apps and
+         * removed at once. Nothing shows on the screen; Android 10 would leave an empty window there.
+         */
+        private fun nextWindowNumber(activity: Activity): Int? = if (!canAskNumbers) null else try {
+            val manager = activity.getSystemService(ActivityManager::class.java)
+            val size = manager.appTaskThumbnailSize
+            val number = manager.addAppTask(
+                activity,
+                Intent(activity, AppWindowActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
+                null,
+                Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
+            )
+            @Suppress("DEPRECATION")
+            ownTasks(activity).firstOrNull { (_, info) -> info.persistentId == number }
+                ?.first?.finishAndRemoveTask()
+            number.takeIf { it > 0 }
+        } catch (e: Exception) {
+            ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
+            null
+        }
+
+        /** Windows are numbered one after another: the first after [number] that is not the launcher's. */
+        private fun newWindowSince(activity: Activity, number: Int): Int? {
+            val next = nextWindowNumber(activity) ?: if (canAskNumbers) return null else Int.MAX_VALUE
+            @Suppress("DEPRECATION")
+            val own = ownTasks(activity).map { (_, info) -> info.persistentId }
+            return (number + 1 until next).firstOrNull { it !in own }
+        }
+
         /** Shows the app at [bounds]; one that is open already only moves there. */
-        fun show(context: Context, packageName: String, uri: String, bounds: Rect) {
+        fun show(context: Activity, packageName: String, uri: String, bounds: Rect) {
             val shown = open.lastOrNull { it.appPackage == packageName }
+            // A window it has replaced cannot be closed from here, so it stays hidden under this one
+            val from = shown?.bounds ?: ownWindows[packageName]?.bounds
+            if (from != null && from != bounds) {
+                ownWindows.filter { (name, window) -> name != packageName && !window.isClosed && overlap(window.bounds, from) }
+                    .keys.forEach { place(context, it, null, bounds, isStarting = false) }
+            }
+            ownWindows.values.filter { overlap(it.bounds, bounds) }.forEach { it.left = true }
             if (shown != null && uri.isBlank()) {
                 shown.moveTo(bounds)
                 shown.moveAfterHomeButton()
                 return
             }
-            open.filter { it.appPackage == packageName || it.isUnder(bounds) }
+            open.filter { it.appPackage == packageName || overlap(it.bounds, bounds) }
                 .forEach { it.closeQuietly() }
             closeForgotten(context, packageName)
             if (leaves(context, packageName)) {
@@ -223,9 +316,11 @@ class AppWindowActivity : Activity() {
         private fun leaves(context: Context, packageName: String): Boolean =
             leaving(context).getBoolean(packageName, false)
 
-        /** Opens the app in a window of its own. Android decides where, if the app runs already. */
-        private fun openOutside(context: Context, packageName: String, uri: String, bounds: Rect) {
+        /** Opens the app in a window of its own. An app that runs already comes back where it was. */
+        private fun openOutside(context: Activity, packageName: String, uri: String, bounds: Rect) {
+            val last = nextWindowNumber(context)
             start(context, packageName, uri, bounds, 0)
+            place(context, packageName, last?.let { newWindowSince(context, it) }, bounds)
             keepInWindow(context, packageName, uri, bounds)
         }
 
@@ -274,10 +369,12 @@ class AppWindowActivity : Activity() {
         /** Puts the other windows behind the launcher, where they stay open. */
         fun hideOthers(packageName: String) {
             open.filter { it.appPackage != packageName }.forEach { it.moveTaskToBack(true) }
+            ownWindows.filter { (name, _) -> name != packageName }.values.forEach { it.left = true }
         }
 
         /** The same app is about to open full screen. */
         fun close(packageName: String) {
+            ownWindows[packageName]?.left = true
             open.filter { it.appPackage == packageName }.forEach { it.closeQuietly() }
         }
     }

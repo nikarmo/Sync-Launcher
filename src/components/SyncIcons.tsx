@@ -427,8 +427,8 @@ const ProjectionSvg: React.FC<{ className?: string; strokeWidth: number; size: n
     className={className}
     aria-hidden="true"
   >
-    <path d="M4.6 19H2.7A1.2 1.2 0 0 1 1.66 17.2L10.96 1.4A1.2 1.2 0 0 1 13.04 1.4L22.34 17.2A1.2 1.2 0 0 1 21.3 19H19.4" />
-    <path d="M12 8.2 4.2 22.2 12 19.4 19.8 22.2Z" />
+    <path d="M4.5 19A2.3 2.3 0 0 1 2.2 15.6L10 2A2.3 2.3 0 0 1 14 2L21.8 15.6A2.3 2.3 0 0 1 19.5 19" />
+    <path d="M10.9 10.1A1.25 1.25 0 0 1 13.1 10.1L19 20.6A1.05 1.05 0 0 1 17.7 22.1L12 20.1 6.3 22.1A1.05 1.05 0 0 1 5 20.6Z" />
   </svg>
 );
 
