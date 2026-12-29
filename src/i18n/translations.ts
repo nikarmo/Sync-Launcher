@@ -4,11 +4,13 @@ import type { ShareReceiverState } from '../utils/androidBridge';
 export interface TranslationBundle {
   // Bottom Dock
   dock: {
+    home: string;
     audio: string;
     climate: string;
     phone: string;
     nav: string;
     projection: string;
+    carplay: string;
     apps: string;
     settings: string;
     diagnostics: string;
@@ -448,6 +450,10 @@ export interface TranslationBundle {
     barHeightTitle: string;
     barHeightDesc: string;
     barHeights: Record<BarHeight, string>;
+    hideTopBar: string;
+    hideTopBarDesc: string;
+    projectionKind: string;
+    projectionKindDesc: string;
     uiFont: string;
     uiFontDesc: string;
     topBarFont: string;
@@ -707,11 +713,13 @@ export interface TranslationBundle {
 export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
   pl: {
     dock: {
+      home: 'Ekran główny',
       audio: 'Audio',
       climate: 'Klimatyzacja',
       phone: 'Telefon',
       nav: 'Nawigacja',
       projection: 'Android Auto',
+      carplay: 'CarPlay',
       apps: 'Aplikacje',
       settings: 'Ustawienia',
       diagnostics: 'Diagnostyka',
@@ -1169,6 +1177,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeightTitle: 'Wysokość pasków',
       barHeightDesc: 'Górny pasek i dolne menu. Niższe zostawiają więcej miejsca na mapę',
       barHeights: { low: 'Niskie', medium: 'Średnie', sync: 'Jak w Sync 3.4' },
+      hideTopBar: 'Chowaj górny pasek przy otwartym oknie',
+      hideTopBarDesc: 'Okno aplikacji jest wyższe, a przycisk Home przechodzi do dolnego menu',
+      projectionKind: 'Przycisk telefonu',
+      projectionKindDesc: 'Nazwa i ikona przycisku, który otwiera ZLink lub podobną aplikację',
       uiFont: 'Czcionka',
       uiFontDesc: 'Google Sans jest taka jak w Android Auto',
       topBarFont: 'Czcionka górnego paska',
@@ -1438,11 +1450,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
   },
   en: {
     dock: {
+      home: 'Home',
       audio: 'Audio',
       climate: 'Climate',
       phone: 'Phone',
       nav: 'Navigation',
       projection: 'Android Auto',
+      carplay: 'CarPlay',
       apps: 'Apps',
       settings: 'Settings',
       diagnostics: 'Diagnostics',
@@ -1900,6 +1914,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeightTitle: 'Bar height',
       barHeightDesc: 'The top bar and the bottom menu. Lower ones leave more room for the map',
       barHeights: { low: 'Low', medium: 'Medium', sync: 'Like Sync 3.4' },
+      hideTopBar: 'Hide the top bar while a window is open',
+      hideTopBarDesc: 'The app window is taller, and the Home button moves to the bottom menu',
+      projectionKind: 'Phone button',
+      projectionKindDesc: 'Name and icon of the button that opens ZLink or a similar app',
       uiFont: 'Font',
       uiFontDesc: 'Google Sans is the one of Android Auto',
       topBarFont: 'Top bar font',

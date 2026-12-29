@@ -532,6 +532,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       homeQuickTile: persisted.settings?.homeQuickTile ?? DEFAULT_SETTINGS.homeQuickTile,
       homeAppsInWindow:
         persisted.settings?.homeAppsInWindow ?? DEFAULT_SETTINGS.homeAppsInWindow,
+      hideTopBarBesideWindow:
+        persisted.settings?.hideTopBarBesideWindow ?? DEFAULT_SETTINGS.hideTopBarBesideWindow,
+      projectionKind: persisted.settings?.projectionKind ?? DEFAULT_SETTINGS.projectionKind,
       appsOpenAs: persisted.settings?.appsOpenAs ?? DEFAULT_SETTINGS.appsOpenAs,
       appWindowSide: persisted.settings?.appWindowSide ?? DEFAULT_SETTINGS.appWindowSide,
       mapView: persisted.settings?.mapView ?? DEFAULT_SETTINGS.mapView,

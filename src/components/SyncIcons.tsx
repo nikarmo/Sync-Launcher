@@ -10,12 +10,17 @@ import {
   Settings,
 } from 'lucide-react';
 import { buildGearPath } from '../lib/gearPath';
-import { DockTabId, IconStyle } from '../types/launcher';
+import { DockTabId, IconStyle, ProjectionKind } from '../types/launcher';
 import { CarSettingsTileIcon, CarTabIcon } from './CarIcons';
 import { SoundLevel, SoundWaves } from './SoundWaves';
 
+export type TabIconId = 'home' | DockTabId | 'carplay';
+
+export const tabIcon = (id: 'home' | DockTabId, projectionKind: ProjectionKind): TabIconId =>
+  id === 'projection' && projectionKind === 'carplay' ? 'carplay' : id;
+
 interface SyncIconProps {
-  name: 'home' | DockTabId;
+  name: TabIconId;
   iconStyle: IconStyle;
   className?: string;
   active?: boolean;
@@ -411,8 +416,9 @@ const Sync34My20DiagnosticsSvg: React.FC<{ className?: string; active?: boolean 
   );
 };
 
-/** The Android Auto mark as an outline, in every icon style */
-const ProjectionSvg: React.FC<{ className?: string; strokeWidth: number; size: number }> = ({
+/** The Android Auto or CarPlay mark as an outline, in every icon style */
+const ProjectionSvg: React.FC<{ mark: React.ReactNode; className?: string; strokeWidth: number; size: number }> = ({
+  mark,
   className,
   strokeWidth,
   size,
@@ -427,10 +433,24 @@ const ProjectionSvg: React.FC<{ className?: string; strokeWidth: number; size: n
     className={className}
     aria-hidden="true"
   >
-    <path d="M4.5 19A2.3 2.3 0 0 1 2.2 15.6L10 2A2.3 2.3 0 0 1 14 2L21.8 15.6A2.3 2.3 0 0 1 19.5 19" />
-    <path d="M10.9 10.1A1.25 1.25 0 0 1 13.1 10.1L19 20.6A1.05 1.05 0 0 1 17.7 22.1L12 20.1 6.3 22.1A1.05 1.05 0 0 1 5 20.6Z" />
+    {mark}
   </svg>
 );
+
+const PROJECTION_MARKS = {
+  projection: (
+    <>
+      <path d="M4.5 19A2.3 2.3 0 0 1 2.2 15.6L10 2A2.3 2.3 0 0 1 14 2L21.8 15.6A2.3 2.3 0 0 1 19.5 19" />
+      <path d="M10.9 10.1A1.25 1.25 0 0 1 13.1 10.1L19 20.6A1.05 1.05 0 0 1 17.7 22.1L12 20.1 6.3 22.1A1.05 1.05 0 0 1 5 20.6Z" />
+    </>
+  ),
+  carplay: (
+    <g transform="translate(1.6 0)">
+      <path d="M18.8 4A10.3 10.3 0 1 0 18.8 19.4" />
+      <path d="M9.6 7.6A1.1 1.1 0 0 1 11.3 6.7L18.6 10.8A1.05 1.05 0 0 1 18.6 12.6L11.3 16.7A1.1 1.1 0 0 1 9.6 15.8Z" />
+    </g>
+  ),
+};
 
 export const SyncTabIcon: React.FC<SyncIconProps> = ({
   name,
@@ -439,10 +459,11 @@ export const SyncTabIcon: React.FC<SyncIconProps> = ({
   active = false,
 }) => {
   if (iconStyle === 'sync-car') return <CarTabIcon name={name} className={className} />;
-  if (name === 'projection') {
+  if (name === 'projection' || name === 'carplay') {
     const width = iconStyle === 'sync34-my20' ? 1.35 : iconStyle === 'sync34' ? 1.6 : 1.85;
     return (
       <ProjectionSvg
+        mark={PROJECTION_MARKS[name]}
         className={className}
         strokeWidth={active ? width + 0.1 : width}
         // As high as its neighbours, whose drawings leave different margins

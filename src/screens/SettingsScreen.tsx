@@ -49,6 +49,7 @@ import {
   SettingsTileIconId,
   SyncMy20SettingsTileIcon,
   SyncTabIcon,
+  tabIcon,
 } from '../components/SyncIcons';
 import { RecentPlacesCard } from '../components/RecentPlaces';
 import { OnOffSwitch } from '../components/OnOffSwitch';
@@ -60,7 +61,7 @@ import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
 import { soundLevelOf } from '../components/SoundWaves';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
-import { getNativeDiagnosticsState, setNativeDarkMode } from '../utils/androidBridge';
+import { canOpenAppsInWindow, getNativeDiagnosticsState, setNativeDarkMode } from '../utils/androidBridge';
 
 type SettingsSection =
   | null
@@ -741,6 +742,23 @@ export const SettingsScreen: React.FC = () => {
                   );
                 })}
               </div>
+              {canOpenAppsInWindow() && (
+                <div className="sync-switch-row flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.hideTopBar}
+                    </div>
+                    <div className="text-xs mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.hideTopBarDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.hideTopBarBesideWindow}
+                    onToggle={() => updateSettings({ hideTopBarBesideWindow: !settings.hideTopBarBesideWindow })}
+                    label={t.settings.hideTopBar}
+                  />
+                </div>
+              )}
             </div>
 
             <FontChoice setting="uiFont" />
@@ -1507,7 +1525,7 @@ export const SettingsScreen: React.FC = () => {
                         {previewTabs.map((tabName) => (
                           <SyncTabIcon
                             key={tabName}
-                            name={tabName}
+                            name={tabIcon(tabName, settings.projectionKind)}
                             iconStyle={opt.id}
                             className="w-[17px] h-[17px]"
                             active={active && tabName === 'nav'}
@@ -1692,7 +1710,7 @@ export const SettingsScreen: React.FC = () => {
                               }}
                             >
                               <SyncTabIcon
-                                name={tabId}
+                                name={tabIcon(tabId, settings.projectionKind)}
                                 iconStyle={settings.iconStyle}
                                 className="w-4 h-4"
                               />
@@ -1703,13 +1721,13 @@ export const SettingsScreen: React.FC = () => {
                                 color: enabled ? 'var(--sync-ink)' : 'var(--sync-ink-muted)',
                               }}
                             >
-                              {t.dock[tabId]}
+                              {t.dock[tabIcon(tabId, settings.projectionKind)]}
                             </span>
                           </div>
                           <OnOffSwitch
                             isOn={enabled}
                             onToggle={() => toggleDockTabVisible(tabId)}
-                            label={t.dock[tabId]}
+                            label={t.dock[tabIcon(tabId, settings.projectionKind)]}
                             disabled={cannotHide}
                           />
                         </div>
@@ -1719,6 +1737,41 @@ export const SettingsScreen: React.FC = () => {
                   <div className="text-xs font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
                     {t.settings.dockTabsLockedHint}
                   </div>
+                  {availableDockTabs.includes('projection') && (
+                    <div className="flex half:flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                          {t.settings.projectionKind}
+                        </div>
+                        <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                          {t.settings.projectionKindDesc}
+                        </div>
+                      </div>
+                      <div className="sync-choice grid grid-cols-2 gap-1.5 shrink-0">
+                        {(['android-auto', 'carplay'] as const).map((kind) => {
+                          const active = settings.projectionKind === kind;
+                          const icon = tabIcon('projection', kind);
+                          return (
+                            <button
+                              key={kind}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => updateSettings({ projectionKind: kind })}
+                              className="sync-press px-3.5 min-h-[44px] rounded-lg border text-sm font-semibold flex items-center justify-center gap-2 whitespace-nowrap"
+                              style={{
+                                backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
+                                borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                                color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
+                              }}
+                            >
+                              <SyncTabIcon name={icon} iconStyle={settings.iconStyle} className="w-5 h-5" />
+                              {t.dock[icon]}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })()}

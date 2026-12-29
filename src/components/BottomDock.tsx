@@ -3,7 +3,7 @@ import { ArrowLeftRight, Columns2, LucideIcon, Maximize2, X } from 'lucide-react
 import { useLauncher } from '../context/LauncherContext';
 import { DockTabId } from '../types/launcher';
 import { useWindowControls } from '../lib/windowControls';
-import { SyncTabIcon } from './SyncIcons';
+import { SyncTabIcon, tabIcon } from './SyncIcons';
 
 /** Stands among the tabs while an app window is open. */
 const WindowButton: React.FC<{ label: string; Icon: LucideIcon; onClick: () => void }> = ({
@@ -24,11 +24,14 @@ const WindowButton: React.FC<{ label: string; Icon: LucideIcon; onClick: () => v
 );
 
 export const BottomDock: React.FC = () => {
-  const { activeTab, openDockTab, settings, availableDockTabs, t } = useLauncher();
+  const { activeTab, setActiveTab, openDockTab, settings, availableDockTabs, t } = useLauncher();
 
-  const visibleItems: DockTabId[] = availableDockTabs.filter(
+  const windows = useWindowControls();
+  const visibleItems: ('home' | DockTabId)[] = availableDockTabs.filter(
     (id) => id === 'settings' || settings.visibleDockTabs[id] !== false
   );
+  // Its button is in the top bar otherwise
+  if (windows && settings.hideTopBarBesideWindow) visibleItems.unshift('home');
 
   const activeIndex = visibleItems.indexOf(activeTab as DockTabId);
   const prevVisibleRef = useRef<boolean>(activeIndex >= 0);
@@ -49,7 +52,6 @@ export const BottomDock: React.FC = () => {
 
   // Each app is closed right below it. The sides are swapped below the line between them, always in
   // the same place, so that a second tap does not land on a tab.
-  const windows = useWindowControls();
   const swapAt = !windows
     ? visibleItems.length
     : windows.left && !windows.right
@@ -166,7 +168,8 @@ export const BottomDock: React.FC = () => {
         const isActive = activeTab === id;
         const hideLeftSeam =
           activeIndex >= 0 && (idx === activeIndex || idx === activeIndex + 1);
-        const label = t.dock[id];
+        const icon = tabIcon(id, settings.projectionKind);
+        const label = t.dock[icon];
         return (
           <React.Fragment key={id}>
             {canSwap && idx === swapAt && (
@@ -175,7 +178,7 @@ export const BottomDock: React.FC = () => {
             <button
               type="button"
               // A window over the whole width hides the screen under it
-              onClick={() => (windows?.wide && isActive ? windows.toggleWide?.() : openDockTab(id))}
+              onClick={() => (windows?.wide && isActive ? windows.toggleWide?.() : id === 'home' ? setActiveTab(id) : openDockTab(id))}
               aria-label={label}
               aria-current={isActive ? 'page' : undefined}
               className={`sync-press relative ${
@@ -235,7 +238,7 @@ export const BottomDock: React.FC = () => {
               )}
               <span className="flex items-center justify-center h-[calc(var(--dock-h)*0.38)] windowed:h-auto shrink-0">
                 <SyncTabIcon
-                  name={id}
+                  name={icon}
                   iconStyle={settings.iconStyle}
                   className={`shrink-0 ${isMy20Icons ? 'w-[calc(var(--dock-full)*0.38)] h-[calc(var(--dock-full)*0.38)]' : 'w-[calc(var(--dock-full)*0.32)] h-[calc(var(--dock-full)*0.32)]'}`}
                   active={isActive}

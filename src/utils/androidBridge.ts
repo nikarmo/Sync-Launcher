@@ -101,6 +101,7 @@ export interface Sync3AndroidBridge {
   hideOtherWindows?: (packageName: string) => void;
   closeWindow?: (packageName: string) => void;
   isAndroidBarOnTop?: () => boolean;
+  getAndroidBarHeight?: () => number;
   openInWindow?: (
     packageName: string,
     uri: string,
@@ -433,6 +434,15 @@ export function isAndroidBarOnTop(): boolean {
     return Boolean(window.Sync3Android?.isAndroidBarOnTop?.());
   } catch {
     return false;
+  }
+}
+
+/** The height of Android's own bar in CSS pixels, also while it is hidden; 0 outside the app */
+export function androidBarHeight(): number {
+  try {
+    return Math.ceil((window.Sync3Android?.getAndroidBarHeight?.() ?? 0) / window.devicePixelRatio);
+  } catch {
+    return 0;
   }
 }
 
