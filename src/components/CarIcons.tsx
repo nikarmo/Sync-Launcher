@@ -1,5 +1,6 @@
 import React from 'react';
 import type { DockTabId } from '../types/launcher';
+import { SoundLevel, SoundWaves } from './SoundWaves';
 import type { SettingsTileIconId } from './SyncIcons';
 import { buildGearPath } from '../lib/gearPath';
 
@@ -135,7 +136,7 @@ const SETTINGS_TILES: Record<SettingsTileIconId, React.ReactNode> = {
       <path d="M16 9.8v6.6l4.1 2.7" {...LINE} />
     </>
   ),
-  audio: <path d="M9.3 12.1h4.9l8.5-5.7v19.2l-8.5-5.7H9.3Z" {...LINE} />,
+  audio: <path d="M4 12.6h4.6l7.2-4.9v16.6l-7.2-4.9H4Z" {...LINE} />,
   connectivity: (
     <g transform="translate(0 -1.6)">
       <path d="M4.5 13a16.5 16.5 0 0 1 23 0M8.3 17a11 11 0 0 1 15.4 0M12.1 20.9a5.6 5.6 0 0 1 7.8 0" {...LINE} />
@@ -163,11 +164,17 @@ const SETTINGS_TILES: Record<SettingsTileIconId, React.ReactNode> = {
   ),
 };
 
-export const CarSettingsTileIcon: React.FC<{ id: SettingsTileIconId; className?: string }> = ({
+export const CarSettingsTileIcon: React.FC<{
+  id: SettingsTileIconId;
+  soundLevel: SoundLevel;
+  className?: string;
+}> = ({
   id,
+  soundLevel,
   className,
 }) => (
   <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
     {SETTINGS_TILES[id]}
+    {id === 'audio' && <SoundWaves level={soundLevel} strokeWidth={LINE.strokeWidth} />}
   </svg>
 );

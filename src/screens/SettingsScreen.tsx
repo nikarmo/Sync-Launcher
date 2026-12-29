@@ -58,6 +58,7 @@ import { CarBatteryRow } from '../components/CarBatteryRow';
 import { FontChoice } from '../components/FontChoice';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
+import { soundLevelOf } from '../components/SoundWaves';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
 import { getNativeDiagnosticsState, setNativeDarkMode } from '../utils/androidBridge';
 
@@ -111,6 +112,8 @@ export const SettingsScreen: React.FC = () => {
     saveQuickPlace,
     lang,
     t,
+    volume,
+    muted,
   } = useLauncher();
 
   const climateTabVisible =
@@ -293,7 +296,12 @@ export const SettingsScreen: React.FC = () => {
                 className="flex items-center justify-center"
                 style={{ color: isDark ? 'var(--sync-ink)' : 'var(--sync-accent)' }}
               >
-                <SyncMy20SettingsTileIcon id={id} iconStyle={settings.iconStyle} className="w-[min(3rem,8.5vh)] h-[min(3rem,8.5vh)]" />
+                <SyncMy20SettingsTileIcon
+                  id={id}
+                  iconStyle={settings.iconStyle}
+                  soundLevel={soundLevelOf(volume, muted)}
+                  className="w-[min(3rem,8.5vh)] h-[min(3rem,8.5vh)]"
+                />
               </div>
               {/* Room for three lines everywhere, so that the icons and the titles are level */}
               <div className="min-h-[3.75rem]">

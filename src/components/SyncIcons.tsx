@@ -12,6 +12,7 @@ import {
 import { buildGearPath } from '../lib/gearPath';
 import { DockTabId, IconStyle } from '../types/launcher';
 import { CarSettingsTileIcon, CarTabIcon } from './CarIcons';
+import { SoundLevel, SoundWaves } from './SoundWaves';
 
 interface SyncIconProps {
   name: 'home' | DockTabId;
@@ -530,9 +531,13 @@ const SYSTEM_GEAR = buildGearPath(16, 16, 10, 8.8, 11.6, 0);
 export const SyncMy20SettingsTileIcon: React.FC<{
   id: SettingsTileIconId;
   iconStyle: IconStyle;
+  /** Loudness for the speaker of the sound tile */
+  soundLevel: SoundLevel;
   className?: string;
-}> = ({ id, iconStyle, className = 'w-12 h-12' }) => {
-  if (iconStyle === 'sync-car') return <CarSettingsTileIcon id={id} className={className} />;
+}> = ({ id, iconStyle, soundLevel, className = 'w-12 h-12' }) => {
+  if (iconStyle === 'sync-car') {
+    return <CarSettingsTileIcon id={id} soundLevel={soundLevel} className={className} />;
+  }
   const sw = 1.3;
   switch (id) {
     case 'display':
@@ -645,24 +650,7 @@ export const SyncMy20SettingsTileIcon: React.FC<{
             strokeWidth={sw}
             strokeLinejoin="round"
           />
-          <path
-            d="M19.5 12.3a5.2 5.2 0 0 1 0 7.4"
-            stroke="currentColor"
-            strokeWidth={sw}
-            strokeLinecap="round"
-          />
-          <path
-            d="M22.4 9.5a9.2 9.2 0 0 1 0 13"
-            stroke="currentColor"
-            strokeWidth={sw}
-            strokeLinecap="round"
-          />
-          <path
-            d="M25.3 6.8a13 13 0 0 1 0 18.4"
-            stroke="currentColor"
-            strokeWidth={sw}
-            strokeLinecap="round"
-          />
+          <SoundWaves level={soundLevel} strokeWidth={sw} />
         </svg>
       );
     case 'connectivity':
