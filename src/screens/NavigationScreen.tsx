@@ -4,7 +4,6 @@ import {
   Briefcase,
   Check,
   ChevronDown,
-  ArrowLeftRight,
   Compass,
   CornerUpRight,
   Crosshair,
@@ -48,6 +47,8 @@ import {
 } from '../lib/openAppWindow';
 import { openAppInWindow, openVoiceSettings, speak } from '../utils/androidBridge';
 import { isOverSpeedLimit } from '../services/speedLimit';
+import { SwapSidesButton } from '../components/SwapSidesButton';
+import { useSwapButton } from '../hooks/useSwapButton';
 import { useAppWindow } from '../hooks/useAppWindow';
 import { useSplitForAppWindow } from '../hooks/useSplitForAppWindow';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
@@ -611,6 +612,7 @@ export const NavigationScreen: React.FC = () => {
     if (isInside) setMapWindow(null);
   };
   const split = splitWindow.packageName !== null;
+  const swapFloats = useSwapButton(split, swapSides);
   useEffect(
     () =>
       onAppWindowClosed((packageName) =>
@@ -1206,22 +1208,13 @@ export const NavigationScreen: React.FC = () => {
             >
               <LayoutGrid className="w-5 h-5" />
             </button>
-            {split && (
-              <button
-                type="button"
-                ref={swapButtonRef}
+            {split && !swapFloats && (
+              <SwapSidesButton
+                buttonRef={swapButtonRef}
                 onClick={swapSides}
-                aria-label={t.nav.swapSides}
-                title={t.nav.swapSides}
-                className="sync-press flex items-center justify-center w-10 h-10 rounded-xl border shadow-md"
-                style={{
-                  backgroundColor: 'var(--sync-surface-raised)',
-                  borderColor: 'var(--sync-border-strong)',
-                  color: 'var(--sync-accent)',
-                }}
-              >
-                <ArrowLeftRight className="w-5 h-5" />
-              </button>
+                className="w-10 h-10 rounded-xl shadow-md"
+                iconClass="w-5 h-5"
+              />
             )}
           </div>
 

@@ -312,10 +312,10 @@ export const PhoneScreen: React.FC = () => {
           </div>
         ) : subTab === 'keypad' ? (
           /* SYNC 3 DIAL PAD */
-          <div className="min-h-full grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-center">
-            <div className="md:col-span-5 flex flex-col gap-2.5">
+          <div className="min-h-full grid grid-cols-1 half:grid-rows-[auto_1fr] md:grid-cols-12 gap-3 half:gap-2 sm:gap-4 items-center">
+            <div className="md:col-span-5 flex flex-col half:flex-row gap-2.5">
               <div
-                className="min-h-[54px] px-3.5 rounded-xl border flex items-center justify-between gap-2"
+                className="min-h-[54px] half:min-h-[50px] half:flex-1 min-w-0 px-3.5 rounded-xl border flex items-center justify-between gap-2"
                 style={{
                   backgroundColor: 'var(--sync-surface-subtle)',
                   borderColor: 'var(--sync-border)',
@@ -353,7 +353,7 @@ export const PhoneScreen: React.FC = () => {
                   startCall(matched?.name ?? dialBuffer, dialBuffer);
                   setDialBuffer('');
                 }}
-                className="sync-press flex items-center justify-center gap-2 min-h-[50px] rounded-xl text-base font-bold text-white disabled:opacity-45"
+                className="sync-press flex items-center justify-center gap-2 min-h-[50px] half:px-4 rounded-xl text-base font-bold text-white disabled:opacity-45"
                 style={{ backgroundColor: 'var(--sync-success)' }}
               >
                 <Phone className="w-5 h-5" />
@@ -389,7 +389,7 @@ export const PhoneScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="md:col-span-7 md:self-stretch md:auto-rows-fr grid grid-cols-3 gap-2 max-w-md md:max-w-xl w-full mx-auto">
+            <div className="md:col-span-7 md:self-stretch md:auto-rows-fr half:self-stretch half:auto-rows-fr grid grid-cols-3 gap-2 max-w-md md:max-w-xl w-full mx-auto">
               {DIAL_KEYS.map(({ digit, letters }) => (
                 <button
                   key={digit}
@@ -398,7 +398,7 @@ export const PhoneScreen: React.FC = () => {
                     playClickTone();
                     if (dialBuffer.length < 15) setDialBuffer((b) => b + digit);
                   }}
-                  className="sync-press flex flex-col items-center justify-center min-h-[clamp(44px,3.1rem,56px)] rounded-xl border"
+                  className="sync-press flex flex-col items-center justify-center min-h-[clamp(44px,3.1rem,56px)] half:min-h-[42px] rounded-xl border"
                   style={{
                     backgroundColor: 'var(--sync-surface-subtle)',
                     borderColor: 'var(--sync-border)',

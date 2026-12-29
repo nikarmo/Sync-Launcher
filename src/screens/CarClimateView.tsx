@@ -21,7 +21,7 @@ const ZoneReadout: React.FC<{ label: string; celsius?: number; metric: boolean; 
     : 0;
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3 low:gap-2 px-3 min-w-0">
+    <div className="flex flex-col items-center justify-center gap-3 low:gap-2 px-3 half:px-2 min-w-0">
       <span
         className="text-sm font-semibold truncate max-w-full"
         style={{ color: 'var(--sync-ink-muted)' }}
@@ -29,7 +29,7 @@ const ZoneReadout: React.FC<{ label: string; celsius?: number; metric: boolean; 
         {label}
       </span>
       <div
-        className="font-display text-[clamp(3rem,8.5vw,6.5rem)] leading-none font-medium tabular-nums whitespace-nowrap"
+        className="font-display text-[clamp(3rem,8.5vw,6.5rem)] half:text-[5.2vw] leading-none font-medium tabular-nums whitespace-nowrap"
         style={{
           color: known ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)',
           opacity: dimmed ? 0.45 : 1,
@@ -111,7 +111,7 @@ export const CarClimateView: React.FC = () => {
           />
 
           <div
-            className="flex flex-col items-center justify-center gap-4 low:gap-2 px-4 border-x min-w-0"
+            className="flex flex-col items-center justify-center gap-4 half:gap-1.5 low:gap-2 px-4 half:px-2 border-x min-w-0"
             style={{ borderColor: 'var(--sync-border)' }}
           >
             <span className="text-sm font-semibold" style={{ color: 'var(--sync-ink-muted)' }}>
@@ -147,7 +147,7 @@ export const CarClimateView: React.FC = () => {
               })}
             </div>
             {airflow.some(({ value }) => value !== undefined) && (
-              <div className="flex justify-center gap-3 w-full text-xs font-semibold">
+              <div className="flex justify-center gap-3 half:flex-wrap half:gap-x-2 half:gap-y-0 w-full text-xs font-semibold">
                 {airflow.map(({ label, value }) => (
                   <span
                     key={label}
@@ -183,21 +183,21 @@ export const CarClimateView: React.FC = () => {
           {indicators.map(({ label, value }, i) => (
             <div
               key={label}
-              className={`flex flex-col items-center justify-center gap-2 low:gap-1.5 py-3 low:py-2 ${i > 0 ? 'border-l' : ''}`}
+              className={`flex flex-col items-center justify-center half:justify-between half:px-0.5 gap-2 low:gap-1.5 py-3 low:py-2 ${i > 0 ? 'border-l' : ''}`}
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <span
-                className="text-base low:text-sm font-bold whitespace-nowrap"
+                className="text-base low:text-sm half:text-xs font-bold whitespace-nowrap half:whitespace-normal half:text-center half:leading-tight half:my-auto"
                 style={{ color: value ? 'var(--sync-ink)' : 'var(--sync-ink-muted)' }}
               >
                 {label}
-                <span className="font-medium" style={{ color: 'var(--sync-ink-muted)' }}>
+                <span className="font-medium half:sr-only" style={{ color: 'var(--sync-ink-muted)' }}>
                   {' · '}
                   {value === undefined ? '—' : value ? t.common.on : t.common.off}
                 </span>
               </span>
               <span
-                className="w-16 h-1"
+                className="w-16 half:w-10 h-1"
                 style={{
                   background: value ? 'var(--sync-accent)' : 'var(--sync-progress-track)',
                   opacity: value ? 1 : 0.45,
