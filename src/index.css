@@ -4,6 +4,29 @@
 /* The smallest text has to be readable from the driver's seat */
 /* Compact head units: 800x480, and very low screens such as 833x385 */
 /* Set by applyRootTheme when the bars and the interface scale leave little height */
+/* The width steps are for the whole screen: beside an app window a screen has only half of it */
+@custom-variant sm {
+  @media (width >= 40rem) {
+    &:where(:not([data-half] *)) {
+      @slot;
+    }
+  }
+}
+@custom-variant md {
+  @media (width >= 48rem) {
+    &:where(:not([data-half] *)) {
+      @slot;
+    }
+  }
+}
+@custom-variant lg {
+  @media (width >= 64rem) {
+    &:where(:not([data-half] *)) {
+      @slot;
+    }
+  }
+}
+@custom-variant half (&:where([data-half] *));
 @custom-variant short (&:where([data-short] *));
 @custom-variant low (@media (max-height: 440px));
 @custom-variant narrow (@media (max-width: 900px));
@@ -1024,37 +1047,37 @@ html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-pre
 
 /* MY20 Flat lists (source rail, phone tabs, play queue): one surface with thin dividers instead of boxed buttons */
 @media (min-width: 640px) {
-  html[data-skin^="sync34-my20"] main .sync-my20-list,
-  html[data-skin^="sync34-my20"] main .sync-my20-list > div {
+  html[data-skin^="sync34-my20"] main :where(:not([data-half] *)).sync-my20-list,
+  html[data-skin^="sync34-my20"] main :where(:not([data-half] *)).sync-my20-list > div {
     gap: 0;
   }
-  html[data-skin^="sync34-my20"] main aside.sync-my20-list {
+  html[data-skin^="sync34-my20"] main aside:where(:not([data-half] *)).sync-my20-list {
     padding: 0;
   }
-  html[data-skin^="sync34-my20"] main .sync-my20-list.sync-my20-list .sync-press.sync-press {
+  html[data-skin^="sync34-my20"] main :where(:not([data-half] *)).sync-my20-list.sync-my20-list .sync-press.sync-press {
     border-width: 0 0 1px !important;
     border-bottom-color: var(--sync-border) !important;
     margin-top: 0;
   }
-  html[data-skin^="sync34-my20"] main .sync-my20-foot {
+  html[data-skin^="sync34-my20"] main :where(:not([data-half] *)).sync-my20-foot {
     padding-top: 0;
   }
   /* At the bottom of the panel its own border follows, and two lines make the panel look shorter */
-  html[data-skin^="sync34-my20"] main aside.sync-my20-list > .sync-my20-foot.sync-my20-foot > .sync-press.sync-press:last-child {
+  html[data-skin^="sync34-my20"] main aside:where(:not([data-half] *)).sync-my20-list > .sync-my20-foot.sync-my20-foot > .sync-press.sync-press:last-child {
     border-bottom-width: 0 !important;
   }
-  html[data-skin^="sync34-my20"] main .sync-my20-list.sync-my20-list .sync-press.sync-press:not([style*="background-color: var(--sync-accent);"]):not(:active) {
+  html[data-skin^="sync34-my20"] main :where(:not([data-half] *)).sync-my20-list.sync-my20-list .sync-press.sync-press:not([style*="background-color: var(--sync-accent);"]):not(:active) {
     background-color: transparent !important;
     background-image: none !important;
     box-shadow: none !important;
   }
-  html[data-skin^="sync34-my20"] main .sync-my20-list.sync-my20-list .sync-press.sync-press[style*="background-color: var(--sync-accent);"] {
+  html[data-skin^="sync34-my20"] main :where(:not([data-half] *)).sync-my20-list.sync-my20-list .sync-press.sync-press[style*="background-color: var(--sync-accent);"] {
     box-shadow: inset 3px 0 0 #6bc8ff !important;
   }
 }
 
 @media (min-width: 640px) and (max-height: 440px) {
-  html[data-skin^="sync34-my20"] main aside.sync-my20-list > .sync-my20-foot.sync-my20-foot > .sync-press.sync-press {
+  html[data-skin^="sync34-my20"] main aside:where(:not([data-half] *)).sync-my20-list > .sync-my20-foot.sync-my20-foot > .sync-press.sync-press {
     border-bottom-width: 0 !important;
   }
 }

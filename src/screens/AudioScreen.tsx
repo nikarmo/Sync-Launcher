@@ -1322,7 +1322,7 @@ export const AudioScreen: React.FC = () => {
                 onPointerCancel={() => {
                   heroSwipeStartRef.current = null;
                 }}
-                className="flex-1 min-h-[112px] low:min-h-[80px] flex items-center gap-3 sm:gap-4 touch-pan-y select-none min-w-0"
+                className="flex-1 min-h-[112px] low:min-h-[80px] half:min-h-max flex items-center gap-3 sm:gap-4 touch-pan-y select-none min-w-0"
               >
                 <div
                   className="rounded-xl overflow-hidden border shrink-0 shadow-md"
@@ -1373,7 +1373,7 @@ export const AudioScreen: React.FC = () => {
                           `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
                     </div>
                     <div
-                      className="text-[clamp(13px,1.2vw,16px)] leading-snug font-medium truncate low:hidden"
+                      className="text-[clamp(13px,1.2vw,16px)] leading-snug font-medium truncate low:hidden half:hidden"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {netRadioNowPlaying?.nextTrack
@@ -1420,7 +1420,7 @@ export const AudioScreen: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1.5 shrink-0">
+                    <div className="grid grid-cols-3 gap-1.5 shrink-0 half:w-full half:[&_svg:first-child]:hidden">
                       <button
                         type="button"
                         disabled={!hasMultipleStreams}
@@ -1434,7 +1434,7 @@ export const AudioScreen: React.FC = () => {
                             ? t.audio.netRadioStreamModalTitle
                             : `${activeNetRadioStream.bitrateKbps} kbps ${activeNetRadioStream.codec}`
                         }
-                        className={`h-[clamp(34px,2.35rem,42px)] low:h-[34px] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap tabular-nums flex items-center justify-center gap-1 shrink-0 ${
+                        className={`h-[clamp(34px,2.35rem,42px)] low:h-[34px] px-2 half:px-1 rounded-lg border text-xs font-semibold whitespace-nowrap tabular-nums flex items-center justify-center gap-1 shrink-0 ${
                           hasMultipleStreams ? 'sync-press' : 'opacity-70 cursor-default'
                         }`}
                         style={{
@@ -1460,7 +1460,7 @@ export const AudioScreen: React.FC = () => {
                           setStoreMode(false);
                           setNetDirectoryOpen(true);
                         }}
-                        className="sync-press h-[clamp(34px,2.35rem,42px)] low:h-[34px] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        className="sync-press h-[clamp(34px,2.35rem,42px)] low:h-[34px] px-2 half:px-1 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
                         style={{
                           backgroundColor: 'var(--sync-surface-subtle)',
                           borderColor: 'var(--sync-border)',
@@ -1478,7 +1478,7 @@ export const AudioScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setStoreMode((s) => !s)}
-                        className="sync-press h-[clamp(34px,2.35rem,42px)] low:h-[34px] px-2 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
+                        className="sync-press h-[clamp(34px,2.35rem,42px)] low:h-[34px] px-2 half:px-1 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 shrink-0"
                         style={{
                           backgroundColor: storeMode
                             ? 'var(--sync-accent)'
@@ -1636,7 +1636,7 @@ export const AudioScreen: React.FC = () => {
           )
         ) : (
           /* STREAMING / BLUETOOTH / USB MEDIA VIEW */
-          <div className="min-h-full md:h-full flex flex-col gap-2.5 low:gap-1.5 min-h-0">
+          <div className="min-h-full md:h-full flex flex-col gap-2.5 low:gap-1.5 min-h-0 half:min-h-full">
             {isAndroidApk && !nativeMedia?.hasPermission && (
               <div
                 className="flex items-center justify-between gap-3 px-3.5 py-2 low:py-1 rounded-xl border shrink-0"
@@ -1662,7 +1662,7 @@ export const AudioScreen: React.FC = () => {
               </div>
             )}
 
-            <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+            <div className="flex-1 min-h-0 half:min-h-max grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
             {/* Now Playing Column */}
             <div className="md:col-span-7 flex flex-col justify-between md:h-full gap-2.5 low:gap-1.5 min-h-0 min-w-0">
               <div
@@ -1848,7 +1848,7 @@ export const AudioScreen: React.FC = () => {
 
             {/* Up Next Track Queue (Live Android MediaSession Queue, Session History, or Web Demo) */}
             <div
-              className="md:col-span-5 md:h-full min-h-[160px] md:min-h-0 flex flex-col border-t md:border-t-0 md:border-l pt-2 md:pt-0 md:pl-3.5 min-w-0"
+              className={`md:col-span-5 md:h-full min-h-[160px] md:min-h-0 flex flex-col border-t md:border-t-0 md:border-l pt-2 md:pt-0 md:pl-3.5 min-w-0 ${nothingPlaying ? 'half:hidden' : ''}`}
               style={{ borderColor: 'var(--sync-border)' }}
             >
               {isAndroidApk ? (

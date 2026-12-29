@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { findFmRadioApp, findProjectionApp, findSourcePackages, realAppTiles } from './appCatalog';
+import { findFmRadioApp, findProjectionApp, findSourcePackages, realAppTiles, opensBeside } from './appCatalog';
 import { DEFAULT_ANDROID_APPS } from './defaults';
 
 const app = (packageName: string, name = packageName) => ({ name, packageName });
@@ -52,4 +52,33 @@ test('YouTube and YouTube Music are told apart, also in modified versions', () =
     'app.revanced.android.youtube',
   ]);
   expect(findSourcePackages('ytmusic', installed)).toEqual(['com.google.android.apps.youtube.music']);
+});
+
+const [WAZE, MAPS, YOUTUBE, SPOTIFY] = [
+  'com.waze',
+  'com.google.android.apps.maps',
+  'com.google.android.youtube',
+  'com.spotify.music',
+];
+
+test('a navigation opens beside any other app, also another navigation', () => {
+  expect(opensBeside(MAPS, WAZE, null)).toBe(true);
+  expect(opensBeside(MAPS, YOUTUBE, null)).toBe(true);
+  expect(opensBeside(YOUTUBE, WAZE, null)).toBe(true);
+});
+
+test('other apps replace the open one', () => {
+  expect(opensBeside(SPOTIFY, YOUTUBE, null)).toBe(false);
+  expect(opensBeside(WAZE, WAZE, null)).toBe(false);
+});
+
+test('with both halves taken an app replaces the one of its own sort', () => {
+  expect(opensBeside(MAPS, YOUTUBE, WAZE)).toBe(true);
+  expect(opensBeside(MAPS, WAZE, YOUTUBE)).toBe(false);
+  expect(opensBeside(SPOTIFY, WAZE, YOUTUBE)).toBe(true);
+  expect(opensBeside(SPOTIFY, YOUTUBE, WAZE)).toBe(false);
+});
+
+test('another app replaces the later of two navigations', () => {
+  expect(opensBeside(YOUTUBE, WAZE, MAPS)).toBe(true);
 });

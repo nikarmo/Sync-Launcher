@@ -3,9 +3,18 @@ import { LucideIcon } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { AppShortcutIcon } from './AppShortcutIcon';
 
+/** A whole half of the screen between the two bars: head units have no room to spare. */
+/**
+ * Android takes touches up to 30 px around an app window as a grip that resizes it, so the
+ * launcher's buttons keep this far from it, on top of the 10 px margin that every screen has.
+ */
+export const WINDOW_GRIP_PX = 20;
+
 export const appWindowPlace = (side: 'left' | 'right'): React.CSSProperties => ({
-  [side]: '0.625rem',
-  width: 'calc(50% - 1.25rem)',
+  [side]: 0,
+  top: 0,
+  bottom: 0,
+  width: '50%',
 });
 
 interface AppWindowHalfProps {
@@ -20,7 +29,7 @@ export const AppWindowHalf: React.FC<AppWindowHalfProps> = ({ packageName, loadi
   const app = apps.find((a) => a.packageName === packageName);
   return (
     <div
-      className="absolute inset-y-2.5 sync-panel rounded-xl p-4 flex flex-col items-center justify-center gap-3"
+      className="absolute sync-panel p-4 flex flex-col items-center justify-center gap-3"
       style={appWindowPlace(settings.appWindowSide)}
     >
       {loading ? (

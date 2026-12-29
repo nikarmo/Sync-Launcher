@@ -1783,7 +1783,7 @@ export const SettingsScreen: React.FC = () => {
 
         {section === 'clock' && (
           <div className="max-w-2xl mx-auto flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex half:flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                   {t.settings.language}
@@ -1818,7 +1818,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div
-              className="flex items-center justify-between gap-3 pt-4 border-t"
+              className="flex half:flex-wrap items-center justify-between gap-3 pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <div>
@@ -1853,7 +1853,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div
-              className="flex items-center justify-between gap-3 pt-4 border-t"
+              className="flex half:flex-wrap items-center justify-between gap-3 pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
             >
               <div>
@@ -2175,11 +2175,36 @@ export const SettingsScreen: React.FC = () => {
                   />
                 </div>
               )}
+
+              {isAndroidApk && (
+                <div className="sync-switch-row flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.swapOverApps}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.swapOverAppsDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.swapOverApps && phonePermissions.overlay}
+                    label={t.settings.swapOverApps}
+                    onToggle={() => {
+                      if (phonePermissions.overlay) {
+                        updateSettings({ swapOverApps: !settings.swapOverApps });
+                      } else {
+                        updateSettings({ swapOverApps: true });
+                        openOverlayPermission();
+                      }
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             {isAndroidApk && (
               <div
-                className="flex items-center justify-between gap-3 pt-3 border-t"
+                className="flex half:flex-wrap items-center justify-between gap-3 pt-3 border-t"
                 style={{ borderColor: 'var(--sync-border)' }}
               >
                 <div>

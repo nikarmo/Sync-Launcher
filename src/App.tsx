@@ -32,6 +32,7 @@ import { PhoneScreen } from './screens/PhoneScreen';
 import { NavigationScreen } from './screens/NavigationScreen';
 import { AppsScreen } from './screens/AppsScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { WindowSplit } from './components/WindowSplit';
 import { DiagnosticsPanel } from './components/DiagnosticsPanel';
 
 const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => void }> = ({
@@ -70,8 +71,6 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
         return <ClimateScreen />;
       case 'phone':
         return <PhoneScreen />;
-      case 'nav':
-        return <NavigationScreen />;
       case 'apps':
         return <AppsScreen />;
       case 'settings':
@@ -149,7 +148,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
       <SharedFromPhone />
 
       <main className="relative flex-1 min-h-0 w-full overflow-hidden">
-        {renderScreen()}
+        {activeTab === 'nav' ? <NavigationScreen /> : <WindowSplit key={activeTab}>{renderScreen()}</WindowSplit>}
         <AppModuleModal />
         <ClimatePopup />
         <OpenDoorsNotice />

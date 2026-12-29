@@ -120,6 +120,8 @@ class MainActivity : AppCompatActivity() {
     private val gpsListener: (String) -> Unit = { dispatchToWeb("sync3-android-gps", it) }
     private val volumeOverlay by lazy { VolumeOverlay(this) }
     private val carOverlay by lazy { CarOverlay(this) }
+    private val swapButton by lazy { SwapButton(this) { dispatchToWeb("sync3-android-swap", "null") } }
+    private var swapButtonPlace = ""
     @Volatile internal var carPopups = CarPopupSettings(JSONObject())
     @Volatile internal var volumeOverApps = false
     private val callOverlay by lazy {
@@ -658,6 +660,7 @@ class MainActivity : AppCompatActivity() {
         AppWindowActivity.onClosed = null
         callOverlay.hide()
         volumeOverlay.hide()
+        swapButton.hide()
         carOverlay.hide()
         voiceGuide.release()
         shareReceiver.release()
@@ -698,6 +701,7 @@ class MainActivity : AppCompatActivity() {
         updateCallOverlay()
         volumeOverlay.hide()
         carOverlay.hide()
+        updateSwapButton()
         // Android may have dropped it while the radio slept
         shareReceiver.start()
         startCarDataListener()
@@ -708,7 +712,26 @@ class MainActivity : AppCompatActivity() {
         BackgroundGpsService.isLauncherVisible = false
         updateCallOverlay()
         updateHeadlightsOverlay()
+        updateSwapButton()
         super.onStop()
+    }
+
+    /** By the line between the halves of the page. A full-screen app takes the button away. */
+    private fun updateSwapButton() {
+        if (swapButtonPlace.isEmpty() || !isInFront) return swapButton.hide()
+        val origin = IntArray(2).also(webView::getLocationOnScreen)
+        val margin = webView.height / 6
+        swapButton.show(
+            swapButtonPlace,
+            middle = origin[0] + webView.width / 2,
+            top = origin[1] + margin,
+            bottom = origin[1] + webView.height - margin
+        )
+    }
+
+    internal fun setSwapButton(place: String) {
+        swapButtonPlace = place
+        updateSwapButton()
     }
 
     /** Home pressed in the launcher leads to its home screen; coming back from an app keeps the place. */
@@ -3633,6 +3656,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun hideOtherWindows(packageName: String) =
             activity.runOnUiThread { AppWindowActivity.hideOthers(packageName) }
+
+        @JavascriptInterface
+        fun setSwapButton(place: String) = activity.runOnUiThread { activity.setSwapButton(place) }
 
         @JavascriptInterface
         fun checkUncovered() = activity.checkUncovered()

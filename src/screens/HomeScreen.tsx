@@ -22,8 +22,7 @@ import { useLauncher, useNav } from '../context/LauncherContext';
 import { useRouteGuide } from '../context/RouteGuideContext';
 import { TurnIcon } from '../components/TurnIcon';
 import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
-import { useAppWindow } from '../hooks/useAppWindow';
-import { useOpenBesideWindow } from '../hooks/useOpenBesideWindow';
+import { useWindowSplit } from '../components/WindowSplit';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CoverArt } from '../components/CoverArt';
 import { TrackProgressBar } from '../components/PlaybackProgress';
@@ -37,7 +36,6 @@ import { AppWindowNotice } from '../components/AppWindowNotice';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { AndroidAppItem } from '../types/launcher';
-import { findOpenAppWindow } from '../lib/openAppWindow';
 import {
   buildGoogleMapsUrl,
   buildWazeUrl,
@@ -217,12 +215,7 @@ export const HomeScreen: React.FC = () => {
                       ? t.home.btAudio
                       : t.home.usbMedia;
 
-  // Floating app windows over the map tile (only where Android itself supports them)
-  const leftTileRef = useRef<HTMLElement>(null);
-  const openBesideWindow = useOpenBesideWindow();
-  const appWindow = useAppWindow(leftTileRef, undefined, (packageName, uri) =>
-    openBesideWindow(findOpenAppWindow()?.packageName, packageName, uri)
-  );
+  const { split, appWindow } = useWindowSplit();
 
   const quickDial =
     quickDialEntries.length > 0 ? (
@@ -268,12 +261,15 @@ export const HomeScreen: React.FC = () => {
     );
 
   return (
-    <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 overflow-y-auto md:overflow-hidden">
+    <div
+      className={`h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 ${
+        split ? 'grid-rows-[minmax(0,1fr)] overflow-hidden' : 'overflow-y-auto md:overflow-hidden'
+      }`}
+    >
       {/* LEFT HALF (Iconic Sync 3 Primary Tile — Toggleable between Live Navi & Weather) */}
       <section
-        ref={leftTileRef}
         aria-label={showWeather ? 'Weather widget' : 'Navigation preview'}
-        className="sync-panel relative md:col-span-7 rounded-xl overflow-hidden flex flex-col min-h-[200px] md:min-h-0 md:h-full"
+        className={`sync-panel relative md:col-span-7 rounded-xl overflow-hidden flex-col min-h-[200px] md:min-h-0 md:h-full ${split ? 'hidden' : 'flex'}`}
       >
         <AppWindowNotice />
         {(() => {
