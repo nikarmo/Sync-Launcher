@@ -661,6 +661,11 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        if (intent.component?.className != AppWindowActivity::class.java.name) AppWindowActivity.allowCovering()
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
     /** Without this an old WebView would keep playing radio and polling behind a recreated launcher. */
     private fun destroyWebView() {
         if (!::webView.isInitialized) return
@@ -1336,6 +1341,7 @@ class MainActivity : AppCompatActivity() {
             // A full-screen app stops the launcher; behind a floating window it stays visible
             webView.postDelayed({
                 val windowed = isInFront || AppWindowActivity.isOpen(packageName)
+                if (!windowed) ErrorLog.write("AppWindow", "$packageName is full screen: ${AppWindow.support(this)}")
                 webView.evaluateJavascript(
                     "window.dispatchEvent(new CustomEvent('sync3-android-app-window'," +
                         "{detail:{windowed:$windowed}}));",
@@ -3315,7 +3321,7 @@ class MainActivity : AppCompatActivity() {
             "(factory ${android.util.DisplayMetrics.DENSITY_DEVICE_STABLE}) | " +
             "panel=${real.xdpi.toInt()}x${real.ydpi.toInt()} ppi | " +
             "launcher window=${webView.width}x${webView.height} | " +
-            "font size=${resources.configuration.fontScale}"
+            "font size=${resources.configuration.fontScale}\nApp windows: ${AppWindow.support(this)}"
     }
 
     /** Answers with a `sync3-android-diag-scan` event */
