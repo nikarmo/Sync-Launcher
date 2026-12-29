@@ -99,7 +99,7 @@ export interface Sync3AndroidBridge {
   launchPackage?: (packageName: string) => boolean;
   isWindowOpen?: (packageName: string) => boolean;
   hideOtherWindows?: (packageName: string) => void;
-  setSwapButton?: (visible: boolean) => void;
+  setSwapButton?: (place: string) => void;
   isAndroidBarOnTop?: () => boolean;
   openInWindow?: (
     packageName: string,
@@ -410,13 +410,16 @@ export function isAppWindowOpen(packageName: string): boolean {
   }
 }
 
+/** Which halves of the screen have an app window */
+export type SwapButtonPlace = 'left' | 'right' | 'both';
+
 /** The button on top of the app windows; a tap on it comes back as `sync3-android-swap`. */
-export function showSwapButton(): void {
-  window.Sync3Android?.setSwapButton?.(true);
+export function showSwapButton(place: SwapButtonPlace): void {
+  window.Sync3Android?.setSwapButton?.(place);
 }
 
 export function hideSwapButton(): void {
-  window.Sync3Android?.setSwapButton?.(false);
+  window.Sync3Android?.setSwapButton?.('');
 }
 
 /** Puts all windows but this one behind the launcher; they stay open. */

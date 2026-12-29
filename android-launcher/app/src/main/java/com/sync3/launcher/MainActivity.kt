@@ -121,7 +121,7 @@ class MainActivity : AppCompatActivity() {
     private val volumeOverlay by lazy { VolumeOverlay(this) }
     private val carOverlay by lazy { CarOverlay(this) }
     private val swapButton by lazy { SwapButton(this) { dispatchToWeb("sync3-android-swap", "null") } }
-    private var wantsSwapButton = false
+    private var swapButtonPlace = ""
     @Volatile internal var carPopups = CarPopupSettings(JSONObject())
     @Volatile internal var volumeOverApps = false
     private val callOverlay by lazy {
@@ -716,16 +716,21 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
-    /** On the line between the halves of the page. A full-screen app takes the button away. */
+    /** By the line between the halves of the page. A full-screen app takes the button away. */
     private fun updateSwapButton() {
-        if (!wantsSwapButton || !isInFront) return swapButton.hide()
+        if (swapButtonPlace.isEmpty() || !isInFront) return swapButton.hide()
         val origin = IntArray(2).also(webView::getLocationOnScreen)
         val margin = webView.height / 6
-        swapButton.show(origin[0] + webView.width / 2, origin[1] + margin, origin[1] + webView.height - margin)
+        swapButton.show(
+            swapButtonPlace,
+            middle = origin[0] + webView.width / 2,
+            top = origin[1] + margin,
+            bottom = origin[1] + webView.height - margin
+        )
     }
 
-    internal fun setSwapButton(visible: Boolean) {
-        wantsSwapButton = visible
+    internal fun setSwapButton(place: String) {
+        swapButtonPlace = place
         updateSwapButton()
     }
 
@@ -3653,7 +3658,7 @@ class MainActivity : AppCompatActivity() {
             activity.runOnUiThread { AppWindowActivity.hideOthers(packageName) }
 
         @JavascriptInterface
-        fun setSwapButton(visible: Boolean) = activity.runOnUiThread { activity.setSwapButton(visible) }
+        fun setSwapButton(place: String) = activity.runOnUiThread { activity.setSwapButton(place) }
 
         @JavascriptInterface
         fun checkUncovered() = activity.checkUncovered()

@@ -28,7 +28,7 @@ import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import { vectorLookFor } from '../lib/vectorMapStyle';
 import { SyncMapView } from '../components/SyncMapView';
 import { NavHandoffButtons } from '../components/NavHandoffButtons';
-import { AppWindowHalf, appWindowPlace } from '../components/AppWindowHalf';
+import { AppWindowHalf, appWindowPlace, WINDOW_GRIP_PX } from '../components/AppWindowHalf';
 import { AppWindowNotice } from '../components/AppWindowNotice';
 import { FavoriteAppsPopup } from '../components/FavoriteAppsPopup';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
@@ -612,7 +612,10 @@ export const NavigationScreen: React.FC = () => {
     if (isInside) setMapWindow(null);
   };
   const split = splitWindow.packageName !== null;
-  const swapFloats = useSwapButton(split, swapSides);
+  const swapFloats = useSwapButton(
+    !split ? null : mapWindow ? 'both' : settings.appWindowSide,
+    swapSides
+  );
   useEffect(
     () =>
       onAppWindowClosed((packageName) =>
@@ -765,7 +768,10 @@ export const NavigationScreen: React.FC = () => {
       <div
         onPointerDownCapture={handleMapTouch}
         className={`relative h-full overflow-hidden ${split && windowOnLeft ? 'ml-auto' : ''}`}
-        style={{ width: split ? '50%' : '100%' }}
+        style={{
+          width: split ? '50%' : '100%',
+          ...(split && { [windowOnLeft ? '--grip-left' : '--grip-right']: `${WINDOW_GRIP_PX}px` }),
+        }}
       >
         <SyncMapView recenterKey={recenterKey} onRouteError={setRouteError} />
 
@@ -782,7 +788,7 @@ export const NavigationScreen: React.FC = () => {
 
         {/* Top-Left Destination Search / Active Route Card */}
         <div
-          className="absolute top-2.5 left-2.5 right-16 sm:right-auto sm:w-[clamp(17rem,36vw,22.5rem)] max-w-[calc(100%-4.5rem)] flex flex-col gap-2 z-10"
+          className="absolute top-2.5 left-[calc(0.625rem+var(--grip-left,0px))] right-16 sm:right-auto sm:w-[clamp(17rem,36vw,22.5rem)] max-w-[calc(100%-4.5rem-var(--grip-left,0px)-var(--grip-right,0px))] flex flex-col gap-2 z-10"
           style={{ '--drawer-top': nav.activeMapDestination ? '6.25rem' : '1.25rem' } as React.CSSProperties}
         >
           {tunnelDemoStage ? (
@@ -1092,7 +1098,7 @@ export const NavigationScreen: React.FC = () => {
         </div>
 
         {/* Right-Side Sync 3 Map Controls Stack */}
-        <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-10">
+        <div className="absolute top-2.5 right-[calc(0.625rem+var(--grip-right,0px))] flex flex-col gap-1.5 z-10">
           <div className={mapPanelClass} style={mapPanelStyle}>
             {GOOGLE_MAPS_API_KEY && (
               <button
@@ -1179,7 +1185,7 @@ export const NavigationScreen: React.FC = () => {
         </div>
 
         {/* Bottom Bar: One-Tap Yanosik / Waze / Google Maps on Left, Trip, Speedometer & Speed Limit Sign on Right */}
-        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 pointer-events-none z-10">
+        <div className="absolute bottom-2.5 left-[calc(0.625rem+var(--grip-left,0px))] right-[calc(0.625rem+var(--grip-right,0px))] flex items-end justify-between gap-2 pointer-events-none z-10">
           {/* Native Android Head Unit Navigation App Handoff Strip */}
           <div className={`pointer-events-auto shrink-0 flex items-stretch gap-1.5 ${tunnelDemoStage ? 'invisible' : searchOpen ? 'short:invisible' : ''}`}>
             {!nav.activeMapDestination && (

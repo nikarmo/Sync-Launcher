@@ -16,8 +16,8 @@ import androidx.core.graphics.PathParser
 import kotlin.math.abs
 
 /**
- * Round button between the two halves of the screen, on top of the app windows, which swaps the
- * sides. It can be dragged up and down, out of the way of an app's own buttons. Main thread only.
+ * Round button by the line between the two halves of the screen, on top of the app windows, which
+ * swaps the sides. It can be dragged up and down, out of the way of an app's own buttons. Main thread only.
  */
 internal class SwapButton(private val context: Context, private val onTap: () -> Unit) {
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -26,9 +26,22 @@ internal class SwapButton(private val context: Context, private val onTap: () ->
     private var button: View? = null
     private var shownAt: Triple<Int, Int, Int>? = null
 
-    /** All in pixels of the screen: the line between the halves, and how far the button may go */
-    fun show(middle: Int, top: Int, bottom: Int) {
-        val place = Triple(middle, top, bottom)
+    /**
+     * [windows] tells which halves have an app window: left, right or both. The rest is in pixels of
+     * the screen: the line between the halves, and how far the button may go.
+     *
+     * Android 10 takes a touch just outside a window, even one on this button, as the start of
+     * resizing it, and the next touch then moves the window. So the button lies within the only
+     * window, and with two of them also out of the grip of the other one.
+     */
+    fun show(windows: String, middle: Int, top: Int, bottom: Int) {
+        val density = context.resources.displayMetrics.density
+        val left = when (windows) {
+            "left" -> middle - size - (GAP_DP * density).toInt()
+            "right" -> middle + (GAP_DP * density).toInt()
+            else -> middle + ((GRIP_DP + GAP_DP) * density).toInt()
+        }
+        val place = Triple(left, top, bottom)
         // Another screen of the launcher asks again, and the button would blink
         if (button != null && shownAt == place) return
         hide()
@@ -45,7 +58,7 @@ internal class SwapButton(private val context: Context, private val onTap: () ->
         ).apply {
             @SuppressLint("RtlHardcoded")
             gravity = Gravity.TOP or Gravity.LEFT
-            x = middle - size / 2
+            x = left
             y = top + (room * prefs.getFloat(KEY_PLACE, MIDDLE)).toInt()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode =
@@ -129,6 +142,8 @@ internal class SwapButton(private val context: Context, private val onTap: () ->
 
     private companion object {
         const val SIZE_DP = 52
+        const val GAP_DP = 2
+        const val GRIP_DP = 30
         const val KEY_PLACE = "place"
         const val MIDDLE = 0.5f
     }

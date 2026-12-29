@@ -8,7 +8,7 @@ import { useSplitForAppWindow } from '../hooks/useSplitForAppWindow';
 import { useSwapButton } from '../hooks/useSwapButton';
 import { findOpenAppWindow } from '../lib/openAppWindow';
 import { hideOtherWindows, openAppInWindow } from '../utils/androidBridge';
-import { AppWindowHalf, appWindowPlace } from './AppWindowHalf';
+import { AppWindowHalf, appWindowPlace, WINDOW_GRIP_PX } from './AppWindowHalf';
 import { SwapSidesButton } from './SwapSidesButton';
 
 interface WindowSplitValue {
@@ -51,7 +51,7 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
     flushSync(() => updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' }));
     showWindow();
   };
-  const swapFloats = useSwapButton(split, swapSides);
+  const swapFloats = useSwapButton(split ? settings.appWindowSide : null, swapSides);
 
   return (
     <WindowSplitContext.Provider value={{ split, appWindow }}>
@@ -60,14 +60,18 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
           data-half={split ? '' : undefined}
           className={`relative h-full overflow-hidden ${split && windowOnLeft ? 'ml-auto' : ''}`}
           // The containment keeps windows of the screen itself in this half
-          style={split ? { width: '50%', contain: 'layout' } : undefined}
+          style={
+            split
+              ? { width: '50%', contain: 'layout', [windowOnLeft ? 'paddingLeft' : 'paddingRight']: WINDOW_GRIP_PX }
+              : undefined
+          }
         >
           {children}
           {/* Not in the top bar: Android puts its own bar over it while a window is open */}
           {split && !swapFloats && (
             <SwapSidesButton
               onClick={swapSides}
-              className={`absolute bottom-2.5 z-10 w-14 h-14 rounded-full shadow-lg ${windowOnLeft ? 'left-2.5' : 'right-2.5'}`}
+              className={`absolute bottom-2.5 z-10 w-14 h-14 rounded-full shadow-lg ${windowOnLeft ? 'left-8' : 'right-8'}`}
               iconClass="w-6 h-6"
             />
           )}
