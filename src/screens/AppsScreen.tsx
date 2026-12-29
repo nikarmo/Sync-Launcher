@@ -233,23 +233,7 @@ export const AppsScreen: React.FC = () => {
             })}
           </div>
 
-          <div className={`flex items-center gap-2 ${split ? 'w-full' : ''}`}>
-            {split && (
-              <button
-                type="button"
-                onClick={swapSides}
-                aria-label={t.nav.swapSides}
-                title={t.nav.swapSides}
-                className={`sync-press flex items-center justify-center w-14 min-h-[44px] rounded-xl border shrink-0 ${windowOnLeft ? 'mr-auto' : 'order-last ml-auto'}`}
-                style={{
-                  backgroundColor: 'var(--sync-surface)',
-                  borderColor: 'var(--sync-border)',
-                  color: 'var(--sync-accent)',
-                }}
-              >
-                <ArrowLeftRight className="w-5 h-5" />
-              </button>
-            )}
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setEditMode((v) => !v)}
@@ -277,7 +261,7 @@ export const AppsScreen: React.FC = () => {
         </div>
 
         {/* Sync 3 Large Android App Tile Grid */}
-        <div className="flex-1 overflow-y-auto pr-0.5">
+        <div className={`flex-1 overflow-y-auto pr-0.5 ${split ? 'pb-16' : ''}`}>
           {filteredApps.length === 0 ? (
             <div
               className="h-full flex flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center"
@@ -392,6 +376,24 @@ export const AppsScreen: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Not in the top bar: Android puts its own bar over it while a window is open */}
+        {split && (
+          <button
+            type="button"
+            onClick={swapSides}
+            aria-label={t.nav.swapSides}
+            title={t.nav.swapSides}
+            className={`sync-press absolute bottom-2.5 z-10 flex items-center justify-center w-14 h-14 rounded-full border shadow-lg ${windowOnLeft ? 'left-2.5' : 'right-2.5'}`}
+            style={{
+              backgroundColor: 'var(--sync-surface-raised)',
+              borderColor: 'var(--sync-border-strong)',
+              color: 'var(--sync-accent)',
+            }}
+          >
+            <ArrowLeftRight className="w-6 h-6" />
+          </button>
+        )}
 
         {/* Add Apps from List Picker Modal */}
         {addModalOpen && (
