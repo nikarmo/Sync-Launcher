@@ -29,7 +29,7 @@ import { GOOGLE_MAPS_API_KEY } from '../lib/mapsKey';
 import { vectorLookFor } from '../lib/vectorMapStyle';
 import { SyncMapView } from '../components/SyncMapView';
 import { NavHandoffButtons } from '../components/NavHandoffButtons';
-import { AppShortcutIcon } from '../components/AppShortcutIcon';
+import { AppWindowHalf, appWindowPlace } from '../components/AppWindowHalf';
 import { AppWindowNotice } from '../components/AppWindowNotice';
 import { FavoriteAppsPopup } from '../components/FavoriteAppsPopup';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
@@ -38,7 +38,14 @@ import { RecentPlacesList } from '../components/RecentPlaces';
 import { useRouteGuide } from '../context/RouteGuideContext';
 import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
 import { isNavigationApp } from '../data/appCatalog';
-import { findOpenAppWindow, onAppWindowClosed, OpenAppWindow, takeNextApp } from '../lib/openAppWindow';
+import {
+  findOpenAppWindow,
+  findWindowOverMap,
+  onAppWindowClosed,
+  OpenAppWindow,
+  rememberWindowOverMap,
+  takeNextApp,
+} from '../lib/openAppWindow';
 import { openAppInWindow, openVoiceSettings, speak } from '../utils/androidBridge';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { useAppWindow } from '../hooks/useAppWindow';
@@ -533,7 +540,6 @@ export const NavigationScreen: React.FC = () => {
     stopTunnelDemo,
     settings,
     updateSettings,
-    apps,
     installedNativeApps,
     lang,
     t,
@@ -558,6 +564,8 @@ export const NavigationScreen: React.FC = () => {
   const mapAreaRef = useRef<HTMLDivElement>(null);
   /** Second app, in a window over the map, so that e.g. YouTube and Yanosik are seen together. */
   const [mapWindow, setMapWindow] = useState<{ packageName: string; openedAt: number } | null>(null);
+  const [broughtOverMap] = useState(findWindowOverMap);
+  useEffect(() => rememberWindowOverMap(mapWindow?.packageName ?? null), [mapWindow]);
   const secondWindowTimerRef = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(secondWindowTimerRef.current), []);
 
@@ -618,6 +626,7 @@ export const NavigationScreen: React.FC = () => {
       const nextApp = takeNextApp();
       // The tap that led here may have hidden the window behind the launcher
       if (brought && nextApp) openBothWindows(brought.packageName, nextApp.packageName, nextApp.uri);
+      else if (brought && broughtOverMap) openBothWindows(brought.packageName, broughtOverMap);
       else if (brought && windowAreaRef.current) openAppInWindow(brought.packageName, windowAreaRef.current);
       return;
     }
@@ -670,7 +679,6 @@ export const NavigationScreen: React.FC = () => {
     </div>
   );
 
-  const splitApp = apps.find((app) => app.packageName === splitWindow.packageName);
   const [assignSlot, setAssignSlot] = useState<'home' | 'work' | null>(null);
   const [query, setQuery] = useState<string>('');
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -749,8 +757,6 @@ export const NavigationScreen: React.FC = () => {
           hour12: !settings.clock24h,
         })
       : null;
-
-  const windowStyle = { [windowOnLeft ? 'left' : 'right']: '0.625rem', width: 'calc(50% - 1.25rem)' };
 
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -1301,7 +1307,7 @@ export const NavigationScreen: React.FC = () => {
         ref={windowAreaRef}
         aria-hidden="true"
         className="absolute inset-y-2.5 pointer-events-none"
-        style={windowStyle}
+        style={appWindowPlace(settings.appWindowSide)}
       />
 
       {split && (
@@ -1313,58 +1319,23 @@ export const NavigationScreen: React.FC = () => {
         />
       )}
 
-      {/* Lies under the app window; seen when Android hides the window behind the launcher */}
-      {split && (
-        <div
-          className="absolute inset-y-2.5 sync-panel rounded-xl p-4 flex flex-col items-center justify-center gap-3"
-          style={windowStyle}
-        >
-          {splitWindow.loading ? (
-            // No icons or buttons here: they would flash just before the app's own start screen
-            <span className="text-sm font-semibold" style={{ color: 'var(--sync-ink-subtle)' }}>
-              {t.nav.openingApp}
-            </span>
-          ) : (
-            <>
-              {splitApp && (
-                <div
-                  className="flex items-center gap-2.5 max-w-full text-base font-bold"
-                  style={{ color: 'var(--sync-ink)' }}
-                >
-                  <AppShortcutIcon app={splitApp} />
-                  <span className="truncate">{splitApp.name}</span>
-                </div>
-              )}
-              {[
-                {
-                  label: mapWindow ? t.nav.showBothWindows : t.nav.showAppWindow,
-                  Icon: PictureInPicture2,
-                  onClick: () => {
-                    const beside = splitWindow.packageName ?? '';
-                    if (mapWindow) openBothWindows(beside, mapWindow.packageName);
-                    else appWindow.openPackage(beside);
-                  },
-                },
-                { label: t.nav.fullMap, Icon: Maximize2, onClick: splitWindow.close },
-              ].map(({ label, Icon, onClick }) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={onClick}
-                  className="sync-press w-full max-w-[16rem] flex items-center justify-center gap-2 px-3 min-h-[3rem] rounded-xl border text-sm font-semibold"
-                  style={{
-                    backgroundColor: 'var(--sync-surface-subtle)',
-                    borderColor: 'var(--sync-border)',
-                    color: 'var(--sync-ink)',
-                  }}
-                >
-                  <Icon className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </>
-          )}
-        </div>
+      {splitWindow.packageName && (
+        <AppWindowHalf
+          packageName={splitWindow.packageName}
+          loading={splitWindow.loading}
+          actions={[
+            {
+              label: mapWindow ? t.nav.showBothWindows : t.nav.showAppWindow,
+              Icon: PictureInPicture2,
+              onClick: () => {
+                const beside = splitWindow.packageName ?? '';
+                if (mapWindow) openBothWindows(beside, mapWindow.packageName);
+                else appWindow.openPackage(beside);
+              },
+            },
+            { label: t.nav.fullMap, Icon: Maximize2, onClick: splitWindow.close },
+          ]}
+        />
       )}
     </div>
   );

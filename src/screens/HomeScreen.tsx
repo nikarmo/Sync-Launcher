@@ -23,6 +23,7 @@ import { useRouteGuide } from '../context/RouteGuideContext';
 import { TurnIcon } from '../components/TurnIcon';
 import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
 import { useAppWindow } from '../hooks/useAppWindow';
+import { useOpenBesideWindow } from '../hooks/useOpenBesideWindow';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CoverArt } from '../components/CoverArt';
 import { TrackProgressBar } from '../components/PlaybackProgress';
@@ -36,8 +37,7 @@ import { AppWindowNotice } from '../components/AppWindowNotice';
 import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { AndroidAppItem } from '../types/launcher';
-import { isNavigationApp } from '../data/appCatalog';
-import { findOpenAppWindow, openNextBeside } from '../lib/openAppWindow';
+import { findOpenAppWindow } from '../lib/openAppWindow';
 import {
   buildGoogleMapsUrl,
   buildWazeUrl,
@@ -83,7 +83,6 @@ export const HomeScreen: React.FC = () => {
     t,
     lang,
     shortLayout,
-    installedNativeApps,
   } = useLauncher();
   const { nav, trip } = useNav();
   const { nextTurn } = useRouteGuide();
@@ -220,15 +219,10 @@ export const HomeScreen: React.FC = () => {
 
   // Floating app windows over the map tile (only where Android itself supports them)
   const leftTileRef = useRef<HTMLElement>(null);
-  const appWindow = useAppWindow(leftTileRef, undefined, (packageName, uri) => {
-    const open = findOpenAppWindow();
-    // A navigation and another app are shown side by side, which only the navigation screen can do
-    if (!open || isNavigationApp(open.packageName) === isNavigationApp(packageName)) return false;
-    if (!installedNativeApps.some((app) => app.packageName === packageName)) return false;
-    openNextBeside({ packageName, uri });
-    setActiveTab('nav');
-    return true;
-  });
+  const openBesideWindow = useOpenBesideWindow();
+  const appWindow = useAppWindow(leftTileRef, undefined, (packageName, uri) =>
+    openBesideWindow(findOpenAppWindow()?.packageName, packageName, uri)
+  );
 
   const quickDial =
     quickDialEntries.length > 0 ? (

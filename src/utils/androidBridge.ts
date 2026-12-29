@@ -98,6 +98,7 @@ export interface Sync3AndroidBridge {
   isAndroidLauncher?: () => boolean;
   launchPackage?: (packageName: string) => boolean;
   isWindowOpen?: (packageName: string) => boolean;
+  hideOtherWindows?: (packageName: string) => void;
   openInWindow?: (
     packageName: string,
     uri: string,
@@ -404,6 +405,15 @@ export function isAppWindowOpen(packageName: string): boolean {
     return Boolean(window.Sync3Android?.isWindowOpen?.(packageName));
   } catch {
     return false;
+  }
+}
+
+/** Puts all windows but this one behind the launcher; they stay open. */
+export function hideOtherWindows(packageName: string): void {
+  try {
+    window.Sync3Android?.hideOtherWindows?.(packageName);
+  } catch {
+    // The driver can still close them
   }
 }
 

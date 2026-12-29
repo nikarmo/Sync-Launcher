@@ -3611,6 +3611,10 @@ class MainActivity : AppCompatActivity() {
         fun isWindowOpen(packageName: String): Boolean = AppWindowActivity.isOpen(packageName)
 
         @JavascriptInterface
+        fun hideOtherWindows(packageName: String) =
+            activity.runOnUiThread { AppWindowActivity.hideOthers(packageName) }
+
+        @JavascriptInterface
         fun checkUncovered() = activity.checkUncovered()
 
         @JavascriptInterface

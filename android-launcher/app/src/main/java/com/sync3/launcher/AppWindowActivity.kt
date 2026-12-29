@@ -271,6 +271,11 @@ class AppWindowActivity : Activity() {
         fun isOpen(packageName: String): Boolean =
             open.any { it.appPackage == packageName && it.isInMultiWindowMode }
 
+        /** Puts the other windows behind the launcher, where they stay open. */
+        fun hideOthers(packageName: String) {
+            open.filter { it.appPackage != packageName }.forEach { it.moveTaskToBack(true) }
+        }
+
         /** The same app is about to open full screen. */
         fun close(packageName: String) {
             open.filter { it.appPackage == packageName }.forEach { it.closeQuietly() }

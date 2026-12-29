@@ -1,0 +1,62 @@
+import React from 'react';
+import { LucideIcon } from 'lucide-react';
+import { useLauncher } from '../context/LauncherContext';
+import { AppShortcutIcon } from './AppShortcutIcon';
+
+export const appWindowPlace = (side: 'left' | 'right'): React.CSSProperties => ({
+  [side]: '0.625rem',
+  width: 'calc(50% - 1.25rem)',
+});
+
+interface AppWindowHalfProps {
+  packageName: string;
+  loading: boolean;
+  actions: { label: string; Icon: LucideIcon; onClick: () => void }[];
+}
+
+/** Lies under the app window; seen when Android hides the window behind the launcher. */
+export const AppWindowHalf: React.FC<AppWindowHalfProps> = ({ packageName, loading, actions }) => {
+  const { apps, settings, t } = useLauncher();
+  const app = apps.find((a) => a.packageName === packageName);
+  return (
+    <div
+      className="absolute inset-y-2.5 sync-panel rounded-xl p-4 flex flex-col items-center justify-center gap-3"
+      style={appWindowPlace(settings.appWindowSide)}
+    >
+      {loading ? (
+        // No icons or buttons here: they would flash just before the app's own start screen
+        <span className="text-sm font-semibold" style={{ color: 'var(--sync-ink-subtle)' }}>
+          {t.nav.openingApp}
+        </span>
+      ) : (
+        <>
+          {app && (
+            <div
+              className="flex items-center gap-2.5 max-w-full text-base font-bold"
+              style={{ color: 'var(--sync-ink)' }}
+            >
+              <AppShortcutIcon app={app} />
+              <span className="truncate">{app.name}</span>
+            </div>
+          )}
+          {actions.map(({ label, Icon, onClick }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={onClick}
+              className="sync-press w-full max-w-[16rem] flex items-center justify-center gap-2 px-3 min-h-[3rem] rounded-xl border text-sm font-semibold"
+              style={{
+                backgroundColor: 'var(--sync-surface-subtle)',
+                borderColor: 'var(--sync-border)',
+                color: 'var(--sync-ink)',
+              }}
+            >
+              <Icon className="w-4 h-4" style={{ color: 'var(--sync-accent)' }} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </>
+      )}
+    </div>
+  );
+};
