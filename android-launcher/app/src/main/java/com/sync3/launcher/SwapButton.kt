@@ -24,9 +24,13 @@ internal class SwapButton(private val context: Context, private val onTap: () ->
     private val prefs = context.getSharedPreferences("swap_button", Context.MODE_PRIVATE)
     private val size = (SIZE_DP * context.resources.displayMetrics.density).toInt()
     private var button: View? = null
+    private var shownAt: Triple<Int, Int, Int>? = null
 
     /** All in pixels of the screen: the line between the halves, and how far the button may go */
     fun show(middle: Int, top: Int, bottom: Int) {
+        val place = Triple(middle, top, bottom)
+        // Another screen of the launcher asks again, and the button would blink
+        if (button != null && shownAt == place) return
         hide()
         val room = bottom - top - size
         if (room <= 0 || !CallOverlay.isAllowed(context)) return
@@ -71,6 +75,7 @@ internal class SwapButton(private val context: Context, private val onTap: () ->
         try {
             windowManager.addView(view, params)
             button = view
+            shownAt = place
         } catch (e: Exception) {
             ErrorLog.write("AppWindow", "Could not show the swap button", e)
         }
