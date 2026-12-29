@@ -25,6 +25,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 class AppWindowActivity : Activity() {
     private var appPackage = ""
     private var bounds = Rect()
+    private var order = 0
     private var openedAt = 0L
     private var replaced = false
     private val handler = Handler(Looper.getMainLooper())
@@ -117,6 +118,7 @@ class AppWindowActivity : Activity() {
 
     private fun moveTo(place: Rect) {
         bounds = place
+        order = ++placed
         moveTask(this, taskId, place)
     }
 
@@ -182,11 +184,14 @@ class AppWindowActivity : Activity() {
          * a number without a new window, so all of them are kept; it ignores those without one.
          */
         private class OwnWindow(val ids: List<Int>, val bounds: Rect) {
+            /** A window placed later lies above those placed before it */
+            val order = ++placed
             /** The driver has gone on to something else */
             var left = false
             var isShown = false
             var isClosed = false
         }
+        private var placed = 0
         private val ownWindows = HashMap<String, OwnWindow>()
 
         private fun moveTask(context: Context, id: Int, place: Rect) {
@@ -259,8 +264,9 @@ class AppWindowActivity : Activity() {
             val shown = open.lastOrNull { it.appPackage == packageName }
             // A window it has replaced cannot be closed from here, so it stays hidden under this one
             val from = shown?.bounds ?: ownWindows[packageName]?.bounds
+            val order = shown?.order ?: ownWindows[packageName]?.order ?: 0
             if (from != null && from != bounds) {
-                ownWindows.filter { (name, window) -> name != packageName && !window.isClosed && overlap(window.bounds, from) }
+                ownWindows.filterValues { !it.isClosed && it.order < order && overlap(it.bounds, from) }
                     .keys.forEach { place(context, it, null, bounds, isStarting = false) }
             }
             ownWindows.values.filter { overlap(it.bounds, bounds) }.forEach { it.left = true }
