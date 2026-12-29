@@ -437,6 +437,8 @@ const ProjectionSvg: React.FC<{ mark: React.ReactNode; className?: string; strok
   </svg>
 );
 
+const CARPLAY_SIZE = { modern: 25.5, sync34: 28.5, 'sync34-my20': 31 };
+
 const PROJECTION_MARKS = {
   projection: (
     <>
@@ -467,7 +469,7 @@ export const SyncTabIcon: React.FC<SyncIconProps> = ({
         className={className}
         strokeWidth={active ? width + 0.1 : width}
         // As high as its neighbours, whose drawings leave different margins
-        size={iconStyle === 'sync34-my20' ? 33 : 29.5}
+        size={name === 'carplay' ? CARPLAY_SIZE[iconStyle] : iconStyle === 'sync34-my20' ? 33 : 29.5}
       />
     );
   }

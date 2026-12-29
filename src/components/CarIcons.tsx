@@ -75,7 +75,7 @@ const GLYPHS: Record<TabIconId, React.ReactNode> = {
     />
   ),
   carplay: (
-    <g transform="translate(1.5 0)">
+    <g transform="translate(2.2 0.84) scale(0.93)">
       <path d="M17.6 5.2A8.8 8.8 0 1 0 17.6 18.8" {...LINE} strokeWidth={2.5} />
       <path
         fill="currentColor"
