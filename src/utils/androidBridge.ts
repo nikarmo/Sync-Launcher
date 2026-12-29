@@ -1,3 +1,4 @@
+import { DEFAULT_VOLUME_MAX } from '../data/defaults';
 import {
   CallRecord,
   Contact,
@@ -159,8 +160,8 @@ export interface Sync3AndroidBridge {
   getInstalledAppsJson?: () => string;
   getAppIconDataUrl?: (packageName: string) => string;
   getSystemVolumeJson?: () => string;
-  setSystemVolume?: (level0To30: number) => void;
-  setSystemVolumeQuietly?: (level0To30: number) => void;
+  setSystemVolume?: (level: number) => void;
+  setSystemVolumeQuietly?: (level: number) => void;
   speak?: (text: string, language: string) => void;
   stopSpeaking?: () => void;
   openVoiceSettings?: () => boolean;
@@ -737,14 +738,17 @@ export function getNativeAppIcon(packageName: string): string {
   }
 }
 
-export function getNativeSystemVolume(): { level: number; muted: boolean } | null {
+/** The level is on the head unit's own scale, which ends at max. */
+export function getNativeSystemVolume(): { level: number; max: number; muted: boolean } | null {
   try {
     const raw = window.Sync3Android?.getSystemVolumeJson?.();
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (typeof parsed?.level !== 'number') return null;
+    const max = parsed.max > 0 ? parsed.max : DEFAULT_VOLUME_MAX;
     return {
-      level: Math.max(0, Math.min(30, Math.round(parsed.level))),
+      level: Math.max(0, Math.min(max, Math.round(parsed.level))),
+      max,
       muted: Boolean(parsed?.muted),
     };
   } catch {
@@ -752,18 +756,18 @@ export function getNativeSystemVolume(): { level: number; muted: boolean } | nul
   }
 }
 
-export function setNativeAndroidVolume(level0To30: number): void {
+export function setNativeAndroidVolume(level: number): void {
   try {
-    window.Sync3Android?.setSystemVolume?.(Math.max(0, Math.min(30, Math.round(level0To30))));
+    window.Sync3Android?.setSystemVolume?.(level);
   } catch {
     // Ignore when not running inside Android WebView
   }
 }
 
 /** For changes the driver did not ask for: no volume bar on the screen. */
-export function setNativeVolumeQuietly(level0To30: number): void {
+export function setNativeVolumeQuietly(level: number): void {
   try {
-    window.Sync3Android?.setSystemVolumeQuietly?.(level0To30);
+    window.Sync3Android?.setSystemVolumeQuietly?.(level);
   } catch {
     // Ignore when not running inside Android WebView
   }

@@ -11,7 +11,7 @@ interface SpeedVolumeOptions {
   mode: SoundSettings['speedComp'];
   /** Keep everything as it is, e.g. in a tunnel or on the phone */
   paused: boolean;
-  read: () => { level: number; muted: boolean } | null;
+  read: () => { level: number; max: number; muted: boolean } | null;
   /** Sets the level without showing the volume ring */
   write: (level: number) => void;
 }

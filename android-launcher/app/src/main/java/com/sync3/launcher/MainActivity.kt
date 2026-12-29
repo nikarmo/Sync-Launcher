@@ -137,7 +137,10 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var lastReportedVolLevel: Int = -1
     @Volatile private var lastReportedVolMuted: Boolean = false
     @Volatile internal var qfVolumeValue: Int = -1
-    @Volatile internal var qfVolumeMax: Int = 30
+    /** The head unit does not say what its loudest is: 32 on a K706, and more once it is heard */
+    @Volatile private var qfVolumeMax: Int = 32
+    /** The end of the scale that [readSystemVolumeState] answers in */
+    internal val volumeMax: Int get() = if (qfVolumeValue >= 0) qfVolumeMax else 30
     @Volatile internal var qfVolumeMuted: Boolean = false
     @Volatile internal var lastAppVolumeWriteMs: Long = 0L
     @Volatile private var hfpClientProxy: BluetoothProfile? = null
@@ -164,12 +167,20 @@ class MainActivity : AppCompatActivity() {
     private val carDataListener by lazy {
         vendorListener("mcu_service", "RPC_RequestMcuInfoChangedListener", "RPC_RemoveMcuInfoChangedListener", "RPC_McuCallbackFinished")
     }
+    /** Calls on the phone that is paired with the head unit */
+    private val phoneListener by lazy {
+        vendorListener(
+            "bluetooth_server", "registerBluetoothCallBack", "unRegisterBluetoothCallBack", null,
+            hideTexts = true, onMessage = ::onPhoneMessage
+        )
+    }
+    private val alwaysListening by lazy { listOf(carDataListener, phoneListener) }
+    @Volatile private var dialedOverBluetooth = false
     private val vendorListeners by lazy {
         listOf(
             carDataListener,
-            vendorListener("util_service", "RPC_KeyEventChangedListener", "RPC_RemoveListener", null),
-            // The Bluetooth app knows the signal of the phone, but does not broadcast it
-            vendorListener("bluetooth_server", "registerBluetoothCallBack", "unRegisterBluetoothCallBack", null, hideTexts = true)
+            phoneListener,
+            vendorListener("util_service", "RPC_KeyEventChangedListener", "RPC_RemoveListener", null)
         )
     }
     @Volatile private var diagnosticSnifferActive: Boolean = false
@@ -651,7 +662,7 @@ class MainActivity : AppCompatActivity() {
         autoStartHandler.removeCallbacksAndMessages(null)
         stopDiagnosticSniffer()
         if (diagnosticThread.isInitialized()) diagnosticThread.value.quit()
-        synchronized(this) { carDataListener.stop() }
+        synchronized(this) { alwaysListening.forEach { it.stop() } }
         unregisterBtAndCanbusReceiver()
         connectedPhoneObserver?.let { contentResolver.unregisterContentObserver(it) }
         releaseBluetoothProxies()
@@ -922,18 +933,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** The head unit's own number where it tells one, so that both show the same; else 0 to 30 */
     internal fun readSystemVolumeState(): Pair<Int, Boolean> {
         // On QF001 / Hizpo S8 head units, the MCU controls hardware DSP volume via com.qf.action.VOLUME_CHANGED
         // while AudioManager.STREAM_MUSIC often remains static. Prefer live QF001 volume once observed.
         val qfVol = qfVolumeValue
         if (qfVol >= 0) {
-            val maxV = qfVolumeMax.coerceAtLeast(30)
-            val scaled30 = if (maxV > 30) {
-                Math.round((qfVol.toFloat() / maxV.toFloat()) * 30f).coerceIn(0, 30)
-            } else {
-                qfVol.coerceIn(0, 30)
-            }
-            return Pair(scaled30, qfVolumeMuted || scaled30 == 0)
+            return Pair(qfVol, qfVolumeMuted || qfVol == 0)
         }
         return try {
             val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -971,11 +977,11 @@ class MainActivity : AppCompatActivity() {
         lastReportedVolMuted = muted
         if (!::webView.isInitialized) return
         runOnUiThread {
-            if (showOverlay && !isInFront && volumeOverApps) volumeOverlay.show(level, muted)
+            if (showOverlay && !isInFront && volumeOverApps) volumeOverlay.show(level, volumeMax, muted)
             val showInPage = showOverlay && isInFront
             try {
                 webView.evaluateJavascript(
-                    "window.dispatchEvent(new CustomEvent('sync3-android-volume', { detail: { level: $level, muted: $muted, showOverlay: $showInPage } }));",
+                    "window.dispatchEvent(new CustomEvent('sync3-android-volume', { detail: { level: $level, max: $volumeMax, muted: $muted, showOverlay: $showInPage } }));",
                     null
                 )
             } catch (e: Exception) {
@@ -1282,8 +1288,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** A connected phone comes first; the head unit's own SIM card is for driving without one. */
     @SuppressLint("MissingPermission")
     internal fun placeCallOrDial(telUri: String): Boolean {
+        val number = Uri.decode(telUri.substringAfter(':'))
+        if (number.isNotBlank() && isPhoneConnected()) {
+            // The radio may have restarted the service
+            synchronized(this) { start(listOf(phoneListener)) }
+            val way = when {
+                // Which of the two texts is the name is not documented, so both are the number
+                phoneListener.call("dialing", number, number) -> "bluetooth_server"
+                dialOnBluetoothPhone(number) -> "HeadsetClient"
+                else -> null
+            }
+            dialedOverBluetooth = way != null
+            val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
+            appendDiagnosticLine("[$ts] [CALL] on the phone -> ${way ?: "refused, opening the phone app"}")
+            return way != null || openNativeHeadUnitPhone()
+        }
         if (hasPermission(Manifest.permission.CALL_PHONE) && telUri.length > 4) {
             try {
                 val callIntent = Intent(Intent.ACTION_CALL, Uri.parse(telUri)).apply {
@@ -1830,9 +1852,7 @@ class MainActivity : AppCompatActivity() {
                             qfVolumeMuted = rawMute.toInt() != 0
                         }
                         if (parsedVol != null && parsedVol >= 0) {
-                            if (parsedVol > 30) {
-                                qfVolumeMax = maxOf(qfVolumeMax, 36, parsedVol)
-                            }
+                            qfVolumeMax = maxOf(qfVolumeMax, parsedVol)
                             val changed = parsedVol != qfVolumeValue
                             qfVolumeValue = parsedVol
                             // Turning the knob unmutes, a repeated value does not
@@ -2448,6 +2468,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun isPhoneConnected(): Boolean =
+        !connectedPhoneFromVendor().isNullOrEmpty() || connectedToHeadsetClient().isNotEmpty()
+
+    @SuppressLint("MissingPermission")
+    private fun connectedToHeadsetClient(): List<BluetoothDevice> = try {
+        if (hasBluetoothConnectPermission()) hfpClientProxy?.connectedDevices.orEmpty() else emptyList()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /** Hidden BluetoothHeadsetClient API: dial(device, number) returns the new call */
+    private fun dialOnBluetoothPhone(number: String): Boolean {
+        val proxy = hfpClientProxy ?: return false
+        val phone = connectedToHeadsetClient().firstOrNull() ?: return false
+        return try {
+            val call = proxy.javaClass.getMethod("dial", BluetoothDevice::class.java, String::class.java)
+                .invoke(proxy, phone, number)
+            call != null && call != false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun onPhoneMessage(name: String) {
+        if (name != "onHandUp" && name != "onCallCancel" && name != "onCallFail") return
+        dialedOverBluetooth = false
+        notifyWebCallEnded()
+    }
+
     /** Hidden BluetoothHeadsetClient calls: acceptCall(device, flag) and rejectCall(device). */
     @SuppressLint("MissingPermission")
     private fun invokeOnRingingBluetoothCall(method: String, vararg args: Any): Boolean {
@@ -2470,6 +2519,11 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("MissingPermission")
     internal fun endActiveCall(): Boolean {
         if (endTelecomCall()) return true
+        if (!connectedPhoneFromVendor().isNullOrEmpty()) {
+            // Nobody has answered yet, or the call is on: the head unit knows which
+            val canceled = dialedOverBluetooth && phoneListener.call("dialCancel")
+            if (phoneListener.call("hangUp") || canceled) return true
+        }
 
         // Call on a phone paired over Bluetooth: hidden BluetoothHeadsetClient API, null = current call
         val proxy = hfpClientProxy ?: return false
@@ -3148,7 +3202,7 @@ class MainActivity : AppCompatActivity() {
         diagnosticSnifferActive = false
         unregisterDiagnosticReceiver()
         if (diagnosticThread.isInitialized()) diagnosticHandler.removeCallbacks(diagnosticPoll)
-        if (wasActive) synchronized(this) { (vendorListeners - carDataListener).forEach { it.stop() } }
+        if (wasActive) synchronized(this) { (vendorListeners - alwaysListening).forEach { it.stop() } }
         if (wasActive) {
             val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
             appendDiagnosticLine("[$ts] [SNIFFER] Stopped")
@@ -3205,9 +3259,10 @@ class MainActivity : AppCompatActivity() {
         register: String,
         remove: String,
         finished: String?,
-        hideTexts: Boolean = false
+        hideTexts: Boolean = false,
+        onMessage: (String) -> Unit = {}
     ) =
-        VendorListener(service, register, remove, finished, packageName, hideTexts, { diagnosticSnifferActive }, ::onCarMessage) { text ->
+        VendorListener(service, register, remove, finished, packageName, hideTexts, { diagnosticSnifferActive }, ::onCarMessage, onMessage) { text ->
             val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT).format(Date())
             appendDiagnosticLine("[$ts] [${service.uppercase(Locale.ROOT)}] $text")
         }
@@ -3221,7 +3276,7 @@ class MainActivity : AppCompatActivity() {
     /** Runs all the time, so that a report also has what the car said only once, at its start */
     private fun startCarDataListener() {
         diagnosticHandler.post {
-            synchronized(this) { if (!isDestroyed) start(listOf(carDataListener)) }
+            synchronized(this) { if (!isDestroyed) start(alwaysListening) }
             readHeadlights()
         }
     }
@@ -4352,30 +4407,31 @@ class MainActivity : AppCompatActivity() {
             val (level, muted) = activity.readSystemVolumeState()
             return JSONObject().apply {
                 put("level", level)
+                put("max", activity.volumeMax)
                 put("muted", muted)
             }.toString()
         }
 
         @JavascriptInterface
-        fun setSystemVolume(level0To30: Int) = writeVolume(level0To30, activity.useSystemVolumeUi)
+        fun setSystemVolume(level: Int) = writeVolume(level, activity.useSystemVolumeUi)
 
         /** For changes the driver did not ask for: no volume bar on the screen. */
         @JavascriptInterface
-        fun setSystemVolumeQuietly(level0To30: Int) = writeVolume(level0To30, showBar = false)
+        fun setSystemVolumeQuietly(level: Int) = writeVolume(level, showBar = false)
 
-        private fun writeVolume(level0To30: Int, showBar: Boolean) {
+        private fun writeVolume(level: Int, showBar: Boolean) {
             try {
                 val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     ?: return
                 activity.lastAppVolumeWriteMs = System.currentTimeMillis()
-                val clamped30 = level0To30.coerceIn(0, 30)
+                val max = activity.volumeMax
+                val clamped = level.coerceIn(0, max)
                 if (activity.qfVolumeValue >= 0) {
-                    val maxV = activity.qfVolumeMax.coerceAtLeast(30)
-                    activity.qfVolumeValue = Math.round((clamped30 / 30f) * maxV).coerceIn(0, maxV)
-                    activity.qfVolumeMuted = clamped30 == 0
+                    activity.qfVolumeValue = clamped
+                    activity.qfVolumeMuted = clamped == 0
                 }
                 val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-                val target = Math.round((clamped30 / 30f) * maxVol).coerceIn(0, maxVol)
+                val target = Math.round(clamped.toFloat() / max * maxVol).coerceIn(0, maxVol)
                 val flags = if (showBar) AudioManager.FLAG_SHOW_UI else 0
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, flags)
                 activity.syncSystemVolumeToWeb(showOverlay = false, force = true)
@@ -4413,8 +4469,7 @@ class MainActivity : AppCompatActivity() {
                     ?: return
                 activity.lastAppVolumeWriteMs = System.currentTimeMillis()
                 if (activity.qfVolumeValue >= 0) {
-                    val maxV = activity.qfVolumeMax.coerceAtLeast(30)
-                    activity.qfVolumeValue = (activity.qfVolumeValue + delta).coerceIn(0, maxV)
+                    activity.qfVolumeValue = (activity.qfVolumeValue + delta).coerceIn(0, activity.volumeMax)
                     if (activity.qfVolumeValue > 0) activity.qfVolumeMuted = false
                 }
                 val direction =

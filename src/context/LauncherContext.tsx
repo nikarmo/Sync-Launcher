@@ -44,6 +44,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_SOUND,
   DEFAULT_TRACKS,
+  DEFAULT_VOLUME_MAX,
   DOCK_TAB_ORDER,
   FM_STATIONS,
 } from '../data/defaults';
@@ -234,6 +235,7 @@ interface LauncherContextValue {
 
   // Volume & Overlays
   volume: number;
+  volumeMax: number;
   muted: boolean;
   volumeOverlayVisible: boolean;
   adjustVolume: (delta: number) => void;
@@ -634,6 +636,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Read at once, so that the first picture shows no made-up values
   const [nativeVolumeAtStart] = useState(() => (isAndroidApk ? getNativeSystemVolume() : null));
   const [volume, setVolume] = useState<number>(nativeVolumeAtStart?.level ?? 14);
+  const [volumeMax, setVolumeMax] = useState(nativeVolumeAtStart?.max ?? DEFAULT_VOLUME_MAX);
   const [muted, setMuted] = useState<boolean>(nativeVolumeAtStart?.muted ?? false);
   const [volumeOverlayVisible, setVolumeOverlayVisible] = useState<boolean>(false);
   const volumeTimerRef = useRef<number | null>(null);
@@ -1813,10 +1816,12 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const mutedRef = useRef(muted);
   const volumeRef = useRef(volume);
+  const volumeMaxRef = useRef(volumeMax);
   useEffect(() => {
     mutedRef.current = muted;
     volumeRef.current = volume;
-  }, [muted, volume]);
+    volumeMaxRef.current = volumeMax;
+  }, [muted, volume, volumeMax]);
 
   // Reconnect bookkeeping for the current listening session
   const radioRetryRef = useRef({
@@ -1878,7 +1883,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ? 0
         : isAndroidApk
           ? 1
-          : Math.max(0, Math.min(1, volumeRef.current / 30));
+          : Math.max(0, Math.min(1, volumeRef.current / volumeMaxRef.current));
 
       setActiveNetRadioStreamId(stream.id);
       setNetRadioStatus('connecting');
@@ -2062,8 +2067,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     window.Sync3Android?.setRadioMuted?.(muted);
     const audio = netAudioRef.current;
     if (!audio) return;
-    audio.volume = muted ? 0 : isAndroidApk ? 1 : Math.max(0, Math.min(1, volume / 30));
-  }, [volume, muted, isAndroidApk]);
+    audio.volume = muted ? 0 : isAndroidApk ? 1 : Math.max(0, Math.min(1, volume / volumeMax));
+  }, [volume, volumeMax, muted, isAndroidApk]);
 
   // Stop internet radio cleanly when switching away or receiving a call
   useEffect(() => {
@@ -2366,16 +2371,16 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return;
       }
       setMuted(false);
-      setVolume((v) => Math.max(0, Math.min(30, v + delta)));
+      setVolume((v) => Math.max(0, Math.min(volumeMax, v + delta)));
       adjustNativeAndroidVolume(delta);
       showVolumeRing();
     },
-    [isAndroidApk, settings.volumeControlMode, showVolumeRing]
+    [isAndroidApk, settings.volumeControlMode, showVolumeRing, volumeMax]
   );
 
   const setVolumeDirect = useCallback(
     (val: number) => {
-      const clamped = Math.max(0, Math.min(30, Math.round(val)));
+      const clamped = Math.max(0, Math.min(volumeMax, Math.round(val)));
       setMuted(false);
       setVolume(clamped);
       if (isAndroidApk) {
@@ -2383,7 +2388,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       showVolumeRing();
     },
-    [isAndroidApk, showVolumeRing]
+    [isAndroidApk, showVolumeRing, volumeMax]
   );
 
   const toggleMute = useCallback(() => {
@@ -2392,6 +2397,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const latest = getNativeSystemVolume();
       if (latest) {
         setVolume(latest.level);
+        setVolumeMax(latest.max);
         setMuted(latest.muted);
       } else {
         setMuted((m) => (nextMuted !== null ? nextMuted : !m));
@@ -2408,18 +2414,19 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const syncOnce = () => {
       const latest = getNativeSystemVolume();
       if (!latest) return;
-      setVolume((prev) => (prev === latest.level ? prev : latest.level));
+      setVolume(latest.level);
+      setVolumeMax(latest.max);
       setMuted((prev) => (prev === latest.muted ? prev : latest.muted));
     };
     syncOnce();
     const handleNativeVolume = (e: Event) => {
       const detail = (
-        e as CustomEvent<{ level?: number; muted?: boolean; showOverlay?: boolean }>
+        e as CustomEvent<{ level?: number; max?: number; muted?: boolean; showOverlay?: boolean }>
       ).detail;
       if (!detail) return;
       if (typeof detail.level === 'number') {
-        const clamped = Math.max(0, Math.min(30, Math.round(detail.level)));
-        setVolume((prev) => (prev === clamped ? prev : clamped));
+        setVolume(detail.level);
+        if (detail.max) setVolumeMax(detail.max);
       }
       if (typeof detail.muted === 'boolean') {
         setMuted((prev) => (prev === detail.muted ? prev : detail.muted!));
@@ -2440,7 +2447,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     speedMph: nav.speedMph,
     mode: sound.speedComp,
     paused: inTunnel || Boolean(activeCall || incomingCall),
-    read: () => (isAndroidApk ? getNativeSystemVolume() : { level: volumeRef.current, muted }),
+    read: () => (isAndroidApk ? getNativeSystemVolume() : { level: volumeRef.current, max: volumeMax, muted }),
     write: (level) => {
       setVolume(level);
       volumeRef.current = level;
@@ -3520,6 +3527,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toggleDockTabVisible,
     resetAllDefaults,
     volume,
+    volumeMax,
     muted,
     volumeOverlayVisible,
     adjustVolume,

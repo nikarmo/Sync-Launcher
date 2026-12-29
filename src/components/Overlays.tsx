@@ -5,6 +5,7 @@ import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 export const VolumeRingOverlay: React.FC = () => {
   const {
     volume,
+    volumeMax,
     muted,
     volumeOverlayVisible,
     adjustVolume,
@@ -18,7 +19,7 @@ export const VolumeRingOverlay: React.FC = () => {
   if (!volumeOverlayVisible) return null;
   if (isAndroidApk && settings.volumeControlMode === 'system') return null;
 
-  const pct = muted ? 0 : (volume / 30) * 100;
+  const pct = muted ? 0 : (volume / volumeMax) * 100;
 
   // Web preview representation of the horizontal Android system volume bar
   if (settings.volumeControlMode === 'system') {
@@ -52,7 +53,7 @@ export const VolumeRingOverlay: React.FC = () => {
               {muted ? t.overlays.muted : t.overlays.audio}
             </span>
             <span className="font-mono-tabular" style={{ color: 'var(--sync-ink)' }}>
-              {muted ? '0' : volume} / 30
+              {muted ? '0' : volume} / {volumeMax}
             </span>
           </div>
           <div className="relative flex items-center h-5 select-none">
@@ -70,7 +71,7 @@ export const VolumeRingOverlay: React.FC = () => {
             <input
               type="range"
               min={0}
-              max={30}
+              max={volumeMax}
               value={muted ? 0 : volume}
               onChange={(e) => setVolumeDirect(Number(e.target.value))}
               aria-label="System audio volume"
