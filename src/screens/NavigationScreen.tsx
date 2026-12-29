@@ -37,7 +37,7 @@ import { TurnIcon } from '../components/TurnIcon';
 import { RecentPlacesList } from '../components/RecentPlaces';
 import { useRouteGuide } from '../context/RouteGuideContext';
 import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
-import { isNavigationApp } from '../data/appCatalog';
+import { isNavigationApp, opensBeside } from '../data/appCatalog';
 import {
   findOpenAppWindow,
   findWindowOverMap,
@@ -571,15 +571,15 @@ export const NavigationScreen: React.FC = () => {
 
   /**
    * Opens the window beside the map and the one over it. A tap on the launcher can hide the open
-   * window behind it, so both are started. The navigation goes last: it is the one that must not
-   * be paused by Android.
+   * window behind it, so both are started. The navigation goes last, the newer one of two: it is
+   * the one that must not be paused by Android.
    */
   const openBothWindows = (beside: string, overMap: string, uri = '') => {
     const open = (packageName: string) => {
       const target = packageName === beside ? windowAreaRef.current : mapAreaRef.current;
       if (target) openAppInWindow(packageName, target, packageName === overMap ? uri : '');
     };
-    const [first, second] = isNavigationApp(beside) ? [overMap, beside] : [beside, overMap];
+    const [first, second] = isNavigationApp(overMap) ? [beside, overMap] : [overMap, beside];
     splitWindow.hold();
     setMapWindow({ packageName: overMap, openedAt: performance.now() });
     open(first);
@@ -588,8 +588,7 @@ export const NavigationScreen: React.FC = () => {
   };
   const appWindow = useAppWindow(windowAreaRef, splitWindow.open, (packageName, uri) => {
     const beside = splitWindow.packageName;
-    // Two apps of the same sort replace each other; a navigation and another app go side by side
-    if (!beside || isNavigationApp(beside) === isNavigationApp(packageName)) return false;
+    if (!beside || !opensBeside(packageName, beside, mapWindow?.packageName ?? null)) return false;
     if (!installedNativeApps.some((app) => app.packageName === packageName)) return false;
     openBothWindows(beside, packageName, uri);
     return true;
@@ -1306,7 +1305,7 @@ export const NavigationScreen: React.FC = () => {
       <div
         ref={windowAreaRef}
         aria-hidden="true"
-        className="absolute inset-y-2.5 pointer-events-none"
+        className="absolute pointer-events-none"
         style={appWindowPlace(settings.appWindowSide)}
       />
 
@@ -1314,8 +1313,8 @@ export const NavigationScreen: React.FC = () => {
         <div
           ref={mapAreaRef}
           aria-hidden="true"
-          className={`absolute inset-y-2.5 ${windowOnLeft ? 'right-2.5' : 'left-2.5'} pointer-events-none`}
-          style={{ width: 'calc(50% - 1.25rem)' }}
+          className="absolute pointer-events-none"
+          style={appWindowPlace(windowOnLeft ? 'right' : 'left')}
         />
       )}
 

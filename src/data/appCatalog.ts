@@ -462,6 +462,22 @@ const NAVIGATION_PACKAGES = new Set(
 
 export const isNavigationApp = (packageName: string) => NAVIGATION_PACKAGES.has(packageName);
 
+/**
+ * Whether an app goes to the half beside the window `open` instead of replacing it. A navigation
+ * goes beside any other app, also another navigation. With both halves taken it replaces the app
+ * of its own sort, so that music stays next to a new navigation.
+ */
+export function opensBeside(packageName: string, open: string, otherHalf: string | null): boolean {
+  const navigation = isNavigationApp(packageName);
+  if (packageName === open) return false;
+  if (!otherHalf) return navigation || isNavigationApp(open);
+  return (
+    packageName === otherHalf ||
+    isNavigationApp(otherHalf) === navigation ||
+    isNavigationApp(open) !== navigation
+  );
+}
+
 export function realAppTiles(
   tiles: AndroidAppItem[],
   installed: NativeAndroidAppInfo[],

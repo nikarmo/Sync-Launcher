@@ -595,7 +595,7 @@ export const AppsScreen: React.FC = () => {
       <div
         ref={windowAreaRef}
         aria-hidden="true"
-        className="absolute inset-y-2.5 pointer-events-none"
+        className="absolute pointer-events-none"
         style={appWindowPlace(settings.appWindowSide)}
       />
       {splitWindow.packageName && (
