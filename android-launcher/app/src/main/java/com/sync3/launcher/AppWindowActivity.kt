@@ -231,13 +231,14 @@ class AppWindowActivity : Activity() {
         /**
          * The number Android gives to the next window, told by one added to the recent apps and
          * removed at once. Nothing shows on the screen; Android 10 would leave an empty window there.
+         * It must not be this activity: Android refuses that as long as a window of ours is open.
          */
         private fun nextWindowNumber(activity: Activity): Int? = if (!canAskNumbers) null else try {
             val manager = activity.getSystemService(ActivityManager::class.java)
             val size = manager.appTaskThumbnailSize
             val number = manager.addAppTask(
                 activity,
-                Intent(activity, AppWindowActivity::class.java)
+                Intent(activity, ShareActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK),
                 null,
                 Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
