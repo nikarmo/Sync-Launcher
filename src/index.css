@@ -1048,13 +1048,12 @@ html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-pre
 }
 
 /* The bottom bar makes room for an open app window. Android takes touches on its top 30 px there as a
-   grip of that window, so the buttons lie a little lower. */
+   grip of that window, so the bar stays a little higher than the lowest one. */
 .sync-shell {
   --dock-h: var(--dock-full);
 }
 [data-windowed] .sync-shell {
-  --dock-drop: 12px;
-  --dock-h: min(var(--dock-full), calc(var(--dock-low) + var(--dock-drop)));
+  --dock-h: min(var(--dock-full), calc(var(--dock-low) + 12px));
 }
 
 /* MY20 Flat lists (source rail, phone tabs, play queue): one surface with thin dividers instead of boxed buttons */
