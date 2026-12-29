@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { phoneBatteryText } from '../lib/phoneBattery';
 import { HeadlightsLamp } from './Headlights';
+import { useAndroidBarOnTop } from '../hooks/useAndroidBarOnTop';
 import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 import { cabinTempText } from '../lib/carData';
 import { SpeedLimitSign } from './SpeedLimitSign';
@@ -131,6 +132,7 @@ export const TopStatusBar: React.FC = () => {
     formatWeatherTemp,
     setCalmScreen,
   } = useLauncher();
+  const androidBarOnTop = useAndroidBarOnTop();
   const now = useClock();
   // In the car only show cabin temperatures the car has actually reported
   const showDriverTemp =
@@ -354,7 +356,7 @@ export const TopStatusBar: React.FC = () => {
       <div
         className={`@container flex-1 h-full flex items-center justify-end gap-1 sm:gap-1.5 min-w-0 ${
           activeCall ? 'pl-[7rem]' : 'pl-[3rem]'
-        }`}
+        } ${androidBarOnTop ? 'invisible' : ''}`}
       >
         {connectedDevice && (
           <button

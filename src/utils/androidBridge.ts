@@ -99,6 +99,7 @@ export interface Sync3AndroidBridge {
   launchPackage?: (packageName: string) => boolean;
   isWindowOpen?: (packageName: string) => boolean;
   hideOtherWindows?: (packageName: string) => void;
+  isAndroidBarOnTop?: () => boolean;
   openInWindow?: (
     packageName: string,
     uri: string,
@@ -414,6 +415,14 @@ export function hideOtherWindows(packageName: string): void {
     window.Sync3Android?.hideOtherWindows?.(packageName);
   } catch {
     // The driver can still close them
+  }
+}
+
+export function isAndroidBarOnTop(): boolean {
+  try {
+    return Boolean(window.Sync3Android?.isAndroidBarOnTop?.());
+  } catch {
+    return false;
   }
 }
 
