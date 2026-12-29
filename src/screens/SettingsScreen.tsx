@@ -2175,31 +2175,6 @@ export const SettingsScreen: React.FC = () => {
                   />
                 </div>
               )}
-
-              {isAndroidApk && (
-                <div className="sync-switch-row flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                      {t.settings.swapOverApps}
-                    </div>
-                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                      {t.settings.swapOverAppsDesc}
-                    </div>
-                  </div>
-                  <OnOffSwitch
-                    isOn={settings.swapOverApps && phonePermissions.overlay}
-                    label={t.settings.swapOverApps}
-                    onToggle={() => {
-                      if (phonePermissions.overlay) {
-                        updateSettings({ swapOverApps: !settings.swapOverApps });
-                      } else {
-                        updateSettings({ swapOverApps: true });
-                        openOverlayPermission();
-                      }
-                    }}
-                  />
-                </div>
-              )}
             </div>
 
             {isAndroidApk && (

@@ -18,6 +18,7 @@ import { cabinTempText } from '../lib/carData';
 import { SpeedLimitSign } from './SpeedLimitSign';
 import { SyncTabIcon } from './SyncIcons';
 import { isOverSpeedLimit } from '../services/speedLimit';
+import { useWindowControls } from '../lib/windowControls';
 
 const WifiSignalIcon: React.FC<{ level: number; className?: string }> = ({ level, className }) => {
   const clamped = Math.max(0, Math.min(4, level));
@@ -132,6 +133,7 @@ export const TopStatusBar: React.FC = () => {
     formatWeatherTemp,
     setCalmScreen,
   } = useLauncher();
+  const windows = useWindowControls();
   const androidBarOnTop = useAndroidBarOnTop();
   const now = useClock();
   // In the car only show cabin temperatures the car has actually reported
@@ -182,7 +184,8 @@ export const TopStatusBar: React.FC = () => {
         <div className="flex items-center gap-1.5 sm:gap-3 h-full shrink-0">
           <button
             type="button"
-            onClick={() => setActiveTab('home')}
+            // A window over the whole width hides the home screen under it
+            onClick={() => (windows?.wide && activeTab === 'home' ? windows.toggleWide?.() : setActiveTab('home'))}
             aria-label="Home screen"
             className={
               isMy20Skin

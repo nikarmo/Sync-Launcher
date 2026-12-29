@@ -26,6 +26,8 @@
     }
   }
 }
+/* Set by setWindowedLayout while an app window is open */
+@custom-variant windowed (&:where([data-windowed] *));
 @custom-variant half (&:where([data-half] *));
 @custom-variant short (&:where([data-short] *));
 @custom-variant low (@media (max-height: 440px));
@@ -1043,6 +1045,16 @@ html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-pre
 html.dark[data-skin="sync34-my20-black"] main .sync-my20-joined > .sync-press:not(:last-child),
 html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-press:not(:last-child) {
   border-right-color: #25252c !important;
+}
+
+/* The bottom bar makes room for an open app window. Android takes touches on its top 30 px there as a
+   grip of that window, so the buttons lie a little lower. */
+.sync-shell {
+  --dock-h: var(--dock-full);
+}
+[data-windowed] .sync-shell {
+  --dock-drop: 12px;
+  --dock-h: min(var(--dock-full), calc(var(--dock-low) + var(--dock-drop)));
 }
 
 /* MY20 Flat lists (source rail, phone tabs, play queue): one surface with thin dividers instead of boxed buttons */

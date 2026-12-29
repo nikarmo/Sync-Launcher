@@ -5,13 +5,16 @@ import {
   Camera,
   Check,
   CloudSun,
+  Columns2,
   Gauge,
+  Maximize,
   Music2,
   Navigation,
   Pin,
   Plus,
   QrCode,
   Radio,
+  RectangleHorizontal,
   RefreshCw,
   Search,
   Settings,
@@ -27,8 +30,10 @@ import { PHONE_QR_APP } from '../data/defaults';
 import {
   CatalogAppEntry,
   classifyNativeAndroidApp,
+  findProjectionApp,
   POPULAR_ANDROID_APPS,
 } from '../data/appCatalog';
+import { AppWindowNotice } from '../components/AppWindowNotice';
 import { useWindowSplit } from '../components/WindowSplit';
 
 function renderAppIcon(key: string, sizeClass = 'w-7 h-7') {
@@ -70,6 +75,12 @@ const CATEGORIES: Array<'All' | AndroidAppItem['category']> = [
   'System',
 ];
 
+const OPEN_AS = [
+  ['full', Maximize],
+  ['wide', RectangleHorizontal],
+  ['half', Columns2],
+] as const;
+
 export const AppsScreen: React.FC = () => {
   const {
     apps,
@@ -89,8 +100,17 @@ export const AppsScreen: React.FC = () => {
 
   const [editMode, setEditMode] = useState<boolean>(false);
 
-  const { split, appWindow } = useWindowSplit();
-  const openApp = split ? appWindow.openApp : launchAndroidApp;
+  const { split, appWindow, openAppAs } = useWindowSplit();
+  const openApp = (app: AndroidAppItem) => {
+    if (split) return appWindow.openApp(app);
+    // The equalizer looks up the head unit's own app, and Android Auto is made for the whole screen
+    const isFullScreen =
+      settings.appsOpenAs === 'full' ||
+      app.module === 'equalizer' ||
+      app.packageName === findProjectionApp(installedNativeApps)?.packageName;
+    if (isFullScreen || !appWindow.available) return launchAndroidApp(app);
+    openAppAs(app, settings.appsOpenAs === 'wide');
+  };
   const gridColumns = !split
     ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
     : editMode // The buttons on both sides of the icon need the room
@@ -169,63 +189,96 @@ export const AppsScreen: React.FC = () => {
 
   return (
     <div className="relative h-full w-full p-3 sm:p-4 low:p-2 flex flex-col gap-3 low:gap-2 overflow-hidden">
+      <AppWindowNotice />
       {/* Toolbar: Filter Tabs + Edit/Pin + Add App from List */}
-      <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div
-          className="flex items-center gap-1 p-1 rounded-xl border overflow-x-auto max-w-full"
-          style={{
-            backgroundColor: 'var(--sync-surface)',
-            borderColor: 'var(--sync-border)',
-          }}
-        >
-          {CATEGORIES.map((cat) => {
-            const active = category === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className="sync-press px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap"
-                style={{
-                  backgroundColor: active ? 'var(--sync-accent)' : 'transparent',
-                  color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
-                }}
-              >
-                {t.apps.categories[cat]}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setEditMode((v) => !v)}
-            className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl border text-xs sm:text-sm font-semibold whitespace-nowrap"
+      <div className="@container shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            className="flex items-center gap-1 p-1 rounded-xl border overflow-x-auto max-w-full"
             style={{
-              backgroundColor: editMode ? 'var(--sync-accent)' : 'var(--sync-surface)',
-              borderColor: editMode ? 'var(--sync-accent)' : 'var(--sync-border)',
-              color: editMode ? 'var(--sync-on-color)' : 'var(--sync-ink)',
+              backgroundColor: 'var(--sync-surface)',
+              borderColor: 'var(--sync-border)',
             }}
           >
-            <Pin className="w-4 h-4" />
-            <span>{editMode ? t.common.done : t.apps.editApps}</span>
-          </button>
+            {CATEGORIES.map((cat) => {
+              const active = category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className="sync-press px-3.5 min-h-[40px] rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap"
+                  style={{
+                    backgroundColor: active ? 'var(--sync-accent)' : 'transparent',
+                    color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
+                  }}
+                >
+                  {t.apps.categories[cat]}
+                </button>
+              );
+            })}
+          </div>
 
-          <button
-            type="button"
-            onClick={handleOpenPicker}
-            className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold text-white whitespace-nowrap"
-            style={{ backgroundColor: 'var(--sync-accent)' }}
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t.apps.addApp}</span>
-          </button>
-        </div>
+          <div className="flex items-center gap-2">
+            {/* With a window open, apps go to windows anyway */}
+            {appWindow.available && !split && (
+              <div
+                className="flex items-center gap-0.5 p-0.5 rounded-xl border"
+                style={{ backgroundColor: 'var(--sync-surface)', borderColor: 'var(--sync-border)' }}
+              >
+                {OPEN_AS.map(([mode, Icon]) => {
+                  const active = settings.appsOpenAs === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => updateSettings({ appsOpenAs: mode })}
+                      aria-pressed={active}
+                      aria-label={t.apps.openAs[mode]}
+                      title={t.apps.openAs[mode]}
+                      className="sync-press flex items-center justify-center w-10 min-h-[40px] rounded-lg"
+                      style={{
+                        backgroundColor: active ? 'var(--sync-accent)' : 'transparent',
+                        color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
+                      }}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setEditMode((v) => !v)}
+              aria-label={editMode ? t.common.done : t.apps.editApps}
+              className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl border text-xs sm:text-sm font-semibold whitespace-nowrap"
+              style={{
+                backgroundColor: editMode ? 'var(--sync-accent)' : 'var(--sync-surface)',
+                borderColor: editMode ? 'var(--sync-accent)' : 'var(--sync-border)',
+                color: editMode ? 'var(--sync-on-color)' : 'var(--sync-ink)',
+              }}
+            >
+              {editMode ? <Check className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+              {/* Everything fits in one row without it */}
+              <span className={split ? '' : '@max-[56rem]:hidden'}>{editMode ? t.common.done : t.apps.editApps}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenPicker}
+              className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold text-white whitespace-nowrap"
+              style={{ backgroundColor: 'var(--sync-accent)' }}
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t.apps.addApp}</span>
+            </button>
+          </div>
+      </div>
       </div>
 
       {/* Sync 3 Large Android App Tile Grid */}
-      <div className={`flex-1 overflow-y-auto pr-0.5 ${split ? 'pb-16' : ''}`}>
+      <div className="flex-1 overflow-y-auto pr-0.5">
         {filteredApps.length === 0 ? (
           <div
             className="h-full flex flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center"

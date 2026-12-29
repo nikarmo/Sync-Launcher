@@ -322,8 +322,6 @@ export interface LauncherSettings {
   signalSource: 'radio' | 'phone';
   /** Show the volume on top of other apps too; needs the Android permission for that */
   volumeOverApps: boolean;
-  /** Swap button on top of the app windows */
-  swapOverApps: boolean;
   uiScale: UiScaleOption;
   barHeight: BarHeight;
   uiFont: UiFont;
@@ -335,6 +333,8 @@ export interface LauncherSettings {
   homeQuickTile: 'contacts' | 'apps';
   /** Open apps from Home and the map in a floating window instead of full screen */
   homeAppsInWindow: boolean;
+  /** How the list of apps opens them: over everything, or in a window between the bars */
+  appsOpenAs: 'full' | 'wide' | 'half';
   /** Half of the Navigation screen used by a floating app window. */
   appWindowSide: 'left' | 'right';
   /** Turned with the car, north up, or turned and tilted */
