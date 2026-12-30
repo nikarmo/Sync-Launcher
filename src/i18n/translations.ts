@@ -614,6 +614,8 @@ export interface TranslationBundle {
     doorQuietDesc: string;
     doorQuietResume: string;
     doorQuietResumeDesc: string;
+    coverOnRight: string;
+    coverOnRightDesc: string;
     warningSound: string;
     warningSoundDesc: string;
     headlightsLamp: string;
@@ -1356,6 +1358,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       doorQuietDesc: 'Pauzuje muzykę i wycisza dźwięk. Dźwięk wraca po zamknięciu drzwi',
       doorQuietResume: 'Muzyka wraca po zamknięciu drzwi',
       doorQuietResumeDesc: 'Tylko ta, którą zatrzymały drzwi, do 5 minut po otwarciu',
+      coverOnRight: 'Okładka po prawej stronie',
+      coverOnRightDesc: 'Na ekranie Audio i na ekranie głównym, także logo stacji',
       warningSound: 'Sygnał ostrzeżeń',
       warningSoundDesc: 'Krótki dzwonek przy światłach, drzwiach i akumulatorze',
       headlightsLamp: 'Lampka świateł na pasku',
@@ -2108,6 +2112,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       doorQuietDesc: 'Pauses the music and mutes the sound. The sound comes back when the door is closed',
       doorQuietResume: 'Music comes back when the door is closed',
       doorQuietResumeDesc: 'Only what the door has paused, up to 5 minutes after it was opened',
+      coverOnRight: 'Cover on the right',
+      coverOnRightDesc: 'On the Audio and Home screens, station logos too',
       warningSound: 'Warning chime',
       warningSoundDesc: 'A short chime for headlights, doors and battery',
       headlightsLamp: 'Headlights lamp in the bar',

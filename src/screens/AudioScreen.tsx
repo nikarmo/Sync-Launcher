@@ -1331,7 +1331,7 @@ export const AudioScreen: React.FC = () => {
                 onPointerCancel={() => {
                   heroSwipeStartRef.current = null;
                 }}
-                className="flex-1 min-h-[112px] low:min-h-[80px] half:min-h-max flex items-center gap-3 sm:gap-4 touch-pan-y select-none min-w-0"
+                className={`flex-1 min-h-[112px] low:min-h-[80px] half:min-h-max flex ${settings.coverOnRight ? 'flex-row-reverse' : ''} items-center gap-3 sm:gap-4 touch-pan-y select-none min-w-0`}
               >
                 <div
                   className="rounded-xl overflow-hidden border shrink-0 shadow-md"
@@ -1681,7 +1681,7 @@ export const AudioScreen: React.FC = () => {
                 onPointerCancel={() => {
                   heroSwipeStartRef.current = null;
                 }}
-                className="flex-1 min-h-[104px] flex items-center gap-3 sm:gap-4 touch-pan-y select-none min-w-0"
+                className={`flex-1 min-h-[104px] flex ${settings.coverOnRight ? 'flex-row-reverse' : ''} items-center gap-3 sm:gap-4 touch-pan-y select-none min-w-0`}
               >
                 <div
                   className="rounded-2xl overflow-hidden border shrink-0 shadow-md"
@@ -1709,8 +1709,11 @@ export const AudioScreen: React.FC = () => {
                     </span>
                   </div>
                   <h2
-                    className={`font-display text-lg sm:text-xl font-bold leading-snug ${
-                      mediaTextRem >= (showsAlbum ? 8 : 6.7) ? 'line-clamp-2' : 'line-clamp-1'
+                    className={`font-display text-lg sm:text-xl font-bold leading-snug [overflow-wrap:anywhere] ${
+                      // One long word ends in dots, a second line would hold just its last letters
+                      currentTrack.title.trim().includes(' ') && mediaTextRem >= (showsAlbum ? 8 : 6.7)
+                        ? 'line-clamp-2'
+                        : 'line-clamp-1'
                     }`}
                     style={{ color: 'var(--sync-ink)' }}
                   >

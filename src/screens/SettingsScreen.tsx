@@ -2141,6 +2141,25 @@ export const SettingsScreen: React.FC = () => {
             >
               <div>
                 <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.coverOnRight}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.coverOnRightDesc}
+                </div>
+              </div>
+              <OnOffSwitch
+                isOn={settings.coverOnRight}
+                onToggle={() => updateSettings({ coverOnRight: !settings.coverOnRight })}
+                label={t.settings.coverOnRight}
+              />
+            </div>
+
+            <div
+              className="sync-switch-row flex items-center justify-between gap-3 pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                   {t.settings.autoResumeRadioTitle}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
