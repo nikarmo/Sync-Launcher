@@ -441,13 +441,16 @@ export const TopStatusBar: React.FC = () => {
           onClick={toggleMute}
           aria-label={muted ? t.overlays.unmute : t.overlays.mute}
           title={muted ? t.overlays.unmute : t.overlays.mute}
-          className="sync-press flex items-center gap-1.5 min-w-[2.625rem] min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+          className="sync-press flex items-center justify-center gap-1 min-w-[2.625rem] sm:min-w-[2.8rem] min-h-[2.5rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
           style={{ color: 'var(--sync-ink-muted)' }}
         >
-          <SpeakerIcon level={soundLevelOf(volume, volumeMax, muted)} className="w-5 h-5 shrink-0" />
-          <span className="hidden sm:inline text-sm font-semibold tabular-nums w-[1.125rem] text-left">
-            {muted ? '0' : volume}
-          </span>
+          <SpeakerIcon level={soundLevelOf(volume, volumeMax, muted)} className="w-[1.34rem] h-[1.34rem] shrink-0" />
+          {/* The cross says it all; the button keeps its width, so that nothing beside it moves */}
+          {!muted && volume > 0 && (
+            <span className="hidden sm:inline text-sm font-semibold tabular-nums min-w-[1.05rem] text-left">
+              {volume}
+            </span>
+          )}
         </button>
 
         <button
