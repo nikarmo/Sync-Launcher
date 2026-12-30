@@ -637,7 +637,7 @@ export const HomeScreen: React.FC = () => {
           ) : isNetRadio ? (
             <div
               ref={audioRowRef}
-              className="flex items-center gap-3 min-w-0 min-h-[3.5rem] short:min-h-[3rem] flex-1 overflow-hidden"
+              className={`flex ${settings.coverOnRight ? 'flex-row-reverse' : ''} items-center gap-3 min-w-0 min-h-[3.5rem] short:min-h-[3rem] flex-1 overflow-hidden`}
             >
               <button
                 type="button"
@@ -704,7 +704,7 @@ export const HomeScreen: React.FC = () => {
           ) : (
             <div
               ref={audioRowRef}
-              className="flex items-center gap-3 min-w-0 min-h-[3.5rem] short:min-h-[3rem] flex-1 overflow-hidden"
+              className={`flex ${settings.coverOnRight ? 'flex-row-reverse' : ''} items-center gap-3 min-w-0 min-h-[3.5rem] short:min-h-[3rem] flex-1 overflow-hidden`}
             >
               <button
                 type="button"

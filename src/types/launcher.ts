@@ -310,6 +310,8 @@ export interface LauncherSettings {
   doorQuiet: boolean;
   /** Play what the open door has paused once the doors are closed */
   doorQuietResume: boolean;
+  /** The cover and the station logo to the right of the title instead of the left */
+  coverOnRight: boolean;
   /** Lamp in the top bar while the headlights are on */
   headlightsLamp: boolean;
   /** Remind to turn on the headlights after moving off without them */
