@@ -197,7 +197,7 @@ export const PhoneScreen: React.FC = () => {
       </aside>
 
       {/* Main Panel */}
-      <section className="sync-panel sync-even-scroll flex-1 rounded-xl p-3 sm:p-4 low:p-3 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+      <section className="sync-panel flex-1 rounded-xl p-3 sm:p-4 low:p-3 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         {activeCall ? (
           /* ACTIVE IN-CALL CONSOLE */
           <div className="min-h-full flex flex-col items-center justify-between py-2 low:py-0 gap-4 low:gap-2">
@@ -484,7 +484,7 @@ export const PhoneScreen: React.FC = () => {
               </div>
             )}
 
-            <div className="flex flex-col gap-2 overflow-y-auto pr-1 flex-1">
+            <div className="flex flex-col gap-2 overflow-y-auto flex-1">
               {isAndroidApk && !phonePermissions.callLog && recents.length === 0 ? (
                 <AccessPrompt
                   text={t.phone.allowCallLogBanner}
@@ -686,7 +686,7 @@ export const PhoneScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2.5 overflow-y-auto pr-1 flex-1">
+            <div className="flex flex-col gap-2.5 overflow-y-auto flex-1">
               {devices.length === 0 ? (
                 <div
                   className="flex-1 flex flex-col items-center justify-center gap-3 low:gap-2 p-6 low:p-3 low:[&>svg]:hidden rounded-xl border text-center"
@@ -837,7 +837,7 @@ export const PhoneScreen: React.FC = () => {
               </div>
             )}
 
-            <div className="flex flex-col gap-2 overflow-y-auto pr-1 flex-1">
+            <div className="flex flex-col gap-2 overflow-y-auto flex-1">
               {isAndroidApk && !phonePermissions.contacts && contacts.length === 0 ? (
                 <AccessPrompt
                   text={t.phone.allowContactsBanner}

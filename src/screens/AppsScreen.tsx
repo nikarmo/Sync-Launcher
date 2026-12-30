@@ -278,7 +278,7 @@ export const AppsScreen: React.FC = () => {
       </div>
 
       {/* Sync 3 Large Android App Tile Grid */}
-      <div className="sync-even-scroll flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto">
         {filteredApps.length === 0 ? (
           <div
             className="h-full flex flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center"
@@ -498,7 +498,7 @@ export const AppsScreen: React.FC = () => {
             </div>
 
             {/* Scrollable 2-Column App Selection List */}
-            <div className="flex-1 overflow-y-auto pr-1">
+            <div className="flex-1 overflow-y-auto">
               {filteredPickerApps.length === 0 ? (
                 <div
                   className="h-full flex flex-col items-center justify-center gap-2 text-center py-8"

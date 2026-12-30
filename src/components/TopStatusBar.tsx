@@ -6,8 +6,6 @@ import {
   Smartphone,
   Snowflake,
   Sun,
-  Volume2,
-  VolumeX,
   WifiOff,
 } from 'lucide-react';
 import { phoneBatteryText } from '../lib/phoneBattery';
@@ -15,6 +13,7 @@ import { HeadlightsLamp } from './Headlights';
 import { useAndroidBarOnTop } from '../hooks/useAndroidBarOnTop';
 import { useLauncher, useClock, useNav } from '../context/LauncherContext';
 import { cabinTempText } from '../lib/carData';
+import { SpeakerIcon, soundLevelOf } from './SoundWaves';
 import { SpeedLimitSign } from './SpeedLimitSign';
 import { SyncTabIcon } from './SyncIcons';
 import { isOverSpeedLimit } from '../services/speedLimit';
@@ -127,6 +126,7 @@ export const TopStatusBar: React.FC = () => {
     cellularStatus,
     activeCall,
     volume,
+    volumeMax,
     muted,
     toggleMute,
     formatTemp,
@@ -444,11 +444,7 @@ export const TopStatusBar: React.FC = () => {
           className="sync-press flex items-center gap-1.5 min-w-[2.625rem] min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
           style={{ color: muted ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
         >
-          {muted || volume === 0 ? (
-            <VolumeX className="w-[1.125rem] h-[1.125rem]" />
-          ) : (
-            <Volume2 className="w-[1.125rem] h-[1.125rem]" />
-          )}
+          <SpeakerIcon level={soundLevelOf(volume, volumeMax, muted)} className="w-5 h-5" />
           <span className="hidden sm:inline text-sm font-semibold tabular-nums w-6 text-left">
             {muted ? '0' : volume}
           </span>

@@ -423,7 +423,7 @@ export const AudioScreen: React.FC = () => {
       </aside>
 
       {/* Main Audio Content Panel */}
-      <section className="sync-panel sync-even-scroll half:[container-type:size] flex-1 rounded-xl p-2.5 sm:p-3.5 low:p-2 flex flex-col justify-between min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+      <section className="sync-panel half:[container-type:size] flex-1 rounded-xl p-2.5 sm:p-3.5 low:p-2 flex flex-col justify-between min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         {soundDrawerOpen ? (
           <div className="min-h-full flex flex-col justify-between gap-3 low:gap-1.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -934,7 +934,7 @@ export const AudioScreen: React.FC = () => {
                   </div>
 
                   {/* Scrollable Polish & Custom Stations Grid */}
-                  <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+                  <div className="flex-1 min-h-0 overflow-y-auto">
                     {filteredNetStations.length === 0 ? (
                       <div
                         className="h-full flex items-center justify-center text-sm font-medium"
@@ -1093,7 +1093,7 @@ export const AudioScreen: React.FC = () => {
                     </button>
                   </form>
 
-                  <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+                  <div className="flex-1 min-h-0 overflow-y-auto">
                     {onlineLoading ? (
                       <div
                         className="h-full flex items-center justify-center gap-2 text-sm font-medium"
@@ -1213,7 +1213,7 @@ export const AudioScreen: React.FC = () => {
                 /* ADD CUSTOM STREAM URL FORM */
                 <form
                   onSubmit={handleCustomStationSubmit}
-                  className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col justify-between gap-3"
+                  className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-between gap-3"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="flex flex-col gap-1">
@@ -1880,7 +1880,7 @@ export const AudioScreen: React.FC = () => {
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
-                    <div className="sync-my20-list sync-even-scroll flex flex-col gap-1.5 overflow-y-auto flex-1 min-h-0">
+                    <div className="sync-my20-list flex flex-col gap-1.5 overflow-y-auto flex-1 min-h-0">
                       {nativeMedia.queue.map((qItem, idx) => {
                         const isActive =
                           (Boolean(nativeMedia.activeQueueId) &&
@@ -1968,7 +1968,7 @@ export const AudioScreen: React.FC = () => {
                       </button>
                     </div>
                     {nativeMediaHistory.length > 0 ? (
-                      <div className="flex flex-col gap-1.5 overflow-y-auto pr-1 flex-1 min-h-0">
+                      <div className="flex flex-col gap-1.5 overflow-y-auto flex-1 min-h-0">
                         {nativeMediaHistory.map((hItem, idx) => {
                           const isCurrent = idx === 0;
                           return (
@@ -2082,7 +2082,7 @@ export const AudioScreen: React.FC = () => {
                   >
                     {t.audio.playlistQueue}
                   </div>
-                  <div className="flex flex-col gap-1.5 overflow-y-auto pr-1">
+                  <div className="flex flex-col gap-1.5 overflow-y-auto">
                     {tracks.map((tItem, i) => {
                       const active = i === currentTrackIndex;
                       return (

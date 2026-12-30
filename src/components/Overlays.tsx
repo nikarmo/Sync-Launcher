@@ -1,6 +1,7 @@
 import React from 'react';
-import { Minus, Music2, Plus, Radio, Snowflake, Volume2, VolumeX } from 'lucide-react';
+import { Minus, Music2, Plus, Radio, Snowflake } from 'lucide-react';
 import { useLauncher, useClock, useNav } from '../context/LauncherContext';
+import { SpeakerIcon, soundLevelOf } from './SoundWaves';
 
 export const VolumeRingOverlay: React.FC = () => {
   const {
@@ -19,6 +20,7 @@ export const VolumeRingOverlay: React.FC = () => {
   if (!volumeOverlayVisible) return null;
   if (isAndroidApk && settings.volumeControlMode === 'system') return null;
 
+  const soundLevel = soundLevelOf(volume, volumeMax, muted);
   const pct = muted ? 0 : (volume / volumeMax) * 100;
 
   // Web preview representation of the horizontal Android system volume bar
@@ -44,7 +46,7 @@ export const VolumeRingOverlay: React.FC = () => {
             color: muted ? 'var(--sync-on-color)' : 'var(--sync-accent)',
           }}
         >
-          {muted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+          <SpeakerIcon level={soundLevel} className="w-5 h-5" />
         </button>
 
         <div className="flex-1 flex flex-col gap-1 min-w-0">
@@ -126,11 +128,11 @@ export const VolumeRingOverlay: React.FC = () => {
           aria-label={muted ? t.overlays.unmute : t.overlays.mute}
           className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer"
         >
-          {muted ? (
-            <VolumeX className="w-5 h-5 mb-0.5 shrink-0" style={{ color: 'var(--sync-danger)' }} />
-          ) : (
-            <Volume2 className="w-5 h-5 mb-0.5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
-          )}
+          <SpeakerIcon
+            level={soundLevel}
+            className="w-6 h-6 mb-0.5 shrink-0"
+            style={{ color: muted ? 'var(--sync-danger)' : 'var(--sync-accent)' }}
+          />
           <span
             className="font-display text-3xl font-bold tabular-nums leading-none"
             style={{ color: 'var(--sync-ink)' }}

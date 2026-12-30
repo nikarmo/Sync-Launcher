@@ -651,34 +651,13 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Auto-hiding automotive scrollbar: invisible at rest, subtle pill only while scrolling */
+  /* No scrollbars: they take a few pixels of the right side, and the car is driven with a finger */
   * {
-    scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-  .sync-scrolling {
-    scrollbar-color: var(--sync-border-strong) transparent;
+    scrollbar-width: none;
   }
   ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+    display: none;
   }
-  ::-webkit-scrollbar-track,
-  ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: transparent;
-    border-radius: 9999px;
-  }
-  .sync-scrolling::-webkit-scrollbar-thumb {
-    background: var(--sync-border-strong);
-  }
-}
-
-/* No scrollbar, which would take a few pixels of the right side: tiles and cards with even sides */
-.sync-even-scroll {
-  scrollbar-width: none;
 }
 
 /* Tactile automotive button press */
