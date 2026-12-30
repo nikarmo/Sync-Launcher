@@ -24,6 +24,7 @@ export const AUDIO_SOURCE_ORDER: AudioSource[] = [
   'spotify',
   'youtube',
   'ytmusic',
+  'projection',
   'bluetooth',
   'usb',
 ];
@@ -432,6 +433,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   volumeOverApps: true,
   climatePopup: true,
   doorsPopup: true,
+  doorQuiet: false,
   headlightsLamp: true,
   headlightsReminder: true,
   carPopupsOverApps: true,
@@ -448,6 +450,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
     spotify: true,
     youtube: true,
     ytmusic: true,
+    projection: true,
     bluetooth: true,
     usb: true,
   },

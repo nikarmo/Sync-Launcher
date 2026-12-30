@@ -9,6 +9,7 @@ import {
   Phone,
   Settings,
 } from 'lucide-react';
+import { useLauncher } from '../context/LauncherContext';
 import { buildGearPath } from '../lib/gearPath';
 import { DockTabId, IconStyle, ProjectionKind } from '../types/launcher';
 import { CarSettingsTileIcon, CarTabIcon } from './CarIcons';
@@ -452,6 +453,23 @@ const PROJECTION_MARKS = {
       <path d="M9.6 7.6A1.1 1.1 0 0 1 11.3 6.7L18.6 10.8A1.05 1.05 0 0 1 18.6 12.6L11.3 16.7A1.1 1.1 0 0 1 9.6 15.8Z" />
     </g>
   ),
+};
+
+/** Beside the plain icons of the other audio sources */
+export const ProjectionSourceIcon: React.FC<{ className?: string; style?: React.CSSProperties }> = ({
+  className,
+  style,
+}) => {
+  const { settings } = useLauncher();
+  return (
+    <span className={className} style={style}>
+      <SyncTabIcon
+        name={tabIcon('projection', settings.projectionKind)}
+        iconStyle="modern"
+        className="w-full h-full"
+      />
+    </span>
+  );
 };
 
 export const SyncTabIcon: React.FC<SyncIconProps> = ({

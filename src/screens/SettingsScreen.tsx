@@ -49,6 +49,7 @@ import {
   SettingsTileIconId,
   SyncMy20SettingsTileIcon,
   SyncTabIcon,
+  ProjectionSourceIcon,
   tabIcon,
 } from '../components/SyncIcons';
 import { RecentPlacesCard } from '../components/RecentPlaces';
@@ -1155,6 +1156,24 @@ export const SettingsScreen: React.FC = () => {
                 >
                   <div>
                     <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.doorQuiet}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.doorQuietDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.doorQuiet}
+                    onToggle={() => updateSettings({ doorQuiet: !settings.doorQuiet })}
+                    label={t.settings.doorQuiet}
+                  />
+                </div>
+                <div
+                  className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
+                  style={{ borderColor: 'var(--sync-border)' }}
+                >
+                  <div>
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                       {t.settings.headlightsLamp}
                     </div>
                     <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
@@ -2013,6 +2032,7 @@ export const SettingsScreen: React.FC = () => {
                 spotify: { label: 'Spotify', Icon: Music2 },
                 youtube: { label: 'YouTube', Icon: Youtube },
                 ytmusic: { label: 'YouTube Music', Icon: CirclePlay },
+                projection: { label: t.dock[tabIcon('projection', settings.projectionKind)], Icon: ProjectionSourceIcon },
                 bluetooth: { label: 'Bluetooth', Icon: Bluetooth },
                 usb: { label: 'USB', Icon: Usb },
               };

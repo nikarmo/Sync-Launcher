@@ -107,6 +107,7 @@ import {
   setNativeVolumeQuietly,
   setNativeAndroidVolumeUiMode,
   setNativeCarPopups,
+  setNativeDoorQuiet,
   setNativeAutoStartConfig,
   setNativeAutoSwitchCallToSpeaker,
   setNativeBackgroundGps,
@@ -609,15 +610,21 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     () => findSourcePackages('ytmusic', installedNativeApps),
     [installedNativeApps]
   );
+  /** Music that the phone plays through Android Auto or CarPlay */
+  const projectionPackages = useMemo(
+    () => (projectionApp ? [projectionApp.packageName] : []),
+    [projectionApp]
+  );
   const playableAudioSources = useMemo(
     () =>
       playableSources(isAndroidApk).filter(
         (src) =>
           !isAndroidApk ||
           ((src !== 'youtube' || youtubePackages.length > 0) &&
-            (src !== 'ytmusic' || ytMusicPackages.length > 0))
+            (src !== 'ytmusic' || ytMusicPackages.length > 0) &&
+            (src !== 'projection' || projectionPackages.length > 0))
       ),
-    [isAndroidApk, youtubePackages, ytMusicPackages]
+    [isAndroidApk, youtubePackages, ytMusicPackages, projectionPackages]
   );
   const availableAudioSources = useMemo(
     () => (fmRadioApp ? ['fm' as AudioSource, ...playableAudioSources] : playableAudioSources),
@@ -679,7 +686,9 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ? youtubePackages
         : audioSource === 'ytmusic'
           ? ytMusicPackages
-          : ANY_APP;
+          : audioSource === 'projection'
+            ? projectionPackages
+            : ANY_APP;
   const sourceAppPackage = sourcePackages[0] ?? '';
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
@@ -764,7 +773,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [nativeCellularStatus, setNativeCellularStatus] = useState<NativeCellularStatus | null>(
     () => (isAndroidApk ? getNativeCellularStatus() : null)
   );
-  const [nativeMedia, setNativeMedia] = useState<NativeMediaSession | null>(() => {
+  const [mediaSession, setNativeMedia] = useState<NativeMediaSession | null>(() => {
     if (!isAndroidApk) return null;
     setNativeMediaPackages(sourcePackages);
     return getNativeMediaSession();
@@ -968,6 +977,14 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const lang: AppLanguage = settings.language === 'en' ? 'en' : 'pl';
   const t = useMemo(() => TRANSLATIONS[lang], [lang]);
+  /** ZLink's music is known to the driver under the name of its button */
+  const nativeMedia = useMemo(
+    () =>
+      mediaSession && mediaSession.packageName === projectionApp?.packageName
+        ? { ...mediaSession, appName: t.dock[settings.projectionKind === 'carplay' ? 'carplay' : 'projection'] }
+        : mediaSession,
+    [mediaSession, projectionApp, settings.projectionKind, t]
+  );
 
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1024,
@@ -2316,6 +2333,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }
   }, [isAndroidApk, settings.volumeControlMode, settings.volumeOverApps]);
+
+  useEffect(() => setNativeDoorQuiet(settings.doorQuiet), [settings.doorQuiet]);
 
   useEffect(() => {
     setNativeCarPopups({

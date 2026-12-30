@@ -604,6 +604,8 @@ export interface TranslationBundle {
     climatePopupDesc: string;
     doorsPopup: string;
     doorsPopupDesc: string;
+    doorQuiet: string;
+    doorQuietDesc: string;
     headlightsLamp: string;
     headlightsLampDesc: string;
     headlightsReminder: string;
@@ -1331,6 +1333,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climatePopupDesc: 'Pokazuje się na chwilę, gdy zmienisz coś na panelu klimatyzacji',
       doorsPopup: 'Okienko otwartych drzwi',
       doorsPopupDesc: 'Widać je, dopóki drzwi są otwarte. Dotknij, żeby je schować',
+      doorQuiet: 'Cisza po otwarciu drzwi',
+      doorQuietDesc: 'Pauzuje muzykę i wycisza dźwięk. Po zamknięciu drzwi dźwięk wraca, a muzyka czeka na wznowienie',
       headlightsLamp: 'Lampka świateł na pasku',
       headlightsLampDesc: 'Zielona ikona na górnym pasku, gdy światła są włączone',
       headlightsReminder: 'Przypomnienie o światłach',
@@ -2068,6 +2072,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       climatePopupDesc: 'Appears for a moment when you change something on the climate panel',
       doorsPopup: 'Open doors window',
       doorsPopupDesc: 'Visible for as long as a door is open. Tap to hide it',
+      doorQuiet: 'Quiet when a door opens',
+      doorQuietDesc: 'Pauses the music and mutes the sound. Closing the door brings the sound back, and the music waits for you to resume it',
       headlightsLamp: 'Headlights lamp in the bar',
       headlightsLampDesc: 'A green icon in the top bar while the headlights are on',
       headlightsReminder: 'Headlights reminder',

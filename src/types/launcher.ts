@@ -4,7 +4,7 @@ export type ProjectionKind = 'android-auto' | 'carplay';
 export type DockTabId = Exclude<TabId, 'home'> | 'projection';
 
 /** `media` is whichever app plays now, taken from the notifications */
-export type AudioSource = 'fm' | 'am' | 'netradio' | 'media' | 'spotify' | 'youtube' | 'ytmusic' | 'bluetooth' | 'usb';
+export type AudioSource = 'fm' | 'am' | 'netradio' | 'media' | 'spotify' | 'youtube' | 'ytmusic' | 'projection' | 'bluetooth' | 'usb';
 
 export type InternetRadioCategory = 'pop' | 'rock' | 'talk' | 'chill';
 export type InternetRadioStatus = 'idle' | 'connecting' | 'playing' | 'error';
@@ -306,6 +306,8 @@ export interface LauncherSettings {
   climatePopup: boolean;
   /** Show which doors are open */
   doorsPopup: boolean;
+  /** Pause and mute the music when a door is opened */
+  doorQuiet: boolean;
   /** Lamp in the top bar while the headlights are on */
   headlightsLamp: boolean;
   /** Remind to turn on the headlights after moving off without them */

@@ -158,6 +158,7 @@ class MainActivity : AppCompatActivity() {
     /** Zero until the head unit tells it */
     @Volatile internal var carBatteryVolts = 0.0
     @Volatile internal var carDoors = 0
+    internal val doorQuiet by lazy { DoorQuiet(this) }
     /** Null until the head unit tells it */
     @Volatile internal var headlights: Boolean? = null
     /** Main thread only */
@@ -700,6 +701,7 @@ class MainActivity : AppCompatActivity() {
         carOverlay.hide()
         // Android may have dropped it while the radio slept
         shareReceiver.start()
+        doorQuiet.restoreSound()
         startCarDataListener()
     }
 
@@ -985,6 +987,23 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Pair(14, false)
         }
+    }
+
+    /** For a mute the driver did not ask for: no volume bar on the screen. */
+    internal fun setMusicMuted(muted: Boolean) {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        lastAppVolumeWriteMs = System.currentTimeMillis()
+        try {
+            audio.adjustStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                if (muted) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
+                0
+            )
+        } catch (e: SecurityException) {
+            ErrorLog.write("VOLUME", "Could not mute", e)
+        }
+        if (qfVolumeValue >= 0) qfVolumeMuted = muted
+        syncSystemVolumeToWeb(showOverlay = false, force = true)
     }
 
     internal fun syncSystemVolumeToWeb(showOverlay: Boolean, force: Boolean = false) {
@@ -1545,26 +1564,25 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     internal var mediaSourcePackages: Set<String> = emptySet()
 
-    internal fun getPrimaryMediaController(fromAnyApp: Boolean = false): MediaController? {
-        if (!hasMediaListenerAccess()) return null
+    /** Players of all other apps. Our own internet radio is controlled directly, see [RadioPlaybackService]. */
+    internal fun mediaControllers(): List<MediaController> {
+        if (!hasMediaListenerAccess()) return emptyList()
         return try {
-            val manager =
-                getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
-                    ?: return null
-            val component = ComponentName(this, Sync3MediaListenerService::class.java)
-            // Our own internet radio is controlled directly, not as "another media app"
-            val controllers = manager.getActiveSessions(component)
+            val manager = getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
+            manager?.getActiveSessions(ComponentName(this, Sync3MediaListenerService::class.java))
+                .orEmpty()
                 .filter { it.packageName != packageName }
-                .filter { fromAnyApp || mediaSourcePackages.isEmpty() || it.packageName in mediaSourcePackages }
-            if (controllers.isEmpty()) return null
-            controllers.firstOrNull { ctrl ->
-                ctrl.playbackState?.state == PlaybackState.STATE_PLAYING
-            } ?: controllers.firstOrNull { ctrl ->
-                ctrl.metadata != null
-            } ?: controllers.firstOrNull()
         } catch (e: Exception) {
-            null
+            emptyList()
         }
+    }
+
+    internal fun getPrimaryMediaController(fromAnyApp: Boolean = false): MediaController? {
+        val controllers = mediaControllers()
+            .filter { fromAnyApp || mediaSourcePackages.isEmpty() || it.packageName in mediaSourcePackages }
+        return controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: controllers.firstOrNull { it.metadata != null }
+            ?: controllers.firstOrNull()
     }
 
     internal fun resolveAppLabel(pkg: String): String {
@@ -3335,6 +3353,7 @@ class MainActivity : AppCompatActivity() {
                 carDoors = doors
                 dispatchToWeb("sync3-android-car-doors", "$doors")
                 overOtherApps { if (it.doors) carOverlay.showDoors(doors, it) }
+                runOnUiThread { doorQuiet.onDoors(doors) }
             }
         }
         CarData.headlights(message)?.let { on ->
@@ -4544,6 +4563,12 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             ErrorLog.write("SETTINGS", "Could not open the Android settings", e)
             false
+        }
+
+        /** Whether an open door pauses and mutes the music, see [DoorQuiet] */
+        @JavascriptInterface
+        fun setDoorQuiet(enabled: Boolean) {
+            activity.doorQuiet.isEnabled = enabled
         }
 
         /** Climate and open doors on top of other apps, see [CarPopupSettings] */
