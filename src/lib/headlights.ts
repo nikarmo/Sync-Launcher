@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-const REMIND_FROM_KMH = 20;
 const MOVING_FROM_KMH = 5;
 /** Standing this long ends a drive, so the next one gets its own reminder */
 const DRIVE_ENDS_AFTER_MS = 5 * 60 * 1000;
@@ -12,6 +11,7 @@ export function createHeadlightsWatch() {
   let wasDismissed = false;
   let wasFast = false;
   let lastMovingAt = -Infinity;
+  let remindsFromKmh = 10;
   const listeners = new Set<() => void>();
 
   const remind = (wanted: boolean) => {
@@ -34,13 +34,17 @@ export function createHeadlightsWatch() {
       if (on !== false) isReminding = false;
       listeners.forEach((listener) => listener());
     },
+    /** Reminds above this speed */
+    setSpeed(kmh: number) {
+      remindsFromKmh = kmh;
+    },
     onSpeed(kmh: number, now: number) {
       if (kmh >= MOVING_FROM_KMH) {
         if (now - lastMovingAt > DRIVE_ENDS_AFTER_MS) wasDismissed = false;
         lastMovingAt = now;
       }
       // One position alone can be a GPS mistake
-      const isFast = kmh > REMIND_FROM_KMH;
+      const isFast = kmh > remindsFromKmh;
       if (isFast && wasFast && lights === false && !wasDismissed) remind(true);
       wasFast = isFast;
     },

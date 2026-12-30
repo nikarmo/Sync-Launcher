@@ -1186,6 +1186,34 @@ export const SettingsScreen: React.FC = () => {
                     label={t.settings.headlightsReminder}
                   />
                 </div>
+                {settings.headlightsReminder && (
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-sm font-semibold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.headlightsReminderSpeed}
+                    </div>
+                    <div className="flex gap-1.5 shrink-0">
+                      {[5, 10, 15, 20].map((kmh) => {
+                        const active = settings.headlightsReminderKmh === kmh;
+                        return (
+                          <button
+                            key={kmh}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => updateSettings({ headlightsReminderKmh: kmh })}
+                            className="sync-press w-11 min-h-[42px] rounded-lg border text-xs font-semibold"
+                            style={{
+                              backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
+                              borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                              color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
+                            }}
+                          >
+                            {kmh}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div
                   className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
                   style={{ borderColor: 'var(--sync-border)' }}
@@ -2164,6 +2192,31 @@ export const SettingsScreen: React.FC = () => {
                   isOn={settings.doorQuietResume}
                   onToggle={() => updateSettings({ doorQuietResume: !settings.doorQuietResume })}
                   label={t.settings.doorQuietResume}
+                />
+              </div>
+            )}
+
+            {(settings.headlightsReminder || settings.carWarnings) && (
+              <div
+                className="sync-switch-row flex items-center justify-between gap-3 pt-4 border-t"
+                style={{ borderColor: 'var(--sync-border)' }}
+              >
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.warningSound}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.warningSoundDesc}
+                  </div>
+                </div>
+                <OnOffSwitch
+                  isOn={settings.warningSound}
+                  onToggle={() => {
+                    // Lets the driver hear what it is
+                    if (!settings.warningSound) window.Sync3Android?.playWarningChime?.();
+                    updateSettings({ warningSound: !settings.warningSound });
+                  }}
+                  label={t.settings.warningSound}
                 />
               </div>
             )}

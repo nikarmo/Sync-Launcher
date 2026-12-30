@@ -161,6 +161,8 @@ class VendorListener(
             bytes?.let(onBytes)
             // The start tells the kind: command, protocol and type, or only a command before a value
             bytes?.take(if (bytes.size > 3) 3 else 1)?.forEach { name.append('.').append(hex(it)) }
+            // `41 2E 7D` is a family of its own: the speed there would push the doors out of the summary
+            if (bytes != null && bytes.size > 4 && bytes[2] == 0x7D.toByte()) name.append('.').append(hex(bytes[4]))
             bytes?.take(MAX_BYTES)?.joinToString(" ", "[", "]") { hex(it) } ?: "null"
         }
         Int::class.javaPrimitiveType -> data.readInt().toString()

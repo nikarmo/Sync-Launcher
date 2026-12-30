@@ -5,7 +5,7 @@ export type CarWarning = 'door' | 'trunk' | 'charging' | 'battery';
 const WARNINGS: CarWarning[] = ['door', 'trunk', 'charging', 'battery'];
 
 const TRUNK = 0x08;
-const MOVING_FROM_KMH = 10;
+const MOVING_FROM_KMH = 5;
 /** A running engine keeps the battery at 13.5-14.5 V */
 const CHARGED_FROM_V = 12.5;
 const NOT_CHARGING_AFTER_MS = 60_000;
@@ -22,6 +22,7 @@ export function createCarWarnings() {
   let volts = 0;
   let wasFast = false;
   let isMoving = false;
+  let isRolling = false;
   let lowSince: number | null = null;
   let weakSince: number | null = null;
   let checkedAt = -Infinity;
@@ -52,8 +53,8 @@ export function createCarWarnings() {
     lowSince = volts > 0 && volts < CHARGED_FROM_V ? (lowSince ?? now) : null;
     weakSince = volts > 0 && volts < WEAK_BELOW_V ? (weakSince ?? now) : null;
 
-    set('door', isMoving && (doors & ~TRUNK) !== 0);
-    set('trunk', isMoving && (doors & TRUNK) !== 0);
+    set('door', (isRolling || isMoving) && (doors & ~TRUNK) !== 0);
+    set('trunk', (isRolling || isMoving) && (doors & TRUNK) !== 0);
     if (lowSince === null) set('charging', false);
     else if (isMoving && now - lowSince >= NOT_CHARGING_AFTER_MS) set('charging', true);
     if (volts >= RECOVERED_FROM_V) set('battery', false);
@@ -70,6 +71,11 @@ export function createCarWarnings() {
     check,
     setDoors(bits: number, now: number) {
       doors = bits;
+      check(now);
+    },
+    /** What the car itself says, where it does: sooner than the GPS */
+    setRolling(rolling: boolean, now: number) {
+      isRolling = rolling;
       check(now);
     },
     setVolts(value: number, now: number) {

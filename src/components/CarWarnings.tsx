@@ -26,25 +26,32 @@ export const CarWarnings: React.FC = () => {
   const text = warning ? t.carWarnings[warning] : '';
   const icon = warning ? ICONS[warning] : '';
 
+  useEffect(() => headlightsWatch.setSpeed(settings.headlightsReminderKmh), [settings.headlightsReminderKmh]);
+
   useEffect(() => {
     const readLights = () => {
       const state = window.Sync3Android?.getHeadlights?.() ?? -1;
       headlightsWatch.setLights(state < 0 ? null : state === 1);
     };
     const readDoors = () => carWarnings.setDoors(window.Sync3Android?.getCarDoors?.() ?? 0, Date.now());
+    const readRolling = () =>
+      carWarnings.setRolling(window.Sync3Android?.isCarRolling?.() ?? false, Date.now());
     const readVolts = () =>
       carWarnings.setVolts(window.Sync3Android?.getCarBatteryVolts?.() ?? 0, Date.now());
     readLights();
     readDoors();
     readVolts();
+    readRolling();
     window.addEventListener('sync3-android-headlights', readLights);
     window.addEventListener('sync3-android-car-doors', readDoors);
+    window.addEventListener('sync3-android-car-rolling', readRolling);
     window.addEventListener('sync3-android-car-battery', readVolts);
     // The car tells only about changes, and a low voltage matters when it lasts
     const timer = window.setInterval(() => carWarnings.check(Date.now()), 10_000);
     return () => {
       window.removeEventListener('sync3-android-headlights', readLights);
       window.removeEventListener('sync3-android-car-doors', readDoors);
+      window.removeEventListener('sync3-android-car-rolling', readRolling);
       window.removeEventListener('sync3-android-car-battery', readVolts);
       window.clearInterval(timer);
     };
@@ -57,6 +64,10 @@ export const CarWarnings: React.FC = () => {
     window.addEventListener('sync3-android-car-warning-dismissed', dismiss);
     return () => window.removeEventListener('sync3-android-car-warning-dismissed', dismiss);
   }, [text, icon, dismiss]);
+
+  useEffect(() => {
+    if (warning && settings.warningSound) window.Sync3Android?.playWarningChime?.();
+  }, [warning, settings.warningSound]);
 
   if (!warning) return null;
 

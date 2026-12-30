@@ -314,6 +314,10 @@ export interface LauncherSettings {
   headlightsLamp: boolean;
   /** Remind to turn on the headlights after moving off without them */
   headlightsReminder: boolean;
+  /** The speed above which it comes */
+  headlightsReminderKmh: number;
+  /** Chime when a car warning or the headlights reminder appears */
+  warningSound: boolean;
   /** Weak or not charged battery, and doors open while driving */
   carWarnings: boolean;
   /** Show all of these also on top of other apps; needs the Android permission for that */

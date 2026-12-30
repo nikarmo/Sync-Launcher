@@ -188,12 +188,15 @@ export interface Sync3AndroidBridge {
   getHeadlights?: () => number;
   /** An empty text takes it away; the icon is a path in 24 x 24 */
   setCarWarning?: (text: string, icon: string) => void;
+  playWarningChime?: () => void;
   showSystemVolumeBar?: () => void;
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
   getCanbusClimateJson?: () => string;
   getCarBatteryVolts?: () => number;
   /** Bits of the open doors, see OpenDoorsNotice */
   getCarDoors?: () => number;
+  /** Said by the car itself, sooner than the GPS notices */
+  isCarRolling?: () => boolean;
   getDiagnosticsStateJson?: () => string;
   setDiagnosticSnifferActive?: (active: boolean) => boolean;
   addDiagnosticAction?: (action: string) => boolean;

@@ -614,10 +614,13 @@ export interface TranslationBundle {
     doorQuietDesc: string;
     doorQuietResume: string;
     doorQuietResumeDesc: string;
+    warningSound: string;
+    warningSoundDesc: string;
     headlightsLamp: string;
     headlightsLampDesc: string;
     headlightsReminder: string;
     headlightsReminderDesc: string;
+    headlightsReminderSpeed: string;
     carWarnings: string;
     carWarningsDesc: string;
     carPopupsOverApps: string;
@@ -1353,10 +1356,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       doorQuietDesc: 'Pauzuje muzykę i wycisza dźwięk. Dźwięk wraca po zamknięciu drzwi',
       doorQuietResume: 'Muzyka wraca po zamknięciu drzwi',
       doorQuietResumeDesc: 'Tylko ta, którą zatrzymały drzwi, do 5 minut po otwarciu',
+      warningSound: 'Sygnał ostrzeżeń',
+      warningSoundDesc: 'Krótki dzwonek przy światłach, drzwiach i akumulatorze',
       headlightsLamp: 'Lampka świateł na pasku',
       headlightsLampDesc: 'Zielona ikona na górnym pasku, gdy światła są włączone',
       headlightsReminder: 'Przypomnienie o światłach',
-      headlightsReminderDesc: 'Gdy przekroczysz 20 km/h bez włączonych świateł. Tylko w autach, które podają ich stan',
+      headlightsReminderDesc: 'Gdy jedziesz bez włączonych świateł. Tylko w autach, które podają ich stan',
+      headlightsReminderSpeed: 'Przypominaj powyżej (km/h)',
       carWarnings: 'Ostrzeżenia auta',
       carWarningsDesc: 'Słaby lub nieładowany akumulator oraz drzwi otwarte podczas jazdy',
       carPopupsOverApps: 'Okienka z auta nad innymi aplikacjami',
@@ -2102,10 +2108,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       doorQuietDesc: 'Pauses the music and mutes the sound. The sound comes back when the door is closed',
       doorQuietResume: 'Music comes back when the door is closed',
       doorQuietResumeDesc: 'Only what the door has paused, up to 5 minutes after it was opened',
+      warningSound: 'Warning chime',
+      warningSoundDesc: 'A short chime for headlights, doors and battery',
       headlightsLamp: 'Headlights lamp in the bar',
       headlightsLampDesc: 'A green icon in the top bar while the headlights are on',
       headlightsReminder: 'Headlights reminder',
-      headlightsReminderDesc: 'When you go over 20 km/h without the headlights. Only in cars that report them',
+      headlightsReminderDesc: 'When you drive without the headlights. Only in cars that report them',
+      headlightsReminderSpeed: 'Remind above (km/h)',
       carWarnings: 'Car warnings',
       carWarningsDesc: 'A weak or not charged battery, and doors open while driving',
       carPopupsOverApps: 'Car windows over other apps',

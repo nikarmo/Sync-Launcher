@@ -24,6 +24,17 @@ describe('car warnings', () => {
     expect(car.current()).toBe(null);
   });
 
+  it('tells about a door at once when the car itself says that it rolls', () => {
+    const car = createCarWarnings();
+    car.setDoors(0x40, 0);
+    car.setRolling(true, 1000);
+    expect(car.current()).toBe('door');
+    car.setRolling(false, 5000);
+    expect(car.current()).toBe(null);
+    car.setRolling(true, 9000);
+    expect(car.current()).toBe('door');
+  });
+
   it('comes back after a dismissal only when the door is opened again', () => {
     const car = createCarWarnings();
     car.setDoors(0x80, 0);
