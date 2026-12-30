@@ -373,7 +373,7 @@ export const HomeScreen: React.FC = () => {
                     color: 'var(--sync-ink)',
                   }}
                 >
-                  <Navigation className="w-4 h-4 shrink-0" style={{ color: 'var(--sync-accent)' }} />
+                  <Navigation className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sync-accent)' }} />
                   <span className="hidden @min-[32rem]:inline">{t.home.openMap}</span>
                 </button>
                 <button
@@ -513,7 +513,7 @@ export const HomeScreen: React.FC = () => {
             swipeStartRef.current = null;
           }}
           onClickCapture={handleAudioClickCapture}
-          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 short:p-2 flex flex-col gap-2 short:gap-1.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y select-none"
+          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 short:px-2 short:py-1.5 flex flex-col gap-2 short:gap-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y select-none"
         >
           <div className="flex items-center justify-between gap-2 shrink-0">
             <button
@@ -637,7 +637,7 @@ export const HomeScreen: React.FC = () => {
           ) : isNetRadio ? (
             <div
               ref={audioRowRef}
-              className="flex items-center gap-3 min-w-0 min-h-[3.5rem] flex-1 overflow-hidden"
+              className="flex items-center gap-3 min-w-0 min-h-[3.5rem] short:min-h-[3rem] flex-1 overflow-hidden"
             >
               <button
                 type="button"
@@ -704,7 +704,7 @@ export const HomeScreen: React.FC = () => {
           ) : (
             <div
               ref={audioRowRef}
-              className="flex items-center gap-3 min-w-0 min-h-[3.5rem] flex-1 overflow-hidden"
+              className="flex items-center gap-3 min-w-0 min-h-[3.5rem] short:min-h-[3rem] flex-1 overflow-hidden"
             >
               <button
                 type="button"
@@ -737,7 +737,7 @@ export const HomeScreen: React.FC = () => {
                 >
                   {currentTrack.artist}
                 </div>
-                <div className="relative mt-2 flex items-center h-[6px] w-full">
+                <div className="relative mt-2 short:mt-1 flex items-center h-[6px] w-full">
                   <div
                     className="w-full h-[2.5px] rounded-full"
                     style={{ backgroundColor: 'var(--sync-progress-track)' }}
@@ -756,7 +756,7 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={prevTrackOrStation}
               aria-label="Previous"
-              className="sync-press flex items-center justify-center min-h-[2.5rem] rounded-lg border"
+              className="sync-press flex items-center justify-center min-h-[2.5rem] short:min-h-[2.25rem] rounded-lg border"
               style={{
                 backgroundColor: 'var(--sync-surface-subtle)',
                 borderColor: 'var(--sync-border)',
@@ -769,7 +769,7 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pause' : 'Play'}
-              className={`sync-press flex items-center justify-center min-h-[2.5rem] rounded-lg ${
+              className={`sync-press flex items-center justify-center min-h-[2.5rem] short:min-h-[2.25rem] rounded-lg ${
                 isMy20Skin ? 'border' : 'text-white'
               }`}
               style={
@@ -798,7 +798,7 @@ export const HomeScreen: React.FC = () => {
               type="button"
               onClick={nextTrackOrStation}
               aria-label="Next"
-              className="sync-press flex items-center justify-center min-h-[2.5rem] rounded-lg border"
+              className="sync-press flex items-center justify-center min-h-[2.5rem] short:min-h-[2.25rem] rounded-lg border"
               style={{
                 backgroundColor: 'var(--sync-surface-subtle)',
                 borderColor: 'var(--sync-border)',

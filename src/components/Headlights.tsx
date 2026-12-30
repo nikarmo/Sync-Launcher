@@ -16,15 +16,15 @@ export const HeadlightsLamp: React.FC = () => {
       role="img"
       aria-label={t.headlights.on}
       title={t.headlights.on}
-      className="flex items-center px-1 shrink-0"
+      className="flex items-center ml-2.5 px-1 shrink-0"
       style={{ color: 'var(--sync-ink-muted)' }}
     >
       <svg
         viewBox="0 0 24 24"
-        className="w-5 h-5"
+        className="w-[1.4375rem] h-[1.4375rem]"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.9"
+        strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
