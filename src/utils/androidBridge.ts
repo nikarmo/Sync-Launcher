@@ -188,6 +188,7 @@ export interface Sync3AndroidBridge {
   getHeadlights?: () => number;
   /** An empty text takes it away; the icon is a path in 24 x 24 */
   setCarWarning?: (text: string, icon: string) => void;
+  playWarningChime?: () => void;
   showSystemVolumeBar?: () => void;
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
   getCanbusClimateJson?: () => string;

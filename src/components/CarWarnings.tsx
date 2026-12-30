@@ -60,6 +60,10 @@ export const CarWarnings: React.FC = () => {
     return () => window.removeEventListener('sync3-android-car-warning-dismissed', dismiss);
   }, [text, icon, dismiss]);
 
+  useEffect(() => {
+    if (warning && settings.warningSound) window.Sync3Android?.playWarningChime?.();
+  }, [warning, settings.warningSound]);
+
   if (!warning) return null;
 
   return (

@@ -2196,6 +2196,31 @@ export const SettingsScreen: React.FC = () => {
               </div>
             )}
 
+            {(settings.headlightsReminder || settings.carWarnings) && (
+              <div
+                className="sync-switch-row flex items-center justify-between gap-3 pt-4 border-t"
+                style={{ borderColor: 'var(--sync-border)' }}
+              >
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.warningSound}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.warningSoundDesc}
+                  </div>
+                </div>
+                <OnOffSwitch
+                  isOn={settings.warningSound}
+                  onToggle={() => {
+                    // Lets the driver hear what it is
+                    if (!settings.warningSound) window.Sync3Android?.playWarningChime?.();
+                    updateSettings({ warningSound: !settings.warningSound });
+                  }}
+                  label={t.settings.warningSound}
+                />
+              </div>
+            )}
+
             <div
               className="sync-switch-row flex items-center justify-between gap-3 pt-4 border-t"
               style={{ borderColor: 'var(--sync-border)' }}

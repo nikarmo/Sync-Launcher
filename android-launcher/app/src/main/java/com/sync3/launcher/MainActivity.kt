@@ -163,6 +163,7 @@ class MainActivity : AppCompatActivity() {
     @Volatile internal var carBatteryVolts = 0.0
     @Volatile internal var carDoors = 0
     internal val doorQuiet by lazy { DoorQuiet(this) }
+    private val warningChime by lazy { WarningChime(this) }
     /** Null until the head unit tells it */
     @Volatile internal var headlights: Boolean? = null
     /** Main thread only */
@@ -3418,6 +3419,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    internal fun showsOverApps() = carPopups.overApps && Settings.canDrawOverlays(this)
+
     /** The launcher shows the same by itself while it is in front */
     private fun overOtherApps(show: (CarPopupSettings) -> Unit) = runOnUiThread {
         val settings = carPopups
@@ -4742,6 +4745,12 @@ class MainActivity : AppCompatActivity() {
         /** An empty text takes it away */
         @JavascriptInterface
         fun setCarWarning(text: String, icon: String) = activity.showCarWarning(text, icon)
+
+        /** Only where the warning itself can be seen */
+        @JavascriptInterface
+        fun playWarningChime() = activity.runOnUiThread {
+            if (activity.isInFront || activity.showsOverApps()) activity.warningChime.play()
+        }
 
         @JavascriptInterface
         fun getCanbusClimateJson(): String = activity.latestCanbusClimateJson
