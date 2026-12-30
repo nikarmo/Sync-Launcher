@@ -341,11 +341,8 @@ export const TopStatusBar: React.FC = () => {
           >
             <span
               className="font-display leading-none text-[length:calc(var(--top-bar-h)*0.46)] font-semibold tracking-tight tabular-nums whitespace-nowrap"
-              style={{
-                color: isDark
-                  ? 'color-mix(in srgb, var(--sync-ink) 40%, var(--sync-ink-muted))'
-                  : 'var(--sync-ink-muted)',
-              }}
+              // Slightly stronger than the icons beside it
+              style={{ color: 'color-mix(in srgb, var(--sync-ink) 40%, var(--sync-ink-muted))' }}
             >
               {timeString}
             </span>
