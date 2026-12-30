@@ -41,7 +41,7 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
           overspeed ? 'ring-2 ring-red-500 animate-pulse' : ''
         }`}
         style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--sync-sign)',
           borderColor: overspeed ? '#dc2626' : '#111827',
           color: '#111827',
         }}
@@ -84,7 +84,7 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
           cx="50"
           cy="50"
           r="44.5"
-          fill="#ffffff"
+          fill="var(--sync-sign)"
           stroke="#dc2626"
           strokeWidth="11"
         />

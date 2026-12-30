@@ -79,6 +79,7 @@
     --sync-accent-ink: #ffffff;
     /* Text on colored buttons */
     --sync-on-color: #ffffff;
+    --sync-sign: #ffffff;
     --sync-heat: #d94826;
     --sync-cool: #0e76c4;
     --sync-danger: #c9332b;
@@ -127,6 +128,7 @@
     /* Pure white glares on a dark screen at night */
     --sync-accent-ink: #edf0f4;
     --sync-on-color: #edf0f4;
+    --sync-sign: #d3d6db;
     --sync-heat: #eb5e38;
     --sync-cool: #30a4f4;
     --sync-danger: #dc423a;
