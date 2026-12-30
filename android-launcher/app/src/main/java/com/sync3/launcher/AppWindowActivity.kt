@@ -190,6 +190,8 @@ class AppWindowActivity : Activity() {
             var left = false
             var isShown = false
             var isClosed = false
+            /** Full screen behind the launcher */
+            var isHidden = false
         }
         private var placed = 0
         private val ownWindows = HashMap<String, OwnWindow>()
@@ -220,8 +222,9 @@ class AppWindowActivity : Activity() {
             val own = OwnWindow(ids, bounds)
             ownWindows[packageName] = own
             ids.forEach { moveTask(context, it, AppWindow.options(bounds)) }
-            // Newer versions put the window back in the middle when the app goes on from its start screen
-            if (!isStarting || !canAskNumbers) return
+            // Newer versions put the window back in the middle when the app goes on from its start screen,
+            // older ones give an app that was full screen the size of its last window
+            if (!isStarting || !canAskNumbers && before?.isHidden != true) return
             val app = context.applicationContext
             for (delay in PLACE_AGAIN_MS) mainHandler.postDelayed({
                 if (!own.left && !own.isClosed && isLauncherVisible()) ids.forEach { moveTask(app, it, AppWindow.options(bounds)) }
@@ -396,6 +399,7 @@ class AppWindowActivity : Activity() {
             close(packageName)
             if (isOurs && own == null) return
             allowCovering()
+            own?.isHidden = true
             own?.ids?.forEach { moveTask(launcher, it, AppWindow.fullScreenOptions()) }
             moveTask(launcher, launcher.taskId, null)
         }
