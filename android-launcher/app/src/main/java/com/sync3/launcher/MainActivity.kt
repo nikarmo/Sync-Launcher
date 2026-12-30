@@ -1838,6 +1838,7 @@ class MainActivity : AppCompatActivity() {
             addAction(ACTION_BT_BATTERY_CHANGED)
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(CANBUS_ACTION_TEMPERATURE)
             addAction(CANBUS_ACTION_QF_AIR)
             addAction(CANBUS_ACTION_QF_AIR_INFO)
@@ -2127,6 +2128,18 @@ class MainActivity : AppCompatActivity() {
                             btConnectedMacs.remove(mac)
                             btDeviceSignalMap.remove(mac)
                             btDeviceBatteryMap.remove(mac)
+                            notifyWebPhoneDataUpdated()
+                        }
+                    }
+                    BluetoothAdapter.ACTION_STATE_CHANGED -> {
+                        val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                        if (state == BluetoothAdapter.STATE_OFF) {
+                            // The devices do not report that they are gone
+                            btConnectedMacs.clear()
+                            btDeviceSignalMap.clear()
+                            btDeviceBatteryMap.clear()
+                        }
+                        if (state == BluetoothAdapter.STATE_OFF || state == BluetoothAdapter.STATE_ON) {
                             notifyWebPhoneDataUpdated()
                         }
                     }
@@ -3936,6 +3949,13 @@ class MainActivity : AppCompatActivity() {
                 put("mediaListener", activity.hasMediaListenerAccess())
                 put("overlay", CallOverlay.isAllowed(activity))
             }.toString()
+        }
+
+        @JavascriptInterface
+        fun isBluetoothOn(): Boolean = try {
+            (activity.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter?.isEnabled == true
+        } catch (_: Exception) {
+            false
         }
 
         @SuppressLint("MissingPermission")

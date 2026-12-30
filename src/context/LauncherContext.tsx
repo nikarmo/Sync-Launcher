@@ -65,6 +65,7 @@ import {
   controlNativeRadio,
   getNativeAppIcon,
   getNativeBluetoothDevices,
+  isNativeBluetoothOn,
   getNativeCanbusClimate,
   getNativeCallLog,
   getNativeCellularStatus,
@@ -329,6 +330,7 @@ interface LauncherContextValue {
   openAndroidPhoneApp: () => void;
   devices: PairedDevice[];
   connectedDevice: PairedDevice | null;
+  isBluetoothOn: boolean;
   connectDevice: (id: string) => void;
   contacts: Contact[];
   toggleFavoriteContact: (id: string) => void;
@@ -784,6 +786,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [nativeMediaHistory, setNativeMediaHistory] = useState<NativeMediaHistoryEntry[]>([]);
   const [systemBrightness, setSystemBrightness] = useState<NativeBrightnessStatus | null>(null);
   const [devices, setDevices] = useState<PairedDevice[]>(isAndroidApk ? [] : DEFAULT_DEVICES);
+  const [isBluetoothOn, setIsBluetoothOn] = useState(!isAndroidApk);
   const [recents, setRecents] = useState<CallRecord[]>(isAndroidApk ? [] : DEFAULT_RECENTS);
   const [activeCall, setActiveCall] = useState<ActiveCall | null>(null);
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
@@ -1577,6 +1580,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     refreshNativeMediaNow();
 
+    setIsBluetoothOn(isNativeBluetoothOn());
     if (perms.bluetooth) {
       const nativeDevices = getNativeBluetoothDevices();
       setDevices(nativeDevices);
@@ -1704,6 +1708,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (wifi) setNativeWifiStatus(wifi);
       const cell = getNativeCellularStatus();
       if (cell) setNativeCellularStatus(cell);
+      setIsBluetoothOn(isNativeBluetoothOn());
       if (getNativePhonePermissions().bluetooth) {
         setDevices(getNativeBluetoothDevices());
       }
@@ -3636,6 +3641,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     openAndroidPhoneApp,
     devices,
     connectedDevice,
+    isBluetoothOn,
     connectDevice,
     contacts,
     toggleFavoriteContact,

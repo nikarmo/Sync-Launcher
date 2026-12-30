@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Bluetooth,
+  BluetoothOff,
   Moon,
   PhoneCall,
   Smartphone,
@@ -122,6 +123,7 @@ export const TopStatusBar: React.FC = () => {
     weather,
     isAndroidApk,
     connectedDevice,
+    isBluetoothOn,
     wifiStatus,
     cellularStatus,
     activeCall,
@@ -370,7 +372,7 @@ export const TopStatusBar: React.FC = () => {
             className={`${activeCall ? 'hidden @min-[32rem]:flex' : 'flex'} items-center gap-1.5 min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap`}
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            <Bluetooth className="w-[1.0625rem] h-[1.0625rem] shrink-0" style={{ color: 'var(--sync-accent)' }} />
+            <Bluetooth className="w-[1.0625rem] h-[1.0625rem] shrink-0" />
             <span className="hidden @min-[26rem]:inline text-[0.8125rem] font-medium max-w-[5.75rem] truncate">
               {connectedDevice.name}
             </span>
@@ -384,6 +386,19 @@ export const TopStatusBar: React.FC = () => {
                 {!connectedDevice.batteryIsCoarse && <span>{connectedDevice.battery}%</span>}
               </span>
             )}
+          </button>
+        )}
+
+        {!connectedDevice && isBluetoothOn && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('phone')}
+            title={t.home.noPhoneConnected}
+            aria-label={t.home.noPhoneConnected}
+            className={`${activeCall ? 'hidden @min-[32rem]:flex' : 'flex'} items-center justify-center min-w-[2.5rem] min-h-[2.5rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5`}
+            style={{ color: 'var(--sync-ink-muted)' }}
+          >
+            <BluetoothOff className="w-[1.0625rem] h-[1.0625rem] shrink-0" />
           </button>
         )}
 
