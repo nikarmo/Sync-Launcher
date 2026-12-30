@@ -120,7 +120,7 @@ export const PhoneScreen: React.FC = () => {
   ];
 
   return (
-    <div className="h-full w-full p-2.5 sm:p-3 flex flex-col sm:flex-row gap-2.5 sm:gap-3 overflow-hidden">
+    <div className="h-full w-full p-1.5 flex flex-col sm:flex-row gap-1.5 overflow-hidden">
       {/* Left Rail */}
       <aside className="sync-panel sync-my20-list sm:w-[clamp(9.75rem,15.5vw,10.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-y-auto">
         {tabs.map(({ id, label, Icon }) => {

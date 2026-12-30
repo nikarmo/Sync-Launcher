@@ -3649,6 +3649,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun quitApp(packageName: String) = activity.runOnUiThread {
+            AppWindowActivity.quit(activity, packageName)
+        }
+
+        @JavascriptInterface
         fun checkUncovered() = activity.checkUncovered()
 
         @JavascriptInterface

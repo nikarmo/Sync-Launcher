@@ -331,7 +331,7 @@ export const AudioScreen: React.FC = () => {
   };
 
   return (
-    <div className="h-full w-full p-2 sm:p-2.5 flex flex-col sm:flex-row gap-2 sm:gap-2.5 overflow-hidden">
+    <div className="h-full w-full p-1.5 flex flex-col sm:flex-row gap-1.5 overflow-hidden">
       {/* Left Column: Sync 3 Audio Source Rail */}
       <aside
         aria-label="Audio sources"

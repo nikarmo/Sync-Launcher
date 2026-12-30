@@ -283,8 +283,8 @@ export const SettingsScreen: React.FC = () => {
 
   if (!section) {
     return (
-      <div className="h-full w-full p-2.5 sm:p-3 overflow-y-auto">
-        <div className="grid grid-cols-2 sm:grid-cols-3 sm:short:grid-cols-4 lg:grid-cols-4 auto-rows-fr gap-2.5 sm:gap-3 min-h-full">
+      <div className="h-full w-full p-1.5 overflow-y-auto">
+        <div className="grid grid-cols-2 sm:grid-cols-3 sm:short:grid-cols-4 lg:grid-cols-4 auto-rows-fr gap-1.5 min-h-full">
           {tiles.map(({ id, title, subtitle }) => (
             <button
               key={id}
@@ -328,7 +328,7 @@ export const SettingsScreen: React.FC = () => {
   }
 
   return (
-    <div className="h-full w-full p-3 sm:p-4 low:p-2 flex flex-col gap-3 low:gap-2 overflow-hidden">
+    <div className="h-full w-full p-1.5 flex flex-col gap-1.5 overflow-hidden">
       <div className="flex items-center justify-between gap-3 shrink-0">
         <button
           type="button"

@@ -67,7 +67,7 @@ export const CarClimateView: React.FC = () => {
 
   if (!carClimate) {
     return (
-      <div className="h-full w-full p-2.5 sm:p-3">
+      <div className="h-full w-full p-1.5">
         <section className="sync-panel h-full rounded-xl p-4 flex flex-col items-center justify-center gap-4 text-center">
           <Fan className="w-14 h-14" strokeWidth={1.4} style={{ color: 'var(--sync-ink-subtle)' }} />
           <p className="text-base font-semibold max-w-md" style={{ color: 'var(--sync-ink-muted)' }}>
@@ -100,8 +100,8 @@ export const CarClimateView: React.FC = () => {
   ];
 
   return (
-    <div className="h-full w-full p-2.5 sm:p-3 flex flex-col gap-2 overflow-hidden">
-      <section className="sync-panel flex-1 min-h-0 rounded-xl flex flex-col overflow-hidden">
+    <div className="h-full w-full p-1.5 overflow-hidden">
+      <section className="sync-panel h-full rounded-xl flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 grid grid-cols-[1fr_1.15fr_1fr] py-3 low:py-1">
           <ZoneReadout
             label={t.climate.driverZone}
@@ -206,23 +206,23 @@ export const CarClimateView: React.FC = () => {
             </div>
           ))}
         </div>
-      </section>
 
-      <p
-        className="flex items-center gap-2 px-1 text-xs shrink-0"
-        style={{ color: 'var(--sync-ink-muted)' }}
-      >
-        <Info className="w-4 h-4 shrink-0" />
-        <span>{t.climate.viewOnly}</span>
-        {battery && (
-          <span className="ml-auto text-sm whitespace-nowrap">
-            {t.modals.obd.batteryVoltage}{' '}
-            <b className="tabular-nums" style={{ color: 'var(--sync-ink)' }}>
-              {battery}
-            </b>
-          </span>
-        )}
-      </p>
+        <p
+          className="flex items-center gap-2 px-3 py-1.5 low:py-1 border-t text-xs shrink-0"
+          style={{ borderColor: 'var(--sync-border)', color: 'var(--sync-ink-muted)' }}
+        >
+          <Info className="w-4 h-4 shrink-0" />
+          <span>{t.climate.viewOnly}</span>
+          {battery && (
+            <span className="ml-auto text-sm whitespace-nowrap">
+              {t.modals.obd.batteryVoltage}{' '}
+              <b className="tabular-nums" style={{ color: 'var(--sync-ink)' }}>
+                {battery}
+              </b>
+            </span>
+          )}
+        </p>
+      </section>
     </div>
   );
 };

@@ -158,6 +158,7 @@ class AppWindowActivity : Activity() {
         /** Slow head units need a while to bring an app up */
         private val OPENING_CHECKS_MS = longArrayOf(1500, 3000, 5000, 8000)
         private val RESULT_CHECKS_MS = longArrayOf(1500, 3000)
+        private val QUIT_CHECKS_MS = longArrayOf(1000, 2500)
 
         private val canAskNumbers = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         private const val MAX_NUMBERS = 20
@@ -265,6 +266,7 @@ class AppWindowActivity : Activity() {
 
         /** Shows the app at [bounds]; one that is open already only moves there. */
         fun show(context: Activity, packageName: String, uri: String, bounds: Rect) {
+            AppQuitter.callOff(packageName)
             val shown = open.lastOrNull { it.appPackage == packageName }
             // A window it has replaced cannot be closed from here, so it stays hidden under this one
             val from = shown?.bounds ?: ownWindows[packageName]?.bounds
@@ -402,10 +404,30 @@ class AppWindowActivity : Activity() {
             own?.isHidden = true
             own?.ids?.forEach { moveTask(launcher, it, AppWindow.fullScreenOptions()) }
             moveTask(launcher, launcher.taskId, null)
+            // Android 10 goes on running and drawing the app behind the launcher until something makes
+            // it look again at what is covered. This does, and changes nothing else.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) launcher.setShowWhenLocked(false)
+        }
+
+        /** Closes the window and tries to end the app as well. */
+        fun quit(launcher: Activity, packageName: String) {
+            closeWindow(launcher, packageName)
+            val app = launcher.applicationContext
+            val launcherTask = launcher.taskId
+            val expected = expectedVisible
+            AppQuitter.quit(app, packageName, { isLauncherVisible() }) {
+                // It will come back in a new window, with another number
+                ownWindows[packageName]?.isClosed = true
+                // Some apps show up once more to end
+                if (expected == expectedVisible) {
+                    whenLauncherIsCovered(QUIT_CHECKS_MS) { moveTask(app, launcherTask, null) }
+                }
+            }
         }
 
         /** The same app is about to open full screen. */
         fun close(packageName: String) {
+            AppQuitter.callOff(packageName)
             ownWindows[packageName]?.left = true
             open.filter { it.appPackage == packageName }.forEach { it.closeQuietly() }
         }

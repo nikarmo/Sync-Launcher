@@ -188,7 +188,7 @@ export const AppsScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative h-full w-full p-3 sm:p-4 low:p-2 flex flex-col gap-3 low:gap-2 overflow-hidden">
+    <div className="relative h-full w-full p-1.5 flex flex-col gap-1.5 overflow-hidden">
       <AppWindowNotice />
       {/* Toolbar: Filter Tabs + Edit/Pin + Add App from List */}
       <div className="@container shrink-0">
@@ -278,7 +278,7 @@ export const AppsScreen: React.FC = () => {
       </div>
 
       {/* Sync 3 Large Android App Tile Grid */}
-      <div className="flex-1 overflow-y-auto pr-0.5">
+      <div className="flex-1 overflow-y-auto">
         {filteredApps.length === 0 ? (
           <div
             className="h-full flex flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center"
@@ -303,7 +303,7 @@ export const AppsScreen: React.FC = () => {
           </div>
         ) : (
           <div
-            className={`grid gap-2.5 low:gap-2 ${gridColumns}`}
+            className={`grid gap-1.5 ${gridColumns}`}
           >
             {filteredApps.map((app) => (
               <div
