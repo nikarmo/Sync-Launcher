@@ -736,6 +736,12 @@ class MainActivity : AppCompatActivity() {
         if (!enabled) BackgroundGpsService.stop() else if (isInFront) BackgroundGpsService.start(this)
     }
 
+    @SuppressLint("DiscouragedApi", "InternalInsetResource") // The insets are empty while the bar is hidden
+    internal fun androidBarHeight(): Int {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id == 0) 0 else resources.getDimensionPixelSize(id)
+    }
+
     /** Android shows its own bar over the launcher, although hidden, as long as an app is in a window. */
     private fun watchAndroidBar() {
         val visible = Rect().also(webView::getWindowVisibleDisplayFrame)
@@ -3629,6 +3635,9 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isAndroidBarOnTop(): Boolean = activity.androidBarOnTop
+
+        @JavascriptInterface
+        fun getAndroidBarHeight(): Int = activity.androidBarHeight()
 
         @JavascriptInterface
         fun hideOtherWindows(packageName: String) =

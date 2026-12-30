@@ -1,7 +1,6 @@
 import React from 'react';
-import type { DockTabId } from '../types/launcher';
 import { SoundLevel, SoundWaves } from './SoundWaves';
-import type { SettingsTileIconId } from './SyncIcons';
+import type { SettingsTileIconId, TabIconId } from './SyncIcons';
 import { buildGearPath } from '../lib/gearPath';
 
 /** Rounded corners for shapes that are filled in one piece */
@@ -34,7 +33,7 @@ const hole = (cx: number, cy: number, r: number) =>
   `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 
 /** Drawn after photos of the bottom bar of a real Sync 3 */
-const GLYPHS: Record<'home' | DockTabId, React.ReactNode> = {
+const GLYPHS: Record<TabIconId, React.ReactNode> = {
   home: (
     <>
       <path d="M3 11.6 12 4l9 7.6M6 9.4V20h4.1v-5.6h3.8V20H18V9.4" {...LINE} />
@@ -75,6 +74,15 @@ const GLYPHS: Record<'home' | DockTabId, React.ReactNode> = {
       d="M140 682C100 675 78 628 95 585L362 120A62 62 0 0 1 466 120L733 585C750 628 728 675 688 682L490 312A88 88 0 0 0 338 312ZM378 345A41 41 0 0 1 450 345L647 690C662 725 642 752 610 745L414 684 218 745C186 752 166 725 181 690Z"
     />
   ),
+  carplay: (
+    <g transform="translate(2.2 0.84) scale(0.93)">
+      <path d="M17.6 5.2A8.8 8.8 0 1 0 17.6 18.8" {...LINE} strokeWidth={2.5} />
+      <path
+        fill="currentColor"
+        d="M9.6 8.4A1.1 1.1 0 0 1 11.3 7.5L17.7 11.1A1.05 1.05 0 0 1 17.7 12.9L11.3 16.5A1.1 1.1 0 0 1 9.6 15.6Z"
+      />
+    </g>
+  ),
   apps: (
     <>
       <rect x="2.6" y="5.4" width="5.6" height="5.6" fill="currentColor" />
@@ -107,7 +115,7 @@ const GLYPHS: Record<'home' | DockTabId, React.ReactNode> = {
   ),
 };
 
-export const CarTabIcon: React.FC<{ name: 'home' | DockTabId; className?: string }> = ({
+export const CarTabIcon: React.FC<{ name: TabIconId; className?: string }> = ({
   name,
   className,
 }) => (

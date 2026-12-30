@@ -1,4 +1,5 @@
 export type TabId = 'home' | 'audio' | 'climate' | 'phone' | 'nav' | 'apps' | 'settings' | 'diagnostics';
+export type ProjectionKind = 'android-auto' | 'carplay';
 /** `projection` has no screen of its own: it starts ZLink or a similar app */
 export type DockTabId = Exclude<TabId, 'home'> | 'projection';
 
@@ -335,6 +336,10 @@ export interface LauncherSettings {
   homeAppsInWindow: boolean;
   /** How the list of apps opens them: over everything, or in a window between the bars */
   appsOpenAs: 'full' | 'wide' | 'half';
+  /** An open app window also takes the place of the top bar */
+  hideTopBarBesideWindow: boolean;
+  /** Name and icon of the `projection` button; the app it opens does both */
+  projectionKind: ProjectionKind;
   /** Half of the Navigation screen used by a floating app window. */
   appWindowSide: 'left' | 'right';
   /** Turned with the car, north up, or turned and tilted */

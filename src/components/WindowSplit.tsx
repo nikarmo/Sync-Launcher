@@ -56,6 +56,13 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
   const showWindow = () => {
     if (splitWindow.packageName) appWindow.openPackage(splitWindow.packageName);
   };
+  // The bars change the place of the window
+  const barsRef = useRef('');
+  useEffect(() => {
+    const bars = `${settings.hideTopBarBesideWindow} ${settings.barHeight}`;
+    if (barsRef.current && barsRef.current !== bars) showWindow();
+    barsRef.current = bars;
+  }, [settings.hideTopBarBesideWindow, settings.barHeight]);
   const toggleWide = () => {
     flushSync(() => setWide(!wide));
     showWindow();

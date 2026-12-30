@@ -23,6 +23,7 @@ import { AppUpdateProvider } from './context/AppUpdateContext';
 import { RouteGuideProvider } from './context/RouteGuideContext';
 import { AppModuleModal } from './components/AppModuleModal';
 import { GOOGLE_MAPS_API_KEY } from './lib/mapsKey';
+import { androidBarHeight } from './utils/androidBridge';
 import { barHeights } from './lib/screenScale';
 import { isGmpQuotaExceeded } from './utils/navHandoff';
 import { HomeScreen } from './screens/HomeScreen';
@@ -96,6 +97,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
 
   const shellContent = (
     <div
+      data-hide-top-bar={settings.hideTopBarBesideWindow ? '' : undefined}
       className={`sync-shell relative flex flex-col overflow-hidden ${
         usePreviewFrame
           ? 'w-[1024px] h-[600px] shrink-0 rounded-xl border border-zinc-800 shadow-2xl'
@@ -105,10 +107,11 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
         background: 'var(--sync-canvas-bg, var(--sync-canvas))',
         transform: usePreviewFrame && previewScale < 1 ? `scale(${previewScale})` : undefined,
         transformOrigin: 'center center',
-        '--top-bar-h': bars.top,
+        '--top-full': bars.top,
+        '--android-bar': `${androidBarHeight()}px`,
         '--dock-full': bars.dock,
         '--dock-low': lowDock,
-        '--content-h': `calc(${screenHeight} - ${bars.top} - var(--dock-h))`,
+        '--content-h': `calc(${screenHeight} - var(--top-bar-h) - var(--dock-h))`,
       } as React.CSSProperties}
     >
       {showQuotaBanner && (
