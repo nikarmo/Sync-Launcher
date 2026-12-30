@@ -1156,24 +1156,6 @@ export const SettingsScreen: React.FC = () => {
                 >
                   <div>
                     <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
-                      {t.settings.doorQuiet}
-                    </div>
-                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
-                      {t.settings.doorQuietDesc}
-                    </div>
-                  </div>
-                  <OnOffSwitch
-                    isOn={settings.doorQuiet}
-                    onToggle={() => updateSettings({ doorQuiet: !settings.doorQuiet })}
-                    label={t.settings.doorQuiet}
-                  />
-                </div>
-                <div
-                  className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
-                  style={{ borderColor: 'var(--sync-border)' }}
-                >
-                  <div>
-                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
                       {t.settings.headlightsLamp}
                     </div>
                     <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
@@ -2127,6 +2109,27 @@ export const SettingsScreen: React.FC = () => {
                 label={t.settings.autoResumeRadioTitle}
               />
             </div>
+
+            {isAndroidApk && (
+              <div
+                className="sync-switch-row flex items-center justify-between gap-3 pt-4 border-t"
+                style={{ borderColor: 'var(--sync-border)' }}
+              >
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.doorQuiet}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.doorQuietDesc}
+                  </div>
+                </div>
+                <OnOffSwitch
+                  isOn={settings.doorQuiet}
+                  onToggle={() => updateSettings({ doorQuiet: !settings.doorQuiet })}
+                  label={t.settings.doorQuiet}
+                />
+              </div>
+            )}
 
             <div
               className="sync-switch-row flex items-center justify-between gap-3 pt-4 border-t"
