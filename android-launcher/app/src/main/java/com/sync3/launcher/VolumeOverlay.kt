@@ -13,6 +13,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import androidx.core.graphics.PathParser
 
 /** Small volume bar shown on top of Waze and other apps when the knob is turned. Main thread only. */
 class VolumeOverlay(private val context: Context) {
@@ -82,8 +83,9 @@ internal class VolumeBarView(context: Context) : View(context) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2.5f
+        strokeWidth = 2.1f
         strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
     private val number = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -91,15 +93,13 @@ internal class VolumeBarView(context: Context) : View(context) {
         textAlign = Paint.Align.RIGHT
         typeface = Typeface.DEFAULT_BOLD
     }
-    private val speaker = Path().apply {
-        moveTo(18f, 27f)
-        lineTo(24f, 27f)
-        lineTo(32f, 20f)
-        lineTo(32f, 44f)
-        lineTo(24f, 37f)
-        lineTo(18f, 37f)
-        close()
-    }
+    /** The same drawing as SpeakerIcon in the launcher, in 32 x 32 */
+    private val speaker = path(
+        "M6.2 12.2h3a2 2 0 0 0 1.25-.44l4.1-3.3A1.5 1.5 0 0 1 17 9.63v12.74a1.5 1.5 0 0 1-2.45 1.17l-4.1-3.3" +
+            "a2 2 0 0 0-1.25-.44h-3A2.2 2.2 0 0 1 4 17.6v-3.2a2.2 2.2 0 0 1 2.2-2.2Z"
+    )
+    private val waves = listOf(path("M20.9 12.4a5.2 5.2 0 0 1 0 7.2"), path("M24.4 9a10 10 0 0 1 0 14"))
+    private val cross = path("m20.8 12.4 7.2 7.2m0-7.2-7.2 7.2")
 
     fun set(level: Int, max: Int, muted: Boolean) {
         this.max = max
@@ -117,16 +117,20 @@ internal class VolumeBarView(context: Context) : View(context) {
         fill.color = Color.argb(240, 15, 23, 36)
         canvas.drawRoundRect(RectF(0f, 0f, right, height / density), 16f, 16f, fill)
 
-        fill.color = if (muted) color else Color.WHITE
-        canvas.drawPath(speaker, fill)
-        line.color = fill.color
+        canvas.save()
+        canvas.translate(12f, 12f)
+        canvas.scale(1.25f, 1.25f)
+        line.color = if (muted) color else Color.WHITE
+        canvas.drawPath(speaker, line)
         if (muted) {
-            canvas.drawLine(38f, 27f, 48f, 37f, line)
-            canvas.drawLine(48f, 27f, 38f, 37f, line)
+            canvas.drawPath(cross, line)
         } else {
-            canvas.drawArc(RectF(31f, 25f, 41f, 39f), -55f, 110f, false, line)
-            if (level > max / 2) canvas.drawArc(RectF(31f, 19f, 48f, 45f), -55f, 110f, false, line)
+            waves.forEachIndexed { i, wave ->
+                line.alpha = if (level * 3 > max * (i + 1)) 255 else 64
+                canvas.drawPath(wave, line)
+            }
         }
+        canvas.restore()
 
         val barLeft = 62f
         val barRight = right - 60f
@@ -139,4 +143,6 @@ internal class VolumeBarView(context: Context) : View(context) {
         }
         canvas.drawText(level.toString(), right - 16f, 42f, number)
     }
+
+    private fun path(data: String): Path = PathParser.createPathFromPathData(data)
 }
