@@ -67,7 +67,7 @@
     --sync-bar: #eef4fb;
     --sync-border: #bfcfe0;
     --sync-border-strong: #9fb7d0;
-    --sync-ink: #11243b;
+    --sync-ink: #263b54;
     --sync-ink-muted: #455e7a;
     --sync-ink-subtle: #647c96;
     --sync-temp-line: #8491a0;
@@ -116,7 +116,7 @@
     --sync-bar: #070708;
     --sync-border: #26262b;
     --sync-border-strong: #383840;
-    --sync-ink: #e2e2e6;
+    --sync-ink: #c8c8ce;
     --sync-ink-muted: #a1a1aa;
     --sync-ink-subtle: #71717a;
     --sync-temp-line: #7f8690;
@@ -230,7 +230,7 @@
     --sync-bar-bg: linear-gradient(180deg, #0f264a 0%, #07162e 100%);
     --sync-border: #1e4070;
     --sync-border-strong: #2d5a98;
-    --sync-ink: #dde6f1;
+    --sync-ink: #c4d4e9;
     --sync-ink-muted: #9eb9dc;
     --sync-ink-subtle: #6e8fb9;
 
@@ -352,7 +352,7 @@
     --sync-bar-bg: linear-gradient(180deg, #0b0d12 0%, #040507 100%);
     --sync-border: #222630;
     --sync-border-strong: #323847;
-    --sync-ink: #e0e4ea;
+    --sync-ink: #c5cad4;
     --sync-ink-muted: #9ca4b4;
     --sync-ink-subtle: #6b7382;
 
@@ -464,7 +464,7 @@
     --sync-bar-bg: #000000;
     --sync-border: #1d1d21;
     --sync-border-strong: #2d2d34;
-    --sync-ink: #e2e2e5;
+    --sync-ink: #c5c5cb;
     --sync-ink-muted: #9a9aa3;
     --sync-ink-subtle: #666670;
 
@@ -514,7 +514,7 @@
     --sync-bar-bg: #000000;
     --sync-border: #1e2128;
     --sync-border-strong: #2e3442;
-    --sync-ink: #e0e4ea;
+    --sync-ink: #c4cad3;
     --sync-ink-muted: #9aa2b0;
     --sync-ink-subtle: #666e7d;
 

@@ -88,7 +88,7 @@ internal class VolumeBarView(context: Context) : View(context) {
         strokeJoin = Paint.Join.ROUND
     }
     private val number = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = TEXT_COLOR
         textSize = 28f
         textAlign = Paint.Align.RIGHT
         typeface = Typeface.DEFAULT_BOLD
@@ -120,7 +120,7 @@ internal class VolumeBarView(context: Context) : View(context) {
         canvas.save()
         canvas.translate(12f, 12f)
         canvas.scale(1.25f, 1.25f)
-        line.color = if (muted) color else Color.WHITE
+        line.color = if (muted) color else TEXT_COLOR
         canvas.drawPath(speaker, line)
         if (muted) {
             canvas.drawPath(cross, line)
