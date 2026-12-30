@@ -194,7 +194,7 @@ export const AppsScreen: React.FC = () => {
       <div className="@container shrink-0">
         <div className="flex flex-wrap items-stretch justify-between gap-2">
           <div
-            className="flex items-center gap-1 p-1 rounded-xl border overflow-x-auto max-w-full"
+            className="flex items-stretch gap-0.5 p-0.5 rounded-xl border overflow-x-auto max-w-full"
             style={{
               backgroundColor: 'var(--sync-surface)',
               borderColor: 'var(--sync-border)',
