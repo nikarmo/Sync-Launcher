@@ -19,8 +19,10 @@ import android.window.SplashScreen
 internal object AppWindow {
     // Hidden constants of ActivityOptions / WindowConfiguration
     private const val KEY_WINDOWING_MODE = "android.activity.windowingMode" // Android 9+
+    private const val WINDOWING_MODE_FULLSCREEN = 1
     private const val WINDOWING_MODE_FREEFORM = 5
     private const val KEY_STACK_ID = "android.activity.launchStackId" // Android 7-8.1
+    private const val FULLSCREEN_STACK_ID = 1
     private const val FREEFORM_STACK_ID = 2
 
     fun intentFor(context: Context, packageName: String, uri: String): Intent? {
@@ -43,6 +45,16 @@ internal object AppWindow {
                 putInt(KEY_WINDOWING_MODE, WINDOWING_MODE_FREEFORM)
             } else {
                 putInt(KEY_STACK_ID, FREEFORM_STACK_ID)
+            }
+        }
+
+    /** Turns a window back into a full-screen app. Android moves it only when a place is given too. */
+    fun fullScreenOptions(): Bundle =
+        ActivityOptions.makeBasic().setLaunchBounds(Rect()).toBundle().apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                putInt(KEY_WINDOWING_MODE, WINDOWING_MODE_FULLSCREEN)
+            } else {
+                putInt(KEY_STACK_ID, FULLSCREEN_STACK_ID)
             }
         }
 

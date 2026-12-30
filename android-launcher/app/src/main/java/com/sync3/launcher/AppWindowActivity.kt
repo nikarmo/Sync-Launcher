@@ -119,7 +119,7 @@ class AppWindowActivity : Activity() {
     private fun moveTo(place: Rect) {
         bounds = place
         order = ++placed
-        moveTask(this, taskId, place)
+        moveTask(this, taskId, AppWindow.options(place))
     }
 
     /** For five seconds after the home button Android 11 and older ignore requests to show a window. */
@@ -194,10 +194,10 @@ class AppWindowActivity : Activity() {
         private var placed = 0
         private val ownWindows = HashMap<String, OwnWindow>()
 
-        private fun moveTask(context: Context, id: Int, place: Rect?) {
+        private fun moveTask(context: Context, id: Int, options: Bundle?) {
             try {
                 context.getSystemService(ActivityManager::class.java)
-                    .moveTaskToFront(id, 0, place?.let(AppWindow::options))
+                    .moveTaskToFront(id, 0, options)
             } catch (e: Exception) {
                 ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
             }
@@ -219,12 +219,12 @@ class AppWindowActivity : Activity() {
             val ids = (before?.ids.orEmpty() + listOfNotNull(window)).takeLast(MAX_NUMBERS)
             val own = OwnWindow(ids, bounds)
             ownWindows[packageName] = own
-            ids.forEach { moveTask(context, it, bounds) }
+            ids.forEach { moveTask(context, it, AppWindow.options(bounds)) }
             // Newer versions put the window back in the middle when the app goes on from its start screen
             if (!isStarting || !canAskNumbers) return
             val app = context.applicationContext
             for (delay in PLACE_AGAIN_MS) mainHandler.postDelayed({
-                if (!own.left && !own.isClosed && isLauncherVisible()) ids.forEach { moveTask(app, it, bounds) }
+                if (!own.left && !own.isClosed && isLauncherVisible()) ids.forEach { moveTask(app, it, AppWindow.options(bounds)) }
             }, delay)
         }
 
@@ -386,11 +386,18 @@ class AppWindowActivity : Activity() {
             ownWindows.filter { (name, _) -> name != packageName }.values.forEach { it.left = true }
         }
 
-        /** An app in a window of its own cannot be closed from here, so it goes behind the launcher. */
+        /**
+         * An app in a window of its own cannot be closed from here, so it goes behind the launcher.
+         * Samsung keeps every window on top, but not an app that has become full screen.
+         */
         fun closeWindow(launcher: Activity, packageName: String) {
+            val own = ownWindows[packageName]
             val isOurs = open.any { it.appPackage == packageName }
             close(packageName)
-            if (!isOurs) moveTask(launcher, launcher.taskId, null)
+            if (isOurs && own == null) return
+            allowCovering()
+            own?.ids?.forEach { moveTask(launcher, it, AppWindow.fullScreenOptions()) }
+            moveTask(launcher, launcher.taskId, null)
         }
 
         /** The same app is about to open full screen. */
