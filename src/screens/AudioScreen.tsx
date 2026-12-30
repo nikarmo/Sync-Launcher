@@ -169,7 +169,7 @@ export const AudioScreen: React.FC = () => {
   const [mediaTextRem, setMediaTextRem] = useState<number>(9);
   // YouTube gives its own name as the album
   const showsAlbum =
-    Boolean(currentTrack.album) && currentTrack.album !== nativeMedia?.appName && mediaTextRem >= 6.2;
+    Boolean(currentTrack.album) && currentTrack.album !== nativeMedia?.appName && mediaTextRem >= 6.45;
 
   // A long list may hide the source in use below its edge
   const activeSourceRef = useRef<HTMLButtonElement>(null);
@@ -1711,7 +1711,7 @@ export const AudioScreen: React.FC = () => {
                   <h2
                     className={`font-display text-lg sm:text-xl font-bold leading-snug [overflow-wrap:anywhere] ${
                       // One long word ends in dots, a second line would hold just its last letters
-                      currentTrack.title.trim().includes(' ') && mediaTextRem >= (showsAlbum ? 8 : 6.7)
+                      currentTrack.title.trim().includes(' ') && mediaTextRem >= (showsAlbum ? 8.25 : 6.7)
                         ? 'line-clamp-2'
                         : 'line-clamp-1'
                     }`}
@@ -1727,8 +1727,8 @@ export const AudioScreen: React.FC = () => {
                   </div>
                   {showsAlbum && (
                     <div
-                      className="text-xs truncate"
-                      style={{ color: 'var(--sync-ink-subtle)' }}
+                      className="text-sm font-medium truncate"
+                      style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {currentTrack.album}
                     </div>
