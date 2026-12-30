@@ -4,8 +4,9 @@ import React from 'react';
 export type SoundLevel = 0 | 1 | 2 | 3;
 
 /** Outline of the speaker in the 32 x 32 icon */
-export const SPEAKER = 'M5 12.6h4.6l6.2-5.1v17l-6.2-5.1H5a1 1 0 0 1-1-1v-4.8a1 1 0 0 1 1-1Z';
-const WAVES = ['M19.5 12.3a5.2 5.2 0 0 1 0 7.4', 'M22.4 9.5a9.2 9.2 0 0 1 0 13', 'M25.2 6.8a13 13 0 0 1 0 18.4'];
+export const SPEAKER = 
+  'M6.2 12.2h3a2 2 0 0 0 1.25-.44l4.1-3.3A1.5 1.5 0 0 1 17 9.63v12.74a1.5 1.5 0 0 1-2.45 1.17l-4.1-3.3a2 2 0 0 0-1.25-.44h-3A2.2 2.2 0 0 1 4 17.6v-3.2a2.2 2.2 0 0 1 2.2-2.2Z';
+const WAVES = ['M20.9 12.4a5.2 5.2 0 0 1 0 7.2', 'M24.4 9a10 10 0 0 1 0 14'];
 
 export const soundLevelOf = (volume: number, max: number, muted: boolean): SoundLevel =>
   muted || volume <= 0 ? 0 : (Math.min(3, Math.ceil((volume / max) * 3)) as SoundLevel);
@@ -17,9 +18,9 @@ export const soundLevelOf = (volume: number, max: number, muted: boolean): Sound
 export const SoundWaves: React.FC<{ level: SoundLevel; strokeWidth: number }> = ({ level, strokeWidth }) => (
   <g stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round">
     {level === 0 ? (
-      <path d="m20.2 12.6 6.8 6.8m0-6.8-6.8 6.8" />
+      <path d="m21.2 13.4 5.2 5.2m0-5.2-5.2 5.2" />
     ) : (
-      WAVES.map((d, i) => <path key={d} d={d} opacity={i < level ? 1 : 0.25} />)
+      WAVES.map((d, i) => <path key={d} d={d} opacity={i < level - 1 ? 1 : 0.25} />)
     )}
   </g>
 );
@@ -31,7 +32,7 @@ export const SpeakerIcon: React.FC<{ level: SoundLevel; className?: string; styl
   style,
 }) => (
   <svg viewBox="3 3 26 26" fill="none" className={className} style={style} aria-hidden="true">
-    <path d={SPEAKER} stroke="currentColor" strokeWidth={1.9} strokeLinejoin="round" />
-    <SoundWaves level={level} strokeWidth={1.9} />
+    <path d={SPEAKER} stroke="currentColor" strokeWidth={2.1} strokeLinejoin="round" />
+    <SoundWaves level={level} strokeWidth={2.1} />
   </svg>
 );
