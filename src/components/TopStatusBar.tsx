@@ -226,11 +226,7 @@ export const TopStatusBar: React.FC = () => {
                         ? isDark
                           ? '#ffffff'
                           : 'var(--sync-accent)'
-                        : isDark
-                          ? isPureBlackMy20
-                            ? '#c4c4ca'
-                            : '#d5e4f7'
-                          : 'var(--sync-ink-muted)',
+                        : 'var(--sync-ink-muted)',
                   }
                 : {
                     background:
