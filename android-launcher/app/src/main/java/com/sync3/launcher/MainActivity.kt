@@ -162,7 +162,8 @@ class MainActivity : AppCompatActivity() {
     /** Null until the head unit tells it */
     @Volatile internal var headlights: Boolean? = null
     /** Main thread only */
-    private var isRemindingHeadlights = false
+    /** Text and icon of the warning shown now */
+    private var carWarning: Pair<String, String>? = null
     private val diagnosticLog = DiagnosticLog()
     @Volatile private var lastDiagnosticNoticeMs = 0L
     /** Services of QF001 units that carry the car's data and the buttons of the panel and the wheel */
@@ -709,7 +710,7 @@ class MainActivity : AppCompatActivity() {
         isInFront = false
         BackgroundGpsService.isLauncherVisible = false
         updateCallOverlay()
-        updateHeadlightsOverlay()
+        showCarWarningOverApps()
         super.onStop()
     }
 
@@ -3330,14 +3331,14 @@ class MainActivity : AppCompatActivity() {
         dispatchToWeb("sync3-android-headlights", "null")
     }
 
-    internal fun showHeadlightsReminder(visible: Boolean) = runOnUiThread {
-        isRemindingHeadlights = visible
-        if (visible) updateHeadlightsOverlay() else carOverlay.hideHeadlights()
+    internal fun showCarWarning(text: String, icon: String) = runOnUiThread {
+        carWarning = Pair(text, icon).takeIf { text.isNotEmpty() }
+        if (carWarning == null) carOverlay.hideWarning() else showCarWarningOverApps()
     }
 
-    private fun updateHeadlightsOverlay() = overOtherApps {
-        if (isRemindingHeadlights) {
-            carOverlay.showHeadlights(it) { dispatchToWeb("sync3-android-headlights-dismissed", "null") }
+    private fun showCarWarningOverApps() = overOtherApps {
+        carWarning?.let { (text, icon) ->
+            carOverlay.showWarning(text, icon) { dispatchToWeb("sync3-android-car-warning-dismissed", "null") }
         }
     }
 
@@ -4567,8 +4568,9 @@ class MainActivity : AppCompatActivity() {
 
         /** Whether an open door pauses and mutes the music, see [DoorQuiet] */
         @JavascriptInterface
-        fun setDoorQuiet(enabled: Boolean) {
+        fun setDoorQuiet(enabled: Boolean, resumesMusic: Boolean) {
             activity.doorQuiet.isEnabled = enabled
+            activity.doorQuiet.resumesMusic = resumesMusic
         }
 
         /** Climate and open doors on top of other apps, see [CarPopupSettings] */
@@ -4715,8 +4717,9 @@ class MainActivity : AppCompatActivity() {
             null -> -1
         }
 
+        /** An empty text takes it away */
         @JavascriptInterface
-        fun setHeadlightsReminder(visible: Boolean) = activity.showHeadlightsReminder(visible)
+        fun setCarWarning(text: String, icon: String) = activity.showCarWarning(text, icon)
 
         @JavascriptInterface
         fun getCanbusClimateJson(): String = activity.latestCanbusClimateJson

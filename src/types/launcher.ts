@@ -308,10 +308,14 @@ export interface LauncherSettings {
   doorsPopup: boolean;
   /** Pause and mute the music when a door is opened */
   doorQuiet: boolean;
+  /** Play what the open door has paused once the doors are closed */
+  doorQuietResume: boolean;
   /** Lamp in the top bar while the headlights are on */
   headlightsLamp: boolean;
   /** Remind to turn on the headlights after moving off without them */
   headlightsReminder: boolean;
+  /** Weak or not charged battery, and doors open while driving */
+  carWarnings: boolean;
   /** Show all of these also on top of other apps; needs the Android permission for that */
   carPopupsOverApps: boolean;
   speedLimitMode: SpeedLimitMode;

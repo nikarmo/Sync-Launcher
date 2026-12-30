@@ -8,6 +8,16 @@ export function cabinTempText(celsius: number, metric: boolean, lang: string): s
   return `${celsius.toLocaleString(lang, { maximumFractionDigits: 1 })}°`;
 }
 
+export function useReportsBattery(): boolean {
+  const [isReported, setReported] = useState(() => (window.Sync3Android?.getCarBatteryVolts?.() ?? 0) > 0);
+  useEffect(() => {
+    const onReport = () => setReported(true);
+    window.addEventListener('sync3-android-car-battery', onReport);
+    return () => window.removeEventListener('sync3-android-car-battery', onReport);
+  }, []);
+  return isReported;
+}
+
 /** Voltage of the car battery such as "14,1 V"; null until the head unit tells it */
 export function useCarBattery(lang: string): string | null {
   const [volts, setVolts] = useState(() => window.Sync3Android?.getCarBatteryVolts?.() ?? 0);

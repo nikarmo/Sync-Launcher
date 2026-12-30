@@ -472,10 +472,11 @@ class RadioPlaybackService : Service() {
         }
 
         /** Not the driver's own pause: the radio still comes back with the next start of the car. */
-        fun pauseForNow() {
-            val service = instance?.takeIf { it.wantsToPlay } ?: return
+        fun pauseForNow(): Boolean {
+            val service = instance?.takeIf { it.wantsToPlay } ?: return false
             service.pause()
             rememberPlaying(service, true)
+            return true
         }
 
         fun resume() {
