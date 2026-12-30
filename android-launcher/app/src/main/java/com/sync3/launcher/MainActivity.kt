@@ -24,6 +24,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.location.LocationManager
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -162,6 +163,10 @@ class MainActivity : AppCompatActivity() {
     /** Zero until the head unit tells it */
     @Volatile internal var carBatteryVolts = 0.0
     @Volatile internal var carDoors = 0
+    @Volatile internal var isCarRolling = false
+    private var speedSamples = 0
+    private var lastSpeedSampleMs = 0L
+    private val rollingHandler = Handler(Looper.getMainLooper())
     internal val doorQuiet by lazy { DoorQuiet(this) }
     private val warningChime by lazy { WarningChime(this) }
     /** Null until the head unit tells it */
@@ -669,6 +674,8 @@ class MainActivity : AppCompatActivity() {
         voiceGuide.release()
         shareReceiver.release()
         autoStartHandler.removeCallbacksAndMessages(null)
+        rollingHandler.removeCallbacksAndMessages(null)
+        warningChime.stop()
         stopDiagnosticSniffer()
         if (diagnosticThread.isInitialized()) diagnosticThread.value.quit()
         synchronized(this) { alwaysListening.forEach { it.stop() } }
@@ -3373,6 +3380,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun onCarRolling(rolling: Boolean) {
+        rollingHandler.removeCallbacksAndMessages(null)
+        // A rolling car keeps telling its speed, so silence means that the last message got lost
+        if (rolling) rollingHandler.postDelayed({ onCarRolling(false) }, 5000L)
+        if (rolling == isCarRolling) return
+        isCarRolling = rolling
+        dispatchToWeb("sync3-android-car-rolling", "$rolling")
+    }
+
+    /** Shows in a report what the number means, before anything relies on it */
+    @SuppressLint("MissingPermission")
+    private fun logSpeed(raw: Int) {
+        val now = SystemClock.elapsedRealtime()
+        if (speedSamples >= 120 || now - lastSpeedSampleMs < 10_000L) return
+        lastSpeedSampleMs = now
+        val fix = try {
+            (getSystemService(Context.LOCATION_SERVICE) as LocationManager).getLastKnownLocation(LocationManager.GPS_PROVIDER)
+        } catch (_: Exception) {
+            null
+        }
+        if (fix == null || !fix.hasSpeed() || now - fix.elapsedRealtimeNanos / 1_000_000L > 2000L) return
+        speedSamples++
+        val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
+        appendDiagnosticLine("[$ts] [SPEED] car=$raw, GPS=${"%.1f".format(Locale.US, fix.speed * 3.6f)} km/h")
+    }
+
     private fun onCarMessage(message: ByteArray) {
         CarData.batteryVolts(message)?.let { volts ->
             if (volts != carBatteryVolts) {
@@ -3387,6 +3420,10 @@ class MainActivity : AppCompatActivity() {
                 overOtherApps { if (it.doors) carOverlay.showDoors(doors, it) }
                 runOnUiThread { doorQuiet.onDoors(doors) }
             }
+        }
+        CarData.rawSpeed(message)?.let { speed ->
+            CarData.isRolling(speed)?.let(::onCarRolling)
+            if (speed > 0) logSpeed(speed)
         }
         CarData.headlights(message)?.let { on ->
             headlights = on
@@ -4733,6 +4770,9 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getCarDoors(): Int = activity.carDoors
+
+        @JavascriptInterface
+        fun isCarRolling(): Boolean = activity.isCarRolling
 
         /** 1 on, 0 off, -1 not known */
         @JavascriptInterface

@@ -195,6 +195,8 @@ export interface Sync3AndroidBridge {
   getCarBatteryVolts?: () => number;
   /** Bits of the open doors, see OpenDoorsNotice */
   getCarDoors?: () => number;
+  /** Said by the car itself, sooner than the GPS notices */
+  isCarRolling?: () => boolean;
   getDiagnosticsStateJson?: () => string;
   setDiagnosticSnifferActive?: (active: boolean) => boolean;
   addDiagnosticAction?: (action: string) => boolean;

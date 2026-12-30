@@ -34,19 +34,24 @@ export const CarWarnings: React.FC = () => {
       headlightsWatch.setLights(state < 0 ? null : state === 1);
     };
     const readDoors = () => carWarnings.setDoors(window.Sync3Android?.getCarDoors?.() ?? 0, Date.now());
+    const readRolling = () =>
+      carWarnings.setRolling(window.Sync3Android?.isCarRolling?.() ?? false, Date.now());
     const readVolts = () =>
       carWarnings.setVolts(window.Sync3Android?.getCarBatteryVolts?.() ?? 0, Date.now());
     readLights();
     readDoors();
     readVolts();
+    readRolling();
     window.addEventListener('sync3-android-headlights', readLights);
     window.addEventListener('sync3-android-car-doors', readDoors);
+    window.addEventListener('sync3-android-car-rolling', readRolling);
     window.addEventListener('sync3-android-car-battery', readVolts);
     // The car tells only about changes, and a low voltage matters when it lasts
     const timer = window.setInterval(() => carWarnings.check(Date.now()), 10_000);
     return () => {
       window.removeEventListener('sync3-android-headlights', readLights);
       window.removeEventListener('sync3-android-car-doors', readDoors);
+      window.removeEventListener('sync3-android-car-rolling', readRolling);
       window.removeEventListener('sync3-android-car-battery', readVolts);
       window.clearInterval(timer);
     };

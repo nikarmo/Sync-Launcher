@@ -7,6 +7,7 @@ package com.sync3.launcher
 internal object CarData {
     private const val LO = 0x1F
     private const val HI = 0x39
+    private const val ROLLING_FROM = 100
 
     data class Climate(
         val driverC: Double?,
@@ -56,6 +57,19 @@ internal object CarData {
      * of the rear doors and the trunk, still need checking in the car.
      */
     fun doors(message: ByteArray): Int? = data(message, 0x24)?.let { it.at(0) and 0xF8 }
+
+    /**
+     * The speed, it seems, null when the message does not tell. Seen in `7D`: 03 and then a number
+     * that rose from 7F to F9 and fell to 0 within three seconds, with the engine still running. That
+     * fits hundredths of km/h, but was not compared with another speed yet.
+     */
+    fun rawSpeed(message: ByteArray): Int? {
+        val data = data(message, 0x7D)?.takeIf { it.size >= 3 && it.at(0) == 0x03 } ?: return null
+        return data.at(1) + (data.at(2) shl 8)
+    }
+
+    /** Null in between, where a car that stops would flicker */
+    fun isRolling(rawSpeed: Int): Boolean? = if (rawSpeed > ROLLING_FROM) true else if (rawSpeed == 0) false else null
 
     fun climate(message: ByteArray): Climate? {
         val data = data(message, 0x21)?.takeIf { it.size >= 4 } ?: return null
