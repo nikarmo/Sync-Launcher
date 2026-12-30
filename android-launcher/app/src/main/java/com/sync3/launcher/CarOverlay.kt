@@ -26,7 +26,11 @@ internal class CarPopupSettings(json: JSONObject) {
     private val metric = json.optBoolean("metric", true)
     private val texts = json.optJSONObject("texts") ?: JSONObject()
     private val numbers = NumberFormat.getInstance(Locale.forLanguageTag(json.optString("lang", "pl")))
-        .apply { maximumFractionDigits = 1 }
+        .apply {
+            // As in cabinTempText of the launcher: 22,0 is as wide as 22,5
+            minimumFractionDigits = 1
+            maximumFractionDigits = 1
+        }
 
     /** In the launcher's language, which can differ from Android's */
     fun text(key: String): String = texts.optString(key)

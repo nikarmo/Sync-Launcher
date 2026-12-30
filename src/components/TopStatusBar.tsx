@@ -143,10 +143,21 @@ export const TopStatusBar: React.FC = () => {
     settings.showClimateTemps && (!isAndroidApk || carClimate?.passengerTempC !== undefined || carClimate?.power === false);
 
   const cabinTemp = (fromCarC: number | undefined, tempF: number) => {
-    if (!climate.power) return t.common.off;
-    return fromCarC === undefined
-      ? formatTemp(tempF)
-      : cabinTempText(fromCarC, settings.units === 'metric', lang);
+    const isMetric = settings.units === 'metric';
+    const text = !climate.power
+      ? t.common.off
+      : fromCarC === undefined
+        ? formatTemp(tempF)
+        : cabinTempText(fromCarC, isMetric, lang);
+    return (
+      // Always as wide as the widest number, so that nothing beside it moves
+      <span className="grid justify-items-start">
+        <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
+          {isMetric ? '00,0°' : '00°'}
+        </span>
+        <span className={`col-start-1 row-start-1 ${/\d/.test(text) ? '' : 'justify-self-center'}`}>{text}</span>
+      </span>
+    );
   };
 
   const timeString = now.toLocaleTimeString(lang === 'pl' ? 'pl-PL' : 'en-US', {
@@ -468,7 +479,7 @@ export const TopStatusBar: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('climate')}
             aria-label="Passenger climate temperature"
-            className="sync-press flex items-center h-full px-1.5 sm:px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            className="sync-press flex items-center h-full px-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
           >
             <span
               className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
