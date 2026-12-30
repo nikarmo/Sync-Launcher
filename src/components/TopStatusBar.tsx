@@ -210,23 +210,10 @@ export const TopStatusBar: React.FC = () => {
             style={
               isMy20Skin
                 ? {
-                    background:
-                      activeTab === 'home'
-                        ? isDark
-                          ? isPureBlackMy20
-                            ? 'linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.11) 100%)'
-                            : 'linear-gradient(180deg, rgba(24, 98, 198, 0.14) 0%, rgba(36, 132, 240, 0.28) 100%)'
-                          : isPureBlackMy20
-                            ? 'linear-gradient(180deg, rgba(17, 17, 19, 0.04) 0%, rgba(17, 17, 19, 0.11) 100%)'
-                            : 'linear-gradient(180deg, rgba(20, 108, 212, 0.04) 0%, rgba(20, 108, 212, 0.13) 100%)'
-                        : 'transparent',
+                    // The line under it is enough to tell which screen is open
+                    background: 'transparent',
                     borderColor: 'var(--sync-border)',
-                    color:
-                      activeTab === 'home'
-                        ? isDark
-                          ? '#ffffff'
-                          : 'var(--sync-accent)'
-                        : 'var(--sync-ink-muted)',
+                    color: 'var(--sync-ink-muted)',
                   }
                 : {
                     background:
@@ -354,7 +341,11 @@ export const TopStatusBar: React.FC = () => {
           >
             <span
               className="font-display leading-none text-[length:calc(var(--top-bar-h)*0.46)] font-semibold tracking-tight tabular-nums whitespace-nowrap"
-              style={{ color: 'var(--sync-ink-muted)' }}
+              style={{
+                color: isDark
+                  ? 'color-mix(in srgb, var(--sync-ink) 40%, var(--sync-ink-muted))'
+                  : 'var(--sync-ink-muted)',
+              }}
             >
               {timeString}
             </span>
