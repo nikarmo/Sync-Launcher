@@ -331,7 +331,7 @@ export const TopStatusBar: React.FC = () => {
                     aria-label={frostTitle}
                   />
                 )}
-                {/* Both names take the same place, so that nothing moves with a change */}
+                {/* Both names and both numbers take the same place, so that nothing moves with a change */}
                 <span className="grid justify-items-end">
                   {[t.common.extTemp, t.common.feelsTemp].map((name, i) => (
                     <span
@@ -343,10 +343,17 @@ export const TopStatusBar: React.FC = () => {
                   ))}
                 </span>
                 <span
-                  className="text-base font-bold tabular-nums"
+                  className="grid justify-items-start text-base font-bold tabular-nums"
                   style={{ color: isIce ? 'var(--sync-danger)' : 'var(--sync-ink-muted)' }}
                 >
-                  {formatWeatherTemp(feelsLikeF ?? outsideTempF)}
+                  {[outsideTempF, weather?.current.feelsLikeF ?? outsideTempF].map((tempF, i) => (
+                    <span
+                      key={i}
+                      className={`col-start-1 row-start-1 ${(feelsLikeF !== undefined) === (i === 1) ? '' : 'invisible'}`}
+                    >
+                      {formatWeatherTemp(tempF)}
+                    </span>
+                  ))}
                 </span>
               </button>
             );
