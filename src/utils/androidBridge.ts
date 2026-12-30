@@ -1,5 +1,6 @@
 import { isNavigationApp } from '../data/appCatalog';
 import { DEFAULT_VOLUME_MAX } from '../data/defaults';
+import { shortDeviceName } from '../lib/deviceName';
 import {
   CallRecord,
   Contact,
@@ -564,7 +565,7 @@ export function getNativeBluetoothDevices(): PairedDevice[] {
       .filter((d) => typeof d?.name === 'string' && typeof d?.id === 'string')
       .map((d) => ({
         id: String(d.id),
-        name: String(d.name),
+        name: shortDeviceName(String(d.name)),
         battery: typeof d.battery === 'number' ? d.battery : -1,
         batteryIsCoarse: Boolean(d.batteryIsCoarse),
         signal: typeof d.signal === 'number' ? d.signal : -1,

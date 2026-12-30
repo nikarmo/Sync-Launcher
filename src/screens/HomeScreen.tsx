@@ -262,7 +262,7 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <div
-      className={`h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 ${
+      className={`h-full w-full p-1.5 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-1.5 ${
         split ? 'grid-rows-[minmax(0,1fr)] overflow-hidden' : 'overflow-y-auto md:overflow-hidden'
       }`}
     >
@@ -501,7 +501,7 @@ export const HomeScreen: React.FC = () => {
       </section>
 
       {/* RIGHT HALF (Stacked Sync 3 Audio Tile + Phone & Android Launcher Shortcuts Tile) */}
-      <div className="md:col-span-5 flex flex-col gap-2.5 sm:gap-3 half:gap-1.5 min-h-0">
+      <div className="md:col-span-5 flex flex-col gap-1.5 min-h-0">
         {/* TOP RIGHT: Audio Now Playing Tile (Swipe Left/Right to Change, Tap Cover to Play/Pause) */}
         <section
           aria-label="Audio widget"

@@ -404,6 +404,9 @@ class AppWindowActivity : Activity() {
             own?.isHidden = true
             own?.ids?.forEach { moveTask(launcher, it, AppWindow.fullScreenOptions()) }
             moveTask(launcher, launcher.taskId, null)
+            // Android 10 goes on running and drawing the app behind the launcher until something makes
+            // it look again at what is covered. This does, and changes nothing else.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) launcher.setShowWhenLocked(false)
         }
 
         /** Closes the window and tries to end the app as well. */

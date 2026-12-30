@@ -34,7 +34,7 @@ const DemoClimateControls: React.FC = () => {
       : 'var(--sync-cool)';
 
   return (
-    <div className="h-full w-full p-2.5 sm:p-3 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-2.5 sm:gap-3 overflow-y-auto md:overflow-hidden">
+    <div className="h-full w-full p-1.5 grid grid-cols-1 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-y-auto md:overflow-hidden">
       {/* DRIVER ZONE (Left) */}
       <section className="sync-panel md:col-span-3 rounded-xl p-2.5 sm:p-3 flex flex-col items-center justify-between gap-2 min-h-0 min-w-0 overflow-y-auto overscroll-contain touch-pan-y">
         <span className="text-xs font-semibold truncate max-w-full" style={{ color: 'var(--sync-ink-muted)' }}>
