@@ -77,7 +77,7 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
     >
       <svg
         viewBox="0 0 100 100"
-        className="block w-full h-full"
+        className="block w-full h-full overflow-visible"
         aria-hidden="true"
       >
         <circle
