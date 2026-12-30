@@ -18,7 +18,7 @@ export const soundLevelOf = (volume: number, max: number, muted: boolean): Sound
 export const SoundWaves: React.FC<{ level: SoundLevel; strokeWidth: number }> = ({ level, strokeWidth }) => (
   <g stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round">
     {level === 0 ? (
-      <path d="m20.8 12.4 7.2 7.2m0-7.2-7.2 7.2" />
+      <path d="m21.2 13.4 5.2 5.2m0-5.2-5.2 5.2" />
     ) : (
       WAVES.map((d, i) => <path key={d} d={d} opacity={i < level - 1 ? 1 : 0.25} />)
     )}

@@ -99,7 +99,7 @@ internal class VolumeBarView(context: Context) : View(context) {
             "a2 2 0 0 0-1.25-.44h-3A2.2 2.2 0 0 1 4 17.6v-3.2a2.2 2.2 0 0 1 2.2-2.2Z"
     )
     private val waves = listOf(path("M20.9 12.4a5.2 5.2 0 0 1 0 7.2"), path("M24.4 9a10 10 0 0 1 0 14"))
-    private val cross = path("m20.8 12.4 7.2 7.2m0-7.2-7.2 7.2")
+    private val cross = path("m21.2 13.4 5.2 5.2m0-5.2-5.2 5.2")
 
     fun set(level: Int, max: Int, muted: Boolean) {
         this.max = max
