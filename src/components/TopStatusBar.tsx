@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Bluetooth,
   Moon,
   PhoneCall,
   Smartphone,
@@ -43,6 +42,34 @@ const WifiSignalIcon: React.FC<{ level: number; className?: string }> = ({ level
     </svg>
   );
 };
+
+const BLUETOOTH_LINE = 'M4.5 6.6 19.5 17.4';
+
+/** Crossed out with a short line while no phone is connected */
+const BluetoothIcon: React.FC<{ isConnected: boolean; className?: string }> = ({ isConnected, className }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    {!isConnected && (
+      <>
+        {/* Keeps the line apart from the sign under it */}
+        <mask id="bluetooth-gap">
+          <path d="M0 0H24V24H0Z" fill="#fff" stroke="none" />
+          <path d={BLUETOOTH_LINE} stroke="#000" strokeWidth={5.4} />
+        </mask>
+        <path d={BLUETOOTH_LINE} />
+      </>
+    )}
+    <path d="m7 7 10 10-5 5V2l5 5L7 17" mask={isConnected ? undefined : 'url(#bluetooth-gap)'} />
+  </svg>
+);
 
 const CellSignalIcon: React.FC<{ level: number; className?: string }> = ({ level, className }) => {
   const clamped = Math.max(0, Math.min(4, level));
@@ -122,6 +149,7 @@ export const TopStatusBar: React.FC = () => {
     weather,
     isAndroidApk,
     connectedDevice,
+    isBluetoothOn,
     wifiStatus,
     cellularStatus,
     activeCall,
@@ -141,6 +169,18 @@ export const TopStatusBar: React.FC = () => {
     settings.showClimateTemps && (!isAndroidApk || carClimate?.driverTempC !== undefined || carClimate?.power === false);
   const showPassengerTemp =
     settings.showClimateTemps && (!isAndroidApk || carClimate?.passengerTempC !== undefined || carClimate?.power === false);
+
+  /** With a SIM in the head unit the signal has its own button, for both */
+  const showsSignalOfPhone = Boolean(connectedDevice && connectedDevice.signal >= 0 && !cellularStatus.hasSim);
+  const phoneTitle = connectedDevice
+    ? [
+        connectedDevice.name,
+        connectedDevice.signal >= 0 && `${t.common.signal} ${connectedDevice.signal}/4`,
+        connectedDevice.battery >= 0 && `${t.common.battery} ${phoneBatteryText(connectedDevice)}`,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : t.home.noPhoneConnected;
 
   const cabinTemp = (fromCarC: number | undefined, tempF: number) => {
     const isMetric = settings.units === 'metric';
@@ -166,7 +206,7 @@ export const TopStatusBar: React.FC = () => {
     hour12: !settings.clock24h,
   });
 
-  const showPhoneSignal = connectedDevice !== undefined && settings.signalSource === 'phone';
+  const showPhoneSignal = connectedDevice !== null && settings.signalSource === 'phone';
   // Bluetooth tells how strong the phone's signal is at most, never the kind of network: the 5G is a fixed label
   const phoneSignal = connectedDevice?.signal ?? -1;
   const networkLabel = showPhoneSignal ? (phoneSignal === 0 ? '' : '5G') : cellularStatus.networkType;
@@ -341,11 +381,8 @@ export const TopStatusBar: React.FC = () => {
           >
             <span
               className="font-display leading-none text-[length:calc(var(--top-bar-h)*0.46)] font-semibold tracking-tight tabular-nums whitespace-nowrap"
-              style={{
-                color: isDark
-                  ? 'color-mix(in srgb, var(--sync-ink) 40%, var(--sync-ink-muted))'
-                  : 'var(--sync-ink-muted)',
-              }}
+              // Slightly stronger than the icons beside it
+              style={{ color: 'color-mix(in srgb, var(--sync-ink) 40%, var(--sync-ink-muted))' }}
             >
               {timeString}
             </span>
@@ -363,22 +400,20 @@ export const TopStatusBar: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('phone')}
-            title={[
-              connectedDevice.name,
-              connectedDevice.signal >= 0 ? `${t.common.signal} ${connectedDevice.signal}/4` : null,
-              connectedDevice.battery >= 0 ? `${t.common.battery} ${phoneBatteryText(connectedDevice)}` : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            className={`${activeCall ? 'hidden @min-[32rem]:flex' : 'flex'} items-center gap-1.5 min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap`}
+            title={phoneTitle}
+            className={`${
+              activeCall
+                ? 'hidden @min-[32rem]:flex'
+                : connectedDevice.battery >= 0 || showsSignalOfPhone
+                  ? 'flex'
+                  : 'hidden @min-[26rem]:flex'
+            } items-center gap-1.5 min-h-[2.5rem] px-0.5 shrink-0 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap`}
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            <Bluetooth className="w-[1.0625rem] h-[1.0625rem] shrink-0" style={{ color: 'var(--sync-accent)' }} />
             <span className="hidden @min-[26rem]:inline text-[0.8125rem] font-medium max-w-[5.75rem] truncate">
               {connectedDevice.name}
             </span>
-            {/* With a SIM in the head unit the signal has its own button, for both */}
-            {connectedDevice.signal >= 0 && !cellularStatus.hasSim && (
+            {showsSignalOfPhone && (
               <CellSignalIcon level={connectedDevice.signal} className="w-[1.0625rem] h-3.5 shrink-0" />
             )}
             {connectedDevice.battery >= 0 && (
@@ -399,10 +434,10 @@ export const TopStatusBar: React.FC = () => {
             }}
             title={signalLabel}
             aria-label={signalLabel}
-            className="sync-press flex items-center justify-center gap-1 min-w-[2.75rem] min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
+            className="sync-press flex items-center justify-center gap-1 min-w-[2.625rem] min-h-[2.5rem] px-0.5 shrink-0 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
             style={{ color: 'var(--sync-ink-muted)' }}
           >
-            {showPhoneSignal && <Smartphone className="w-[1.125rem] h-3.5 shrink-0" />}
+            {showPhoneSignal && <Smartphone className="hidden @min-[26rem]:block w-[1.125rem] h-3.5 shrink-0" />}
             {networkLabel && (
               <span className="min-w-4 text-center text-[0.6875rem] font-bold leading-none">{networkLabel}</span>
             )}
@@ -415,6 +450,20 @@ export const TopStatusBar: React.FC = () => {
           </button>
         )}
 
+        {/* Right of all that comes and goes with the phone, so that it stays in place */}
+        {(connectedDevice || isBluetoothOn) && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('phone')}
+            title={phoneTitle}
+            aria-label={phoneTitle}
+            className="flex items-center justify-center min-w-[1.75rem] min-h-[2.5rem] shrink-0 rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+            style={{ color: 'var(--sync-ink-muted)' }}
+          >
+            <BluetoothIcon isConnected={Boolean(connectedDevice)} className="w-[1.0625rem] h-[1.0625rem]" />
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setActiveTab('settings')}
@@ -424,7 +473,7 @@ export const TopStatusBar: React.FC = () => {
               : t.common.wifiDisconnected
           }
           aria-label={wifiStatus.connected ? `Wi-Fi signal ${wifiStatus.level} of 4` : 'Wi-Fi disconnected'}
-          className="flex items-center justify-center min-w-[2.375rem] min-h-[2.5rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+          className="flex items-center justify-center min-w-[2.125rem] min-h-[2.5rem] shrink-0 rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
           style={{ color: wifiStatus.connected ? 'var(--sync-ink-muted)' : 'var(--sync-ink-subtle)' }}
         >
           {wifiStatus.connected ? (
@@ -455,7 +504,7 @@ export const TopStatusBar: React.FC = () => {
           type="button"
           onClick={toggleTheme}
           aria-label={isDark ? 'Switch to Day mode' : 'Switch to Night mode'}
-          className="sync-press flex items-center justify-center min-w-[2.5rem] min-h-[2.5rem] rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+          className="sync-press flex items-center justify-center min-w-[2.25rem] min-h-[2.5rem] shrink-0 rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
           style={{ color: 'var(--sync-ink-muted)' }}
         >
           {isDark ? <Sun className="w-[1.125rem] h-[1.125rem]" /> : <Moon className="w-[1.125rem] h-[1.125rem]" />}

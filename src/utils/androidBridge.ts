@@ -154,6 +154,7 @@ export interface Sync3AndroidBridge {
   openMediaAccessSettings?: () => boolean;
   requestPhonePermissions?: () => void;
   getPhonePermissionsJson?: () => string;
+  isBluetoothOn?: () => boolean;
   getBluetoothDevicesJson?: () => string;
   getWifiStatusJson?: () => string;
   getCellularStatusJson?: () => string;
@@ -558,6 +559,11 @@ export function getNativePhonePermissions(): NativePhonePermissions {
       overlay: false,
     };
   }
+}
+
+/** Without the permission nothing is known about the phone, so Bluetooth counts as off */
+export function isNativeBluetoothOn(): boolean {
+  return getNativePhonePermissions().bluetooth && (window.Sync3Android?.isBluetoothOn?.() ?? true);
 }
 
 export function getNativeBluetoothDevices(): PairedDevice[] {
