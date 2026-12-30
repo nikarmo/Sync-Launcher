@@ -27,7 +27,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CoverArt } from '../components/CoverArt';
 import { TrackProgressBar } from '../components/PlaybackProgress';
 import { SyncMapView } from '../components/SyncMapView';
-import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
+import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon, tabIcon } from '../components/SyncIcons';
 import { PolishRadioLogo } from '../components/PolishRadioLogo';
 import { HomeWeatherPanel } from '../components/HomeWeatherPanel';
 import { NavHandoffButtons } from '../components/NavHandoffButtons';
@@ -211,9 +211,11 @@ export const HomeScreen: React.FC = () => {
                   ? 'YouTube'
                   : audioSource === 'ytmusic'
                     ? 'YT Music'
-                    : audioSource === 'bluetooth'
-                      ? t.home.btAudio
-                      : t.home.usbMedia;
+                    : audioSource === 'projection'
+                      ? t.dock[tabIcon('projection', settings.projectionKind)]
+                      : audioSource === 'bluetooth'
+                        ? t.home.btAudio
+                        : t.home.usbMedia;
 
   const { split, appWindow } = useWindowSplit();
 

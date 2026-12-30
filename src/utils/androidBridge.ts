@@ -182,6 +182,7 @@ export interface Sync3AndroidBridge {
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
   setVolumeOverApps?: (enabled: boolean) => void;
   setCarPopups?: (json: string) => void;
+  setDoorQuiet?: (enabled: boolean) => void;
   openAndroidSettings?: () => boolean;
   /** 1 on, 0 off, -1 not known */
   getHeadlights?: () => number;
@@ -867,6 +868,15 @@ export function setNativeAndroidVolumeUiMode(mode: 'internal' | 'system', overAp
   try {
     window.Sync3Android?.setVolumeUiMode?.(mode);
     window.Sync3Android?.setVolumeOverApps?.(overApps);
+  } catch {
+    // Ignore when not running inside Android WebView
+  }
+}
+
+/** Whether an open door pauses and mutes the music; Android does it, also behind other apps */
+export function setNativeDoorQuiet(enabled: boolean): void {
+  try {
+    window.Sync3Android?.setDoorQuiet?.(enabled);
   } catch {
     // Ignore when not running inside Android WebView
   }

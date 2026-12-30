@@ -39,7 +39,14 @@ import { isYoutube } from '../data/appCatalog';
 import { CoverArt } from '../components/CoverArt';
 import { TrackElapsed, TrackProgressBar } from '../components/PlaybackProgress';
 import { AudioSource, InternetRadioCategory, InternetRadioStation } from '../types/launcher';
-import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon } from '../components/SyncIcons';
+import {
+  My20NextIcon,
+  My20PauseIcon,
+  My20PlayIcon,
+  My20PrevIcon,
+  ProjectionSourceIcon,
+  tabIcon,
+} from '../components/SyncIcons';
 import { PolishRadioLogo } from '../components/PolishRadioLogo';
 import { searchRadioBrowserStations } from '../services/radioBrowser';
 
@@ -113,6 +120,7 @@ export const AudioScreen: React.FC = () => {
     { id: 'spotify', label: 'Spotify', Icon: Music2 },
     { id: 'youtube', label: 'YouTube', Icon: Youtube },
     { id: 'ytmusic', label: 'YT Music', Icon: CirclePlay },
+    { id: 'projection', label: t.dock[tabIcon('projection', settings.projectionKind)], Icon: ProjectionSourceIcon },
     { id: 'bluetooth', label: 'Bluetooth', Icon: Bluetooth },
     { id: 'usb', label: 'USB', Icon: Usb },
   ];
@@ -123,9 +131,9 @@ export const AudioScreen: React.FC = () => {
   /** The "now playing" source wears the icon of the app that plays */
   const playingAppIcon = nativeMedia?.playingPackage ? getAppIconUrl(nativeMedia.playingPackage) : null;
   const sourceName = allSources.find((s) => s.id === audioSource)?.label ?? '';
-  const hasOwnApp = ['spotify', 'youtube', 'ytmusic'].includes(audioSource);
-  // Known for YouTube, so there is no point in explaining it every time
-  const explainsNoQueue = !isYoutube(nativeMedia?.packageName ?? '');
+  const hasOwnApp = ['spotify', 'youtube', 'ytmusic', 'projection'].includes(audioSource);
+  // Known for these, so there is no point in explaining it every time
+  const explainsNoQueue = audioSource !== 'projection' && !isYoutube(nativeMedia?.packageName ?? '');
 
   const isMy20Skin = settings.skin.startsWith('sync34-my20');
   const [storeMode, setStoreMode] = useState<boolean>(false);
@@ -1694,7 +1702,7 @@ export const AudioScreen: React.FC = () => {
                     <span className="truncate">
                       {nativeMedia?.active && nativeMedia.appName
                         ? `${nativeMedia.appName} · ${t.home.liveSuffix}`
-                        : audioSource === 'media'
+                        : audioSource === 'media' || audioSource === 'projection'
                           ? sourceName
                           : `${sourceName} ${t.audio.audioSuffix}`}
                     </span>
