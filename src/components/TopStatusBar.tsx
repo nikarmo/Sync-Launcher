@@ -275,7 +275,7 @@ export const TopStatusBar: React.FC = () => {
             >
               <span
                 className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
-                style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
+                style={{ color: climate.power ? 'var(--sync-ink-muted)' : 'var(--sync-ink-subtle)' }}
               >
                 {cabinTemp(carClimate?.driverTempC, climate.driverTempF)}
               </span>
@@ -321,7 +321,7 @@ export const TopStatusBar: React.FC = () => {
                 </span>
                 <span
                   className="text-base font-bold tabular-nums"
-                  style={{ color: isIce ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
+                  style={{ color: isIce ? 'var(--sync-danger)' : 'var(--sync-ink-muted)' }}
                 >
                   {formatWeatherTemp(feelsLikeF ?? outsideTempF)}
                 </span>
@@ -358,7 +358,7 @@ export const TopStatusBar: React.FC = () => {
           >
             <span
               className="font-display leading-none text-[length:calc(var(--top-bar-h)*0.46)] font-semibold tracking-tight tabular-nums whitespace-nowrap"
-              style={{ color: 'var(--sync-ink)' }}
+              style={{ color: 'var(--sync-ink-muted)' }}
             >
               {timeString}
             </span>
@@ -483,7 +483,7 @@ export const TopStatusBar: React.FC = () => {
           >
             <span
               className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
-              style={{ color: climate.power ? 'var(--sync-ink)' : 'var(--sync-ink-subtle)' }}
+              style={{ color: climate.power ? 'var(--sync-ink-muted)' : 'var(--sync-ink-subtle)' }}
             >
               {cabinTemp(carClimate?.passengerTempC, climate.passengerTempF)}
             </span>
