@@ -513,7 +513,7 @@ export const HomeScreen: React.FC = () => {
             swipeStartRef.current = null;
           }}
           onClickCapture={handleAudioClickCapture}
-          className="sync-panel sync-even-scroll flex-1 rounded-xl p-2.5 sm:p-3 short:p-2 flex flex-col gap-2 short:gap-1.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y select-none"
+          className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3 short:p-2 flex flex-col gap-2 short:gap-1.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y select-none"
         >
           <div className="flex items-center justify-between gap-2 shrink-0">
             <button
@@ -813,7 +813,7 @@ export const HomeScreen: React.FC = () => {
         {/* BOTTOM RIGHT: Phone Status & Pinned Android Apps Launcher Tile */}
         <section
           aria-label="Phone and Android quick apps"
-          className={`sync-panel sync-even-scroll rounded-xl p-2.5 sm:p-3 short:p-2 flex flex-col gap-1.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y ${
+          className={`sync-panel rounded-xl p-2.5 sm:p-3 short:p-2 flex flex-col gap-1.5 min-h-0 overflow-y-auto overscroll-contain touch-pan-y ${
             expandedAudioArt ? 'shrink-0 max-h-[46%]' : 'flex-1 short:flex-none short:max-h-[58%]'
           }`}
         >

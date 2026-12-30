@@ -85,7 +85,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
     >
       {/* Top Row: Speed Limit Sign + Location on Left, GPS/Refresh & Navi/Weather Controls on Right */}
       <div className="flex items-start justify-between gap-3 min-h-[2.5rem] shrink-0">
-        <div className="flex items-center gap-4 pl-0.5 min-h-[2.5rem] min-w-0">
+        <div className="flex items-center gap-4 min-h-[2.5rem] min-w-0">
           {settings.speedLimitMode === 'widgets' && nav.speedLimit && (
             <SpeedLimitSign
               limitKmh={nav.speedLimit.limitKmh}
@@ -153,7 +153,7 @@ export const HomeWeatherPanel: React.FC<HomeWeatherPanelProps> = ({ headerToggle
       </div>
 
       {/* Scrollable Weather Content (never clips on compact screens or high UI scale) */}
-      <div className="@container flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y flex flex-col gap-2 pr-0.5">
+      <div className="@container flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y flex flex-col gap-2">
       {/* Hero Temperature & Road Conditions Row (enlarged for 7" screen) */}
       <div
         className="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2 short:py-1 low:flex-1 rounded-xl border"

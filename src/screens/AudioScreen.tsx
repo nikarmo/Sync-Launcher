@@ -343,7 +343,7 @@ export const AudioScreen: React.FC = () => {
       {/* Left Column: Sync 3 Audio Source Rail */}
       <aside
         aria-label="Audio sources"
-        className="sync-panel sync-my20-list sm:w-[clamp(8.75rem,14.5vw,9.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 low:gap-1 overflow-x-auto sm:overflow-y-auto overscroll-contain"
+        className="sync-panel sync-my20-list sm:w-[clamp(8.75rem,14.5vw,9.25rem)] shrink-0 rounded-xl p-1.5 flex sm:flex-col gap-1.5 low:gap-1 half:gap-1 overflow-x-auto sm:overflow-y-auto overscroll-contain"
       >
         <div className="contents sm:flex sm:flex-col sm:flex-auto sm:min-h-0 gap-1.5 low:gap-1 overflow-y-auto overscroll-contain">
           {sources.map(({ id, label, Icon }) => {
@@ -351,6 +351,7 @@ export const AudioScreen: React.FC = () => {
             return (
               <button
                 key={id}
+                aria-label={label}
                 ref={active ? activeSourceRef : undefined}
                 type="button"
                 onClick={() => {
@@ -363,7 +364,7 @@ export const AudioScreen: React.FC = () => {
                   }
                 }}
                 // With many sources they get lower instead of pushing the sound buttons out
-                className="sync-press flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] sm:min-h-[30px] sm:basis-[clamp(38px,2.45rem,46px)] low:basis-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 sm:shrink min-w-0"
+                className="sync-press flex items-center justify-center sm:justify-start gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] sm:min-h-[30px] sm:basis-[clamp(38px,2.45rem,46px)] low:basis-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 sm:shrink min-w-0 half:flex-1 half:basis-0 half:low:basis-0 half:min-w-[30px] half:min-h-[42px] half:justify-center half:px-1"
                 style={{
                   backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
                   borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
@@ -371,18 +372,18 @@ export const AudioScreen: React.FC = () => {
                 }}
               >
                 {id === 'media' && playingAppIcon ? (
-                  <img src={playingAppIcon} alt="" className="w-4 h-4 shrink-0 object-contain" />
+                  <img src={playingAppIcon} alt="" className="w-4 h-4 half:w-5 half:h-5 shrink-0 object-contain" />
                 ) : (
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className="w-4 h-4 half:w-5 half:h-5 shrink-0" />
                 )}
-                <span className="truncate">{label}</span>
+                <span className="truncate half:hidden">{label}</span>
               </button>
             );
           })}
         </div>
 
         <div
-          className="sync-my20-foot sm:mt-auto sm:pt-1.5 low:pt-1 sm:border-t flex sm:flex-col low:flex-row gap-1.5 low:gap-1 shrink-0"
+          className="sync-my20-foot half:contents sm:mt-auto sm:pt-1.5 low:pt-1 sm:border-t flex sm:flex-col low:flex-row gap-1.5 low:gap-1 shrink-0"
           style={{ borderColor: 'var(--sync-border)' }}
         >
           <button
@@ -394,35 +395,35 @@ export const AudioScreen: React.FC = () => {
               }
             }}
             title={nativeDspPackage ? `${t.audio.dspOpenTitle} (${nativeDspPackage})` : t.audio.dspOpenTitle}
-            className="sync-press w-full low:w-0 low:flex-1 low:shrink flex items-center justify-center sm:justify-start low:justify-center gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] low:min-h-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-w-0"
+            className="sync-press w-full low:w-0 low:flex-1 low:shrink flex items-center justify-center sm:justify-start low:justify-center gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] low:min-h-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-w-0 half:flex-1 half:basis-0 half:low:basis-0 half:min-w-[30px] half:min-h-[42px] half:justify-center half:px-1"
             style={{
               backgroundColor: 'var(--sync-accent-soft)',
               borderColor: 'var(--sync-accent)',
               color: 'var(--sync-accent)',
             }}
           >
-            <AudioLines className="w-4 h-4 shrink-0" />
-            <span className="truncate low:hidden">{t.audio.dspShortBtn}</span>
+            <AudioLines className="w-4 h-4 half:w-5 half:h-5 shrink-0" />
+            <span className="truncate low:hidden half:hidden">{t.audio.dspShortBtn}</span>
           </button>
           <button
             type="button"
             onClick={() => setSoundDrawerOpen((s) => !s)}
             aria-label={t.audio.sound}
-            className="sync-press w-full low:w-0 low:flex-1 low:shrink flex items-center justify-center sm:justify-start low:justify-center gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] low:min-h-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-w-0"
+            className="sync-press w-full low:w-0 low:flex-1 low:shrink flex items-center justify-center sm:justify-start low:justify-center gap-2 px-2.5 min-h-[clamp(38px,2.45rem,46px)] low:min-h-[34px] rounded-lg border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-w-0 half:flex-1 half:basis-0 half:low:basis-0 half:min-w-[30px] half:min-h-[42px] half:justify-center half:px-1"
             style={{
               backgroundColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
               borderColor: soundDrawerOpen ? 'var(--sync-accent)' : 'var(--sync-border)',
               color: soundDrawerOpen ? 'var(--sync-on-color)' : 'var(--sync-ink)',
             }}
           >
-            <Sliders className="w-4 h-4 shrink-0" />
-            <span className="truncate low:hidden">{t.audio.sound}</span>
+            <Sliders className="w-4 h-4 half:w-5 half:h-5 shrink-0" />
+            <span className="truncate low:hidden half:hidden">{t.audio.sound}</span>
           </button>
         </div>
       </aside>
 
       {/* Main Audio Content Panel */}
-      <section className="sync-panel sync-even-scroll flex-1 rounded-xl p-2.5 sm:p-3.5 low:p-2 flex flex-col justify-between min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+      <section className="sync-panel half:[container-type:size] flex-1 rounded-xl p-2.5 sm:p-3.5 low:p-2 flex flex-col justify-between min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         {soundDrawerOpen ? (
           <div className="min-h-full flex flex-col justify-between gap-3 low:gap-1.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -933,7 +934,7 @@ export const AudioScreen: React.FC = () => {
                   </div>
 
                   {/* Scrollable Polish & Custom Stations Grid */}
-                  <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+                  <div className="flex-1 min-h-0 overflow-y-auto">
                     {filteredNetStations.length === 0 ? (
                       <div
                         className="h-full flex items-center justify-center text-sm font-medium"
@@ -1092,7 +1093,7 @@ export const AudioScreen: React.FC = () => {
                     </button>
                   </form>
 
-                  <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+                  <div className="flex-1 min-h-0 overflow-y-auto">
                     {onlineLoading ? (
                       <div
                         className="h-full flex items-center justify-center gap-2 text-sm font-medium"
@@ -1212,7 +1213,7 @@ export const AudioScreen: React.FC = () => {
                 /* ADD CUSTOM STREAM URL FORM */
                 <form
                   onSubmit={handleCustomStationSubmit}
-                  className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col justify-between gap-3"
+                  className="flex-1 min-h-0 overflow-y-auto flex flex-col justify-between gap-3"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="flex flex-col gap-1">
@@ -1671,8 +1672,8 @@ export const AudioScreen: React.FC = () => {
             )}
 
             <div className="flex-1 min-h-0 half:min-h-max grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
-            {/* Now Playing Column */}
-            <div className="md:col-span-7 flex flex-col justify-between md:h-full gap-2.5 low:gap-1.5 min-h-0 min-w-0">
+            {/* Beside an app window it fills the whole panel, and the queue is a scroll below */}
+            <div className="half:h-[100cqh] half:min-h-[12.5rem] md:col-span-7 flex flex-col justify-between md:h-full gap-2.5 low:gap-1.5 min-h-0 min-w-0">
               <div
                 ref={mediaHeroRef}
                 onPointerDown={handleHeroPointerDown}
@@ -1879,7 +1880,7 @@ export const AudioScreen: React.FC = () => {
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
-                    <div className="sync-my20-list sync-even-scroll flex flex-col gap-1.5 overflow-y-auto flex-1 min-h-0">
+                    <div className="sync-my20-list flex flex-col gap-1.5 overflow-y-auto flex-1 min-h-0">
                       {nativeMedia.queue.map((qItem, idx) => {
                         const isActive =
                           (Boolean(nativeMedia.activeQueueId) &&
@@ -1967,7 +1968,7 @@ export const AudioScreen: React.FC = () => {
                       </button>
                     </div>
                     {nativeMediaHistory.length > 0 ? (
-                      <div className="flex flex-col gap-1.5 overflow-y-auto pr-1 flex-1 min-h-0">
+                      <div className="flex flex-col gap-1.5 overflow-y-auto flex-1 min-h-0">
                         {nativeMediaHistory.map((hItem, idx) => {
                           const isCurrent = idx === 0;
                           return (
@@ -2081,7 +2082,7 @@ export const AudioScreen: React.FC = () => {
                   >
                     {t.audio.playlistQueue}
                   </div>
-                  <div className="flex flex-col gap-1.5 overflow-y-auto pr-1">
+                  <div className="flex flex-col gap-1.5 overflow-y-auto">
                     {tracks.map((tItem, i) => {
                       const active = i === currentTrackIndex;
                       return (

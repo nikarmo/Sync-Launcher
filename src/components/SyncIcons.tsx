@@ -13,7 +13,7 @@ import { useLauncher } from '../context/LauncherContext';
 import { buildGearPath } from '../lib/gearPath';
 import { DockTabId, IconStyle, ProjectionKind } from '../types/launcher';
 import { CarSettingsTileIcon, CarTabIcon } from './CarIcons';
-import { SoundLevel, SoundWaves } from './SoundWaves';
+import { SoundLevel, SoundWaves, SPEAKER } from './SoundWaves';
 
 export type TabIconId = 'home' | DockTabId | 'carplay';
 
@@ -686,7 +686,7 @@ export const SyncMy20SettingsTileIcon: React.FC<{
         <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
           {/* Authentic Ford Sync 3.4 MY20 thin speaker + concentric sound arcs */}
           <path
-            d="M5 12.6h4.6l6.2-5.1v17l-6.2-5.1H5a1 1 0 0 1-1-1v-4.8a1 1 0 0 1 1-1Z"
+            d={SPEAKER}
             stroke="currentColor"
             strokeWidth={sw}
             strokeLinejoin="round"
