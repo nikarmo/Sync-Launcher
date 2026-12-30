@@ -192,7 +192,7 @@ export const AppsScreen: React.FC = () => {
       <AppWindowNotice />
       {/* Toolbar: Filter Tabs + Edit/Pin + Add App from List */}
       <div className="@container shrink-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-stretch justify-between gap-2">
           <div
             className="flex items-center gap-1 p-1 rounded-xl border overflow-x-auto max-w-full"
             style={{
@@ -219,11 +219,11 @@ export const AppsScreen: React.FC = () => {
             })}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-stretch gap-2">
             {/* With a window open, apps go to windows anyway */}
             {appWindow.available && !split && (
               <div
-                className="flex items-center gap-0.5 p-0.5 rounded-xl border"
+                className="flex items-stretch gap-0.5 p-0.5 rounded-xl border"
                 style={{ backgroundColor: 'var(--sync-surface)', borderColor: 'var(--sync-border)' }}
               >
                 {OPEN_AS.map(([mode, Icon]) => {
