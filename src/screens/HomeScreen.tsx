@@ -723,21 +723,25 @@ export const HomeScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('audio')}
-                className="flex-1 min-w-0 text-left flex flex-col justify-center overflow-hidden"
+                className="flex-1 min-w-0 text-left flex flex-col"
+                style={{ minHeight: `${audioArtPx}px` }}
               >
-                <div
-                  className="font-display font-bold leading-snug truncate text-sm sm:text-base"
-                  style={{ color: 'var(--sync-ink)' }}
-                >
-                  {currentTrack.title}
+                <div className="flex-1 w-full flex flex-col justify-center">
+                  <div
+                    className="font-display font-bold leading-snug truncate text-sm sm:text-base"
+                    style={{ color: 'var(--sync-ink)' }}
+                  >
+                    {currentTrack.title}
+                  </div>
+                  <div
+                    className="font-medium mt-0.5 truncate text-xs leading-snug"
+                    style={{ color: 'var(--sync-ink-muted)' }}
+                  >
+                    {currentTrack.artist}
+                  </div>
                 </div>
-                <div
-                  className="font-medium mt-0.5 truncate text-xs leading-snug"
-                  style={{ color: 'var(--sync-ink-muted)' }}
-                >
-                  {currentTrack.artist}
-                </div>
-                <div className="relative mt-2 short:mt-1 flex items-center h-[6px] w-full">
+                {/* Ends level with the cover */}
+                <div className="relative mt-2 short:mt-1 -mb-[0.5px] flex items-center h-[6px] w-full shrink-0">
                   <div
                     className="w-full h-[2.5px] rounded-full"
                     style={{ backgroundColor: 'var(--sync-progress-track)' }}
