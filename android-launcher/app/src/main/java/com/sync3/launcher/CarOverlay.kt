@@ -150,6 +150,8 @@ internal class CarOverlay(private val context: Context) {
 }
 
 private val WINDOW_COLOR = Color.argb(240, 15, 23, 36)
+/** Pure white glares at night */
+internal val TEXT_COLOR = Color.rgb(196, 202, 211)
 private val MUTED_COLOR = Color.rgb(160, 176, 196)
 private val OFF_COLOR = Color.rgb(100, 116, 139)
 private val ACCENT_COLOR = Color.rgb(56, 152, 255)
@@ -222,13 +224,13 @@ internal class CarClimateBar(context: Context) : CarPopupView(context) {
         if (!now.power) {
             canvas.text(
                 "${settings.text("climate")} · ${settings.text("off")}",
-                middle, 56f, 24f, Color.WHITE, bold = true, align = Paint.Align.CENTER, room = right - 32f
+                middle, 56f, 24f, TEXT_COLOR, bold = true, align = Paint.Align.CENTER, room = right - 32f
             )
             return
         }
-        canvas.text(settings.temperature(now.driverC), 20f, 61f, 40f, Color.WHITE, room = 100f)
+        canvas.text(settings.temperature(now.driverC), 20f, 61f, 40f, TEXT_COLOR, room = 100f)
         canvas.text(
-            settings.temperature(now.passengerC), right - 20f, 61f, 40f, Color.WHITE,
+            settings.temperature(now.passengerC), right - 20f, 61f, 40f, TEXT_COLOR,
             align = Paint.Align.RIGHT, room = 100f
         )
 
@@ -239,7 +241,7 @@ internal class CarClimateBar(context: Context) : CarPopupView(context) {
         line.color = ACCENT_COLOR
         canvas.drawPath(fan, line)
         canvas.restore()
-        canvas.text(now.fanSpeed.toString(), middle - 70f, 37f, 24f, Color.WHITE, bold = true)
+        canvas.text(now.fanSpeed.toString(), middle - 70f, 37f, 24f, TEXT_COLOR, bold = true)
         for (step in 0 until FAN_STEPS) {
             fill.color = if (step < now.fanSpeed) ACCENT_COLOR else Color.rgb(51, 65, 85)
             val left = middle - 42f + step * 22f
@@ -253,7 +255,7 @@ internal class CarClimateBar(context: Context) : CarPopupView(context) {
             settings.text("recirculate").takeIf { now.recirculation }
         ).joinToString(" · ")
         val room = right - 260f
-        canvas.text(state, middle, 58f, 15f, Color.WHITE, bold = true, align = Paint.Align.CENTER, room = room)
+        canvas.text(state, middle, 58f, 15f, TEXT_COLOR, bold = true, align = Paint.Align.CENTER, room = room)
 
         val vents = listOf(
             settings.text("windshield") to now.toWindshield,
@@ -308,7 +310,7 @@ internal class CarDoorsCard(context: Context) : CarPopupView(context) {
 
         val room = right - LEFT - 16f
         var y = 96f - open.size * 12f
-        canvas.text(settings.text("doorsOpen"), LEFT, y, 20f, Color.WHITE, bold = true, room = room)
+        canvas.text(settings.text("doorsOpen"), LEFT, y, 20f, TEXT_COLOR, bold = true, room = room)
         open.forEach {
             y += 24f
             canvas.text(settings.text(it.name), LEFT, y, 17f, MUTED_COLOR, room = room)
@@ -343,7 +345,7 @@ internal class CarWarningCard(context: Context, private val text: String, icon: 
         line.color = WARNING_COLOR
         canvas.drawPath(icon, line)
         canvas.restore()
-        canvas.text(text, 68f, 39f, 21f, Color.WHITE, bold = true, room = right - 84f)
+        canvas.text(text, 68f, 39f, 21f, TEXT_COLOR, bold = true, room = right - 84f)
     }
 
     companion object {

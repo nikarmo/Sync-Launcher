@@ -68,7 +68,7 @@ class CallOverlay(
             setPadding(dp(16), dp(14), dp(16), dp(16))
             background = rounded(Color.rgb(15, 23, 36), 18)
             addView(text(subtitle, 15f, Color.rgb(160, 176, 196)))
-            addView(text(title, 26f, Color.WHITE).apply { typeface = Typeface.DEFAULT_BOLD })
+            addView(text(title, 26f, TEXT_COLOR).apply { typeface = Typeface.DEFAULT_BOLD })
             addView(
                 LinearLayout(context).apply {
                     addView(button(R.string.call_answer, Color.rgb(22, 128, 60), onAnswer), buttonParams(0))
