@@ -726,7 +726,8 @@ export const HomeScreen: React.FC = () => {
                 className="flex-1 min-w-0 text-left flex flex-col"
                 style={{ minHeight: `${audioArtPx}px` }}
               >
-                <div className="flex-1 w-full flex flex-col justify-center">
+                <div className="flex-1" />
+                <div className="w-full">
                   <div
                     className="font-display font-bold leading-snug truncate text-sm sm:text-base"
                     style={{ color: 'var(--sync-ink)' }}
@@ -740,13 +741,15 @@ export const HomeScreen: React.FC = () => {
                     {currentTrack.artist}
                   </div>
                 </div>
-                {/* Ends level with the cover */}
-                <div className="relative mt-2 short:mt-1 -mb-[0.5px] flex items-center h-[6px] w-full shrink-0">
-                  <div
-                    className="w-full h-[2.5px] rounded-full"
-                    style={{ backgroundColor: 'var(--sync-progress-track)' }}
-                  />
-                  <TrackProgressBar />
+                {/* Halfway between the texts and the bottom of the cover */}
+                <div className="flex-1 w-full flex flex-col justify-center pt-1">
+                  <div className="relative flex items-center h-[6px] w-full shrink-0">
+                    <div
+                      className="w-full h-[2.5px] rounded-full"
+                      style={{ backgroundColor: 'var(--sync-progress-track)' }}
+                    />
+                    <TrackProgressBar />
+                  </div>
                 </div>
               </button>
             </div>
