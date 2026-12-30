@@ -283,7 +283,7 @@ export const SettingsScreen: React.FC = () => {
 
   if (!section) {
     return (
-      <div className="h-full w-full p-1.5 overflow-y-auto">
+      <div className="sync-even-scroll h-full p-1.5 overflow-y-auto">
         <div className="grid grid-cols-2 sm:grid-cols-3 sm:short:grid-cols-4 lg:grid-cols-4 auto-rows-fr gap-2.5 sm:gap-3 min-h-full">
           {tiles.map(({ id, title, subtitle }) => (
             <button

@@ -197,7 +197,7 @@ export const PhoneScreen: React.FC = () => {
       </aside>
 
       {/* Main Panel */}
-      <section className="sync-panel flex-1 rounded-xl p-3 sm:p-4 low:p-3 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+      <section className="sync-panel sync-even-scroll flex-1 rounded-xl p-3 sm:p-4 low:p-3 flex flex-col min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         {activeCall ? (
           /* ACTIVE IN-CALL CONSOLE */
           <div className="min-h-full flex flex-col items-center justify-between py-2 low:py-0 gap-4 low:gap-2">

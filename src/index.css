@@ -676,6 +676,11 @@
   }
 }
 
+/* No scrollbar, which would take a few pixels of the right side: tiles and cards with even sides */
+.sync-even-scroll {
+  scrollbar-width: none;
+}
+
 /* Tactile automotive button press */
 .sync-press {
   transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),

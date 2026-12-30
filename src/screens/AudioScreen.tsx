@@ -414,7 +414,7 @@ export const AudioScreen: React.FC = () => {
       </aside>
 
       {/* Main Audio Content Panel */}
-      <section className="sync-panel flex-1 rounded-xl p-2.5 sm:p-3.5 low:p-2 flex flex-col justify-between min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
+      <section className="sync-panel sync-even-scroll flex-1 rounded-xl p-2.5 sm:p-3.5 low:p-2 flex flex-col justify-between min-w-0 min-h-0 overflow-y-auto overscroll-contain touch-pan-y">
         {soundDrawerOpen ? (
           <div className="min-h-full flex flex-col justify-between gap-3 low:gap-1.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1871,7 +1871,7 @@ export const AudioScreen: React.FC = () => {
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
-                    <div className="sync-my20-list flex flex-col gap-1.5 overflow-y-auto flex-1 min-h-0">
+                    <div className="sync-my20-list sync-even-scroll flex flex-col gap-1.5 overflow-y-auto flex-1 min-h-0">
                       {nativeMedia.queue.map((qItem, idx) => {
                         const isActive =
                           (Boolean(nativeMedia.activeQueueId) &&
