@@ -147,6 +147,7 @@ internal class CarOverlay(private val context: Context) {
 
 private val WINDOW_COLOR = Color.argb(240, 15, 23, 36)
 private val MUTED_COLOR = Color.rgb(160, 176, 196)
+private val OFF_COLOR = Color.rgb(100, 116, 139)
 private val ACCENT_COLOR = Color.rgb(56, 152, 255)
 private val WARNING_COLOR = Color.rgb(245, 158, 11)
 private val HEAT_COLOR = Color.rgb(249, 98, 54)
@@ -173,6 +174,12 @@ internal abstract class CarPopupView(context: Context) : View(context) {
         val width = letters.measureText(text)
         if (width > room) letters.textSize = size * room / width
         drawText(text, x, y, letters)
+    }
+
+    protected fun textWidth(text: String, size: Float, bold: Boolean): Float {
+        letters.textSize = size
+        letters.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        return letters.measureText(text)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -241,20 +248,27 @@ internal class CarClimateBar(context: Context) : CarPopupView(context) {
             "DUAL".takeIf { now.dual },
             settings.text("recirculate").takeIf { now.recirculation }
         ).joinToString(" · ")
-        val air = listOfNotNull(
-            settings.text("windshield").takeIf { now.toWindshield },
-            settings.text("face").takeIf { now.toFace },
-            settings.text("feet").takeIf { now.toFeet }
-        ).joinToString(" · ")
         val room = right - 260f
         canvas.text(state, middle, 58f, 15f, Color.WHITE, bold = true, align = Paint.Align.CENTER, room = room)
-        canvas.text(air, middle, 79f, 14f, MUTED_COLOR, align = Paint.Align.CENTER, room = room)
+
+        val vents = listOf(
+            settings.text("windshield") to now.toWindshield,
+            settings.text("face") to now.toFace,
+            settings.text("feet") to now.toFeet
+        )
+        val widths = vents.map { (name) -> textWidth(name, 14f, bold = true) }
+        var x = middle - (widths.sum() + VENT_GAP * (vents.size - 1)) / 2
+        vents.forEachIndexed { i, (name, isOpen) ->
+            canvas.text(name, x, 80f, 14f, if (isOpen) ACCENT_COLOR else OFF_COLOR, bold = true)
+            x += widths[i] + VENT_GAP
+        }
     }
 
     companion object {
         const val WIDTH_DP = 540
         const val HEIGHT_DP = 92
         private const val FAN_STEPS = 7
+        private const val VENT_GAP = 16f
     }
 }
 

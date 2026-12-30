@@ -25,16 +25,11 @@ internal object CarData {
 
     /**
      * Whether somebody changed the climate on the panel. In AUTO the car itself keeps changing the
-     * fan and the airflow, and touching those ends AUTO.
+     * fan. The airflow buttons leave AUTO on, as seen in a Focus.
      */
     fun isTouched(before: Climate, now: Climate): Boolean {
         if (!before.auto || !now.auto) return before != now
-        return before != now.copy(
-            fanSpeed = before.fanSpeed,
-            toWindshield = before.toWindshield,
-            toFace = before.toFace,
-            toFeet = before.toFeet
-        )
+        return before != now.copy(fanSpeed = before.fanSpeed)
     }
 
     /** `22 00` when the headlights go on and `22 01` when they go off; null for other messages */
