@@ -9,7 +9,7 @@ import { findOpenAppWindow } from '../lib/openAppWindow';
 import { useOfferWindowControls } from '../lib/windowControls';
 import { AndroidAppItem } from '../types/launcher';
 import { closeAppWindow, hideOtherWindows, openAppInWindow } from '../utils/androidBridge';
-import { AppWindowHalf, appWindowPlace, WINDOW_GRIP_PX } from './AppWindowHalf';
+import { AppWindowHalf, appWindowPlace } from './AppWindowHalf';
 
 interface WindowSplitValue {
   /** The screen has only half of the width, beside an app window */
@@ -97,11 +97,7 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
           data-half={split ? '' : undefined}
           className={`relative h-full overflow-hidden ${split && windowOnLeft ? 'ml-auto' : ''}`}
           // The containment keeps windows of the screen itself in this half
-          style={
-            split
-              ? { width: '50%', contain: 'layout', [windowOnLeft ? 'paddingLeft' : 'paddingRight']: WINDOW_GRIP_PX }
-              : undefined
-          }
+          style={split ? { width: '50%', contain: 'layout' } : undefined}
         >
           {children}
         </div>

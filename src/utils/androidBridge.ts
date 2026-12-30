@@ -1,3 +1,4 @@
+import { isNavigationApp } from '../data/appCatalog';
 import { DEFAULT_VOLUME_MAX } from '../data/defaults';
 import {
   CallRecord,
@@ -100,6 +101,7 @@ export interface Sync3AndroidBridge {
   isWindowOpen?: (packageName: string) => boolean;
   hideOtherWindows?: (packageName: string) => void;
   closeWindow?: (packageName: string) => void;
+  quitApp?: (packageName: string) => void;
   isAndroidBarOnTop?: () => boolean;
   getAndroidBarHeight?: () => number;
   openInWindow?: (
@@ -411,10 +413,14 @@ export function isAppWindowOpen(packageName: string): boolean {
   }
 }
 
-/** Closes the app's window; one that belongs to the app itself only goes behind the launcher. */
+/**
+ * Closes the app's window; one that belongs to the app itself only goes behind the launcher.
+ * A navigation is ended as well, if possible. Other apps may go on, so that music keeps playing.
+ */
 export function closeAppWindow(packageName: string): void {
   try {
-    window.Sync3Android?.closeWindow?.(packageName);
+    if (isNavigationApp(packageName) && window.Sync3Android?.quitApp) window.Sync3Android.quitApp(packageName);
+    else window.Sync3Android?.closeWindow?.(packageName);
   } catch {
     // The driver can still close it by its own X
   }

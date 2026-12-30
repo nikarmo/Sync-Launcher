@@ -501,7 +501,7 @@ export const HomeScreen: React.FC = () => {
       </section>
 
       {/* RIGHT HALF (Stacked Sync 3 Audio Tile + Phone & Android Launcher Shortcuts Tile) */}
-      <div className="md:col-span-5 flex flex-col gap-2.5 sm:gap-3 min-h-0">
+      <div className="md:col-span-5 flex flex-col gap-2.5 sm:gap-3 half:gap-1.5 min-h-0">
         {/* TOP RIGHT: Audio Now Playing Tile (Swipe Left/Right to Change, Tap Cover to Play/Pause) */}
         <section
           aria-label="Audio widget"

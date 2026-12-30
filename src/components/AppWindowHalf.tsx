@@ -5,7 +5,8 @@ import { AppShortcutIcon } from './AppShortcutIcon';
 
 /**
  * Android takes touches up to 30 px around an app window as a grip that resizes it, so the
- * launcher's buttons keep this far from it, on top of the 10 px margin that every screen has.
+ * buttons over the map keep this far from it, on top of their 10 px margin. On other screens the
+ * buttons are wide enough to lose their edge.
  */
 export const WINDOW_GRIP_PX = 20;
 
