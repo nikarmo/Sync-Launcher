@@ -35,11 +35,11 @@ export const ClimatePopup: React.FC = () => {
     carClimate.dual && 'DUAL',
     carClimate.recirculation && t.climate.recirculate,
   ].filter(Boolean);
-  const airflow = [
-    carClimate.toWindshield && t.climate.windshield,
-    carClimate.toFace && t.climate.panelVents,
-    carClimate.toFeet && t.climate.floorVents,
-  ].filter(Boolean);
+  const vents = [
+    { label: t.climate.windshield, isOpen: carClimate.toWindshield },
+    { label: t.climate.panelVents, isOpen: carClimate.toFace },
+    { label: t.climate.floorVents, isOpen: carClimate.toFeet },
+  ];
   const temperatureClass = 'font-display text-4xl low:text-3xl leading-none tabular-nums w-[5.5rem]';
 
   return (
@@ -78,11 +78,16 @@ export const ClimatePopup: React.FC = () => {
             {state.length > 0 && (
               <span className="text-sm font-bold whitespace-nowrap">{state.join(' · ')}</span>
             )}
-            {airflow.length > 0 && (
-              <span className="text-xs whitespace-nowrap" style={{ color: 'var(--sync-ink-muted)' }}>
-                {airflow.join(' · ')}
-              </span>
-            )}
+            <span className="flex gap-3 text-xs font-bold whitespace-nowrap">
+              {vents.map(({ label, isOpen }) => (
+                <span
+                  key={label}
+                  style={isOpen ? { color: 'var(--sync-accent)' } : { color: 'var(--sync-ink-muted)', opacity: 0.6 }}
+                >
+                  {label}
+                </span>
+              ))}
+            </span>
           </span>
           <span className={`${temperatureClass} text-right`}>{temperature(passengerTempC)}</span>
         </>
