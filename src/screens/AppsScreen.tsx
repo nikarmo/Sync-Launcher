@@ -188,7 +188,7 @@ export const AppsScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative h-full w-full p-1.5 flex flex-col gap-1.5 overflow-hidden">
+    <div className="relative h-full w-full p-1.5 flex flex-col gap-3 low:gap-2 overflow-hidden">
       <AppWindowNotice />
       {/* Toolbar: Filter Tabs + Edit/Pin + Add App from List */}
       <div className="@container shrink-0">
@@ -303,7 +303,7 @@ export const AppsScreen: React.FC = () => {
           </div>
         ) : (
           <div
-            className={`grid gap-1.5 ${gridColumns}`}
+            className={`grid gap-2.5 low:gap-2 ${gridColumns}`}
           >
             {filteredApps.map((app) => (
               <div
