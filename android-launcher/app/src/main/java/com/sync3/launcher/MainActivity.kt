@@ -143,6 +143,10 @@ class MainActivity : AppCompatActivity() {
     /** The end of the scale that [readSystemVolumeState] answers in */
     internal val volumeMax: Int get() = if (qfVolumeValue >= 0) qfVolumeMax else 30
     @Volatile internal var qfVolumeMuted: Boolean = false
+    /** What [qfVolumeValue] was before the launcher muted the music */
+    private var volumeBeforeMute: Int? = null
+    private var lastUnmuteMs = 0L
+    private val volumeLogHandler = Handler(Looper.getMainLooper())
     @Volatile internal var lastAppVolumeWriteMs: Long = 0L
     @Volatile private var hfpClientProxy: BluetoothProfile? = null
     @Volatile private var a2dpSinkProxy: BluetoothProfile? = null
@@ -990,21 +994,46 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** For a mute the driver did not ask for: no volume bar on the screen. */
-    internal fun setMusicMuted(muted: Boolean) {
+    /** [flags] can show Android's volume bar, which is wrong for a mute the driver did not ask for */
+    internal fun setMusicMuted(muted: Boolean, flags: Int = 0) {
         val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
         lastAppVolumeWriteMs = System.currentTimeMillis()
+        if (muted) {
+            if (volumeBeforeMute == null || qfVolumeValue > 0) volumeBeforeMute = qfVolumeValue
+            lastUnmuteMs = 0L
+        } else {
+            lastUnmuteMs = SystemClock.elapsedRealtime()
+        }
+        logMute(if (muted) "muting" else "unmuting")
         try {
             audio.adjustStreamVolume(
                 AudioManager.STREAM_MUSIC,
                 if (muted) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
-                0
+                flags
             )
         } catch (e: SecurityException) {
             ErrorLog.write("VOLUME", "Could not mute", e)
         }
-        if (qfVolumeValue >= 0) qfVolumeMuted = muted
+        qfVolumeMuted = muted && qfVolumeValue >= 0
+        if (!muted) {
+            // The head unit tells of a mute as volume 0, and does not always take that back
+            volumeBeforeMute?.let { if (qfVolumeValue == 0) qfVolumeValue = it }
+            volumeBeforeMute = null
+        }
         syncSystemVolumeToWeb(showOverlay = false, force = true)
+        volumeLogHandler.postDelayed({ logMute("2 s later") }, 2000L)
+    }
+
+    /** A late echo of the mute that has just ended */
+    private fun isEchoOfMute() = SystemClock.elapsedRealtime() - lastUnmuteMs < 1500L && lastUnmuteMs > 0L
+
+    private fun logMute(moment: String) {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
+        appendDiagnosticLine(
+            "[$ts] [MUTE] $moment: unit=$qfVolumeValue muted=$qfVolumeMuted, " +
+                "android=${audio.getStreamVolume(AudioManager.STREAM_MUSIC)} muted=${audio.isStreamMute(AudioManager.STREAM_MUSIC)}"
+        )
     }
 
     internal fun syncSystemVolumeToWeb(showOverlay: Boolean, force: Boolean = false) {
@@ -1893,7 +1922,7 @@ class MainActivity : AppCompatActivity() {
                         } else if (rawMute is Number) {
                             qfVolumeMuted = rawMute.toInt() != 0
                         }
-                        if (parsedVol != null && parsedVol >= 0) {
+                        if (parsedVol != null && parsedVol >= 0 && !(parsedVol == 0 && isEchoOfMute())) {
                             qfVolumeMax = maxOf(qfVolumeMax, parsedVol)
                             val changed = parsedVol != qfVolumeValue
                             qfVolumeValue = parsedVol
@@ -1913,12 +1942,13 @@ class MainActivity : AppCompatActivity() {
                         val rawMute = extras?.let {
                             extractFirstExtra(it, arrayOf("extra_mute_status", "isMute", "mute", "muted", "state", "value"))
                         }
-                        qfVolumeMuted = when (rawMute) {
+                        val isMuted = when (rawMute) {
                             is Boolean -> rawMute
                             is Number -> rawMute.toInt() != 0
                             is String -> rawMute.equals("true", ignoreCase = true) || rawMute == "1"
                             else -> !qfVolumeMuted
                         }
+                        qfVolumeMuted = isMuted && !isEchoOfMute()
                         val fromExternal = System.currentTimeMillis() - lastAppVolumeWriteMs > 400L
                         syncSystemVolumeToWeb(
                             showOverlay = fromExternal && !useSystemVolumeUi,
@@ -4506,19 +4536,11 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun toggleSystemMute(): Boolean {
             return try {
-                val audio = activity.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-                    ?: return false
-                activity.lastAppVolumeWriteMs = System.currentTimeMillis()
-                val flags = if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, flags)
-                }
-                if (activity.qfVolumeValue >= 0) {
-                    activity.qfVolumeMuted = !activity.qfVolumeMuted
-                }
-                val (_, muted) = activity.readSystemVolumeState()
-                activity.syncSystemVolumeToWeb(showOverlay = false, force = true)
-                muted
+                activity.setMusicMuted(
+                    !activity.readSystemVolumeState().second,
+                    if (activity.useSystemVolumeUi) AudioManager.FLAG_SHOW_UI else 0
+                )
+                activity.readSystemVolumeState().second
             } catch (e: Exception) {
                 false
             }

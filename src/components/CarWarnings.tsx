@@ -26,6 +26,8 @@ export const CarWarnings: React.FC = () => {
   const text = warning ? t.carWarnings[warning] : '';
   const icon = warning ? ICONS[warning] : '';
 
+  useEffect(() => headlightsWatch.setSpeed(settings.headlightsReminderKmh), [settings.headlightsReminderKmh]);
+
   useEffect(() => {
     const readLights = () => {
       const state = window.Sync3Android?.getHeadlights?.() ?? -1;

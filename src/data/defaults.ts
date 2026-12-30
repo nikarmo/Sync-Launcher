@@ -437,6 +437,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   doorQuietResume: false,
   headlightsLamp: true,
   headlightsReminder: true,
+  headlightsReminderKmh: 10,
   carWarnings: true,
   carPopupsOverApps: true,
   signalSource: 'radio',

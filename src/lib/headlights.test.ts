@@ -6,10 +6,13 @@ const drive = (watch: ReturnType<typeof createHeadlightsWatch>, kmh: number, fro
 };
 
 describe('headlights reminder', () => {
-  it('appears above 20 km/h without lights and goes away with them', () => {
+  it('appears above the chosen speed without lights and goes away with them', () => {
     const watch = createHeadlightsWatch();
     watch.setLights(false);
-    drive(watch, 20, 0);
+    drive(watch, 10, 0);
+    expect(watch.isReminding()).toBe(false);
+    watch.setSpeed(20);
+    drive(watch, 20, 2500);
     expect(watch.isReminding()).toBe(false);
     drive(watch, 21, 5000);
     expect(watch.isReminding()).toBe(true);

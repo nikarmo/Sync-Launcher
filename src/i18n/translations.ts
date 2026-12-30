@@ -618,6 +618,7 @@ export interface TranslationBundle {
     headlightsLampDesc: string;
     headlightsReminder: string;
     headlightsReminderDesc: string;
+    headlightsReminderSpeed: string;
     carWarnings: string;
     carWarningsDesc: string;
     carPopupsOverApps: string;
@@ -1356,7 +1357,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       headlightsLamp: 'Lampka świateł na pasku',
       headlightsLampDesc: 'Zielona ikona na górnym pasku, gdy światła są włączone',
       headlightsReminder: 'Przypomnienie o światłach',
-      headlightsReminderDesc: 'Gdy przekroczysz 20 km/h bez włączonych świateł. Tylko w autach, które podają ich stan',
+      headlightsReminderDesc: 'Gdy jedziesz bez włączonych świateł. Tylko w autach, które podają ich stan',
+      headlightsReminderSpeed: 'Przypominaj powyżej (km/h)',
       carWarnings: 'Ostrzeżenia auta',
       carWarningsDesc: 'Słaby lub nieładowany akumulator oraz drzwi otwarte podczas jazdy',
       carPopupsOverApps: 'Okienka z auta nad innymi aplikacjami',
@@ -2105,7 +2107,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       headlightsLamp: 'Headlights lamp in the bar',
       headlightsLampDesc: 'A green icon in the top bar while the headlights are on',
       headlightsReminder: 'Headlights reminder',
-      headlightsReminderDesc: 'When you go over 20 km/h without the headlights. Only in cars that report them',
+      headlightsReminderDesc: 'When you drive without the headlights. Only in cars that report them',
+      headlightsReminderSpeed: 'Remind above (km/h)',
       carWarnings: 'Car warnings',
       carWarningsDesc: 'A weak or not charged battery, and doors open while driving',
       carPopupsOverApps: 'Car windows over other apps',
