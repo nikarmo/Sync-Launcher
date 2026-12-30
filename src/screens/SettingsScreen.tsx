@@ -1186,7 +1186,25 @@ export const SettingsScreen: React.FC = () => {
                     label={t.settings.headlightsReminder}
                   />
                 </div>
-                {(settings.climatePopup || settings.doorsPopup || settings.headlightsReminder) && (
+                <div
+                  className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
+                  style={{ borderColor: 'var(--sync-border)' }}
+                >
+                  <div>
+                    <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.carWarnings}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                      {t.settings.carWarningsDesc}
+                    </div>
+                  </div>
+                  <OnOffSwitch
+                    isOn={settings.carWarnings}
+                    onToggle={() => updateSettings({ carWarnings: !settings.carWarnings })}
+                    label={t.settings.carWarnings}
+                  />
+                </div>
+                {(settings.climatePopup || settings.doorsPopup || settings.headlightsReminder || settings.carWarnings) && (
                   <div
                     className="sync-switch-row flex items-center justify-between gap-3 pt-3 border-t"
                     style={{ borderColor: 'var(--sync-border)' }}
@@ -2127,6 +2145,25 @@ export const SettingsScreen: React.FC = () => {
                   isOn={settings.doorQuiet}
                   onToggle={() => updateSettings({ doorQuiet: !settings.doorQuiet })}
                   label={t.settings.doorQuiet}
+                />
+              </div>
+            )}
+            {isAndroidApk && settings.doorQuiet && (
+              <div
+                className="sync-switch-row flex items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.doorQuietResume}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.doorQuietResumeDesc}
+                  </div>
+                </div>
+                <OnOffSwitch
+                  isOn={settings.doorQuietResume}
+                  onToggle={() => updateSettings({ doorQuietResume: !settings.doorQuietResume })}
+                  label={t.settings.doorQuietResume}
                 />
               </div>
             )}

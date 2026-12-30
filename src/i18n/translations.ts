@@ -196,7 +196,13 @@ export interface TranslationBundle {
   // Climate Screen
   headlights: {
     on: string;
-    turnOn: string;
+  };
+  carWarnings: {
+    door: string;
+    trunk: string;
+    charging: string;
+    battery: string;
+    headlights: string;
   };
   doors: {
     open: string;
@@ -606,10 +612,14 @@ export interface TranslationBundle {
     doorsPopupDesc: string;
     doorQuiet: string;
     doorQuietDesc: string;
+    doorQuietResume: string;
+    doorQuietResumeDesc: string;
     headlightsLamp: string;
     headlightsLampDesc: string;
     headlightsReminder: string;
     headlightsReminderDesc: string;
+    carWarnings: string;
+    carWarningsDesc: string;
     carPopupsOverApps: string;
     carPopupsOverAppsDesc: string;
     speedLimitMode: string;
@@ -902,7 +912,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     headlights: {
       on: 'Światła włączone',
-      turnOn: 'Włącz światła',
+    },
+    carWarnings: {
+      door: 'Niedomknięte drzwi',
+      trunk: 'Otwarty bagażnik',
+      charging: 'Akumulator się nie ładuje',
+      battery: 'Słaby akumulator',
+      headlights: 'Włącz światła',
     },
     doors: {
       open: 'Otwarte drzwi',
@@ -1334,13 +1350,17 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       doorsPopup: 'Okienko otwartych drzwi',
       doorsPopupDesc: 'Widać je, dopóki drzwi są otwarte. Dotknij, żeby je schować',
       doorQuiet: 'Cisza po otwarciu drzwi',
-      doorQuietDesc: 'Pauzuje muzykę i wycisza dźwięk. Po zamknięciu drzwi dźwięk wraca, a muzyka czeka na wznowienie',
+      doorQuietDesc: 'Pauzuje muzykę i wycisza dźwięk. Dźwięk wraca po zamknięciu drzwi',
+      doorQuietResume: 'Muzyka wraca po zamknięciu drzwi',
+      doorQuietResumeDesc: 'Tylko ta, którą zatrzymały drzwi, do 5 minut po otwarciu',
       headlightsLamp: 'Lampka świateł na pasku',
       headlightsLampDesc: 'Zielona ikona na górnym pasku, gdy światła są włączone',
       headlightsReminder: 'Przypomnienie o światłach',
       headlightsReminderDesc: 'Gdy przekroczysz 20 km/h bez włączonych świateł. Tylko w autach, które podają ich stan',
+      carWarnings: 'Ostrzeżenia auta',
+      carWarningsDesc: 'Słaby lub nieładowany akumulator oraz drzwi otwarte podczas jazdy',
       carPopupsOverApps: 'Okienka z auta nad innymi aplikacjami',
-      carPopupsOverAppsDesc: 'Klimatyzacja, drzwi i światła także nad Waze i Android Auto. Wymaga zgody Androida',
+      carPopupsOverAppsDesc: 'Klimatyzacja, drzwi i ostrzeżenia także nad Waze i Android Auto. Wymaga zgody Androida',
       speedLimitMode: 'Znak ograniczenia prędkości',
       speedLimitModeDesc: 'Wyświetlaj limit z OpenStreetMap na górnym pasku, na kafelkach lub całkowicie wyłącz',
       speedLimitOff: 'Wyłączony',
@@ -1641,7 +1661,13 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
     },
     headlights: {
       on: 'Headlights on',
-      turnOn: 'Turn on the headlights',
+    },
+    carWarnings: {
+      door: 'Door open',
+      trunk: 'Trunk open',
+      charging: 'Battery is not charging',
+      battery: 'Weak battery',
+      headlights: 'Turn on the headlights',
     },
     doors: {
       open: 'Door open',
@@ -2073,13 +2099,17 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       doorsPopup: 'Open doors window',
       doorsPopupDesc: 'Visible for as long as a door is open. Tap to hide it',
       doorQuiet: 'Quiet when a door opens',
-      doorQuietDesc: 'Pauses the music and mutes the sound. Closing the door brings the sound back, and the music waits for you to resume it',
+      doorQuietDesc: 'Pauses the music and mutes the sound. The sound comes back when the door is closed',
+      doorQuietResume: 'Music comes back when the door is closed',
+      doorQuietResumeDesc: 'Only what the door has paused, up to 5 minutes after it was opened',
       headlightsLamp: 'Headlights lamp in the bar',
       headlightsLampDesc: 'A green icon in the top bar while the headlights are on',
       headlightsReminder: 'Headlights reminder',
       headlightsReminderDesc: 'When you go over 20 km/h without the headlights. Only in cars that report them',
+      carWarnings: 'Car warnings',
+      carWarningsDesc: 'A weak or not charged battery, and doors open while driving',
       carPopupsOverApps: 'Car windows over other apps',
-      carPopupsOverAppsDesc: 'Climate, doors and headlights on top of Waze and Android Auto too. Needs Android’s permission',
+      carPopupsOverAppsDesc: 'Climate, doors and warnings on top of Waze and Android Auto too. Needs Android’s permission',
       speedLimitMode: 'Speed Limit Sign',
       speedLimitModeDesc: 'Show live OpenStreetMap speed limit in the top bar, on widgets, or turn it off',
       speedLimitOff: 'Off',

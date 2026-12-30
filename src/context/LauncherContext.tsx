@@ -119,6 +119,8 @@ import {
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
 import { isCarArrow } from '../lib/carArrow';
+import { carWarnings } from '../lib/carWarnings';
+import { useReportsBattery } from '../lib/carData';
 import { headlightsWatch, useHeadlights } from '../lib/headlights';
 import { autoUiScale, isShortLayout, MAX_UI_SCALE, MIN_UI_SCALE } from '../lib/screenScale';
 import { forgetRouteOverview } from '../lib/routeOverview';
@@ -1263,6 +1265,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const roundedMph = Math.round(smoothedSpeedMphRef.current);
       const isMoving = smoothedSpeedMphRef.current >= 2.4;
       headlightsWatch.onSpeed(smoothedSpeedMphRef.current * 1.60934, ts);
+      carWarnings.onSpeed(smoothedSpeedMphRef.current * 1.60934, Date.now());
 
       // Some receivers report no heading, so fall back to the direction of the last movement
       const gpsHeading = pos.coords.heading;
@@ -1395,8 +1398,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const watchesTunnels = isAutoTheme && settings.tunnelDim;
   const reportsHeadlights = useHeadlights() !== null;
+  const reportsBattery = useReportsBattery();
   const remindsOverApps =
-    reportsHeadlights && settings.headlightsReminder && settings.carPopupsOverApps;
+    settings.carPopupsOverApps &&
+    ((reportsHeadlights && settings.headlightsReminder) || (reportsBattery && settings.carWarnings));
   const needsBackgroundGps = watchesTunnels || remindsOverApps;
   useEffect(() => setNativeBackgroundGps(needsBackgroundGps), [needsBackgroundGps]);
   const needsRoads = settings.speedLimitMode !== 'off' || watchesTunnels;
@@ -2334,7 +2339,10 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [isAndroidApk, settings.volumeControlMode, settings.volumeOverApps]);
 
-  useEffect(() => setNativeDoorQuiet(settings.doorQuiet), [settings.doorQuiet]);
+  useEffect(
+    () => setNativeDoorQuiet(settings.doorQuiet, settings.doorQuietResume),
+    [settings.doorQuiet, settings.doorQuietResume]
+  );
 
   useEffect(() => {
     setNativeCarPopups({
@@ -2356,7 +2364,6 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         rearLeft: t.doors.rearLeft,
         rearRight: t.doors.rearRight,
         trunk: t.doors.trunk,
-        headlights: t.headlights.turnOn,
       },
     });
   }, [

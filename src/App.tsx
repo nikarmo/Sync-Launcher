@@ -15,7 +15,7 @@ import {
 } from './components/Overlays';
 import { IncomingCallOverlay } from './components/IncomingCallOverlay';
 import { SharedFromPhone } from './components/SharedFromPhone';
-import { HeadlightsReminder } from './components/Headlights';
+import { CarWarnings } from './components/CarWarnings';
 import { ClimatePopup } from './components/ClimatePopup';
 import { OpenDoorsNotice } from './components/OpenDoorsNotice';
 import { UpdateBanner } from './components/UpdateBanner';
@@ -157,7 +157,7 @@ const HeadUnitShell: React.FC<{ quotaExceeded: boolean; onDismissQuota: () => vo
         <AppModuleModal />
         <ClimatePopup />
         <OpenDoorsNotice />
-        <HeadlightsReminder />
+        <CarWarnings />
       </main>
 
       <BottomDock />

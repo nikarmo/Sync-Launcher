@@ -182,11 +182,12 @@ export interface Sync3AndroidBridge {
   setVolumeUiMode?: (mode: 'internal' | 'system') => void;
   setVolumeOverApps?: (enabled: boolean) => void;
   setCarPopups?: (json: string) => void;
-  setDoorQuiet?: (enabled: boolean) => void;
+  setDoorQuiet?: (enabled: boolean, resumesMusic: boolean) => void;
   openAndroidSettings?: () => boolean;
   /** 1 on, 0 off, -1 not known */
   getHeadlights?: () => number;
-  setHeadlightsReminder?: (visible: boolean) => void;
+  /** An empty text takes it away; the icon is a path in 24 x 24 */
+  setCarWarning?: (text: string, icon: string) => void;
   showSystemVolumeBar?: () => void;
   requestRadioMetadataAsync?: (requestId: string, streamUrl: string, apiUrl: string) => void;
   getCanbusClimateJson?: () => string;
@@ -874,9 +875,9 @@ export function setNativeAndroidVolumeUiMode(mode: 'internal' | 'system', overAp
 }
 
 /** Whether an open door pauses and mutes the music; Android does it, also behind other apps */
-export function setNativeDoorQuiet(enabled: boolean): void {
+export function setNativeDoorQuiet(enabled: boolean, resumesMusic: boolean): void {
   try {
-    window.Sync3Android?.setDoorQuiet?.(enabled);
+    window.Sync3Android?.setDoorQuiet?.(enabled, resumesMusic);
   } catch {
     // Ignore when not running inside Android WebView
   }
