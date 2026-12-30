@@ -1727,7 +1727,7 @@ export const AudioScreen: React.FC = () => {
                   </div>
                   {showsAlbum && (
                     <div
-                      className="text-sm font-medium truncate"
+                      className="text-sm truncate"
                       style={{ color: 'var(--sync-ink-muted)' }}
                     >
                       {currentTrack.album}
