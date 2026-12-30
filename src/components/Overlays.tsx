@@ -46,7 +46,7 @@ export const VolumeRingOverlay: React.FC = () => {
             color: muted ? 'var(--sync-on-color)' : 'var(--sync-accent)',
           }}
         >
-          <SpeakerIcon level={soundLevel} className="w-5 h-5" />
+          <SpeakerIcon level={soundLevel} className="w-[1.34rem] h-[1.34rem]" />
         </button>
 
         <div className="flex-1 flex flex-col gap-1 min-w-0">
@@ -130,7 +130,7 @@ export const VolumeRingOverlay: React.FC = () => {
         >
           <SpeakerIcon
             level={soundLevel}
-            className="w-6 h-6 mb-0.5 shrink-0"
+            className="w-[1.6rem] h-[1.6rem] mb-0.5 shrink-0"
             style={{ color: muted ? 'var(--sync-danger)' : 'var(--sync-accent)' }}
           />
           <span

@@ -182,6 +182,6 @@ export const CarSettingsTileIcon: React.FC<{
 }) => (
   <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
     {SETTINGS_TILES[id]}
-    {id === 'audio' && <SoundWaves level={soundLevel} strokeWidth={LINE.strokeWidth} />}
+    {id === 'audio' && <SoundWaves level={soundLevel} strokeWidth={LINE.strokeWidth} edge={15.8} />}
   </svg>
 );
