@@ -444,8 +444,8 @@ export const TopStatusBar: React.FC = () => {
           className="sync-press flex items-center gap-1.5 min-w-[2.625rem] min-h-[2.5rem] px-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
           style={{ color: muted ? 'var(--sync-danger)' : 'var(--sync-ink)' }}
         >
-          <SpeakerIcon level={soundLevelOf(volume, volumeMax, muted)} className="w-5 h-5" />
-          <span className="hidden sm:inline text-sm font-semibold tabular-nums w-6 text-left">
+          <SpeakerIcon level={soundLevelOf(volume, volumeMax, muted)} className="w-5 h-5 shrink-0" />
+          <span className="hidden sm:inline text-sm font-semibold tabular-nums w-[1.125rem] text-left">
             {muted ? '0' : volume}
           </span>
         </button>
