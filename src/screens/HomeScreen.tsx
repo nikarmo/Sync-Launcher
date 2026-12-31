@@ -227,7 +227,7 @@ export const HomeScreen: React.FC = () => {
             key={entry.id}
             type="button"
             onClick={() => startCall(entry.name, entry.phone)}
-            className="sync-press flex items-center gap-2 px-2.5 min-h-[2.5rem] low:min-h-[2.1rem] rounded-lg border text-left min-w-0"
+            className="sync-press flex items-center gap-2 px-2.5 min-h-[2.5rem] low:min-h-[2.0625rem] rounded-lg border text-left min-w-0"
             style={{
               backgroundColor: 'var(--sync-surface-subtle)',
               borderColor: 'var(--sync-border)',
