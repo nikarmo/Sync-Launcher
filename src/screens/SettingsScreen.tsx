@@ -765,6 +765,22 @@ export const SettingsScreen: React.FC = () => {
             <FontChoice setting="uiFont" />
             <FontChoice setting="topBarFont" />
 
+            <div className="sync-switch-row flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.brightText}
+                </div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.brightTextDesc}
+                </div>
+              </div>
+              <OnOffSwitch
+                isOn={settings.brightText}
+                onToggle={() => updateSettings({ brightText: !settings.brightText })}
+                label={t.settings.brightText}
+              />
+            </div>
+
             <div
               className="flex flex-col gap-3.5 pt-3 border-t"
               style={{ borderColor: 'var(--sync-border)' }}
