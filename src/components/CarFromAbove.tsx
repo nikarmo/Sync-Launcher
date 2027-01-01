@@ -1,15 +1,20 @@
 import React from 'react';
 
-/** Made from design/car-from-above.svg; CarOverlay.kt draws the same pictures */
-const layer = (name: string) => `/assets/car/${name}.webp`;
+/** Made from design/car-from-above.svg; CarOverlay.kt draws the same pictures, always the dark ones */
+const layer = (name: string, isDark: boolean) => `/assets/car/${isDark ? '' : 'light/'}${name}.webp`;
 
 // Ready before the first door opens, so that the car does not appear piece by piece
 ['body', 'mirror', 'front-door', 'rear-door', 'trunk', 'hood-open', 'lights'].forEach((name) => {
-  new Image().src = layer(name);
+  new Image().src = layer(name, true);
+  new Image().src = layer(name, false);
 });
 
 /** The car with its open doors, and a soft glow while the lights are on. [doors] has the bits of the car's message. */
-export const CarFromAbove: React.FC<{ doors: number; lights: boolean }> = ({ doors, lights }) => {
+export const CarFromAbove: React.FC<{ doors: number; lights: boolean; isDark: boolean }> = ({
+  doors,
+  lights,
+  isDark,
+}) => {
   const layers: [name: string, mirrored: boolean][] = [];
   if (lights) layers.push(['lights', false]);
   layers.push(
@@ -27,7 +32,7 @@ export const CarFromAbove: React.FC<{ doors: number; lights: boolean }> = ({ doo
       {layers.map(([name, mirrored]) => (
         <img
           key={`${name} ${mirrored}`}
-          src={layer(name)}
+          src={layer(name, isDark)}
           alt=""
           className={`absolute inset-0 w-full h-full ${mirrored ? '-scale-x-100' : ''}`}
         />
