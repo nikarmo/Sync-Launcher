@@ -4,12 +4,12 @@ import React from 'react';
 const layer = (name: string, isDark: boolean) => `/assets/car/${isDark ? '' : 'light/'}${name}.webp`;
 
 // Ready before the first door opens, so that the car does not appear piece by piece
-['body', 'mirror', 'front-door', 'rear-door', 'trunk', 'hood-open', 'lights'].forEach((name) => {
+['body', 'mirror', 'front-door', 'rear-door', 'trunk', 'hood-open', 'lights', 'lamps'].forEach((name) => {
   new Image().src = layer(name, true);
   new Image().src = layer(name, false);
 });
 
-/** The car with its open doors, and a soft glow while the lights are on. [doors] has the bits of the car's message. */
+/** The car with its open doors, and lit lamps with a soft glow while the lights are on. [doors] has the bits of the car's message. */
 export const CarFromAbove: React.FC<{ doors: number; lights: boolean; isDark: boolean }> = ({
   doors,
   lights,
@@ -19,6 +19,7 @@ export const CarFromAbove: React.FC<{ doors: number; lights: boolean; isDark: bo
   if (lights) layers.push(['lights', false]);
   layers.push(
     ['body', false],
+    ...(lights ? [['lamps', false] as [string, boolean]] : []),
     [doors & 0x40 ? 'front-door' : 'mirror', false],
     [doors & 0x80 ? 'front-door' : 'mirror', true]
   );

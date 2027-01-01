@@ -312,6 +312,7 @@ internal class CarDoorsCard(context: Context) : CarPopupView(context) {
         val open = DOORS.filter { doors and it.bit != 0 }
         if (headlights) canvas.picture("lights")
         canvas.picture("body")
+        if (headlights) canvas.picture("lamps")
         canvas.picture(if (doors and 0x40 != 0) "front-door" else "mirror")
         canvas.picture(if (doors and 0x80 != 0) "front-door" else "mirror", mirrored = true)
         if (doors and 0x10 != 0) canvas.picture("rear-door")
