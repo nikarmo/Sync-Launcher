@@ -6,23 +6,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="32 36 176 272" width="528" height="816">
   <defs>
     <linearGradient id="paint" x1="74" x2="166" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1d242e"/><stop offset=".12" stop-color="#232b36"/>
-      <stop offset=".5" stop-color="#212934"/><stop offset=".88" stop-color="#232b36"/>
-      <stop offset="1" stop-color="#1d242e"/>
+      <stop offset="0" stop-color="#080b0f"/><stop offset=".12" stop-color="#0f141a"/>
+      <stop offset=".5" stop-color="#141a22"/><stop offset=".88" stop-color="#0f141a"/>
+      <stop offset="1" stop-color="#080b0f"/>
     </linearGradient>
     <linearGradient id="length" x1="0" x2="0" y1="76" y2="298" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#000" stop-opacity=".15"/><stop offset=".18" stop-color="#000" stop-opacity="0"/>
       <stop offset=".8" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".2"/>
     </linearGradient>
     <linearGradient id="roof" x1="0" x2="0" y1="164" y2="246" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#36414f"/><stop offset="1" stop-color="#262f3b"/>
+      <stop offset="0" stop-color="#2d3745"/><stop offset="1" stop-color="#1b222d"/>
     </linearGradient>
     <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#f2f6fa" stop-opacity=".72"/><stop offset=".5" stop-color="#d3dfec" stop-opacity=".38"/><stop offset=".72" stop-color="#b4c8de" stop-opacity=".14"/><stop offset="1" stop-color="#9db6d2" stop-opacity="0"/></radialGradient>
     <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
     <path id="shape" d="M120 77 C138 77 150 79.5 156.5 87 C162 94 164.5 106 165 120 C165.5 138 164.5 150 164.5 170 C164.5 200 165.5 222 165.5 244 C165.5 262 164 276 160 285 C156 293.5 142 297 120 297 C98 297 84 293.5 80 285 C76 276 74.5 262 74.5 244 C74.5 222 75.5 200 75.5 170 C75.5 150 74.5 138 75 120 C75.5 106 78 94 83.5 87 C90 79.5 102 77 120 77 Z"/>
     <g id="half">
       <path d="M82 92 C86 86.5 92 84 99 83.4 C95 89 88 94 80.4 101 C80.4 97 80.8 94.4 82 92 Z" fill="#4a5665"/>
-      <path d="M97 133 C95.5 118 97.5 101 104 88" fill="none" stroke="#0c1016" stroke-opacity=".55" stroke-width="1.2"/>
       <path d="M82.2 156 C84 163 86 168 87.4 172 L87.2 199 L80.2 199 C79.8 183 80.6 168 82.2 156 Z M80.2 202 L87.2 202 L87.6 232 C86 236 84.4 239 82.6 241 C81 229 80.3 215 80.2 202 Z" fill="#0c1117"/>
       <path d="M79 277 C83 283 90 287 98 288.6 C97.4 290 96.4 291 95 291.6 C88 290.4 83 288 80.6 284 C79.6 282 79.2 279.6 79 277 Z" fill="#5e2222"/>
     </g>
@@ -46,22 +45,22 @@
   </g>
 
   <g id="mirror">
-    <path d="M78.5 152 C74 149.4 69 149 65.4 150.6 C62.8 152 62.6 156 64.8 157.6 C68.6 159 74 158 79 156.6 Z" fill="#2c3541"/>
+    <path d="M78.5 152 C74 149.4 69 149 65.4 150.6 C62.8 152 62.6 156 64.8 157.6 C68.6 159 74 158 79 156.6 Z" fill="#0d1218"/>
   </g>
 
   <g id="front-door">
     <path d="M75 152 C80 155 84.4 161 88 168.6 L88 200 L75 200 Z" fill="#06090d"/>
-    <path transform="rotate(57 77 152)" d="M75 157 C71 154.6 66 154.4 62.6 155.8 C60.4 157.2 60.4 160.8 62.4 162.2 C66 163.4 71 162.6 75 161.4 Z" fill="#2c3541"/>
-    <path transform="rotate(57 77 152)" d="M74 153 C74.4 151 77 150.6 79 151.8 C81.6 155 82.6 160 82.6 166 L82.4 198.6 C82.4 200.4 81.4 201.4 79.6 201.4 L76.4 201.4 C74.8 201.4 74 200.4 73.8 199 C73.2 184 73.2 168 74 153 Z" fill="#a32027"/>
+    <path transform="rotate(57 77 152)" d="M75 157 C71 154.6 66 154.4 62.6 155.8 C60.4 157.2 60.4 160.8 62.4 162.2 C66 163.4 71 162.6 75 161.4 Z" fill="#0d1218"/>
+    <path transform="rotate(57 77 152)" d="M74 153 C74.4 151 77 150.6 79 151.8 C81.6 155 82.6 160 82.6 166 L82.4 198.6 C82.4 200.4 81.4 201.4 79.6 201.4 L76.4 201.4 C74.8 201.4 74 200.4 73.8 199 C73.2 184 73.2 168 74 153 Z" fill="#7e1a20"/>
   </g>
 
   <g id="rear-door">
     <path d="M75 202 L88 202 L88.4 232 C86 237 83.4 240.4 80.6 242 C78.4 242 76.2 241.4 74.6 240 Z" fill="#06090d"/>
-    <path transform="rotate(57 77 202)" d="M73.8 203.6 C74 202 74.8 201.2 76.4 201.2 L79.8 201.2 C81.6 201.2 82.4 202.2 82.4 203.8 L82.4 228 C82 232.6 81 236.4 79.4 239.4 C77.8 241 75.4 240.6 74.6 238.6 C73.6 227 73.4 215 73.8 203.6 Z" fill="#a32027"/>
+    <path transform="rotate(57 77 202)" d="M73.8 203.6 C74 202 74.8 201.2 76.4 201.2 L79.8 201.2 C81.6 201.2 82.4 202.2 82.4 203.8 L82.4 228 C82 232.6 81 236.4 79.4 239.4 C77.8 241 75.4 240.6 74.6 238.6 C73.6 227 73.4 215 73.8 203.6 Z" fill="#7e1a20"/>
   </g>
 
   <g id="trunk">
-    <use href="#tailgate" fill="#0c1117" stroke="#a32027" stroke-width="2.6" stroke-linejoin="round"/>
+    <use href="#tailgate" fill="#0c1117" stroke="#7e1a20" stroke-width="2.6" stroke-linejoin="round"/>
     <path d="M88 274 C107 281 133 281 152 274 L151 284 C133 289.4 107 289.4 89 284 Z" fill="#06090d"/>
   </g>
 </svg>
