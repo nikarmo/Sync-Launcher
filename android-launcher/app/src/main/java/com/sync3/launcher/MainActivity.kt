@@ -116,6 +116,8 @@ class MainActivity : AppCompatActivity() {
     private var ringingNumber: String? = null
     private var ringingOverBluetooth = false
     @Volatile private var isInFront = false
+    /** False when an app that should have opened in a window covered the launcher instead */
+    private var hiddenByDriver = false
     @Volatile internal var androidBarOnTop = false
     private var wantsBackgroundGps = false
     private val gpsListener: (String) -> Unit = { dispatchToWeb("sync3-android-gps", it) }
@@ -637,9 +639,7 @@ class MainActivity : AppCompatActivity() {
         RadioPlaybackService.onStateChanged = radioListener
         BackgroundGpsService.onFix = gpsListener
         AppWindowActivity.isLauncherVisible = { isInFront }
-        AppWindowActivity.onClosed = { closed ->
-            dispatchToWeb("sync3-android-window-closed", JSONObject().put("packageName", closed).toString())
-        }
+        AppWindowActivity.onClosed = ::notifyWebWindowClosed
         webView.loadUrl(LAUNCHER_URL)
 
         registerSystemBrightnessObserver()
@@ -709,6 +709,7 @@ class MainActivity : AppCompatActivity() {
         isInFront = true
         BackgroundGpsService.isLauncherVisible = true
         AppWindowActivity.launcherShownAt = SystemClock.elapsedRealtime()
+        notifyWebVisible(true)
         updateCallOverlay()
         volumeOverlay.hide()
         carOverlay.hide()
@@ -721,6 +722,8 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         isInFront = false
         BackgroundGpsService.isLauncherVisible = false
+        hiddenByDriver = !AppWindowActivity.isCoveredByWindow()
+        notifyWebVisible(false)
         updateCallOverlay()
         showCarWarningOverApps()
         super.onStop()
@@ -766,6 +769,15 @@ class MainActivity : AppCompatActivity() {
         androidBarOnTop = onTop
         webView.evaluateJavascript("window.dispatchEvent(new Event('sync3-android-bar'));", null)
     }
+
+    private fun notifyWebWindowClosed(packageName: String) =
+        dispatchToWeb("sync3-android-window-closed", JSONObject().put("packageName", packageName).toString())
+
+    /** The UI keeps the places of app windows under a full-screen app and opens them again after it. */
+    private fun notifyWebVisible(visible: Boolean) = dispatchToWeb(
+        "sync3-android-visible",
+        JSONObject().put("visible", visible).put("byDriver", hiddenByDriver).toString()
+    )
 
     /** Tells the UI whether another app's window covers a part of the launcher. */
     private fun notifyWebCovered(covered: Boolean, touchX: Float? = null) {
@@ -1432,6 +1444,7 @@ class MainActivity : AppCompatActivity() {
             )
             try {
                 AppWindowActivity.show(this, packageName, uri, bounds)
+                AppWindowActivity.onWindowOpened()
             } catch (e: Exception) {
                 ErrorLog.write("AppWindow", "${e.javaClass.simpleName}: ${e.message}")
                 try {
@@ -3716,6 +3729,8 @@ class MainActivity : AppCompatActivity() {
                     activity.runOnUiThread { AppWindowActivity.close(packageName) }
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     activity.startActivity(intent)
+                    // It takes the whole screen now and is not to come back in its window
+                    activity.notifyWebWindowClosed(packageName)
                     true
                 } else {
                     false

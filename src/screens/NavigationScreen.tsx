@@ -50,6 +50,7 @@ import { closeAppWindow, openAppInWindow, openVoiceSettings, speak } from '../ut
 import { isOverSpeedLimit } from '../services/speedLimit';
 import { useOfferWindowControls } from '../lib/windowControls';
 import { useAppWindow } from '../hooks/useAppWindow';
+import { useReopenOnReturn } from '../hooks/useReopenOnReturn';
 import { useSplitForAppWindow } from '../hooks/useSplitForAppWindow';
 import { useAutocompleteSuggestions } from '../hooks/useAutocompleteSuggestions';
 import { useOsmSearch } from '../hooks/useOsmSearch';
@@ -594,13 +595,23 @@ export const NavigationScreen: React.FC = () => {
     openBothWindows(beside, packageName, uri);
     return true;
   }, splitWindow.packageName !== null);
-  const swapSides = () => {
+  const showWindows = () => {
     const beside = splitWindow.packageName;
     if (!beside) return;
-    flushSync(() => updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' }));
     if (mapWindow) openBothWindows(beside, mapWindow.packageName);
     else appWindow.openPackage(beside);
   };
+  const swapSides = () => {
+    if (!splitWindow.packageName) return;
+    flushSync(() => updateSettings({ appWindowSide: windowOnLeft ? 'right' : 'left' }));
+    showWindows();
+  };
+  useReopenOnReturn(() => {
+    if (!splitWindow.packageName) return;
+    showWindows();
+    rememberAppWindow(splitWindow.packageName);
+    splitWindow.hold();
+  });
   const handleMapTouch = (e: React.PointerEvent) => {
     if (!mapWindow || performance.now() - mapWindow.openedAt < MAP_WINDOW_OPENING_MS) return;
     const area = mapAreaRef.current?.getBoundingClientRect();

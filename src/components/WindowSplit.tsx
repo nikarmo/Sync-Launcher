@@ -4,6 +4,7 @@ import { Maximize2, PictureInPicture2 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
 import { useAppWindow } from '../hooks/useAppWindow';
 import { useOpenBesideWindow } from '../hooks/useOpenBesideWindow';
+import { useReopenOnReturn } from '../hooks/useReopenOnReturn';
 import { useSplitForAppWindow } from '../hooks/useSplitForAppWindow';
 import { findOpenAppWindow } from '../lib/openAppWindow';
 import { useOfferWindowControls } from '../lib/windowControls';
@@ -56,6 +57,11 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
   const showWindow = () => {
     if (splitWindow.packageName) appWindow.openPackage(splitWindow.packageName);
   };
+  useReopenOnReturn(() => {
+    if (!split) return;
+    showWindow();
+    splitWindow.hold();
+  });
   // The bars change the place of the window
   const barsRef = useRef('');
   useEffect(() => {

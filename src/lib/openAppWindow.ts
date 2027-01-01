@@ -39,6 +39,19 @@ export function onAppWindowClosed(listener: (packageName: string) => void): () =
   return () => window.removeEventListener('sync3-android-window-closed', onClosed);
 }
 
+/**
+ * Tells when a full-screen app hides the launcher and when the launcher is back. `byDriver` is false
+ * when the app covered it by itself, right after it was opened in a window.
+ */
+export function onLauncherVisible(listener: (visible: boolean, byDriver: boolean) => void): () => void {
+  const onVisible = (e: Event) => {
+    const { visible, byDriver } = (e as CustomEvent<{ visible: boolean; byDriver: boolean }>).detail;
+    listener(visible, byDriver);
+  };
+  window.addEventListener('sync3-android-visible', onVisible);
+  return () => window.removeEventListener('sync3-android-visible', onVisible);
+}
+
 window.addEventListener('sync3-android-covered', (e) => {
   covered = (e as CustomEvent<{ covered: boolean }>).detail.covered;
   if (covered) coveredAt = performance.now();

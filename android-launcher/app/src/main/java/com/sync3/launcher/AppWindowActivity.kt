@@ -365,7 +365,19 @@ class AppWindowActivity : Activity() {
         /** The driver opens something else, which may well cover the launcher. */
         fun allowCovering() {
             expectedVisible++
+            windowOpenedAt = null
         }
+
+        /** Also written from the web page's thread */
+        @Volatile private var windowOpenedAt: Long? = null
+
+        fun onWindowOpened() {
+            windowOpenedAt = SystemClock.elapsedRealtime()
+        }
+
+        /** An app just opened in a window covers the launcher by itself, not the driver's choice */
+        fun isCoveredByWindow(): Boolean =
+            windowOpenedAt?.let { SystemClock.elapsedRealtime() - it < OPENING_CHECKS_MS.last() + 1000 } == true
 
         private fun fetch(context: Context, packageName: String, bounds: Rect) {
             ErrorLog.write("AppWindow", "$packageName left its window, fetching it")
