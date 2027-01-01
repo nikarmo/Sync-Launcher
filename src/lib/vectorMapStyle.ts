@@ -2,7 +2,7 @@ import type * as MapLibre from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import type { LauncherSettings } from '../types/launcher';
 
-export type VectorLook = 'light' | 'black' | 'navy';
+export type VectorLook = 'light' | 'black' | 'navy' | 'sync4';
 
 /** Buildings with their height, hidden until the 3D view shows them. */
 export const BUILDINGS_3D = 'building-3d';
@@ -72,6 +72,21 @@ const PALETTES: Record<VectorLook, Palette> = {
     rail: '#263650',
     streetName: '#b4c6e0',
     placeName: '#d5e2f5',
+  },
+  sync4: {
+    land: '#0b182d',
+    water: '#264673',
+    green: '#09312b',
+    building: '#071325',
+    block: '#142c4d',
+    casing: '#050c18',
+    path: '#1e2e42',
+    minor: '#30425b',
+    major: '#476da6',
+    motorway: '#83878e',
+    rail: '#2a3a52',
+    streetName: '#c0cad8',
+    placeName: '#d8e1ee',
   },
 };
 
@@ -199,8 +214,12 @@ export function loadVectorMap(look: VectorLook, lang: string): Promise<VectorMap
 /** The map drawn from vector data for the current theme, or null for the plain map pictures. */
 export function vectorLookFor(
   isDark: boolean,
-  settings: Pick<LauncherSettings, 'dayMap' | 'nightMap'>
+  settings: Pick<LauncherSettings, 'dayMap' | 'nightMap' | 'skin'>
 ): VectorLook | null {
-  if (isDark) return settings.nightMap === 'dimmed' ? null : settings.nightMap;
+  if (isDark) {
+    // The navy map takes the colours of the blue theme
+    if (settings.nightMap === 'navy' && settings.skin === 'sync34-my20-sync4') return 'sync4';
+    return settings.nightMap === 'dimmed' ? null : settings.nightMap;
+  }
   return settings.dayMap === 'light' ? 'light' : null;
 }

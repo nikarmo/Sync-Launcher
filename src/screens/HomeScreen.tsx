@@ -729,7 +729,7 @@ export const HomeScreen: React.FC = () => {
                 <div className="flex-1" />
                 <div className="w-full">
                   <div
-                    className="font-display font-bold leading-snug truncate text-sm sm:text-base"
+                    className="sync-track-title font-display font-bold leading-snug truncate text-sm sm:text-base"
                     style={{ color: 'var(--sync-ink)' }}
                   >
                     {currentTrack.title}

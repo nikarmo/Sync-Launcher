@@ -91,7 +91,7 @@ export const BottomDock: React.FC = () => {
   return (
     <nav
       aria-label="Primary head unit navigation"
-      className="relative z-30 grid shrink-0 border-t overflow-visible h-[var(--dock-h)]"
+      className="sync-dock relative z-30 grid shrink-0 border-t overflow-visible h-[var(--dock-h)]"
       style={{
         // The label grows with the bar as long as the longest one fits its tab
         '--dock-label': `min(calc(var(--dock-h) * 0.215), calc(100vw / ${visibleItems.length} * 0.13))`,

@@ -193,7 +193,7 @@ export const TopStatusBar: React.FC = () => {
       // Always as wide as the widest number, so that nothing beside it moves
       <span className="grid justify-items-start">
         <span className="col-start-1 row-start-1 invisible" aria-hidden="true">
-          {isMetric ? '00,0°' : '00°'}
+          {isMetric ? '28,5°' : '88°'}
         </span>
         <span className={`col-start-1 row-start-1 ${/\d/.test(text) ? '' : 'justify-self-center'}`}>{text}</span>
       </span>
@@ -274,7 +274,7 @@ export const TopStatusBar: React.FC = () => {
             {isMy20Skin && activeTab === 'home' && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 right-0 h-[3px]"
+                className="sync-home-line pointer-events-none absolute bottom-0 left-0 right-0 h-[3px]"
                 style={{
                   background: isDark
                     ? 'var(--sync-dock-glow, #52bfff)'

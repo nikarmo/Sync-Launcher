@@ -1,6 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
-import { adaptStyle, paintChanges } from './vectorMapStyle';
+import { adaptStyle, paintChanges, vectorLookFor } from './vectorMapStyle';
 
 const style = {
   version: 8,
@@ -40,5 +40,19 @@ describe('paintChanges', () => {
     expect(changes).toContainEqual({ layer: 'highway_minor', name: 'line-color', value: '#2c4365' });
     expect(changes.some(({ name }) => name === 'line-width')).toBe(false);
     expect(paintChanges(navy, navy)).toEqual([]);
+  });
+});
+
+describe('vectorLookFor', () => {
+  const blue = { dayMap: 'light', nightMap: 'navy', skin: 'sync34-my20-sync4' } as const;
+
+  it('gives the navy map the colours of the blue theme, only at night', () => {
+    expect(vectorLookFor(true, blue)).toBe('sync4');
+    expect(vectorLookFor(true, { ...blue, skin: 'sync34' })).toBe('navy');
+    expect(vectorLookFor(false, blue)).toBe('light');
+  });
+  it('leaves the other night maps as chosen', () => {
+    expect(vectorLookFor(true, { ...blue, nightMap: 'black' })).toBe('black');
+    expect(vectorLookFor(true, { ...blue, nightMap: 'dimmed' })).toBeNull();
   });
 });

@@ -341,7 +341,7 @@ export const SettingsScreen: React.FC = () => {
             setSection(null);
             setConfirmReset(false);
           }}
-          className="sync-press flex items-center gap-2 px-4 min-h-[2.75rem] rounded-xl border text-sm font-semibold"
+          className="sync-pill sync-press flex items-center gap-2 px-4 min-h-[2.75rem] rounded-xl border text-sm font-semibold"
           style={{
             backgroundColor: 'var(--sync-surface)',
             borderColor: 'var(--sync-border)',
@@ -351,7 +351,7 @@ export const SettingsScreen: React.FC = () => {
           <ArrowLeft className="w-4 h-4" />
           <span>{t.settings.title}</span>
         </button>
-        <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+        <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-title, var(--sync-ink))' }}>
           {tiles.find((tile) => tile.id === section)?.title}
         </h2>
         <div className="w-24 hidden sm:block" />
@@ -1493,6 +1493,13 @@ export const SettingsScreen: React.FC = () => {
                       swatchBg: '#000000',
                       dockPreview:
                         'linear-gradient(90deg, #2082ea 0%, #145bb8 34%, #0b2047 34%, #051128 100%)',
+                      showDockStrip: true,
+                    },
+                    {
+                      id: 'sync34-my20-sync4',
+                      swatchBg: 'radial-gradient(circle at 55% 35%, #103f73 0%, #061e3a 60%, #020f20 100%)',
+                      dockPreview:
+                        'linear-gradient(90deg, #0a66d8 0%, #0a66d8 34%, #0a0f18 34%, #0a0f18 100%)',
                       showDockStrip: true,
                     },
                     {

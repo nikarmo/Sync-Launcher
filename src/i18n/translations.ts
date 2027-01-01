@@ -429,6 +429,7 @@ export interface TranslationBundle {
       'sync34-my20-navy-oled': { label: string; desc: string };
       'sync34-my20-black': { label: string; desc: string };
       'sync34-my20-black-navy': { label: string; desc: string };
+      'sync34-my20-sync4': { label: string; desc: string };
       performance: { label: string; desc: string };
       lincoln: { label: string; desc: string };
     };
@@ -1173,6 +1174,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         'sync34-my20-navy-oled': { label: 'Sync MY20 (Granat + OLED)', desc: 'Ciemnogranatowy pasek w dzień + czarny OLED w nocy' },
         'sync34-my20-black': { label: 'Sync MY20 (Czarny OLED)', desc: 'Głęboka czerń OLED bez granatowych gradientów' },
         'sync34-my20-black-navy': { label: 'Sync MY20 (Czarny + Granat)', desc: 'Czarny ekran OLED + granatowy pasek i niebieskie poświaty' },
+        'sync34-my20-sync4': { label: 'Sync 4 (Niebieski)', desc: 'W nocy niebieskie tło, czarny dolny pasek z nazwami nad ikonami' },
         performance: { label: 'ST Performance', desc: 'Karbon i sportowa czerwień' },
         lincoln: { label: 'Lincoln Brąz', desc: 'Ciepłe espresso i miedź' },
       },
@@ -1932,6 +1934,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         'sync34-my20-navy-oled': { label: 'Sync MY20 (Dark Navy + OLED)', desc: 'Dark navy day dock with white active tab + OLED night' },
         'sync34-my20-black': { label: 'Sync MY20 (Pure Black)', desc: 'Pitch-black OLED dark mode with zero navy gradients' },
         'sync34-my20-black-navy': { label: 'Sync MY20 (Black + Navy)', desc: 'Pitch-black OLED screen with navy dock & blue glows' },
+        'sync34-my20-sync4': { label: 'Sync 4 (Blue)', desc: 'Blue background at night, black dock with names above the icons' },
         performance: { label: 'ST Performance', desc: 'Carbon Slate & Track Red' },
         lincoln: { label: 'Lincoln Bronze', desc: 'Warm Espresso & Copper' },
       },
