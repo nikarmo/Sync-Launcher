@@ -778,7 +778,7 @@
   --sync-sign: #ffffff;
 }
 .dark [data-sign="grey"] {
-  --sync-sign: #b4b7bd;
+  --sync-sign: #c3c6cb;
 }
 .dark [data-sign="dark"] {
   --sync-sign: #121215;
