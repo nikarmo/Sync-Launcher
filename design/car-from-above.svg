@@ -1,7 +1,8 @@
 <!--
   The car in the window with the open doors. Each group below is one picture in public/assets/car:
   draw the group alone at 528 x 816 on a transparent background and save it as <id>.webp, and once
-  more with class="light" on the svg as light/<id>.webp, for the light theme.
+  more with class="light" on the svg as light/<id>.webp, for the light theme. There body-light is
+  the body.
   The doors are on the left side; the launcher and CarOverlay.kt mirror them for the right one.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="32 36 176 272" width="528" height="816" color-interpolation-filters="sRGB">
@@ -13,16 +14,15 @@
       --lamp: #e6eef7; --lamp-2: #dce7f2; --lamp-3: #c8d8e8; --lamp-4: #b4c8de; --glow: #fff;
       --glow-2: #f2f6fa; --glow-3: #d3dfec; --glow-4: #b4c8de; --glow-5: #9db6d2; --field: #96202a;
       --field-2: #8a1b22; --field-3: #74181f; --swing: #a02028; --line: #8f1d25; --line-2: #7c1920;
-      --halo-red: #a3222b; --tail: .2; --seam: transparent; --lid: transparent;
+      --halo-red: #a3222b;
     }
     svg.light {
-      --edge: #98a2ad; --side: #c3cad1; --middle: #dde1e6; --hood: #ffffff; --roof: #eef1f4;
-      --roof-end: #d2d8de; --gleam: #ffffff; --rail: #8b95a1; --glass: #28313b; --glass-side: #323c47;
-      --inside: #2a333d; --mirror: #a9b2bc; --door: #e8ebef; --door-middle: #c6cdd4; --door-end: #98a2ad;
+      --glass-side: #1b222b;
+      --inside: #1b222b; --mirror: #bcc4cf; --door: #e8ebef; --door-middle: #c6cdd4; --door-end: #98a2ad;
       --lamp: #ffdb80; --lamp-2: #ffdf8e; --lamp-3: #ffe49e; --lamp-4: #ffe9b0; --glow: #ffdb80;
       --glow-2: #ffdb80; --glow-3: #ffdf8e; --glow-4: #ffe49e; --glow-5: #ffe9b0; --field: #b5222d;
       --field-2: #b5222d; --field-3: #b5222d; --swing: #b5222d; --line: #a81f2a; --line-2: #a81f2a;
-      --halo-red: #b5222d; --tail: .05; --seam: #7d8894; --lid: #ffffff;
+      --halo-red: #b5222d;
     }
   </style>
   <defs>
@@ -33,7 +33,7 @@
     </linearGradient>
     <linearGradient id="length" x1="0" x2="0" y1="76" y2="298" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#000" stop-opacity=".15"/><stop offset=".18" stop-color="#000" stop-opacity="0"/>
-      <stop offset=".8" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity="var(--tail)"/>
+      <stop offset=".8" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".2"/>
     </linearGradient>
     <linearGradient id="roof" x1="0" x2="0" y1="164" y2="246" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="var(--roof)"/><stop offset="1" stop-color="var(--roof-end)"/>
@@ -79,15 +79,36 @@
       <stop offset="0" stop-color="var(--swing)" stop-opacity=".75"/><stop offset=".55" stop-color="var(--field-2)" stop-opacity=".45"/>
       <stop offset="1" stop-color="var(--field-3)" stop-opacity=".06"/>
     </radialGradient>
-    <linearGradient id="lid" x1="0" x2="0" y1="270" y2="286" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="var(--lid)" stop-opacity="0"/><stop offset=".6" stop-color="var(--lid)" stop-opacity=".45"/>
-      <stop offset="1" stop-color="var(--lid)" stop-opacity=".25"/>
+    <linearGradient id="silver" x1="75" x2="165" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8d97a6"/><stop offset=".07" stop-color="#b4bcc8"/><stop offset=".2" stop-color="#cdd3dc"/>
+      <stop offset=".8" stop-color="#c6cdd7"/><stop offset=".93" stop-color="#abb4c1"/><stop offset="1" stop-color="#8590a0"/>
     </linearGradient>
-    <linearGradient id="seam" x1="0" x2="0" y1="241" y2="264" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="var(--seam)" stop-opacity="0"/><stop offset="1" stop-color="var(--seam)"/>
+    <linearGradient id="silver-side" x1="0" x2="0" y1="112" y2="268" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fff"/>
+      <stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <filter id="seam-edge" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".25"/></filter>
-    <filter id="bumper" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation="1.1"/></filter>
+    <linearGradient id="silver-hood" x1="0" x2="0" y1="78" y2="133" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d5dae2"/><stop offset=".5" stop-color="#dfe3ea"/><stop offset="1" stop-color="#c3cad5"/>
+    </linearGradient>
+    <radialGradient id="hood-shine" cx="128" cy="94" r="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="silver-crease" x1="0" x2="0" y1="79" y2="133" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7c8695" stop-opacity=".3"/><stop offset=".5" stop-color="#7c8695" stop-opacity=".8"/><stop offset="1" stop-color="#7c8695" stop-opacity=".6"/>
+    </linearGradient>
+    <linearGradient id="silver-glass" x1="0" x2="0" y1="128" y2="173" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#151b22"/><stop offset=".7" stop-color="#26303b"/><stop offset="1" stop-color="#1a2129"/>
+    </linearGradient>
+    <linearGradient id="silver-rear-glass" x1="84" x2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#151b22"/><stop offset=".38" stop-color="#2f3a46"/><stop offset=".62" stop-color="#1f2731"/><stop offset="1" stop-color="#151b22"/>
+    </linearGradient>
+    <linearGradient id="silver-roof" x1="88" x2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#cdd3dc"/><stop offset=".3" stop-color="#eceff3"/><stop offset=".7" stop-color="#d7dce4"/><stop offset="1" stop-color="#b7bfcb"/>
+    </linearGradient>
+    <radialGradient id="roof-shine" gradientTransform="translate(106 215) scale(24 52)" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1">
+      <stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="fine" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".3"/></filter>
     <radialGradient id="front-glow">
       <stop offset="0" stop-color="var(--lamp)" stop-opacity=".62"/><stop offset=".4" stop-color="var(--lamp-2)" stop-opacity=".32"/>
       <stop offset=".7" stop-color="var(--lamp-3)" stop-opacity=".09"/><stop offset="1" stop-color="var(--lamp-4)" stop-opacity="0"/>
@@ -141,13 +162,33 @@
       <path d="M93.5 135.4 C110 132.2 130 132.2 146.5 135.4 C151.4 136.4 154.4 139 154.6 143 C154.8 151 153.4 160 151.4 167.2 C150.8 169.2 149.4 170 147.4 169.6 C130 166.6 110 166.6 92.6 169.6 C90.6 170 89.2 169.2 88.6 167.2 C86.6 160 85.2 151 85.4 143 C85.6 139 88.6 136.4 93.5 135.4 Z" fill="var(--glass)"/>
       <!-- light on the windows -->
       <path d="M93.5 135.4 C110 132.2 130 132.2 146.5 135.4 C151.4 136.4 154.4 139 154.6 143 C154.8 151 153.4 160 151.4 167.2 C150.8 169.2 149.4 170 147.4 169.6 C130 166.6 110 166.6 92.6 169.6 C90.6 170 89.2 169.2 88.6 167.2 C86.6 160 85.2 151 85.4 143 C85.6 139 88.6 136.4 93.5 135.4 Z" fill="url(#shine)"/>
-      <!-- lid of the trunk and the bumper; they show only on the light car -->
-      <path d="M79.6 241 C79.8 255 81.2 267.6 85.4 276.6 C87.4 280.8 90.6 282.8 95 283.6 C111 286.4 129 286.4 145 283.6 C149.4 282.8 152.6 280.8 154.6 276.6 C158.8 267.6 160.2 255 160.4 241 Z" fill="url(#lid)"/>
-      <path d="M79.6 241 C79.8 255 81.2 267.6 85.4 276.6 C87.4 280.8 90.6 282.8 95 283.6 C111 286.4 129 286.4 145 283.6 C149.4 282.8 152.6 280.8 154.6 276.6 C158.8 267.6 160.2 255 160.4 241" fill="none" stroke="url(#seam)" stroke-width=".9" opacity=".6" filter="url(#seam-edge)"/>
-      <path d="M90 288.6 C99 291.6 109 292.4 120 292.4 C131 292.4 141 291.6 150 288.6" fill="none" stroke="var(--lid)" stroke-width="2.6" stroke-linecap="round" opacity=".38" filter="url(#bumper)"/>
       <!-- rear window -->
       <path d="M94.6 253.6 C109 257 131 257 145.4 253.6 C147.4 253.2 148.6 254.4 148.2 256.4 C147.4 261 146.2 265.6 144.6 269.6 C144 271 143 271.8 141.4 272.2 C128 275 112 275 98.6 272.2 C97 271.8 96 271 95.4 269.6 C93.8 265.6 92.6 261 91.8 256.4 C91.4 254.4 92.6 253.2 94.6 253.6 Z" fill="var(--glass)"/>
       <path d="M94.6 253.6 C109 257 131 257 145.4 253.6 C147.4 253.2 148.6 254.4 148.2 256.4 C147.4 261 146.2 265.6 144.6 269.6 C144 271 143 271.8 141.4 272.2 C128 275 112 275 98.6 272.2 C97 271.8 96 271 95.4 269.6 C93.8 265.6 92.6 261 91.8 256.4 C91.4 254.4 92.6 253.2 94.6 253.6 Z" fill="url(#rear-shine)"/>
+    </g>
+  </g>
+
+  <!-- The light car has its own body, in place of the one above -->
+  <g id="body-light">
+    <use href="#shape" transform="translate(0 2)" fill="#000" opacity=".35" filter="url(#soft)"/>
+    <use href="#shape" fill="url(#silver)"/>
+    <g clip-path="url(#inside)">
+      <path d="M78.4 112 C77.8 160 77.8 220 78.8 268" fill="none" stroke="url(#silver-side)" stroke-width="1.4" opacity=".7" filter="url(#softer-edge)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M78.4 112 C77.8 160 77.8 220 78.8 268" fill="none" stroke="url(#silver-side)" stroke-width="1.4" opacity=".7" filter="url(#softer-edge)"/>
+      <path d="M101 79.6 C113 78.2 127 78.2 139 79.6 C146.6 93 150.8 112 152.4 133.4 C143.4 129.4 132 127.4 120 127.4 C108 127.4 96.6 129.4 87.6 133.4 C89.2 112 93.4 93 101 79.6 Z" fill="url(#silver-hood)"/>
+      <path d="M101 79.6 C113 78.2 127 78.2 139 79.6 C146.6 93 150.8 112 152.4 133.4 C143.4 129.4 132 127.4 120 127.4 C108 127.4 96.6 129.4 87.6 133.4 C89.2 112 93.4 93 101 79.6 Z" fill="url(#hood-shine)"/>
+      <path d="M101 79.6 C93.4 93 89.2 112 87.6 133.4" fill="none" stroke="url(#silver-crease)" stroke-width="1" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M101 79.6 C93.4 93 89.2 112 87.6 133.4" fill="none" stroke="url(#silver-crease)" stroke-width="1" filter="url(#fine)"/>
+      <path d="M81.2 149.6 C82.4 159 84.6 168 87.4 175.6 C86.9 203 87.4 232 89 258 C87.8 261.6 86 264.6 83.6 267.4 C81.8 230 80.9 188 81.2 149.6 Z" fill="#1b222b" stroke="#f6f8fa" stroke-width="1.1" stroke-linejoin="round"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M81.2 149.6 C82.4 159 84.6 168 87.4 175.6 C86.9 203 87.4 232 89 258 C87.8 261.6 86 264.6 83.6 267.4 C81.8 230 80.9 188 81.2 149.6 Z" fill="#1b222b" stroke="#f6f8fa" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M81.6 143.6 C84.4 134.6 100 128 120 128 C140 128 155.6 134.6 158.4 143.6 C157 153.6 154.4 164 151 173 C141 169.8 131 168.8 120 168.8 C109 168.8 99 169.8 89 173 C85.6 164 83 153.6 81.6 143.6 Z" fill="url(#silver-glass)" stroke="#eef1f5" stroke-width=".7"/>
+      <path d="M88.6 264.6 C90 269 92.4 271.2 96.8 272.4 C112 276.2 128 276.2 143.2 272.4 C147.6 271.2 150 269 151.4 264.6 C153.4 270.6 154.8 276.4 155.6 281.8 C155.8 283.6 155 284.8 153.2 285.4 C133 290.6 107 290.6 86.8 285.4 C85 284.8 84.2 283.6 84.4 281.8 C85.2 276.4 86.6 270.6 88.6 264.6 Z" fill="url(#silver-rear-glass)"/>
+      <path d="M89 174 C99 170.6 109 169.6 120 169.6 C131 169.6 141 170.6 151 174 C151.9 200 151.6 232 149.4 262 C148.9 267.4 147 269.6 142.6 270.8 C128 274.4 112 274.4 97.4 270.8 C93 269.6 91.1 267.4 90.6 262 C88.4 232 88.1 200 89 174 Z" fill="url(#silver-roof)"/>
+      <path d="M89 174 C99 170.6 109 169.6 120 169.6 C131 169.6 141 170.6 151 174 C151.9 200 151.6 232 149.4 262 C148.9 267.4 147 269.6 142.6 270.8 C128 274.4 112 274.4 97.4 270.8 C93 269.6 91.1 267.4 90.6 262 C88.4 232 88.1 200 89 174 Z" fill="url(#roof-shine)"/>
+      <path d="M89 174 C99 170.6 109 169.6 120 169.6 C131 169.6 141 170.6 151 174 C151.9 200 151.6 232 149.4 262 C148.9 267.4 147 269.6 142.6 270.8 C128 274.4 112 274.4 97.4 270.8 C93 269.6 91.1 267.4 90.6 262 C88.4 232 88.1 200 89 174 Z" fill="none" stroke="#8791a0" stroke-width=".6" opacity=".55"/>
+      <!-- edge of the trunk lid, then the bumper -->
+      <path d="M82.6 283.6 C84 287 86.4 288.6 90 289.4 C109 293.4 131 293.4 150 289.4 C153.6 288.6 156 287 157.4 283.6" fill="none" stroke="#7c8695" stroke-width=".8" opacity=".8" filter="url(#fine)"/>
+      <path d="M88 291.2 C108 295 132 295 152 291.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75" filter="url(#softer-edge)"/>
     </g>
   </g>
 
