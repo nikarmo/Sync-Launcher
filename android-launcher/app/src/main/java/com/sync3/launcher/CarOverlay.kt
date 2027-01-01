@@ -312,11 +312,13 @@ internal class CarDoorsCard(context: Context) : CarPopupView(context) {
         val open = DOORS.filter { doors and it.bit != 0 }
         if (headlights) canvas.picture("lights")
         canvas.picture("body")
+        if (headlights) canvas.picture("lamps")
         canvas.picture(if (doors and 0x40 != 0) "front-door" else "mirror")
         canvas.picture(if (doors and 0x80 != 0) "front-door" else "mirror", mirrored = true)
         if (doors and 0x10 != 0) canvas.picture("rear-door")
         if (doors and 0x20 != 0) canvas.picture("rear-door", mirrored = true)
         if (doors and 0x08 != 0) canvas.picture("trunk")
+        if (doors and 0x04 != 0) canvas.picture("hood-open")
 
         val room = right - LEFT - 16f
         var y = 96f - open.size * 12f
@@ -358,7 +360,8 @@ internal class CarDoorsCard(context: Context) : CarPopupView(context) {
             Door(0x80, "frontRight"),
             Door(0x10, "rearLeft"),
             Door(0x20, "rearRight"),
-            Door(0x08, "trunk")
+            Door(0x08, "trunk"),
+            Door(0x04, "hood")
         )
     }
 }

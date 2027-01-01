@@ -49,9 +49,10 @@ internal object CarData {
     /**
      * Bits of the open doors, null when the message says nothing about them. Seen: 40 and 80, each
      * for a second or two and then 00. That 40 is the front left door, and the meaning of the bits
-     * of the rear doors and the trunk, still need checking in the car.
+     * of the rear doors and the trunk, still need checking in the car. 04 has not been seen yet: it is
+     * taken for the hood, being the next bit after the trunk.
      */
-    fun doors(message: ByteArray): Int? = data(message, 0x24)?.let { it.at(0) and 0xF8 }
+    fun doors(message: ByteArray): Int? = data(message, 0x24)?.let { it.at(0) and 0xFC }
 
     /**
      * The speed, it seems, null when the message does not tell. Seen in `7D`: 03 and then a number

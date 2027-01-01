@@ -198,6 +198,7 @@ export interface TranslationBundle {
     on: string;
   };
   carWarnings: {
+    hood: string;
     door: string;
     trunk: string;
     charging: string;
@@ -211,6 +212,7 @@ export interface TranslationBundle {
     rearLeft: string;
     rearRight: string;
     trunk: string;
+    hood: string;
   };
   climate: {
     driverZone: string;
@@ -925,6 +927,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       on: 'Światła włączone',
     },
     carWarnings: {
+      hood: 'Otwarta maska',
       door: 'Niedomknięte drzwi',
       trunk: 'Otwarty bagażnik',
       charging: 'Akumulator się nie ładuje',
@@ -938,6 +941,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       rearLeft: 'Lewe tylne',
       rearRight: 'Prawe tylne',
       trunk: 'Bagażnik',
+      hood: 'Maska',
     },
     climate: {
       driverZone: 'Strefa kierowcy',
@@ -1685,6 +1689,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       on: 'Headlights on',
     },
     carWarnings: {
+      hood: 'Hood open',
       door: 'Door open',
       trunk: 'Trunk open',
       charging: 'Battery is not charging',
@@ -1698,6 +1703,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       rearLeft: 'Rear left',
       rearRight: 'Rear right',
       trunk: 'Trunk',
+      hood: 'Hood',
     },
     climate: {
       driverZone: 'Driver Zone',

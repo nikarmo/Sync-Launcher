@@ -1,131 +1,314 @@
 <!--
   The car in the window with the open doors. Each group below is one picture in public/assets/car:
-  draw the group alone at 528 x 816 on a transparent background and save it as <id>.webp.
+  draw the group alone at 528 x 816 on a transparent background and save it as <id>.webp, and once
+  more with class="light" on the svg as light/<id>.webp, for the light theme.
   The doors are on the left side; the launcher and CarOverlay.kt mirror them for the right one.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="32 36 176 272" width="528" height="816" color-interpolation-filters="sRGB">
+  <style>
+    /* g0 to g250 are the greys of the body, from black to white */
+    svg {
+      --g0: #020304; --g10: #030506; --g20: #040609; --g30: #05080b; --g40: #070a0e; --g50: #090d12;
+      --g60: #0a0e13; --g70: #0b0f14; --g80: #0c1015; --g90: #0e1217; --g100: #0f1319;
+      --g110: #10151a; --g120: #11161c; --g130: #12181e; --g140: #141a20; --g150: #161b22;
+      --g160: #171d24; --g170: #192027; --g180: #1b222a; --g190: #1d242d; --g200: #1f2730;
+      --g210: #242c36; --g220: #28323c; --g230: #2d3742; --g240: #313c48; --g250: #36414e;
+      --glass-side: #05080b; --inside: #05080b; --door: #2b3643; --door-middle: #1a222c;
+      --door-end: #0c1117; --lamp: #e6eef7; --lamp-2: #dce7f2; --lamp-3: #c8d8e8; --lamp-4: #b4c8de;
+      --glow: #fff; --glow-2: #f2f6fa; --glow-3: #d3dfec; --glow-4: #b4c8de; --glow-5: #9db6d2;
+      --field: #96202a; --field-2: #8a1b22; --field-3: #74181f; --swing: #a02028; --line: #8f1d25;
+      --line-2: #7c1920; --halo-red: #a3222b; --tail: #4a1317; --beam: #cfe0f2; --beam-2: #f4f8fc;
+      --glow-power: .24; --front-power: .44; --rear-power: .55; --beam-width: 1.8; --beam-power: .5;
+      --core-width: .65; --tail-lit: #d22e32;
+    }
+    svg.light {
+      --g0: #000002; --g10: #0a0a0c; --g20: #141416; --g30: #1e1e20; --g40: #28282a; --g50: #323234;
+      --g60: #3c3c3e; --g70: #464648; --g80: #505052; --g90: #5a5a5c; --g100: #646466;
+      --g110: #6e6e70; --g120: #78787a; --g130: #828284; --g140: #8c8c8e; --g150: #969698;
+      --g160: #a0a0a2; --g170: #aaaaac; --g180: #b4b4b6; --g190: #bebec0; --g200: #c8c8ca;
+      --g210: #d2d2d4; --g220: #dcdcde; --g230: #e6e6e8; --g240: #f0f0f2; --g250: #fafafc;
+      --glass-side: #15181b; --inside: #15181b; --door: #d3d6da; --door-middle: #9ea0a3;
+      --door-end: #5c5f63; --lamp: #9dc0e6; --lamp-2: #a9c8ea; --lamp-3: #bad3ee; --lamp-4: #cfe0f3;
+      --glow: #9dc0e6; --glow-2: #9dc0e6; --glow-3: #a9c8ea; --glow-4: #bad3ee; --glow-5: #cfe0f3;
+      --field: #b5222d; --field-2: #b5222d; --field-3: #b5222d; --swing: #b5222d; --line: #a81f2a;
+      --line-2: #a81f2a; --halo-red: #b5222d; --tail: #8e1c22; --beam: #f4f9ff; --beam-2: #fff;
+      --glow-power: .45; --front-power: .85; --rear-power: .85; --beam-width: 3; --beam-power: 1;
+      --core-width: 1.3; --tail-lit: #e8242a;
+    }
+  </style>
   <defs>
-    <linearGradient id="paint" x1="74" x2="166" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#080b0f"/><stop offset=".12" stop-color="#0f141a"/>
-      <stop offset=".5" stop-color="#141a22"/><stop offset=".88" stop-color="#0f141a"/>
-      <stop offset="1" stop-color="#080b0f"/>
+    <linearGradient id="door" x1="73" x2="83" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--door)"/><stop offset=".45" stop-color="var(--door-middle)"/><stop offset="1" stop-color="var(--door-end)"/>
     </linearGradient>
-    <linearGradient id="length" x1="0" x2="0" y1="76" y2="298" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#000" stop-opacity=".15"/><stop offset=".18" stop-color="#000" stop-opacity="0"/>
-      <stop offset=".8" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".2"/>
+    <linearGradient id="trunk-field" x1="0" x2="0" y1="292" y2="266" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--field)" stop-opacity=".55"/><stop offset=".4" stop-color="var(--field-2)" stop-opacity=".28"/><stop offset="0.8" stop-color="var(--field-3)" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="roof" x1="0" x2="0" y1="164" y2="246" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1d242e"/><stop offset="1" stop-color="#12171e"/>
+    <linearGradient id="hood-field" x1="0" x2="0" y1="81" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--field)" stop-opacity=".55"/><stop offset=".4" stop-color="var(--field-2)" stop-opacity=".28"/><stop offset="1" stop-color="var(--field-3)" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="front-red" x1="77" y1="153" x2="77" y2="201" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#74181f"/><stop offset="1" stop-color="#5e1318" stop-opacity=".85"/>
+    <linearGradient id="hood-line" x1="0" x2="0" y1="81" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--line)"/><stop offset=".4" stop-color="var(--line-2)" stop-opacity=".75"/><stop offset="1" stop-color="var(--field-3)" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="rear-red" x1="77" y1="203" x2="77" y2="239" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#74181f"/><stop offset="1" stop-color="#5e1318" stop-opacity=".85"/>
+    <linearGradient id="trunk-line" x1="0" x2="0" y1="292" y2="258" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--line)"/><stop offset=".4" stop-color="var(--line-2)" stop-opacity=".75"/><stop offset="1" stop-color="var(--field-3)" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="trunk-red" x1="79" y1="0" x2="161" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#5e1318" stop-opacity=".7"/><stop offset=".5" stop-color="#74181f"/><stop offset="1" stop-color="#5e1318" stop-opacity=".7"/>
+    <radialGradient id="front-field" cx="77" cy="152" r="47" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--swing)" stop-opacity=".75"/><stop offset=".55" stop-color="var(--field-2)" stop-opacity=".45"/>
+      <stop offset="1" stop-color="var(--field-3)" stop-opacity=".06"/>
+    </radialGradient>
+    <radialGradient id="rear-field" cx="77" cy="202" r="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--swing)" stop-opacity=".75"/><stop offset=".55" stop-color="var(--field-2)" stop-opacity=".45"/>
+      <stop offset="1" stop-color="var(--field-3)" stop-opacity=".06"/>
+    </radialGradient>
+    <filter id="rail-2" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <linearGradient id="paint" x1="75" y1="0" x2="165" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g100)"/><stop offset="0.03" stop-color="var(--g110)"/><stop offset="0.07" stop-color="var(--g140)"/><stop offset="0.15" stop-color="var(--g150)"/><stop offset="0.85" stop-color="var(--g150)"/><stop offset="0.93" stop-color="var(--g140)"/><stop offset="0.975" stop-color="var(--g80)"/><stop offset="1" stop-color="var(--g90)"/>
     </linearGradient>
-    <linearGradient id="shoulder" x1="0" x2="0" y1="104" y2="262" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3a4655" stop-opacity="0"/><stop offset=".3" stop-color="#3a4655"/>
-      <stop offset=".7" stop-color="#3a4655"/><stop offset="1" stop-color="#3a4655" stop-opacity="0"/>
+    <linearGradient id="line-left" x1="0" y1="98" x2="0" y2="266" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g180)" stop-opacity="0"/><stop offset="0.0714286" stop-color="var(--g190)" stop-opacity="0.9"/><stop offset="0.142857" stop-color="var(--g250)"/><stop offset="0.25" stop-color="var(--g250)"/><stop offset="0.738095" stop-color="var(--g250)"/><stop offset="0.869048" stop-color="var(--g200)"/><stop offset="0.940476" stop-color="var(--g140)" stop-opacity="0.8"/><stop offset="1" stop-color="var(--g120)" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="rail-light" x1="0" x2="0" y1="175" y2="244" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#37424f" stop-opacity=".15"/><stop offset=".3" stop-color="#37424f" stop-opacity=".9"/>
-      <stop offset="1" stop-color="#37424f" stop-opacity="0"/>
+    <linearGradient id="line-right" x1="0" y1="96" x2="0" y2="283" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g210)" stop-opacity="0"/><stop offset="0.0160428" stop-color="var(--g210)"/><stop offset="0.0855615" stop-color="var(--g230)"/><stop offset="0.208556" stop-color="var(--g220)"/><stop offset="0.55615" stop-color="var(--g210)"/><stop offset="0.68984" stop-color="var(--g200)"/><stop offset="0.770053" stop-color="var(--g150)"/><stop offset="0.887701" stop-color="var(--g130)"/><stop offset="0.973262" stop-color="var(--g150)"/><stop offset="1" stop-color="var(--g140)" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="crease" x1="0" x2="0" y1="85" y2="130" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#37424f" stop-opacity="0"/><stop offset=".45" stop-color="#37424f" stop-opacity=".6"/>
-      <stop offset="1" stop-color="#37424f" stop-opacity="0"/>
+    <linearGradient id="fender-left" x1="0" y1="99" x2="0" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g200)" stop-opacity="0.15"/><stop offset="0.5" stop-color="var(--g210)" stop-opacity="0.5"/><stop offset="1" stop-color="var(--g210)" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="shine" x1="0" x2="0" y1="133" y2="165" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#8fb4dc" stop-opacity=".16"/><stop offset="1" stop-color="#8fb4dc" stop-opacity="0"/>
+    <linearGradient id="fender-right" x1="0" y1="97" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g220)" stop-opacity="0.9"/><stop offset="0.5" stop-color="var(--g220)" stop-opacity="0.75"/><stop offset="1" stop-color="var(--g220)" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="rear-shine" x1="0" x2="0" y1="253" y2="274" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#8fb4dc" stop-opacity="0"/><stop offset="1" stop-color="#8fb4dc" stop-opacity=".16"/>
+    <linearGradient id="groove" x1="0" y1="89" x2="0" y2="144" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g120)" stop-opacity="0"/><stop offset="0.145455" stop-color="var(--g110)" stop-opacity="0.8"/><stop offset="0.472727" stop-color="var(--g100)"/><stop offset="0.745455" stop-color="var(--g70)"/><stop offset="1" stop-color="var(--g10)"/>
     </linearGradient>
+    <linearGradient id="panel" x1="0" y1="86" x2="0" y2="134" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g220)"/><stop offset="0.125" stop-color="var(--g200)"/><stop offset="0.291667" stop-color="var(--g180)"/><stop offset="0.666667" stop-color="var(--g150)"/><stop offset="1" stop-color="var(--g140)"/>
+    </linearGradient>
+    <linearGradient id="panel-right" x1="0" y1="82" x2="0" y2="136" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g110)"/><stop offset="0.148148" stop-color="var(--g160)"/><stop offset="0.333333" stop-color="var(--g180)"/><stop offset="1" stop-color="var(--g180)"/>
+    </linearGradient>
+    <clipPath id="on-hood"><path d="M99.8 80.4 C112 78.8 128 78.4 140 79.2 C143.6 94 147 112 148.2 132 C140 129 130 127.2 120 127.2 C110 127.2 100.4 128.8 92 131.8 C92.6 120 95.4 98 99.8 80.4 Z"/></clipPath>
+    <linearGradient id="hood" x1="0" y1="79" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g210)"/><stop offset="0.0612245" stop-color="var(--g200)"/><stop offset="0.22449" stop-color="var(--g180)"/><stop offset="0.428571" stop-color="var(--g160)"/><stop offset="0.673469" stop-color="var(--g150)"/><stop offset="1" stop-color="var(--g140)"/>
+    </linearGradient>
+    <linearGradient id="sky-hood" x1="0" y1="80" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g140)"/><stop offset="0.208333" stop-color="var(--g150)"/><stop offset="0.416667" stop-color="var(--g150)"/><stop offset="0.666667" stop-color="var(--g140)"/><stop offset="1" stop-color="var(--g130)"/>
+    </linearGradient>
+    <radialGradient id="hood-front" cx="0" cy="0" r="1" gradientTransform="translate(134 80) scale(30 12)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g0)" stop-opacity="0.2"/><stop offset="0.5" stop-color="var(--g0)" stop-opacity="0.11"/><stop offset="1" stop-color="var(--g0)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sky-hood-2" x1="112" y1="0" x2="148" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g250)" stop-opacity="0"/><stop offset="1" stop-color="var(--g250)" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="98" x2="0" y2="126" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g220)" stop-opacity="0.2"/><stop offset="0.142857" stop-color="var(--g240)"/><stop offset="0.714286" stop-color="var(--g250)"/><stop offset="1" stop-color="var(--g200)" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pillar-a" x1="0" y1="136" x2="0" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g150)"/><stop offset="0.294118" stop-color="var(--g90)"/><stop offset="0.647059" stop-color="var(--g110)"/><stop offset="1" stop-color="var(--g150)"/>
+    </linearGradient>
+    <linearGradient id="pillar-a2" x1="0" y1="136" x2="0" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g150)"/><stop offset="0.147059" stop-color="var(--g70)"/><stop offset="0.647059" stop-color="var(--g70)"/><stop offset="1" stop-color="var(--g60)"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="137" x2="0" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g50)"/><stop offset="1" stop-color="var(--g50)"/>
+    </linearGradient>
+    <clipPath id="on-roof"><path d="M88.9 168 C99 165.4 109 164.4 120 164.4 C131 164.4 141 165.4 152.4 168 C153.6 176 153.6 188 153.6 205 C153.6 225 153.2 246 151.4 262 C150.6 267 149.8 270 148.4 272.2 C146 274.8 142 276.4 137 277.4 C126 279.6 114 279.6 103 277.4 C98 276.4 94 274.8 91.8 272.2 C90.2 269.4 89.4 262 89 250 C88.6 222 88.4 190 88.9 168 Z"/></clipPath>
+    <linearGradient id="roof" x1="0" y1="164" x2="0" y2="279" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g210)"/><stop offset="0.0521739" stop-color="var(--g200)"/><stop offset="0.182609" stop-color="var(--g190)"/><stop offset="0.313043" stop-color="var(--g180)"/><stop offset="0.486957" stop-color="var(--g170)"/><stop offset="0.66087" stop-color="var(--g150)"/><stop offset="0.834783" stop-color="var(--g130)"/><stop offset="1" stop-color="var(--g130)"/>
+    </linearGradient>
+    <radialGradient id="roof-side" cx="0" cy="0" r="1" gradientTransform="translate(113 246) scale(17 72)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g0)" stop-opacity="0.27"/><stop offset="0.3" stop-color="var(--g0)" stop-opacity="0.2"/><stop offset="0.6" stop-color="var(--g0)" stop-opacity="0.08"/><stop offset="1" stop-color="var(--g0)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sky-roof" x1="0" y1="165" x2="0" y2="279" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g160)"/><stop offset="0.0614035" stop-color="var(--g180)"/><stop offset="0.131579" stop-color="var(--g180)"/><stop offset="0.263158" stop-color="var(--g170)"/><stop offset="0.394737" stop-color="var(--g150)"/><stop offset="0.570175" stop-color="var(--g120)"/><stop offset="0.745614" stop-color="var(--g100)"/><stop offset="0.877193" stop-color="var(--g80)"/><stop offset="1" stop-color="var(--g70)"/>
+    </linearGradient>
+    <radialGradient id="sky-roof-2" cx="0" cy="0" r="1" gradientTransform="translate(149 186) scale(35 74)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g250)" stop-opacity="0.74"/><stop offset="0.3" stop-color="var(--g250)" stop-opacity="0.46"/><stop offset="0.65" stop-color="var(--g250)" stop-opacity="0.15"/><stop offset="1" stop-color="var(--g250)" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="roof-front" cx="0" cy="0" r="1" gradientTransform="translate(138 163) scale(34 12)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g0)" stop-opacity="0.17"/><stop offset="0.5" stop-color="var(--g0)" stop-opacity="0.09"/><stop offset="1" stop-color="var(--g0)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rail-left" x1="0" y1="170" x2="0" y2="264" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g210)" stop-opacity="0.5"/><stop offset="0.212766" stop-color="var(--g210)"/><stop offset="0.744681" stop-color="var(--g200)"/><stop offset="0.93617" stop-color="var(--g200)"/><stop offset="1" stop-color="var(--g150)" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rail-right" x1="0" y1="168" x2="0" y2="273" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g200)" stop-opacity="0.4"/><stop offset="0.0666667" stop-color="var(--g250)"/><stop offset="0.161905" stop-color="var(--g220)"/><stop offset="0.447619" stop-color="var(--g200)"/><stop offset="0.685714" stop-color="var(--g190)"/><stop offset="0.895238" stop-color="var(--g200)"/><stop offset="1" stop-color="var(--g200)" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="rear-shade" x1="0" y1="245" x2="0" y2="297" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g0)" stop-opacity="0"/><stop offset="1" stop-color="var(--g0)" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="151" x2="0" y2="161" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--g80)"/><stop offset="0.45" stop-color="var(--g110)"/><stop offset="0.75" stop-color="var(--g190)"/><stop offset="1" stop-color="var(--g220)"/>
+    </linearGradient>
+    <!-- edges as soft as in a photo -->
+    <filter id="photo" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".55"/></filter>
+    <filter id="fine" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".3"/></filter>
     <radialGradient id="front-glow">
-      <stop offset="0" stop-color="#e6eef7" stop-opacity=".62"/><stop offset=".4" stop-color="#dce7f2" stop-opacity=".32"/>
-      <stop offset=".7" stop-color="#c8d8e8" stop-opacity=".09"/><stop offset="1" stop-color="#b4c8de" stop-opacity="0"/>
+      <stop offset="0" stop-color="var(--lamp)" stop-opacity=".62"/><stop offset=".4" stop-color="var(--lamp-2)" stop-opacity=".32"/>
+      <stop offset=".7" stop-color="var(--lamp-3)" stop-opacity=".09"/><stop offset="1" stop-color="var(--lamp-4)" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="rear-glow">
       <stop offset="0" stop-color="#e02a2e" stop-opacity=".62"/><stop offset=".45" stop-color="#d0282d" stop-opacity=".32"/>
       <stop offset=".72" stop-color="#c0262c" stop-opacity=".1"/><stop offset="1" stop-color="#b0242a" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="hood" cx="120" cy="98" r="34" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#333e4b" stop-opacity=".6"/><stop offset="1" stop-color="#333e4b" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#f2f6fa" stop-opacity=".72"/><stop offset=".5" stop-color="#d3dfec" stop-opacity=".38"/><stop offset=".72" stop-color="#b4c8de" stop-opacity=".14"/><stop offset="1" stop-color="#9db6d2" stop-opacity="0"/></radialGradient>
-    <filter id="gleam" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation="1.8"/></filter>
+    <radialGradient id="glow"><stop offset="0" stop-color="var(--glow)" stop-opacity=".95"/><stop offset=".3" stop-color="var(--glow-2)" stop-opacity=".72"/><stop offset=".5" stop-color="var(--glow-3)" stop-opacity=".38"/><stop offset=".72" stop-color="var(--glow-4)" stop-opacity=".14"/><stop offset="1" stop-color="var(--glow-5)" stop-opacity="0"/></radialGradient>
     <filter id="rail" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".45"/></filter>
     <filter id="halo" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation="2.6"/></filter>
     <filter id="softer-edge" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".6"/></filter>
     <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
-    <path id="shape" d="M120 76 C134 76 146 78.5 153.5 85 C160.5 91.5 163.6 103 164.2 118 C164.6 132 163.8 146 163.8 164 C163.8 190 164.8 218 165 240 C165 258 163.4 272 159 281.5 C153.5 292.5 140 297 120 297 C100 297 86.5 292.5 81 281.5 C76.6 272 75 258 75 240 C75.2 218 76.2 190 76.2 164 C76.2 146 75.4 132 75.8 118 C76.4 103 79.5 91.5 86.5 85 C94 78.5 106 76 120 76 Z"/>
+    <path id="shape" d="M120 75.7 C127 75.7 134 76.6 139.5 77.2 C141.5 77.2 143 77.4 144.5 78.2 C150 81 155.6 85.4 159.6 89.7 C161.8 92.3 163 96.2 163.6 101 C164.4 107 164.8 116 164.8 126 C164.7 140 164.5 155 164.5 170 C164.5 195 165 225 165.1 245 C165.1 256 164.7 266 163.2 273 C161.8 280 160.4 286 157.4 289.6 C153.6 293.2 147 295 139 296.2 C133 297 126 297.4 120 297.4 C114 297.4 107 297 101 296.2 C93 295 86.4 293.2 82.6 289.6 C79.6 286 78.2 280 76.8 273 C75.3 266 74.9 256 74.9 245 C75 225 75.5 195 75.5 170 C75.5 155 75.3 140 75.2 126 C75.2 116 75.6 107 76.4 101 C77 96.2 78.2 92.3 80.4 89.7 C84.4 85.4 90 81 95.5 78.2 C97 77.4 98.5 77.2 100.5 77.2 C106 76.6 113 75.7 120 75.7 Z"/>
     <clipPath id="inside"><use href="#shape"/></clipPath>
-    <g id="half">
-      <!-- light on the shoulder -->
-      <path d="M80.4 104 C80.2 150 80.4 210 80.6 262" fill="none" stroke="url(#shoulder)" stroke-width="2.6" opacity=".55" filter="url(#gleam)"/>
-      <!-- side windows -->
-      <path d="M82.8 157 C83.4 165 84.6 171 86 177 C86.4 200 87.4 222 89.4 244 C89.4 247 87.6 247.6 86.6 245 C83.4 236 82.2 182 82.8 157 Z" fill="#05080b"/>
-      <!-- crease in the hood, like the roof rails -->
-      <path d="M95.2 129 C94.8 114 96 99 99.8 86.4" fill="none" stroke="url(#crease)" stroke-width="1.8" stroke-linecap="round" filter="url(#rail)"/>
-    </g>
-    <g id="rails"><path d="M88.4 177 C88.6 200 89.4 222 91 242" fill="none" stroke="url(#rail-light)" stroke-width="2" stroke-linecap="round" filter="url(#rail)"/><path transform="matrix(-1 0 0 1 240 0)" d="M88.4 177 C88.6 200 89.4 222 91 242" fill="none" stroke="url(#rail-light)" stroke-width="2" stroke-linecap="round" filter="url(#rail)"/></g>
   </defs>
 
-  <!-- Under the car, which itself stays dark -->
+  <!-- Under the car, which itself does not shine -->
   <g id="lights">
     <!-- front like the rear: a soft light from each corner, joined by one faint glow -->
-    <ellipse cx="120" cy="88" rx="84" ry="50" fill="url(#glow)" opacity=".24"/>
-    <ellipse cx="90" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity=".44"/>
-    <ellipse cx="150" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity=".44"/>
-    <ellipse cx="90" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity=".55"/>
-    <ellipse cx="150" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity=".55"/>
+    <ellipse cx="120" cy="88" rx="84" ry="50" fill="url(#glow)" opacity="var(--glow-power)"/>
+    <ellipse cx="90" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity="var(--front-power)"/>
+    <ellipse cx="150" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity="var(--front-power)"/>
+    <ellipse cx="90" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity="var(--rear-power)"/>
+    <ellipse cx="150" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity="var(--rear-power)"/>
   </g>
 
-  <g id="body">
+  <g id="body" filter="url(#photo)">
     <use href="#shape" transform="translate(0 2)" fill="#000" opacity=".35" filter="url(#soft)"/>
+    <path d="M74.9 229.4 C73.9 231.4 73.9 234.6 74.9 236.6" fill="var(--g100)" stroke="var(--g80)" stroke-width=".9" stroke-linecap="round" filter="url(#fine)"/><path d="M74.6 236.4 L74.9 237.2" stroke="var(--g200)" stroke-width="1" stroke-linecap="round" filter="url(#fine)"/>
+    <g transform="matrix(-1 0 0 1 240 0)"><path d="M74.9 229.4 C73.9 231.4 73.9 234.6 74.9 236.6" fill="var(--g100)" stroke="var(--g80)" stroke-width=".9" stroke-linecap="round" filter="url(#fine)"/><path d="M74.6 236.4 L74.9 237.2" stroke="var(--g200)" stroke-width="1" stroke-linecap="round" filter="url(#fine)"/></g>
     <use href="#shape" fill="url(#paint)"/>
-    <use href="#shape" fill="url(#length)"/>
     <g clip-path="url(#inside)">
-      <rect x="76" y="76" width="88" height="60" fill="url(#hood)"/>
-      <use href="#half"/>
-      <use href="#half" transform="matrix(-1 0 0 1 240 0)"/>
-      <path d="M86.6 174 C108 169.4 132 169.4 153.4 174 C153.4 200 152 224 149.6 245 C132 249.4 108 249.4 90.4 245 C88 224 86.6 200 86.6 174 Z" fill="url(#roof)"/>
-      <use href="#rails"/>
-      <path d="M93.5 135.4 C110 132.2 130 132.2 146.5 135.4 C151.4 136.4 154.4 139 154.6 143 C154.8 151 153.4 160 151.4 167.2 C150.8 169.2 149.4 170 147.4 169.6 C130 166.6 110 166.6 92.6 169.6 C90.6 170 89.2 169.2 88.6 167.2 C86.6 160 85.2 151 85.4 143 C85.6 139 88.6 136.4 93.5 135.4 Z" fill="#070b10"/>
-      <!-- light on the windows -->
-      <path d="M93.5 135.4 C110 132.2 130 132.2 146.5 135.4 C151.4 136.4 154.4 139 154.6 143 C154.8 151 153.4 160 151.4 167.2 C150.8 169.2 149.4 170 147.4 169.6 C130 166.6 110 166.6 92.6 169.6 C90.6 170 89.2 169.2 88.6 167.2 C86.6 160 85.2 151 85.4 143 C85.6 139 88.6 136.4 93.5 135.4 Z" fill="url(#shine)"/>
-      <!-- rear window -->
-      <path d="M94.6 253.6 C109 257 131 257 145.4 253.6 C147.4 253.2 148.6 254.4 148.2 256.4 C147.4 261 146.2 265.6 144.6 269.6 C144 271 143 271.8 141.4 272.2 C128 275 112 275 98.6 272.2 C97 271.8 96 271 95.4 269.6 C93.8 265.6 92.6 261 91.8 256.4 C91.4 254.4 92.6 253.2 94.6 253.6 Z" fill="#070b10"/>
-      <path d="M94.6 253.6 C109 257 131 257 145.4 253.6 C147.4 253.2 148.6 254.4 148.2 256.4 C147.4 261 146.2 265.6 144.6 269.6 C144 271 143 271.8 141.4 272.2 C128 275 112 275 98.6 272.2 C97 271.8 96 271 95.4 269.6 C93.8 265.6 92.6 261 91.8 256.4 C91.4 254.4 92.6 253.2 94.6 253.6 Z" fill="url(#rear-shine)"/>
+      <use href="#shape" fill="url(#rear-shade)"/>
+      <use href="#shape" fill="none" stroke="var(--g60)" stroke-width="1.5" opacity=".6" filter="url(#fine)"/>
+      <!-- fenders -->
+      <path d="M75 94 L90 78 L100 78 L90 92 L84 120 L75 120 Z" fill="var(--g120)" opacity=".75" filter="url(#softer-edge)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M75 94 L90 78 L100 78 L90 92 L84 120 L75 120 Z" fill="var(--g120)" opacity=".75" filter="url(#softer-edge)"/>
+      <path d="M81.4 100 C81.2 101 80.52 103.5 80.2 106 C79.88 108.5 79.7 111.67 79.5 115 C79.3 118.33 79.1 121 79 126 C78.9 131 78.92 136 78.9 145 C78.88 154 78.88 168.83 78.9 180 C78.92 191.17 78.9 203.83 79 212 C79.1 220.17 79.27 223.67 79.5 229 C79.73 234.33 80.15 239.83 80.4 244 C80.65 248.17 80.82 250.67 81 254 C81.18 257.33 81.42 262.33 81.5 264" fill="none" stroke="url(#line-left)" stroke-width="2" filter="url(#fine)"/>
+      <path d="M158 98 C158.23 99.33 158.98 103 159.4 106 C159.82 109 160.17 112.33 160.5 116 C160.83 119.67 161.18 123.17 161.4 128 C161.62 132.83 161.73 136.33 161.8 145 C161.87 153.67 161.82 168.83 161.8 180 C161.78 191.17 161.82 203.83 161.7 212 C161.58 220.17 161.33 223.67 161.1 229 C160.87 234.33 160.52 239.5 160.3 244 C160.08 248.5 159.88 252 159.8 256 C159.72 260 160 263.83 159.8 268 C159.6 272.17 158.8 278.83 158.6 281" fill="none" stroke="url(#line-right)" stroke-width="2.1" filter="url(#fine)"/>
+      <path d="M79.2 101 L83.6 99 C83 107 82 115 80.6 124 C79.4 118 79 108 79.2 101 Z" fill="url(#fender-left)" filter="url(#softer-edge)"/>
+      <path d="M155.8 97 L160 97.8 C161 107 161.9 117 161.8 128 C160 121 157.6 109 155.8 97 Z" fill="url(#fender-right)" filter="url(#fine)"/>
+      <path d="M163.2 103 C163.27 105.83 163.58 112.17 163.6 120 C163.62 127.83 163.35 136.67 163.3 150 C163.25 163.33 163.28 185.83 163.3 200 C163.32 214.17 163.35 225.83 163.4 235 C163.45 244.17 163.77 249.17 163.6 255 C163.43 260.83 162.97 265.67 162.4 270 C161.83 274.33 160.57 279.17 160.2 281" fill="none" stroke="var(--g60)" stroke-width="1.5" opacity=".75" filter="url(#softer-edge)"/>
+      <path d="M76.4 106 C76.42 110 76.4 121 76.5 130 C76.6 139 76.92 148.33 77 160 C77.08 171.67 77.07 189.17 77 200 C76.93 210.83 76.67 220.83 76.6 225" fill="none" stroke="var(--g60)" stroke-width="1.3" opacity=".75" filter="url(#fine)"/>
+      <path d="M89.3 90 C88.92 91.17 87.78 94 87 97 C86.22 100 85.3 104.33 84.6 108 C83.9 111.67 83.33 115.17 82.8 119 C82.27 122.83 81.73 126.83 81.4 131 C81.07 135.17 80.9 141.83 80.8 144" fill="none" stroke="url(#groove)" stroke-width="1.9" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M89.3 90 C88.92 91.17 87.78 94 87 97 C86.22 100 85.3 104.33 84.6 108 C83.9 111.67 83.33 115.17 82.8 119 C82.27 122.83 81.73 126.83 81.4 131 C81.07 135.17 80.9 141.83 80.8 144" fill="none" stroke="url(#groove)" stroke-width="1.9" filter="url(#fine)"/>
+      <!-- hood, with a panel on each side of it -->
+      <path d="M97.3 86 L89.4 90.3 C87.2 98 84.4 112 83.4 122 C82.9 128 82.9 133 83.4 136.6 C86 134.4 89 133 92 131.8 C93.4 131.4 93.4 131.4 93.4 131 C94 122 95.6 106 98.6 85.6 Z" fill="url(#panel)" filter="url(#fine)"/>
+      <path d="M139 80.2 L149.6 85.6 C152.6 96 155.4 110 156.8 122 C157.3 128 157.3 133 156.6 136.6 C154 134.4 151 133 146.4 131.4 C145.4 118 142.8 98 139 80.2 Z" fill="url(#panel-right)" filter="url(#fine)"/>
+      <path d="M99.8 80.4 C112 78.8 128 78.4 140 79.2 C143.6 94 147 112 148.2 132 C140 129 130 127.2 120 127.2 C110 127.2 100.4 128.8 92 131.8 C92.6 120 95.4 98 99.8 80.4 Z" fill="url(#hood)"/>
+      <g clip-path="url(#on-hood)">
+      <path d="M146 81 C144.67 81.2 140.67 81.63 138 82.2 C135.33 82.77 132.58 83.1 130 84.4 C127.42 85.7 124.67 87.65 122.5 90 C120.33 92.35 118.65 95.33 117 98.5 C115.35 101.67 113.73 105.42 112.6 109 C111.47 112.58 110.8 115.83 110.2 120 C109.6 124.17 109.2 131.67 109 134 L160 134 L160 79 Z" fill="url(#sky-hood)" filter="url(#softer-edge)"/>
+      <path d="M92 78 L160 78 L160 100 L92 100 Z" fill="url(#hood-front)"/>
+      <path d="M146 81 C144.67 81.2 140.67 81.63 138 82.2 C135.33 82.77 132.58 83.1 130 84.4 C127.42 85.7 124.67 87.65 122.5 90 C120.33 92.35 118.65 95.33 117 98.5 C115.35 101.67 113.73 105.42 112.6 109 C111.47 112.58 110.8 115.83 110.2 120 C109.6 124.17 109.2 131.67 109 134 L160 134 L160 79 Z" fill="url(#sky-hood-2)" opacity=".9"/>
+      <path d="M99.6 81 C112 79.6 128 79.2 140 80" fill="none" stroke="var(--g220)" stroke-width="1" opacity=".7" filter="url(#softer-edge)"/>
+      <path d="M92 131.4 C100.4 128.4 110 126.8 120 126.8 C130 126.8 140 128.6 148.2 131.6" fill="none" stroke="var(--g190)" stroke-width="1" opacity=".8" filter="url(#fine)"/>
+      </g>
+      <path d="M99.4 80.6 C96.8 91 95 102 93.9 112" fill="none" stroke="var(--g100)" stroke-width="1.1" opacity=".9" filter="url(#fine)"/>
+      <path d="M93.7 114 C93.3 117 93 120 92.8 124" fill="none" stroke="var(--g200)" stroke-width="1.1" stroke-linecap="round" opacity=".8" filter="url(#fine)"/>
+      <path d="M140.6 80.6 C142.4 88 143.6 94 144.4 100" fill="none" stroke="var(--g110)" stroke-width="0.9" opacity=".7" filter="url(#fine)"/>
+      <path d="M144.5 99.6 C145.7 107 146.9 115 147.8 123.6" fill="none" stroke="url(#spark)" stroke-width="1.5" stroke-linecap="round" filter="url(#fine)"/>
+      <!-- lamps: a thin dark line in each front corner, a red one at the back -->
+      <path d="M100 79.5 C93.2 80.6 86.4 85.5 81.4 90.9 C79.5 93.1 78.5 96 78.2 99 C79.2 96.6 80.4 94.5 82 92.4 C86.9 87.1 93.4 82 100.1 80.3 Z" fill="var(--g20)" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M100 79.5 C93.2 80.6 86.4 85.5 81.4 90.9 C79.5 93.1 78.5 96 78.2 99 C79.2 96.6 80.4 94.5 82 92.4 C86.9 87.1 93.4 82 100.1 80.3 Z" fill="var(--g20)" filter="url(#fine)"/>
+      <path d="M100.4 78 C106 77.6 112 77.2 120 77 C128 77.2 134 77.4 139.6 78" fill="none" stroke="var(--g50)" stroke-width="1.1" filter="url(#fine)"/>
+      <path d="M114 76.9 C118 76.6 122 76.5 126 76.6" fill="none" stroke="var(--g130)" stroke-width="1" filter="url(#fine)"/>
+      <!-- windows at the sides, the pillars are black -->
+      <path d="M80.3 143 C81.8 148.6 84 156 86.3 164.6 C87.6 170 88.5 180 88.5 194 C88.5 212 88.5 232 88 245 C87.6 253 85.6 262 83.2 268 C82.2 260 81.6 246 81.2 232 C80.6 214 80.2 190 80.2 170 Z" fill="var(--g0)" stroke="var(--g0)" stroke-width="0.9" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M80.3 143 C81.8 148.6 84 156 86.3 164.6 C87.6 170 88.5 180 88.5 194 C88.5 212 88.5 232 88 245 C87.6 253 85.6 262 83.2 268 C82.2 260 81.6 246 81.2 232 C80.6 214 80.2 190 80.2 170 Z" fill="var(--g0)" stroke="var(--g0)" stroke-width="0.9" filter="url(#fine)"/>
+      <path d="M159.7 145 L160.1 170 C160.1 190 159.6 214 158.9 232" fill="none" stroke="var(--g0)" stroke-width="1.1" filter="url(#fine)"/>
+      <path d="M82 155.4 C83.6 160 85.2 165.6 86.2 171 C87 177 87 185 86.8 190.6 C84.8 190 83 189 81.9 187 C81.7 176 81.8 165 82 155.4 Z" fill="var(--g30)" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M82 155.4 C83.6 160 85.2 165.6 86.2 171 C87 177 87 185 86.8 190.6 C84.8 190 83 189 81.9 187 C81.7 176 81.8 165 82 155.4 Z" fill="var(--g30)" filter="url(#fine)"/>
+      <path d="M82 199.4 L87 199.8 C87.2 211 87.2 222 86.9 231 C86 234.4 84.4 235.6 83 235.4 C82.4 224 82 211 82 199.4 Z" fill="var(--g30)" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M82 199.4 L87 199.8 C87.2 211 87.2 222 86.9 231 C86 234.4 84.4 235.6 83 235.4 C82.4 224 82 211 82 199.4 Z" fill="var(--g30)" filter="url(#fine)"/>
+      <path d="M83.8 243.6 C84.6 241 86 240 87 240.4 C87 248 86 255 84.4 260 C83.8 255 83.7 249 83.8 243.6 Z" fill="var(--g30)" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M83.8 243.6 C84.6 241 86 240 87 240.4 C87 248 86 255 84.4 260 C83.8 255 83.7 249 83.8 243.6 Z" fill="var(--g30)" filter="url(#fine)"/>
+      <!-- windscreen -->
+      <path d="M83 137.4 C84 147 86.6 158 88.8 169.6" fill="none" stroke="url(#pillar-a)" stroke-width="1.7" filter="url(#fine)"/>
+      <path d="M157 137.4 C156 147 154.2 158 152.4 169.6" fill="none" stroke="url(#pillar-a2)" stroke-width="1.6" filter="url(#fine)"/>
+      <path d="M83.8 138.4 C83.6 136.8 84.4 135.6 86 134.8 C96 130 108 127.5 120 127.5 C132 127.5 144 130 154 134.8 C155.6 135.6 156.4 136.8 156.2 138.4 C155 148 153.4 158 151.8 167 C141 164.6 131 163.6 120 163.6 C109 163.6 99 164.6 88.9 167 C87.4 158 85.2 148 83.8 138.4 Z" fill="var(--g40)"/>
+      <path d="M86.6 140.4 C98 137.4 109 136.6 120 136.6 C131 136.6 142 137.4 153.4 140.4 C152.6 148 151.4 156 150.2 163.6 C140 161.8 130 161.2 120 161.2 C110 161.2 100 161.8 90.4 163.6 C89 156 87.6 148 86.6 140.4 Z" fill="url(#glass)" filter="url(#softer-edge)"/>
+      <!-- dark pillars at the back and the rear window -->
+      <path d="M83.4 268 C86 262 88 253 88.6 244 L91.4 266 L89.4 272 L86 285 C84 280 83 274 83.4 268 Z" fill="var(--g50)" opacity=".9" filter="url(#softer-edge)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M83.4 268 C86 262 88 253 88.6 244 L91.4 266 L89.4 272 L86 285 C84 280 83 274 83.4 268 Z" fill="var(--g50)" opacity=".9" filter="url(#softer-edge)"/>
+      <path d="M89.6 269.6 C88.8 275 87.6 280 86 285.6" fill="none" stroke="var(--g140)" stroke-width="1.3" filter="url(#fine)"/>
+      <path d="M151 269.6 C151.8 275 153 280 154.4 285.2" fill="none" stroke="var(--g100)" stroke-width="1.2" filter="url(#fine)"/>
+      <path d="M90.4 270.6 C93 274.6 97 276.4 102 277.6 C113 279.8 127 279.8 138 277.6 C143 276.4 147 274.6 149.6 270.6 C150.8 275 152.2 280.4 153.6 285.2 C153.9 286.4 153.5 287.2 152.4 287.6 C143 291.2 131 292.7 120 292.7 C109 292.7 97 291.2 87.9 287.6 C86.8 287.2 86.4 286.4 86.8 285.2 C88.3 280.4 89.4 275 90.4 270.6 Z" fill="var(--g0)"/>
+      <path d="M91.4 274.6 C100 279 110 280.8 120 280.8 C130 280.8 140 279 148.6 274.6 C149.6 278.4 150.6 282 151.8 285.6 C142 289 131 290.4 120 290.4 C109 290.4 98 289 88.8 285.6 C89.9 282 90.8 278.4 91.4 274.6 Z" fill="var(--g20)" filter="url(#softer-edge)"/>
+      <!-- roof -->
+      <g clip-path="url(#on-roof)">
+      <path d="M88.9 168 C99 165.4 109 164.4 120 164.4 C131 164.4 141 165.4 152.4 168 C153.6 176 153.6 188 153.6 205 C153.6 225 153.2 246 151.4 262 C150.6 267 149.8 270 148.4 272.2 C146 274.8 142 276.4 137 277.4 C126 279.6 114 279.6 103 277.4 C98 276.4 94 274.8 91.8 272.2 C90.2 269.4 89.4 262 89 250 C88.6 222 88.4 190 88.9 168 Z" fill="url(#roof)"/>
+      <path d="M88 160 L152 160 L152 282 L88 282 Z" fill="url(#roof-side)"/>
+      <path d="M134 163 C133 163.83 130.17 166.5 128 168 C125.83 169.5 123.25 170.5 121 172 C118.75 173.5 116.13 175 114.5 177 C112.87 179 111.95 180.17 111.2 184 C110.45 187.83 110.27 193.17 110 200 C109.73 206.83 109.6 216.67 109.6 225 C109.6 233.33 109.7 243.5 110 250 C110.3 256.5 110.73 260.33 111.4 264 C112.07 267.67 112.73 269.17 114 272 C115.27 274.83 118.17 279.5 119 281 L156 281 L156 163 Z" fill="url(#sky-roof)" filter="url(#rail-2)"/>
+      <path d="M134 163 C133 163.83 130.17 166.5 128 168 C125.83 169.5 123.25 170.5 121 172 C118.75 173.5 116.13 175 114.5 177 C112.87 179 111.95 180.17 111.2 184 C110.45 187.83 110.27 193.17 110 200 C109.73 206.83 109.6 216.67 109.6 225 C109.6 233.33 109.7 243.5 110 250 C110.3 256.5 110.73 260.33 111.4 264 C112.07 267.67 112.73 269.17 114 272 C115.27 274.83 118.17 279.5 119 281 L156 281 L156 163 Z" fill="url(#sky-roof-2)" filter="url(#softer-edge)"/>
+      <path d="M88 163 L156 163 L156 176 L88 176 Z" fill="url(#roof-front)"/>
+      <path d="M91 166.6 C100 165 110 164.8 120 164.8 C131 164.8 141 165.4 151 167.6" fill="none" stroke="var(--g230)" stroke-width="1.2" opacity=".6" filter="url(#softer-edge)"/>
+      <path d="M90 267 C108 269.4 132 269.4 150 267" fill="none" stroke="var(--g40)" stroke-width="0.8" opacity=".35" filter="url(#softer-edge)"/>
+      <path d="M91.6 271.6 C96 275 106 278.6 120 278.6 C134 278.6 144 275 148.6 271.6" fill="none" stroke="var(--g160)" stroke-width="0.9" opacity=".35" filter="url(#fine)"/>
+      </g>
+      <path d="M89.3 172 C89.25 175 89.07 182.83 89 190 C88.93 197.17 88.9 206.67 88.9 215 C88.9 223.33 88.85 232.83 89 240 C89.15 247.17 89.67 255 89.8 258" fill="none" stroke="var(--g150)" stroke-width="1" opacity=".85" filter="url(#fine)"/>
+      <path d="M90.8 172 C90.77 175 90.57 183.33 90.6 190 C90.63 196.67 90.88 205 91 212 C91.12 219 91.13 226 91.3 232 C91.47 238 91.78 243 92 248 C92.22 253 92.5 259.67 92.6 262" fill="none" stroke="url(#rail-left)" stroke-width="1.5" filter="url(#fine)"/>
+      <path d="M152.9 169 C152.77 170.33 152.3 172.67 152.1 177 C151.9 181.33 151.8 188.67 151.7 195 C151.6 201.33 151.6 208.33 151.5 215 C151.4 221.67 151.28 228.83 151.1 235 C150.92 241.17 150.67 247.17 150.4 252 C150.13 256.83 149.8 260.83 149.5 264 C149.2 267.17 148.75 269.83 148.6 271" fill="none" stroke="url(#rail-right)" stroke-width="2.4" filter="url(#fine)"/>
+      <path d="M153.4 172 C153.4 176.67 153.45 191.17 153.4 200 C153.35 208.83 153.27 217 153.1 225 C152.93 233 152.67 241.83 152.4 248 C152.13 254.17 151.65 259.67 151.5 262" fill="none" stroke="var(--g140)" stroke-width="0.9" opacity=".9" filter="url(#fine)"/>
+      <path d="M119.6 253 C120.4 254.2 121.6 254.2 122.2 253 L121.8 251.4 L120 251.4 Z" fill="var(--g40)" opacity=".7" filter="url(#fine)"/>
+      <path d="M120.9 249 C121.9 249 122.3 250 122.2 251 C122 252 119.9 252 119.7 251 C119.6 250 120 249 120.9 249 Z" fill="var(--g220)" filter="url(#fine)"/>
+      <!-- back -->
+      <path d="M86 287.6 C96 292.4 108 294.4 120 294.4 C132 294.4 144 292.4 154 287.6 L157 289 C150 296 134 297.4 120 297.4 C106 297.4 90 296 83 289 Z" fill="var(--g70)" opacity=".85" filter="url(#softer-edge)"/>
+      <path d="M119.6 294.6 C130 294.4 141 292.8 150 290.4 C142 294.8 131 296 119.6 294.6 Z" fill="var(--g160)" opacity=".85" filter="url(#fine)"/>
+      <path d="M88 293.6 C98 296 109 296.6 120 296.6 C131 296.6 142 296 152 293.6" fill="none" stroke="var(--g30)" stroke-width="1" opacity=".75" filter="url(#fine)"/>
+      <path d="M115 296.7 L125 296.7" fill="none" stroke="var(--g170)" stroke-width="1" filter="url(#fine)"/>
+      <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="var(--tail)" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="var(--tail)" filter="url(#fine)"/>
     </g>
   </g>
 
-  <g id="mirror">
-    <path d="M79.6 147.4 C74.6 147 69.4 149 65.6 152.6 C64.2 154.2 65.4 156 67.6 155.6 C71.6 154.4 75.6 154.2 79.8 155.4 Z" fill="#0d1218" filter="url(#rail)"/>
+  <!-- On the body, with the lights on -->
+  <g id="lamps" filter="url(#photo)" clip-path="url(#inside)">
+    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="var(--beam-width)" stroke-linecap="round" opacity="var(--beam-power)" filter="url(#rail-2)"/>
+    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width="var(--core-width)" stroke-linecap="round" filter="url(#fine)"/>
+    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d8262c" opacity="var(--beam-power)" filter="url(#rail-2)"/>
+    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="var(--tail-lit)" filter="url(#fine)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="var(--beam-width)" stroke-linecap="round" opacity="var(--beam-power)" filter="url(#rail-2)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width="var(--core-width)" stroke-linecap="round" filter="url(#fine)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d8262c" opacity="var(--beam-power)" filter="url(#rail-2)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="var(--tail-lit)" filter="url(#fine)"/>
   </g>
 
-  <g id="front-door">
-    <path d="M76 149 C81 151 84.6 158 87 170 L87.8 199.4 L76 199.4 Z" fill="#05080b" filter="url(#rail)"/>
-    <path transform="rotate(57 77 152)" d="M75.6 154.4 C70.6 153.6 65.6 155 61.6 158.4 C60.2 160 61.4 161.8 63.6 161.4 C67.6 160.4 71.6 160.4 75.8 161.8 Z" fill="#0d1218" filter="url(#rail)"/>
-    <g transform="rotate(57 77 152)" fill="none" stroke-linecap="round">
-      <path d="M77 154 C75.6 168 75.6 184 77 198.5" stroke="url(#front-red)" stroke-width="5.4" opacity=".5" filter="url(#halo)"/>
-      <path d="M77 154 C75.6 168 75.6 184 77 198.5" stroke="url(#front-red)" stroke-width="5.4" filter="url(#softer-edge)"/>
+  <g id="mirror" filter="url(#photo)">
+    <g>
+      <path d="M81.2 150.4 L76.8 150.6 C76.4 153 76.6 155.4 77.4 157.4 L81.2 154.8 Z" fill="var(--g10)" filter="url(#fine)"/>
+      <path d="M77 151.2 C72.4 152 68 155.6 67.2 159 C66.9 160.8 67.8 161.5 69.4 161 C71.8 160 74.4 159 77 158.5 C76.5 156 76.5 153.6 77 151.2 Z" fill="url(#wing)" stroke="var(--g60)" stroke-width=".8" stroke-linejoin="round"/>
+    </g>
+    <path d="M74.9 181.4 C73.9 183.4 73.9 186.6 74.9 188.6" fill="var(--g100)" stroke="var(--g80)" stroke-width=".9" stroke-linecap="round" filter="url(#fine)"/><path d="M74.6 188.4 L74.9 189.2" stroke="var(--g200)" stroke-width="1" stroke-linecap="round" filter="url(#fine)"/>
+  </g>
+
+  <g id="front-door" filter="url(#photo)">
+    <path d="M76 149 C81 151 84.6 158 87 170 L87.8 200.4 L76 200.4 Z" fill="var(--inside)" filter="url(#rail)"/>
+    <g transform="rotate(57 77 152) translate(-4 2.5)">
+      <path d="M81.2 150.4 L76.8 150.6 C76.4 153 76.6 155.4 77.4 157.4 L81.2 154.8 Z" fill="var(--g10)" filter="url(#fine)"/>
+      <path d="M77 151.2 C72.4 152 68 155.6 67.2 159 C66.9 160.8 67.8 161.5 69.4 161 C71.8 160 74.4 159 77 158.5 C76.5 156 76.5 153.6 77 151.2 Z" fill="url(#wing)" stroke="var(--g60)" stroke-width=".8" stroke-linejoin="round"/>
+    </g>
+    <path d="M77 152 L77 199 A47 47 0 0 1 37.6 177.6 Z" fill="url(#front-field)" filter="url(#softer-edge)"/>
+    <g transform="rotate(57 77 152)">
+      <path d="M75.4 152.6 C73.6 166.4 73.6 184.8 75 198.6 C76.4 200.2 80 200 81 198 C81.6 184.8 81.4 166.4 80 153.6 C79 151.6 76.4 151.6 75.4 152.6 Z" fill="var(--halo-red)" stroke="var(--halo-red)" stroke-width="3" opacity=".5" filter="url(#halo)"/>
+      <path d="M75.4 152.6 C73.6 166.4 73.6 184.8 75 198.6 C76.4 200.2 80 200 81 198 C81.6 184.8 81.4 166.4 80 153.6 C79 151.6 76.4 151.6 75.4 152.6 Z" fill="url(#door)" filter="url(#rail)"/>
+      <path d="M79.2 161.6 C80 173.3 80 184.8 79.4 194.6" fill="none" stroke="var(--glass-side)" stroke-width="2.2" stroke-linecap="round" filter="url(#rail)"/>
     </g>
   </g>
 
-  <g id="rear-door">
-    <path d="M75.6 199.4 L87.8 199.4 L89.4 238 C86 242 80 243 75.2 240 Z" fill="#05080b" filter="url(#rail)"/>
-    <g transform="rotate(57 77 202)" fill="none" stroke-linecap="round">
-      <path d="M77 204 C75.8 215 75.8 226 77.2 236.5" stroke="url(#rear-red)" stroke-width="5.4" opacity=".5" filter="url(#halo)"/>
-      <path d="M77 204 C75.8 215 75.8 226 77.2 236.5" stroke="url(#rear-red)" stroke-width="5.4" filter="url(#softer-edge)"/>
+  <g id="rear-door" filter="url(#photo)">
+    <path d="M75.6 199.4 L87.8 199.4 L89.4 238 C86 242 80 243 75.2 240 Z" fill="var(--inside)" filter="url(#rail)"/>
+    <path d="M77 202 L77 237 A35 35 0 0 1 47.65 221 Z" fill="url(#rear-field)" filter="url(#softer-edge)"/>
+    <g transform="rotate(57 77 202)">
+      <path d="M75.4 202.6 C73.6 212.74 73.6 226.26 75 236.4 C76.4 238 80 237.8 81 235.8 C81.6 226.26 81.4 212.74 80 203.6 C79 201.6 76.4 201.6 75.4 202.6 Z" fill="var(--halo-red)" stroke="var(--halo-red)" stroke-width="3" opacity=".5" filter="url(#halo)"/>
+      <path d="M75.4 202.6 C73.6 212.74 73.6 226.26 75 236.4 C76.4 238 80 237.8 81 235.8 C81.6 226.26 81.4 212.74 80 203.6 C79 201.6 76.4 201.6 75.4 202.6 Z" fill="url(#door)" filter="url(#rail)"/>
+      <path d="M79.2 211.6 C80 217.81 80 226.26 79.4 232.4" fill="none" stroke="var(--glass-side)" stroke-width="2.2" stroke-linecap="round" filter="url(#rail)"/>
     </g>
   </g>
 
-  <g id="trunk" fill="none" stroke-linecap="round">
-    <path d="M80.2 274.5 C83.6 287.6 101 290.4 120 290.4 C139 290.4 156.4 287.6 159.8 274.5" stroke="url(#trunk-red)" stroke-width="5" opacity=".5" filter="url(#halo)"/>
-    <path d="M80.2 274.5 C83.6 287.6 101 290.4 120 290.4 C139 290.4 156.4 287.6 159.8 274.5" stroke="url(#trunk-red)" stroke-width="4.8" filter="url(#softer-edge)"/>
+  <g id="trunk">
+    <path d="M78 252 C78.2 262 79.2 270 81 276.6 C82.6 283 84.6 287.4 87.6 289.6 C94 292.8 108 294.6 120 294.6 C132 294.6 146 292.8 152.4 289.6 C155.4 287.4 157.4 283 159 276.6 C160.8 270 161.8 262 162 252 Z" fill="url(#trunk-field)" filter="url(#softer-edge)"/>
+    <path d="M78 252 C78.2 262 79.2 270 81 276.6 C82.6 283 84.6 287.4 87.6 289.6 C94 292.8 108 294.6 120 294.6 C132 294.6 146 292.8 152.4 289.6 C155.4 287.4 157.4 283 159 276.6 C160.8 270 161.8 262 162 252" fill="none" stroke="url(#trunk-line)" stroke-width="5" opacity=".45" filter="url(#halo)"/>
+    <path d="M78 252 C78.2 262 79.2 270 81 276.6 C82.6 283 84.6 287.4 87.6 289.6 C94 292.8 108 294.6 120 294.6 C132 294.6 146 292.8 152.4 289.6 C155.4 287.4 157.4 283 159 276.6 C160.8 270 161.8 262 162 252" fill="none" stroke="url(#trunk-line)" stroke-width="2" opacity=".45" filter="url(#softer-edge)"/>
+  </g>
+
+  <g id="hood-open">
+    <path d="M80.4 131 L78.8 117 C78.8 110 79 105 79.4 101.4 C80.2 96.4 81.6 92.8 84.4 89.8 C88.8 85.6 94.4 81.8 99 80.2 C105 79 112 78.6 120 78.6 C128 78.6 135 79 141 80.2 C145.6 81.8 151.2 85.6 155.6 89.8 C158.4 92.8 159.8 96.4 160.6 101.4 C161 105 161.2 110 161.2 117 L159.6 131 C142 128.6 98 128.6 80.4 131 Z" fill="url(#hood-field)" filter="url(#softer-edge)"/>
+    <path d="M80.4 131 L78.8 117 C78.8 110 79 105 79.4 101.4 C80.2 96.4 81.6 92.8 84.4 89.8 C88.8 85.6 94.4 81.8 99 80.2 C105 79 112 78.6 120 78.6 C128 78.6 135 79 141 80.2 C145.6 81.8 151.2 85.6 155.6 89.8 C158.4 92.8 159.8 96.4 160.6 101.4 C161 105 161.2 110 161.2 117 L159.6 131" fill="none" stroke="url(#hood-line)" stroke-width="5" opacity=".45" filter="url(#halo)"/>
+    <path d="M80.4 131 L78.8 117 C78.8 110 79 105 79.4 101.4 C80.2 96.4 81.6 92.8 84.4 89.8 C88.8 85.6 94.4 81.8 99 80.2 C105 79 112 78.6 120 78.6 C128 78.6 135 79 141 80.2 C145.6 81.8 151.2 85.6 155.6 89.8 C158.4 92.8 159.8 96.4 160.6 101.4 C161 105 161.2 110 161.2 117 L159.6 131" fill="none" stroke="url(#hood-line)" stroke-width="2" opacity=".45" filter="url(#softer-edge)"/>
   </g>
 </svg>

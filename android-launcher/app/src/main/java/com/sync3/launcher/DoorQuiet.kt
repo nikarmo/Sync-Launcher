@@ -27,7 +27,7 @@ internal class DoorQuiet(private val activity: MainActivity) {
 
     /** [doors] has the bits of [CarData.doors] */
     fun onDoors(doors: Int) {
-        val isOpen = doors and TRUNK.inv() != 0
+        val isOpen = doors and DOORS != 0
         if (isOpen == wasOpen) return
         wasOpen = isOpen
         if (!isOpen) {
@@ -77,7 +77,8 @@ internal class DoorQuiet(private val activity: MainActivity) {
 
     private companion object {
         const val KEY_MUTED = "muted"
-        const val TRUNK = 0x08
+        /** Without the trunk and the hood */
+        const val DOORS = 0xF0
         const val RESUME_WITHIN_MS = 5 * 60 * 1000L
     }
 }
