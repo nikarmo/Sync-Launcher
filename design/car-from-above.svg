@@ -17,15 +17,6 @@
     <linearGradient id="roof" x1="0" x2="0" y1="164" y2="246" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#1d242e"/><stop offset="1" stop-color="#12171e"/>
     </linearGradient>
-    <linearGradient id="front-red" x1="77" y1="153" x2="77" y2="201" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#74181f"/><stop offset="1" stop-color="#5e1318" stop-opacity=".85"/>
-    </linearGradient>
-    <linearGradient id="rear-red" x1="77" y1="203" x2="77" y2="239" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#74181f"/><stop offset="1" stop-color="#5e1318" stop-opacity=".85"/>
-    </linearGradient>
-    <linearGradient id="trunk-red" x1="79" y1="0" x2="161" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#5e1318" stop-opacity=".7"/><stop offset=".5" stop-color="#74181f"/><stop offset="1" stop-color="#5e1318" stop-opacity=".7"/>
-    </linearGradient>
     <linearGradient id="shoulder" x1="0" x2="0" y1="104" y2="262" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#3a4655" stop-opacity="0"/><stop offset=".3" stop-color="#3a4655"/>
       <stop offset=".7" stop-color="#3a4655"/><stop offset="1" stop-color="#3a4655" stop-opacity="0"/>
@@ -44,6 +35,25 @@
     <linearGradient id="rear-shine" x1="0" x2="0" y1="253" y2="274" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#8fb4dc" stop-opacity="0"/><stop offset="1" stop-color="#8fb4dc" stop-opacity=".16"/>
     </linearGradient>
+    <linearGradient id="door" x1="73" x2="83" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2b3643"/><stop offset=".45" stop-color="#1a222c"/><stop offset="1" stop-color="#0c1117"/>
+    </linearGradient>
+    <linearGradient id="trunk-field" x1="0" x2="0" y1="272" y2="288" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#74181f" stop-opacity="0"/><stop offset=".55" stop-color="#8a1b22" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#a02028" stop-opacity=".7"/>
+    </linearGradient>
+    <linearGradient id="trunk-line" x1="84" x2="156" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8a1b22" stop-opacity="0"/><stop offset=".25" stop-color="#8a1b22"/><stop offset=".5" stop-color="#a02028"/>
+      <stop offset=".75" stop-color="#8a1b22"/><stop offset="1" stop-color="#8a1b22" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="front-field" cx="77" cy="152" r="47" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a02028" stop-opacity=".75"/><stop offset=".55" stop-color="#8a1b22" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#74181f" stop-opacity=".06"/>
+    </radialGradient>
+    <radialGradient id="rear-field" cx="77" cy="202" r="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a02028" stop-opacity=".75"/><stop offset=".55" stop-color="#8a1b22" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#74181f" stop-opacity=".06"/>
+    </radialGradient>
     <radialGradient id="front-glow">
       <stop offset="0" stop-color="#e6eef7" stop-opacity=".62"/><stop offset=".4" stop-color="#dce7f2" stop-opacity=".32"/>
       <stop offset=".7" stop-color="#c8d8e8" stop-opacity=".09"/><stop offset="1" stop-color="#b4c8de" stop-opacity="0"/>
@@ -110,22 +120,27 @@
   <g id="front-door">
     <path d="M76 149 C81 151 84.6 158 87 170 L87.8 199.4 L76 199.4 Z" fill="#05080b" filter="url(#rail)"/>
     <path transform="rotate(57 77 152)" d="M75.6 154.4 C70.6 153.6 65.6 155 61.6 158.4 C60.2 160 61.4 161.8 63.6 161.4 C67.6 160.4 71.6 160.4 75.8 161.8 Z" fill="#0d1218" filter="url(#rail)"/>
-    <g transform="rotate(57 77 152)" fill="none" stroke-linecap="round">
-      <path d="M77 154 C75.6 168 75.6 184 77 198.5" stroke="url(#front-red)" stroke-width="5.4" opacity=".5" filter="url(#halo)"/>
-      <path d="M77 154 C75.6 168 75.6 184 77 198.5" stroke="url(#front-red)" stroke-width="5.4" filter="url(#softer-edge)"/>
+    <path d="M77 152 L77 199 A47 47 0 0 1 37.6 177.6 Z" fill="url(#front-field)" filter="url(#softer-edge)"/>
+    <g transform="rotate(57 77 152)">
+      <path d="M75.4 152.6 C73.6 166.4 73.6 184.8 75 198.6 C76.4 200.2 80 200 81 198 C81.6 184.8 81.4 166.4 80 153.6 C79 151.6 76.4 151.6 75.4 152.6 Z" fill="#a3222b" stroke="#a3222b" stroke-width="3" opacity=".5" filter="url(#halo)"/>
+      <path d="M75.4 152.6 C73.6 166.4 73.6 184.8 75 198.6 C76.4 200.2 80 200 81 198 C81.6 184.8 81.4 166.4 80 153.6 C79 151.6 76.4 151.6 75.4 152.6 Z" fill="url(#door)" filter="url(#rail)"/>
+      <path d="M79.2 161.6 C80 173.3 80 184.8 79.4 194.6" fill="none" stroke="#05080b" stroke-width="2.2" stroke-linecap="round" filter="url(#rail)"/>
     </g>
   </g>
 
   <g id="rear-door">
     <path d="M75.6 199.4 L87.8 199.4 L89.4 238 C86 242 80 243 75.2 240 Z" fill="#05080b" filter="url(#rail)"/>
-    <g transform="rotate(57 77 202)" fill="none" stroke-linecap="round">
-      <path d="M77 204 C75.8 215 75.8 226 77.2 236.5" stroke="url(#rear-red)" stroke-width="5.4" opacity=".5" filter="url(#halo)"/>
-      <path d="M77 204 C75.8 215 75.8 226 77.2 236.5" stroke="url(#rear-red)" stroke-width="5.4" filter="url(#softer-edge)"/>
+    <path d="M77 202 L77 237 A35 35 0 0 1 47.65 221 Z" fill="url(#rear-field)" filter="url(#softer-edge)"/>
+    <g transform="rotate(57 77 202)">
+      <path d="M75.4 202.6 C73.6 212.74 73.6 226.26 75 236.4 C76.4 238 80 237.8 81 235.8 C81.6 226.26 81.4 212.74 80 203.6 C79 201.6 76.4 201.6 75.4 202.6 Z" fill="#a3222b" stroke="#a3222b" stroke-width="3" opacity=".5" filter="url(#halo)"/>
+      <path d="M75.4 202.6 C73.6 212.74 73.6 226.26 75 236.4 C76.4 238 80 237.8 81 235.8 C81.6 226.26 81.4 212.74 80 203.6 C79 201.6 76.4 201.6 75.4 202.6 Z" fill="url(#door)" filter="url(#rail)"/>
+      <path d="M79.2 211.6 C80 217.81 80 226.26 79.4 232.4" fill="none" stroke="#05080b" stroke-width="2.2" stroke-linecap="round" filter="url(#rail)"/>
     </g>
   </g>
 
-  <g id="trunk" fill="none" stroke-linecap="round">
-    <path d="M80.2 274.5 C83.6 287.6 101 290.4 120 290.4 C139 290.4 156.4 287.6 159.8 274.5" stroke="url(#trunk-red)" stroke-width="5" opacity=".5" filter="url(#halo)"/>
-    <path d="M80.2 274.5 C83.6 287.6 101 290.4 120 290.4 C139 290.4 156.4 287.6 159.8 274.5" stroke="url(#trunk-red)" stroke-width="4.8" filter="url(#softer-edge)"/>
+  <g id="trunk">
+    <path d="M85 280 C92 285.6 105 287.4 120 287.4 C135 287.4 148 285.6 155 280 C152 276 149 273 145 272 C130 275 110 275 95 272 C91 273 88 276 85 280 Z" fill="url(#trunk-field)" filter="url(#softer-edge)"/>
+    <path d="M85 280 C92 285.6 105 287.4 120 287.4 C135 287.4 148 285.6 155 280" fill="none" stroke="url(#trunk-line)" stroke-width="5" opacity=".55" filter="url(#halo)"/>
+    <path d="M85 280 C92 285.6 105 287.4 120 287.4 C135 287.4 148 285.6 155 280" fill="none" stroke="url(#trunk-line)" stroke-width="2" filter="url(#softer-edge)"/>
   </g>
 </svg>
