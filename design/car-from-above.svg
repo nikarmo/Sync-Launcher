@@ -83,7 +83,7 @@
       <stop offset="0" stop-color="var(--lid)" stop-opacity="0"/><stop offset=".6" stop-color="var(--lid)" stop-opacity=".45"/>
       <stop offset="1" stop-color="var(--lid)" stop-opacity=".25"/>
     </linearGradient>
-    <linearGradient id="seam" x1="0" x2="0" y1="250" y2="276" gradientUnits="userSpaceOnUse">
+    <linearGradient id="seam" x1="0" x2="0" y1="241" y2="264" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="var(--seam)" stop-opacity="0"/><stop offset="1" stop-color="var(--seam)"/>
     </linearGradient>
     <filter id="seam-edge" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".25"/></filter>
@@ -142,9 +142,9 @@
       <!-- light on the windows -->
       <path d="M93.5 135.4 C110 132.2 130 132.2 146.5 135.4 C151.4 136.4 154.4 139 154.6 143 C154.8 151 153.4 160 151.4 167.2 C150.8 169.2 149.4 170 147.4 169.6 C130 166.6 110 166.6 92.6 169.6 C90.6 170 89.2 169.2 88.6 167.2 C86.6 160 85.2 151 85.4 143 C85.6 139 88.6 136.4 93.5 135.4 Z" fill="url(#shine)"/>
       <!-- lid of the trunk and the bumper; they show only on the light car -->
-      <path d="M86.8 249 C87.2 261 88.8 271.6 92.2 279.6 C92.9 281.4 94.2 282.4 96 282.8 C111 285.8 129 285.8 144 282.8 C145.8 282.4 147.1 281.4 147.8 279.6 C151.2 271.6 152.8 261 153.2 249 Z" fill="url(#lid)"/>
-      <path d="M86.8 249 C87.2 261 88.8 271.6 92.2 279.6 C92.9 281.4 94.2 282.4 96 282.8 C111 285.8 129 285.8 144 282.8 C145.8 282.4 147.1 281.4 147.8 279.6 C151.2 271.6 152.8 261 153.2 249" fill="none" stroke="url(#seam)" stroke-width=".9" opacity=".6" filter="url(#seam-edge)"/>
-      <path d="M90 288 C99 291.2 109 292 120 292 C131 292 141 291.2 150 288" fill="none" stroke="var(--lid)" stroke-width="2.6" stroke-linecap="round" opacity=".38" filter="url(#bumper)"/>
+      <path d="M79.6 241 C79.8 255 81.2 267.6 85.4 276.6 C87.4 280.8 90.6 282.8 95 283.6 C111 286.4 129 286.4 145 283.6 C149.4 282.8 152.6 280.8 154.6 276.6 C158.8 267.6 160.2 255 160.4 241 Z" fill="url(#lid)"/>
+      <path d="M79.6 241 C79.8 255 81.2 267.6 85.4 276.6 C87.4 280.8 90.6 282.8 95 283.6 C111 286.4 129 286.4 145 283.6 C149.4 282.8 152.6 280.8 154.6 276.6 C158.8 267.6 160.2 255 160.4 241" fill="none" stroke="url(#seam)" stroke-width=".9" opacity=".6" filter="url(#seam-edge)"/>
+      <path d="M90 288.6 C99 291.6 109 292.4 120 292.4 C131 292.4 141 291.6 150 288.6" fill="none" stroke="var(--lid)" stroke-width="2.6" stroke-linecap="round" opacity=".38" filter="url(#bumper)"/>
       <!-- rear window -->
       <path d="M94.6 253.6 C109 257 131 257 145.4 253.6 C147.4 253.2 148.6 254.4 148.2 256.4 C147.4 261 146.2 265.6 144.6 269.6 C144 271 143 271.8 141.4 272.2 C128 275 112 275 98.6 272.2 C97 271.8 96 271 95.4 269.6 C93.8 265.6 92.6 261 91.8 256.4 C91.4 254.4 92.6 253.2 94.6 253.6 Z" fill="var(--glass)"/>
       <path d="M94.6 253.6 C109 257 131 257 145.4 253.6 C147.4 253.2 148.6 254.4 148.2 256.4 C147.4 261 146.2 265.6 144.6 269.6 C144 271 143 271.8 141.4 272.2 C128 275 112 275 98.6 272.2 C97 271.8 96 271 95.4 269.6 C93.8 265.6 92.6 261 91.8 256.4 C91.4 254.4 92.6 253.2 94.6 253.6 Z" fill="url(#rear-shine)"/>
