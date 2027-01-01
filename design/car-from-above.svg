@@ -18,6 +18,8 @@
       --glow: #fff; --glow-2: #f2f6fa; --glow-3: #d3dfec; --glow-4: #b4c8de; --glow-5: #9db6d2;
       --field: #96202a; --field-2: #8a1b22; --field-3: #74181f; --swing: #a02028; --line: #8f1d25;
       --line-2: #7c1920; --halo-red: #a3222b; --tail: #4a1317; --beam: #cfe0f2; --beam-2: #f4f8fc;
+      --glow-power: .24; --front-power: .44; --rear-power: .55; --beam-width: 1.8; --beam-power: .5;
+      --core-width: .65; --tail-lit: #d22e32;
     }
     svg.light {
       --g0: #000002; --g10: #0a0a0c; --g20: #141416; --g30: #1e1e20; --g40: #28282a; --g50: #323234;
@@ -26,10 +28,12 @@
       --g160: #a0a0a2; --g170: #aaaaac; --g180: #b4b4b6; --g190: #bebec0; --g200: #c8c8ca;
       --g210: #d2d2d4; --g220: #dcdcde; --g230: #e6e6e8; --g240: #f0f0f2; --g250: #fafafc;
       --glass-side: #15181b; --inside: #15181b; --door: #d3d6da; --door-middle: #9ea0a3;
-      --door-end: #5c5f63; --lamp: #ffdb80; --lamp-2: #ffdf8e; --lamp-3: #ffe49e; --lamp-4: #ffe9b0;
-      --glow: #ffdb80; --glow-2: #ffdb80; --glow-3: #ffdf8e; --glow-4: #ffe49e; --glow-5: #ffe9b0;
+      --door-end: #5c5f63; --lamp: #ffb92e; --lamp-2: #ffc040; --lamp-3: #ffca58; --lamp-4: #ffd678;
+      --glow: #ffb92e; --glow-2: #ffb92e; --glow-3: #ffc040; --glow-4: #ffca58; --glow-5: #ffd678;
       --field: #b5222d; --field-2: #b5222d; --field-3: #b5222d; --swing: #b5222d; --line: #a81f2a;
-      --line-2: #a81f2a; --halo-red: #b5222d; --tail: #8e1c22; --beam: #ffe08a; --beam-2: #fffbe8;
+      --line-2: #a81f2a; --halo-red: #b5222d; --tail: #8e1c22; --beam: #ffb01f; --beam-2: #fffbe8;
+      --glow-power: .45; --front-power: .8; --rear-power: .85; --beam-width: 3; --beam-power: 1;
+      --core-width: .9; --tail-lit: #e8242a;
     }
   </style>
   <defs>
@@ -157,11 +161,11 @@
   <!-- Under the car, which itself does not shine -->
   <g id="lights">
     <!-- front like the rear: a soft light from each corner, joined by one faint glow -->
-    <ellipse cx="120" cy="88" rx="84" ry="50" fill="url(#glow)" opacity=".24"/>
-    <ellipse cx="90" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity=".44"/>
-    <ellipse cx="150" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity=".44"/>
-    <ellipse cx="90" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity=".55"/>
-    <ellipse cx="150" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity=".55"/>
+    <ellipse cx="120" cy="88" rx="84" ry="50" fill="url(#glow)" opacity="var(--glow-power)"/>
+    <ellipse cx="90" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity="var(--front-power)"/>
+    <ellipse cx="150" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity="var(--front-power)"/>
+    <ellipse cx="90" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity="var(--rear-power)"/>
+    <ellipse cx="150" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity="var(--rear-power)"/>
   </g>
 
   <g id="body" filter="url(#photo)">
@@ -254,14 +258,14 @@
 
   <!-- On the body, with the lights on -->
   <g id="lamps" filter="url(#photo)" clip-path="url(#inside)">
-    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="1.8" stroke-linecap="round" opacity=".5" filter="url(#rail-2)"/>
-    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width=".65" stroke-linecap="round" filter="url(#fine)"/>
-    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d8262c" opacity=".5" filter="url(#rail-2)"/>
-    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d22e32" filter="url(#fine)"/>
-    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="1.8" stroke-linecap="round" opacity=".5" filter="url(#rail-2)"/>
-    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width=".65" stroke-linecap="round" filter="url(#fine)"/>
-    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d8262c" opacity=".5" filter="url(#rail-2)"/>
-    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d22e32" filter="url(#fine)"/>
+    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="var(--beam-width)" stroke-linecap="round" opacity="var(--beam-power)" filter="url(#rail-2)"/>
+    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width="var(--core-width)" stroke-linecap="round" filter="url(#fine)"/>
+    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d8262c" opacity="var(--beam-power)" filter="url(#rail-2)"/>
+    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="var(--tail-lit)" filter="url(#fine)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="var(--beam-width)" stroke-linecap="round" opacity="var(--beam-power)" filter="url(#rail-2)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width="var(--core-width)" stroke-linecap="round" filter="url(#fine)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d8262c" opacity="var(--beam-power)" filter="url(#rail-2)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="var(--tail-lit)" filter="url(#fine)"/>
   </g>
 
   <g id="mirror" filter="url(#photo)">
