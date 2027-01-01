@@ -26,6 +26,10 @@
     <linearGradient id="trunk-red" x1="79" y1="0" x2="161" y2="0" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#74161c" stop-opacity="0.35"/><stop offset="0.25" stop-color="#7e1a20" stop-opacity="1"/><stop offset="0.5" stop-color="#a8242c" stop-opacity="1"/><stop offset="0.75" stop-color="#7e1a20" stop-opacity="1"/><stop offset="1" stop-color="#74161c" stop-opacity="0.35"/>
     </linearGradient>
+    <linearGradient id="shoulder" x1="0" x2="0" y1="104" y2="262" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3a4655" stop-opacity="0"/><stop offset=".3" stop-color="#3a4655"/>
+      <stop offset=".7" stop-color="#3a4655"/><stop offset="1" stop-color="#3a4655" stop-opacity="0"/>
+    </linearGradient>
     <radialGradient id="rear-glow">
       <stop offset="0" stop-color="#e02a2e" stop-opacity=".62"/><stop offset=".45" stop-color="#d0282d" stop-opacity=".32"/>
       <stop offset=".72" stop-color="#c0262c" stop-opacity=".1"/><stop offset="1" stop-color="#b0242a" stop-opacity="0"/>
@@ -47,8 +51,7 @@
     <clipPath id="inside"><use href="#shape"/></clipPath>
     <g id="half">
       <!-- light on the shoulder -->
-      <path d="M81 112 C80.2 150 80.4 210 80.6 246 C81 262 84 276 92 285" fill="none" stroke="#3a4655" stroke-width="2.6" opacity=".55" filter="url(#gleam)"/>
-      <path d="M84.5 96 C88 89.5 95 85 104 83" fill="none" stroke="#3a4655" stroke-width="3" opacity=".5" filter="url(#gleam)"/>
+      <path d="M80.4 104 C80.2 150 80.4 210 80.6 262" fill="none" stroke="url(#shoulder)" stroke-width="2.6" opacity=".55" filter="url(#gleam)"/>
       <!-- side windows -->
       <path d="M83.4 140 C83.2 152 84.4 164 86 174 C86.6 200 87.6 232 90.6 262 C91.4 268 92.6 272.6 94.4 276.4 C88.6 273 85.4 266 84.2 256 C82.4 232 82 176 83.4 140 Z" fill="#05080b"/>
       <!-- crease in the hood -->
