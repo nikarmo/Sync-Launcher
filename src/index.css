@@ -1194,10 +1194,6 @@ html.dark[data-skin="sync34-my20-sync4"] main :is(.sync-pill, .sync-my20-joined 
 html[data-skin="sync34-my20-sync4"] main .sync-press.sync-pill.sync-pill {
   border-radius: 999px !important;
 }
-/* Round ends look shorter than the cover and the progress bar above them, so they reach a little further */
-html[data-skin="sync34-my20-sync4"] main .sync-my20-joined {
-  margin-inline: -0.25rem;
-}
 html[data-skin="sync34-my20-sync4"] main .sync-my20-joined > .sync-press.sync-press:first-child {
   border-radius: 999px 0 0 999px !important;
 }
