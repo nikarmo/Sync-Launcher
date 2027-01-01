@@ -1497,7 +1497,7 @@ export const SettingsScreen: React.FC = () => {
                     },
                     {
                       id: 'sync34-my20-sync4',
-                      swatchBg: 'radial-gradient(circle at 55% 35%, #17589f 0%, #0a2d54 60%, #041a34 100%)',
+                      swatchBg: 'radial-gradient(circle at 55% 35%, #103f73 0%, #061e3a 60%, #020f20 100%)',
                       dockPreview:
                         'linear-gradient(90deg, #0a66d8 0%, #0a66d8 34%, #0a0f18 34%, #0a0f18 100%)',
                       showDockStrip: true,

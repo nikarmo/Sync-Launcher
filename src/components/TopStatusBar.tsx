@@ -297,7 +297,7 @@ export const TopStatusBar: React.FC = () => {
               className="sync-press flex items-center gap-1 h-full px-1.5 sm:px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap shrink-0"
             >
               <span
-                className="sync-cabin-temp text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
+                className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
                 style={{ color: climate.power ? 'var(--sync-ink-muted)' : 'var(--sync-ink-subtle)' }}
               >
                 {cabinTemp(carClimate?.driverTempC, climate.driverTempF)}
@@ -525,7 +525,7 @@ export const TopStatusBar: React.FC = () => {
             className="sync-press flex items-center h-full px-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap"
           >
             <span
-              className="sync-cabin-temp text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
+              className="text-[clamp(1rem,1.2rem,1.3rem)] font-semibold tabular-nums"
               style={{ color: climate.power ? 'var(--sync-ink-muted)' : 'var(--sync-ink-subtle)' }}
             >
               {cabinTemp(carClimate?.passengerTempC, climate.passengerTempF)}

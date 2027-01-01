@@ -619,28 +619,29 @@
   }
 
   .dark[data-skin="sync34-my20-sync4"] {
-    --sync-canvas: #082c50;
-    --sync-canvas-deep: #041a34;
+    --sync-canvas: #051d37;
+    --sync-canvas-deep: #020f20;
     --sync-canvas-bg: 
-      radial-gradient(ellipse 62% 70% at 54% 40%, rgba(24, 96, 176, 0.5) 0%, rgba(24, 96, 176, 0) 100%),
-      linear-gradient(180deg, #0a2d54 0%, #08274a 45%, #041a34 100%);
-    --sync-surface: #0a2d51;
-    --sync-surface-raised: #113d6e;
-    --sync-surface-subtle: #0d3560;
-    --sync-panel-bg: radial-gradient(ellipse 78% 95% at 56% 42%, #11457d 0%, #0c3460 48%, #08284a 100%);
+      radial-gradient(ellipse 62% 70% at 54% 40%, rgba(20, 84, 158, 0.38) 0%, rgba(20, 84, 158, 0) 100%),
+      linear-gradient(180deg, #061e3a 0%, #051a33 45%, #020f20 100%);
+    --sync-surface: #071f3a;
+    --sync-surface-raised: #0c2d53;
+    --sync-surface-subtle: #092546;
+    --sync-panel-bg: radial-gradient(ellipse 78% 95% at 56% 42%, #0c3159 0%, #082442 48%, #051a32 100%);
     --sync-panel-shadow: 0 2px 8px rgba(0, 14, 36, 0.3);
-    --sync-bar: #0d3661;
-    --sync-bar-bg: linear-gradient(180deg, #0c345f 0%, #0a2d54 100%);
-    --sync-border: #1f4d7e;
-    --sync-border-strong: #2f6399;
+    /* Almost black, as the dock */
+    --sync-bar: #0a0f18;
+    --sync-bar-bg: linear-gradient(180deg, #070a11 0%, #0d131e 100%);
+    --sync-border: #183b61;
+    --sync-border-strong: #275280;
     --sync-title: #4f9fe8;
-    --sync-ink: #c8d1de;
-    --sync-ink-muted: #a3b5cb;
-    --sync-ink-subtle: #7390b1;
+    --sync-ink: #c0c9d6;
+    --sync-ink-muted: #9aabc0;
+    --sync-ink-subtle: #6884a4;
 
     --sync-accent: #0a66d8;
     --sync-accent-hover: #2179e6;
-    --sync-accent-soft: #12467e;
+    --sync-accent-soft: #0e3765;
     --sync-accent-bg: linear-gradient(180deg, #0a4cc4 0%, #0a66d8 100%);
     --sync-progress-track: rgba(150, 180, 214, 0.36);
     --sync-progress-fill: #4fa3e6;
@@ -1121,12 +1122,12 @@ html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-pre
 html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="var(--sync-surface-subtle)"],
 html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="var(--sync-surface);"],
 html.dark[data-skin="sync34-my20-sync4"] main .sync-panel.sync-press {
-  background-image: linear-gradient(180deg, rgba(70, 142, 218, 0.17) 0%, rgba(58, 126, 200, 0.12) 100%) !important;
-  border-color: rgba(122, 176, 232, 0.27) !important;
+  background-image: linear-gradient(180deg, rgba(70, 142, 218, 0.14) 0%, rgba(58, 126, 200, 0.09) 100%) !important;
+  border-color: rgba(122, 176, 232, 0.22) !important;
   box-shadow: 0 2px 6px rgba(0, 14, 36, 0.28) !important;
 }
 html.dark[data-skin="sync34-my20-sync4"] main :is(.sync-press[style*="var(--sync-surface-raised)"], .sync-map-panel) {
-  background-color: rgba(10, 45, 82, 0.94) !important;
+  background-color: rgba(7, 31, 58, 0.94) !important;
   background-image: none !important;
   border-color: rgba(122, 176, 232, 0.32) !important;
   box-shadow: 0 3px 10px rgba(0, 10, 28, 0.42) !important;
@@ -1198,15 +1199,6 @@ html[data-skin="sync34-my20-sync4"] main .sync-my20-joined > .sync-press.sync-pr
   border-radius: 0 999px 999px 0 !important;
 }
 
-/* Cabin temperatures in rounded frames */
-html[data-skin="sync34-my20-sync4"] .sync-cabin-temp {
-  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
-  border-radius: 0.5rem !important;
-  /* Into the padding of the button, so that the bar needs no more room than without the frame */
-  padding: 0.35rem 0.35rem 0.25rem;
-  margin: 0 calc(-0.35rem - 1px);
-  line-height: 1;
-}
 html.dark[data-skin="sync34-my20-sync4"] .sync-home-line {
   background: var(--sync-title) !important;
   box-shadow: none !important;
@@ -1216,7 +1208,7 @@ html.dark[data-skin="sync34-my20-sync4"] :is([style^="color: var(--sync-accent)"
   color: #68aeee !important;
 }
 html.dark[data-skin="sync34-my20-sync4"] .sync-switch[aria-checked='false'] .sync-switch-track {
-  background-image: linear-gradient(#061f3b, #0d3054);
+  background-image: linear-gradient(#04162b, #09243f);
   border-color: #3a689a;
 }
 
