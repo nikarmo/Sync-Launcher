@@ -17,6 +17,10 @@
     <linearGradient id="roof" x1="0" x2="0" y1="164" y2="246" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#1d242e"/><stop offset="1" stop-color="#12171e"/>
     </linearGradient>
+    <radialGradient id="rear-glow">
+      <stop offset="0" stop-color="#e02a2e" stop-opacity=".62"/><stop offset=".45" stop-color="#d0282d" stop-opacity=".32"/>
+      <stop offset=".72" stop-color="#c0262c" stop-opacity=".1"/><stop offset="1" stop-color="#b0242a" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="hood" cx="120" cy="98" r="34" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#333e4b" stop-opacity=".6"/><stop offset="1" stop-color="#333e4b" stop-opacity="0"/>
     </radialGradient>
@@ -37,10 +41,9 @@
       <path d="M84.5 96 C88 89.5 95 85 104 83" fill="none" stroke="#3a4655" stroke-width="3" opacity=".5" filter="url(#gleam)"/>
       <!-- side windows -->
       <path d="M83.4 140 C83.2 152 84.4 164 86 174 C86.6 200 87.6 232 90.6 262 C91.4 268 92.6 272.6 94.4 276.4 C88.6 273 85.4 266 84.2 256 C82.4 232 82 176 83.4 140 Z" fill="#05080b"/>
-      <!-- headlight -->
-      <path d="M80.6 99 C82.2 93 85.4 88.6 90 85.6 C93 83.8 96 82.8 99 82.2 C93.6 86.4 86.8 92 80.6 99 Z" fill="#414d5b"/>
-      <!-- tail light -->
-      <path d="M79.2 273 C81 280 85.6 286 92.6 289" fill="none" stroke="#5e2222" stroke-width="2.6" stroke-linecap="round" filter="url(#rail)"/>
+      <!-- crease in the hood -->
+      <path d="M97.4 119.6 C95 108 95.4 95 99.4 84.6" fill="none" stroke="#020406" stroke-width="1.5" stroke-linecap="round" opacity=".85" filter="url(#rail)"/>
+      <path d="M99.4 119.2 C97 108 97.4 95.4 101.2 85.4" fill="none" stroke="#4a596a" stroke-width="1.5" stroke-linecap="round" opacity=".6" filter="url(#rail)"/>
     </g>
     <g id="rails"><path d="M88.4 172 C88.8 204 90 236 92.4 264" fill="none" stroke="#37424f" stroke-width="2" stroke-linecap="round" filter="url(#rail)"/><path transform="matrix(-1 0 0 1 240 0)" d="M88.4 172 C88.8 204 90 236 92.4 264" fill="none" stroke="#37424f" stroke-width="2" stroke-linecap="round" filter="url(#rail)"/></g>
   </defs>
@@ -48,6 +51,8 @@
   <!-- Under the car, which itself stays dark -->
   <g id="lights">
     <ellipse cx="120" cy="88" rx="84" ry="52" fill="url(#glow)"/>
+    <ellipse cx="90" cy="282" rx="30" ry="25" fill="url(#rear-glow)"/>
+    <ellipse cx="150" cy="282" rx="30" ry="25" fill="url(#rear-glow)"/>
   </g>
 
   <g id="body">
