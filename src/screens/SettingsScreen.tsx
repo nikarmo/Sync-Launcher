@@ -351,7 +351,7 @@ export const SettingsScreen: React.FC = () => {
           <ArrowLeft className="w-4 h-4" />
           <span>{t.settings.title}</span>
         </button>
-        <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+        <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-title, var(--sync-ink))' }}>
           {tiles.find((tile) => tile.id === section)?.title}
         </h2>
         <div className="w-24 hidden sm:block" />
@@ -1493,6 +1493,13 @@ export const SettingsScreen: React.FC = () => {
                       swatchBg: '#000000',
                       dockPreview:
                         'linear-gradient(90deg, #2082ea 0%, #145bb8 34%, #0b2047 34%, #051128 100%)',
+                      showDockStrip: true,
+                    },
+                    {
+                      id: 'sync34-my20-sync4',
+                      swatchBg: 'linear-gradient(180deg, #15528f 0%, #072c56 100%)',
+                      dockPreview:
+                        'linear-gradient(90deg, #0a74f5 0%, #0a74f5 34%, #0a0f18 34%, #0a0f18 100%)',
                       showDockStrip: true,
                     },
                     {

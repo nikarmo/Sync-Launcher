@@ -62,6 +62,8 @@ export type SkinVariant =
   | 'sync34-my20-navy-oled'
   | 'sync34-my20-black'
   | 'sync34-my20-black-navy'
+  // Named after MY20 for the square glass buttons it shares with it
+  | 'sync34-my20-sync4'
   | 'performance'
   | 'lincoln';
 export type IconStyle = 'modern' | 'sync34' | 'sync34-my20' | 'sync-car';

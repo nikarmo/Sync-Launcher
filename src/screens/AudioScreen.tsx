@@ -427,7 +427,7 @@ export const AudioScreen: React.FC = () => {
         {soundDrawerOpen ? (
           <div className="min-h-full flex flex-col justify-between gap-3 low:gap-1.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-title, var(--sync-ink))' }}>
                 {t.audio.soundSettings}
               </h2>
               <div className="flex items-center gap-2">

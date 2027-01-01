@@ -142,7 +142,8 @@
   [data-skin="sync34-my20-oled"],
   [data-skin="sync34-my20-navy-oled"],
   [data-skin="sync34-my20-black"],
-  [data-skin="sync34-my20-black-navy"] {
+  [data-skin="sync34-my20-black-navy"],
+  [data-skin="sync34-my20-sync4"] {
     --sync-canvas: #cddff2;
     --sync-canvas-deep: #bdd3ec;
     --sync-canvas-bg: radial-gradient(
@@ -582,6 +583,49 @@
       rgba(0, 3, 12, 0) 100%
     );
     --sync-dock-inset: inset 0 1px 0 rgba(120, 184, 255, 0.2);
+  }
+
+  /* Sync 4: blue screen at night, black dock with a flat bright blue tab by day and night */
+  [data-skin="sync34-my20-sync4"] {
+    --sync-title: #0f62bd;
+    --sync-dock-bg: linear-gradient(180deg, #0d131e 0%, #070a11 100%);
+    --sync-dock-active-bg: linear-gradient(180deg, #0a56e0 0%, #0a74f5 100%);
+    --sync-dock-ink: #cdd5e0;
+    --sync-dock-active-ink: #eef2f8;
+    --sync-dock-border: rgba(150, 185, 230, 0.16);
+    --sync-dock-top-border: #16202f;
+    --sync-dock-glow: none;
+    --sync-dock-glow-shadow: none;
+    --sync-dock-upward-glow: none;
+    --sync-dock-side-shadow-left: none;
+    --sync-dock-side-shadow-right: none;
+    --sync-dock-inset: none;
+  }
+
+  .dark[data-skin="sync34-my20-sync4"] {
+    --sync-canvas: #0c4274;
+    --sync-canvas-deep: #062a50;
+    --sync-canvas-bg: linear-gradient(180deg, #124a82 0%, #0d4172 45%, #062a50 100%);
+    --sync-surface: #0f4273;
+    --sync-surface-raised: #185290;
+    --sync-surface-subtle: #13497f;
+    --sync-panel-bg: linear-gradient(180deg, #144c85 0%, #0c3a68 100%);
+    --sync-panel-shadow: 0 2px 8px rgba(0, 14, 36, 0.3);
+    --sync-bar: #134c86;
+    --sync-bar-bg: linear-gradient(180deg, #165490 0%, #124a82 100%);
+    --sync-border: #2a629c;
+    --sync-border-strong: #3d7ab8;
+    --sync-title: #58aefc;
+    --sync-ink: #d5dde9;
+    --sync-ink-muted: #b3c5db;
+    --sync-ink-subtle: #86a4c6;
+
+    --sync-accent: #0a74f5;
+    --sync-accent-hover: #2b89fa;
+    --sync-accent-soft: #17589c;
+    --sync-accent-bg: linear-gradient(180deg, #0a56e0 0%, #0a74f5 100%);
+    --sync-progress-track: rgba(150, 180, 214, 0.36);
+    --sync-progress-fill: #58b4fc;
   }
 
   /* Optional Sync 3 Skin Variants (selectable in Settings) */
@@ -1050,6 +1094,64 @@ html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-pre
 html.dark[data-skin="sync34-my20-black"] main .sync-my20-joined > .sync-press:not(:last-child),
 html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-press:not(:last-child) {
   border-right-color: #25252c !important;
+}
+
+/* Sync 4 Night: flat blue tiles with a thin light edge */
+html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="var(--sync-surface-subtle)"],
+html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="var(--sync-surface);"],
+html.dark[data-skin="sync34-my20-sync4"] main .sync-panel.sync-press {
+  background-image: linear-gradient(180deg, rgba(70, 142, 218, 0.24) 0%, rgba(58, 126, 200, 0.18) 100%) !important;
+  border-color: rgba(122, 176, 232, 0.34) !important;
+  box-shadow: 0 2px 6px rgba(0, 14, 36, 0.28) !important;
+}
+html.dark[data-skin="sync34-my20-sync4"] main :is(.sync-press[style*="var(--sync-surface-raised)"], .sync-map-panel) {
+  background-color: rgba(14, 62, 110, 0.94) !important;
+  background-image: none !important;
+  border-color: rgba(122, 176, 232, 0.4) !important;
+  box-shadow: 0 3px 10px rgba(0, 10, 28, 0.42) !important;
+}
+html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="background-color: var(--sync-accent);"],
+html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style$="background-color: var(--sync-accent)"] {
+  background-image: var(--sync-accent-bg) !important;
+  border-color: rgba(98, 172, 255, 0.6) !important;
+  box-shadow: none !important;
+}
+html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="var(--sync-accent-soft)"] {
+  background-image: linear-gradient(180deg, rgba(40, 138, 255, 0.5) 0%, rgba(24, 112, 226, 0.4) 100%) !important;
+  border-color: rgba(116, 188, 255, 0.75) !important;
+  box-shadow: none !important;
+}
+html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="var(--sync-surface"]:active,
+html.dark[data-skin="sync34-my20-sync4"] main .sync-panel.sync-press:active {
+  background-image: linear-gradient(180deg, rgba(74, 160, 255, 0.5) 0%, rgba(40, 126, 226, 0.4) 100%) !important;
+}
+html.dark[data-skin="sync34-my20-sync4"] .sync-my20-header {
+  background-image: var(--sync-accent-bg);
+  box-shadow: none;
+}
+html[data-skin="sync34-my20-sync4"] nav.sync-dock > button {
+  flex-direction: column-reverse;
+}
+/* Cabin temperatures in rounded frames */
+html[data-skin="sync34-my20-sync4"] .sync-cabin-temp {
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: 0.5rem !important;
+  /* Into the padding of the button, so that the bar needs no more room than without the frame */
+  padding: 0.35rem 0.35rem 0.25rem;
+  margin: 0 calc(-0.35rem - 1px);
+  line-height: 1;
+}
+html.dark[data-skin="sync34-my20-sync4"] .sync-home-line {
+  background: var(--sync-title) !important;
+  box-shadow: none !important;
+}
+/* The blue of the buttons is too dark for texts and icons on a blue screen */
+html.dark[data-skin="sync34-my20-sync4"] :is([style^="color: var(--sync-accent)"], [style*=" color: var(--sync-accent)"]) {
+  color: #6fbaff !important;
+}
+html.dark[data-skin="sync34-my20-sync4"] .sync-switch[aria-checked='false'] .sync-switch-track {
+  background-image: linear-gradient(#082a4f, #124069);
+  border-color: #4a7db2;
 }
 
 /* The bottom bar makes room for an open app window. Android takes touches on its top 30 px there as a

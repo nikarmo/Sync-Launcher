@@ -421,7 +421,7 @@ export const PhoneScreen: React.FC = () => {
         ) : subTab === 'recents' ? (
           <div className="flex flex-col gap-2.5 h-full">
             <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
-              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-title, var(--sync-ink))' }}>
                 {t.phone.recentCalls}
               </h2>
               {isAndroidApk && (
@@ -563,7 +563,7 @@ export const PhoneScreen: React.FC = () => {
         ) : subTab === 'devices' ? (
           <div className="flex flex-col gap-3 h-full">
             <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
-              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-title, var(--sync-ink))' }}>
                 {t.phone.pairedBtPhones}
               </h2>
               {isAndroidApk && (
@@ -774,7 +774,7 @@ export const PhoneScreen: React.FC = () => {
           /* CONTACTS / FAVORITES */
           <div className="flex flex-col gap-2.5 h-full">
             <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
-              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-ink)' }}>
+              <h2 className="font-display text-lg font-bold" style={{ color: 'var(--sync-title, var(--sync-ink))' }}>
                 {subTab === 'favorites' ? t.phone.favoriteContacts : t.phone.phonebook}
               </h2>
               <div className="flex items-center gap-1.5">
