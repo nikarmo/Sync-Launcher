@@ -436,6 +436,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   doorQuiet: false,
   doorQuietResume: false,
   coverOnRight: false,
+  brightText: false,
   headlightsLamp: true,
   headlightsReminder: true,
   warningSound: true,

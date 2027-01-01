@@ -312,6 +312,8 @@ export interface LauncherSettings {
   doorQuietResume: boolean;
   /** The cover and the station logo to the right of the title instead of the left */
   coverOnRight: boolean;
+  /** Brighter texts in the dark themes, as in Android Auto */
+  brightText: boolean;
   /** Lamp in the top bar while the headlights are on */
   headlightsLamp: boolean;
   /** Remind to turn on the headlights after moving off without them */

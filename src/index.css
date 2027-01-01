@@ -622,6 +622,13 @@
     --sync-accent-soft: #2e2216;
   }
 
+  /* After the themes, to win over all of them. The greys of Android Auto */
+  .dark[data-bright-text] {
+    --sync-ink: #e8eaea;
+    --sync-ink-muted: #c4c7c6;
+    --sync-ink-subtle: #8e9190;
+  }
+
   html,
   body,
   #root {

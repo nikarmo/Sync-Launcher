@@ -458,6 +458,8 @@ export interface TranslationBundle {
     barHeights: Record<BarHeight, string>;
     hideTopBar: string;
     hideTopBarDesc: string;
+    brightText: string;
+    brightTextDesc: string;
     projectionKind: string;
     projectionKindDesc: string;
     uiFont: string;
@@ -1202,6 +1204,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeights: { low: 'Niskie', medium: 'Średnie', sync: 'Jak w Sync 3.4' },
       hideTopBar: 'Chowaj górny pasek przy otwartym oknie',
       hideTopBarDesc: 'Okno aplikacji jest wyższe, a przycisk Home przechodzi do dolnego menu',
+      brightText: 'Jaśniejsze teksty w nocy',
+      brightTextDesc: 'Jak w Android Auto; w dzień nic się nie zmienia',
       projectionKind: 'Przycisk telefonu',
       projectionKindDesc: 'Nazwa i ikona przycisku, który otwiera ZLink lub podobną aplikację',
       uiFont: 'Czcionka',
@@ -1956,6 +1960,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeights: { low: 'Low', medium: 'Medium', sync: 'Like Sync 3.4' },
       hideTopBar: 'Hide the top bar while a window is open',
       hideTopBarDesc: 'The app window is taller, and the Home button moves to the bottom menu',
+      brightText: 'Brighter texts at night',
+      brightTextDesc: 'As in Android Auto; nothing changes by day',
       projectionKind: 'Phone button',
       projectionKindDesc: 'Name and icon of the button that opens ZLink or a similar app',
       uiFont: 'Font',
