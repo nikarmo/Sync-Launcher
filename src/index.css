@@ -714,7 +714,8 @@
 }
 .dark [data-sign="dark"] {
   --sync-sign: #121215;
-  --sync-sign-ink: #e4e6ea;
+  /* As the clock next to it */
+  --sync-sign-ink: color-mix(in srgb, var(--sync-ink) 67%, var(--sync-ink-muted));
 }
 .dark .text-white {
   color: var(--sync-on-color);
