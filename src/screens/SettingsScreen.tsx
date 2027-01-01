@@ -341,7 +341,7 @@ export const SettingsScreen: React.FC = () => {
             setSection(null);
             setConfirmReset(false);
           }}
-          className="sync-press flex items-center gap-2 px-4 min-h-[2.75rem] rounded-xl border text-sm font-semibold"
+          className="sync-pill sync-press flex items-center gap-2 px-4 min-h-[2.75rem] rounded-xl border text-sm font-semibold"
           style={{
             backgroundColor: 'var(--sync-surface)',
             borderColor: 'var(--sync-border)',
@@ -1497,7 +1497,7 @@ export const SettingsScreen: React.FC = () => {
                     },
                     {
                       id: 'sync34-my20-sync4',
-                      swatchBg: 'linear-gradient(180deg, #0f3c6b 0%, #041a34 100%)',
+                      swatchBg: 'radial-gradient(circle at 55% 35%, #17589f 0%, #0a2d54 60%, #041a34 100%)',
                       dockPreview:
                         'linear-gradient(90deg, #0a66d8 0%, #0a66d8 34%, #0a0f18 34%, #0a0f18 100%)',
                       showDockStrip: true,

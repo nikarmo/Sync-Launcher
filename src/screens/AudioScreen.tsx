@@ -1367,7 +1367,7 @@ export const AudioScreen: React.FC = () => {
                       {hasMultipleStreams && !preferredStreamId ? ' · Auto' : ''}
                     </div>
                     <h2
-                      className="font-display text-[clamp(1.25rem,2.7vw,2.1rem)] leading-tight font-bold tracking-tight truncate mt-0.5"
+                      className="sync-track-title font-display text-[clamp(1.25rem,2.7vw,2.1rem)] leading-tight font-bold tracking-tight truncate mt-0.5"
                       style={{ color: 'var(--sync-ink)' }}
                     >
                       {activeNetRadioStation.name}
@@ -1514,7 +1514,7 @@ export const AudioScreen: React.FC = () => {
                     type="button"
                     onClick={prevTrackOrStation}
                     aria-label={t.audio.netRadioPrevStation}
-                    className="sync-press flex items-center justify-center gap-1.5 px-2 h-[clamp(38px,2.55rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
+                    className="sync-pill sync-press flex items-center justify-center gap-1.5 px-2 h-[clamp(38px,2.55rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
                       borderColor: 'var(--sync-border)',
@@ -1532,7 +1532,7 @@ export const AudioScreen: React.FC = () => {
                     type="button"
                     onClick={togglePlay}
                     aria-label={isPlaying ? 'Pause' : 'Play'}
-                    className={`sync-press flex items-center justify-center gap-2 h-[clamp(38px,2.55rem,46px)] rounded-lg text-sm font-semibold min-w-0 ${
+                    className={`sync-pill sync-press flex items-center justify-center gap-2 h-[clamp(38px,2.55rem,46px)] rounded-lg text-sm font-semibold min-w-0 ${
                       isMy20Skin ? 'border' : 'text-white'
                     }`}
                     style={
@@ -1563,7 +1563,7 @@ export const AudioScreen: React.FC = () => {
                     type="button"
                     onClick={nextTrackOrStation}
                     aria-label={t.audio.netRadioNextStation}
-                    className="sync-press flex items-center justify-center gap-1.5 px-2 h-[clamp(38px,2.55rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
+                    className="sync-pill sync-press flex items-center justify-center gap-1.5 px-2 h-[clamp(38px,2.55rem,46px)] rounded-lg border text-xs sm:text-sm font-semibold min-w-0"
                     style={{
                       backgroundColor: 'var(--sync-surface-subtle)',
                       borderColor: 'var(--sync-border)',
@@ -1709,7 +1709,7 @@ export const AudioScreen: React.FC = () => {
                     </span>
                   </div>
                   <h2
-                    className={`font-display text-lg sm:text-xl font-bold leading-snug [overflow-wrap:anywhere] ${
+                    className={`sync-track-title font-display text-lg sm:text-xl font-bold leading-snug [overflow-wrap:anywhere] ${
                       // One long word ends in dots, a second line would hold just its last letters
                       currentTrack.title.trim().includes(' ') && mediaTextRem >= (showsAlbum ? 8.25 : 6.7)
                         ? 'line-clamp-2'

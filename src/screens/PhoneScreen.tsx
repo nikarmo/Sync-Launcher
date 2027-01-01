@@ -353,7 +353,7 @@ export const PhoneScreen: React.FC = () => {
                   startCall(matched?.name ?? dialBuffer, dialBuffer);
                   setDialBuffer('');
                 }}
-                className="sync-press flex items-center justify-center gap-2 min-h-[50px] half:px-4 rounded-xl text-base font-bold text-white disabled:opacity-45"
+                className="sync-pill sync-press flex items-center justify-center gap-2 min-h-[50px] half:px-4 rounded-xl text-base font-bold text-white disabled:opacity-45"
                 style={{ backgroundColor: 'var(--sync-success)' }}
               >
                 <Phone className="w-5 h-5" />
