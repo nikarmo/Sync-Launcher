@@ -603,29 +603,32 @@
   }
 
   .dark[data-skin="sync34-my20-sync4"] {
-    --sync-canvas: #0c4274;
-    --sync-canvas-deep: #062a50;
-    --sync-canvas-bg: linear-gradient(180deg, #124a82 0%, #0d4172 45%, #062a50 100%);
-    --sync-surface: #0f4273;
-    --sync-surface-raised: #185290;
-    --sync-surface-subtle: #13497f;
-    --sync-panel-bg: linear-gradient(180deg, #144c85 0%, #0c3a68 100%);
+    --sync-canvas: #082c50;
+    --sync-canvas-deep: #041a34;
+    --sync-canvas-bg: linear-gradient(180deg, #0c345f 0%, #092c51 45%, #041a34 100%);
+    --sync-surface: #0a2d51;
+    --sync-surface-raised: #113d6e;
+    --sync-surface-subtle: #0d3560;
+    --sync-panel-bg: linear-gradient(180deg, #0d3661 0%, #08284a 100%);
     --sync-panel-shadow: 0 2px 8px rgba(0, 14, 36, 0.3);
-    --sync-bar: #134c86;
-    --sync-bar-bg: linear-gradient(180deg, #165490 0%, #124a82 100%);
-    --sync-border: #2a629c;
-    --sync-border-strong: #3d7ab8;
-    --sync-title: #58aefc;
-    --sync-ink: #d5dde9;
-    --sync-ink-muted: #b3c5db;
-    --sync-ink-subtle: #86a4c6;
+    --sync-bar: #0d3661;
+    --sync-bar-bg: linear-gradient(180deg, #0f3c6b 0%, #0c345f 100%);
+    --sync-border: #1f4d7e;
+    --sync-border-strong: #2f6399;
+    --sync-title: #4f9fe8;
+    --sync-ink: #c8d1de;
+    --sync-ink-muted: #a3b5cb;
+    --sync-ink-subtle: #7390b1;
 
-    --sync-accent: #0a74f5;
-    --sync-accent-hover: #2b89fa;
-    --sync-accent-soft: #17589c;
-    --sync-accent-bg: linear-gradient(180deg, #0a56e0 0%, #0a74f5 100%);
+    --sync-accent: #0a66d8;
+    --sync-accent-hover: #2179e6;
+    --sync-accent-soft: #12467e;
+    --sync-accent-bg: linear-gradient(180deg, #0a4cc4 0%, #0a66d8 100%);
     --sync-progress-track: rgba(150, 180, 214, 0.36);
-    --sync-progress-fill: #58b4fc;
+    --sync-progress-fill: #4fa3e6;
+    --sync-dock-active-bg: linear-gradient(180deg, #0a4cc4 0%, #0a66d8 100%);
+    --sync-dock-ink: #bcc6d4;
+    --sync-dock-active-ink: #e6ebf3;
   }
 
   /* Optional Sync 3 Skin Variants (selectable in Settings) */
@@ -1100,14 +1103,14 @@ html.dark[data-skin="sync34-my20-black-navy"] main .sync-my20-joined > .sync-pre
 html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="var(--sync-surface-subtle)"],
 html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="var(--sync-surface);"],
 html.dark[data-skin="sync34-my20-sync4"] main .sync-panel.sync-press {
-  background-image: linear-gradient(180deg, rgba(70, 142, 218, 0.24) 0%, rgba(58, 126, 200, 0.18) 100%) !important;
-  border-color: rgba(122, 176, 232, 0.34) !important;
+  background-image: linear-gradient(180deg, rgba(70, 142, 218, 0.17) 0%, rgba(58, 126, 200, 0.12) 100%) !important;
+  border-color: rgba(122, 176, 232, 0.27) !important;
   box-shadow: 0 2px 6px rgba(0, 14, 36, 0.28) !important;
 }
 html.dark[data-skin="sync34-my20-sync4"] main :is(.sync-press[style*="var(--sync-surface-raised)"], .sync-map-panel) {
-  background-color: rgba(14, 62, 110, 0.94) !important;
+  background-color: rgba(10, 45, 82, 0.94) !important;
   background-image: none !important;
-  border-color: rgba(122, 176, 232, 0.4) !important;
+  border-color: rgba(122, 176, 232, 0.32) !important;
   box-shadow: 0 3px 10px rgba(0, 10, 28, 0.42) !important;
 }
 html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="background-color: var(--sync-accent);"],
@@ -1117,7 +1120,7 @@ html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style$="background-col
   box-shadow: none !important;
 }
 html.dark[data-skin="sync34-my20-sync4"] main .sync-press[style*="var(--sync-accent-soft)"] {
-  background-image: linear-gradient(180deg, rgba(40, 138, 255, 0.5) 0%, rgba(24, 112, 226, 0.4) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(40, 138, 255, 0.4) 0%, rgba(24, 112, 226, 0.32) 100%) !important;
   border-color: rgba(116, 188, 255, 0.75) !important;
   box-shadow: none !important;
 }
@@ -1147,11 +1150,11 @@ html.dark[data-skin="sync34-my20-sync4"] .sync-home-line {
 }
 /* The blue of the buttons is too dark for texts and icons on a blue screen */
 html.dark[data-skin="sync34-my20-sync4"] :is([style^="color: var(--sync-accent)"], [style*=" color: var(--sync-accent)"]) {
-  color: #6fbaff !important;
+  color: #68aeee !important;
 }
 html.dark[data-skin="sync34-my20-sync4"] .sync-switch[aria-checked='false'] .sync-switch-track {
-  background-image: linear-gradient(#082a4f, #124069);
-  border-color: #4a7db2;
+  background-image: linear-gradient(#061f3b, #0d3054);
+  border-color: #3a689a;
 }
 
 /* The bottom bar makes room for an open app window. Android takes touches on its top 30 px there as a
