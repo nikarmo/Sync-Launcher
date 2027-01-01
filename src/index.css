@@ -629,9 +629,8 @@
     --sync-surface-subtle: #092546;
     --sync-panel-bg: radial-gradient(ellipse 78% 95% at 56% 42%, #0c3159 0%, #082442 48%, #051a32 100%);
     --sync-panel-shadow: 0 2px 8px rgba(0, 14, 36, 0.3);
-    /* Almost black, as the dock */
-    --sync-bar: #0a0f18;
-    --sync-bar-bg: linear-gradient(180deg, #070a11 0%, #0d131e 100%);
+    --sync-bar: #07223f;
+    --sync-bar-bg: linear-gradient(180deg, #082544 0%, #061e3a 100%);
     --sync-border: #183b61;
     --sync-border-strong: #275280;
     --sync-title: #4f9fe8;
@@ -645,6 +644,9 @@
     --sync-accent-bg: linear-gradient(180deg, #0a4cc4 0%, #0a66d8 100%);
     --sync-progress-track: rgba(150, 180, 214, 0.36);
     --sync-progress-fill: #4fa3e6;
+    --sync-dock-bg: linear-gradient(180deg, #06090e 0%, #030406 100%);
+    --sync-dock-border: rgba(150, 185, 230, 0.12);
+    --sync-dock-top-border: #0d141e;
     --sync-dock-active-bg: linear-gradient(180deg, #0a4cc4 0%, #0a66d8 100%);
     --sync-dock-ink: #bcc6d4;
     --sync-dock-active-ink: #e6ebf3;
