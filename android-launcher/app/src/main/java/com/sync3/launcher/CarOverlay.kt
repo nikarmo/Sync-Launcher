@@ -1,11 +1,14 @@
 package com.sync3.launcher
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +17,7 @@ import android.view.View
 import android.view.WindowManager
 import androidx.core.graphics.PathParser
 import org.json.JSONObject
+import java.io.IOException
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -52,6 +56,12 @@ internal class CarOverlay(private val context: Context) {
     private var climateView: CarClimateBar? = null
     private var doorsView: CarDoorsCard? = null
     private var warningView: CarWarningCard? = null
+    /** The car in the window with the doors glows while its lights are on */
+    var headlights = false
+        set(on) {
+            field = on
+            doorsView?.headlights = on
+        }
 
     fun showClimate(climate: CarData.Climate, settings: CarPopupSettings) {
         if (!CallOverlay.isAllowed(context)) return hide()
@@ -82,6 +92,7 @@ internal class CarOverlay(private val context: Context) {
             0
         ).also { doorsView = it } ?: return
         view.setOnClickListener { doorsView = remove(doorsView) }
+        view.headlights = headlights
         view.set(doors, settings)
     }
 
@@ -156,7 +167,6 @@ private val MUTED_COLOR = Color.rgb(160, 176, 196)
 private val OFF_COLOR = Color.rgb(100, 116, 139)
 private val ACCENT_COLOR = Color.rgb(56, 152, 255)
 private val WARNING_COLOR = Color.rgb(245, 158, 11)
-private val HEAT_COLOR = Color.rgb(249, 98, 54)
 
 /** Draws in dp, not sp, so that a larger system font does not push anything out. */
 internal abstract class CarPopupView(context: Context) : View(context) {
@@ -282,11 +292,14 @@ internal class CarClimateBar(context: Context) : CarPopupView(context) {
 internal class CarDoorsCard(context: Context) : CarPopupView(context) {
     private var doors = 0
     private var settings: CarPopupSettings? = null
-    private val body =
-        path("M55 8 C70 8 78 14 79 28 V126 C78 137 71 141 55 141 C39 141 32 137 31 126 V28 C32 14 40 8 55 8 Z")
-    private val windows = path(
-        "M37 54 C48 46 62 46 73 54 L69 68 C60 64 50 64 41 68 Z M41 114 C50 118 60 118 69 114 L72 126 C61 131 49 131 38 126 Z"
-    )
+    private val pictures = HashMap<String, Bitmap?>()
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val place = RectF(CAR_LEFT, CAR_TOP, CAR_LEFT + CAR_WIDTH, CAR_TOP + CAR_HEIGHT)
+    var headlights = false
+        set(on) {
+            field = on
+            invalidate()
+        }
 
     fun set(doors: Int, settings: CarPopupSettings) {
         this.doors = doors
@@ -297,16 +310,13 @@ internal class CarDoorsCard(context: Context) : CarPopupView(context) {
     override fun drawContent(canvas: Canvas, right: Float) {
         val settings = settings ?: return
         val open = DOORS.filter { doors and it.bit != 0 }
-        canvas.save()
-        canvas.translate(16f, 12f)
-        line.strokeWidth = 2.5f
-        line.color = MUTED_COLOR
-        canvas.drawPath(body, line)
-        canvas.drawPath(windows, line)
-        line.strokeWidth = 6f
-        line.color = HEAT_COLOR
-        open.forEach { canvas.drawLine(it.x1, it.y1, it.x2, it.y2, line) }
-        canvas.restore()
+        if (headlights) canvas.picture("lights")
+        canvas.picture("body")
+        canvas.picture(if (doors and 0x40 != 0) "front-door" else "mirror")
+        canvas.picture(if (doors and 0x80 != 0) "front-door" else "mirror", mirrored = true)
+        if (doors and 0x10 != 0) canvas.picture("rear-door")
+        if (doors and 0x20 != 0) canvas.picture("rear-door", mirrored = true)
+        if (doors and 0x08 != 0) canvas.picture("trunk")
 
         val room = right - LEFT - 16f
         var y = 96f - open.size * 12f
@@ -317,18 +327,38 @@ internal class CarDoorsCard(context: Context) : CarPopupView(context) {
         }
     }
 
-    private class Door(val bit: Int, val name: String, val x1: Float, val y1: Float, val x2: Float, val y2: Float)
+    /** The launcher's own pictures, see CarFromAbove there */
+    private fun Canvas.picture(name: String, mirrored: Boolean = false) {
+        val picture = pictures.getOrPut(name) {
+            try {
+                context.assets.open("assets/car/$name.webp").use(BitmapFactory::decodeStream)
+            } catch (e: IOException) {
+                ErrorLog.write("CAR", "No picture of the car: $name", e)
+                null
+            }
+        } ?: return
+        save()
+        if (mirrored) scale(-1f, 1f, place.centerX(), 0f)
+        drawBitmap(picture, null, place, smooth)
+        restore()
+    }
+
+    private class Door(val bit: Int, val name: String)
 
     companion object {
         const val WIDTH_DP = 330
         const val HEIGHT_DP = 180
         private const val LEFT = 146f
+        private const val CAR_LEFT = 20f
+        private const val CAR_TOP = 7f
+        private const val CAR_HEIGHT = 166f
+        private const val CAR_WIDTH = CAR_HEIGHT * 176 / 272
         private val DOORS = listOf(
-            Door(0x40, "frontLeft", 31f, 58f, 9f, 76f),
-            Door(0x80, "frontRight", 79f, 58f, 101f, 76f),
-            Door(0x10, "rearLeft", 31f, 88f, 9f, 106f),
-            Door(0x20, "rearRight", 79f, 88f, 101f, 106f),
-            Door(0x08, "trunk", 36f, 146f, 74f, 146f)
+            Door(0x40, "frontLeft"),
+            Door(0x80, "frontRight"),
+            Door(0x10, "rearLeft"),
+            Door(0x20, "rearRight"),
+            Door(0x08, "trunk")
         )
     }
 }
