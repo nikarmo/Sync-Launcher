@@ -30,6 +30,12 @@
       <stop offset="0" stop-color="#3a4655" stop-opacity="0"/><stop offset=".3" stop-color="#3a4655"/>
       <stop offset=".7" stop-color="#3a4655"/><stop offset="1" stop-color="#3a4655" stop-opacity="0"/>
     </linearGradient>
+    <linearGradient id="shine" x1="84" y1="132" x2="146" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8fb4dc" stop-opacity=".18"/><stop offset=".6" stop-color="#8fb4dc" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rear-shine" x1="0" x2="0" y1="253" y2="274" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8fb4dc" stop-opacity="0"/><stop offset="1" stop-color="#8fb4dc" stop-opacity=".16"/>
+    </linearGradient>
     <radialGradient id="rear-glow">
       <stop offset="0" stop-color="#e02a2e" stop-opacity=".62"/><stop offset=".45" stop-color="#d0282d" stop-opacity=".32"/>
       <stop offset=".72" stop-color="#c0262c" stop-opacity=".1"/><stop offset="1" stop-color="#b0242a" stop-opacity="0"/>
@@ -52,11 +58,11 @@
       <!-- light on the shoulder -->
       <path d="M80.4 104 C80.2 150 80.4 210 80.6 262" fill="none" stroke="url(#shoulder)" stroke-width="2.6" opacity=".55" filter="url(#gleam)"/>
       <!-- side windows -->
-      <path d="M83.4 140 C83.2 152 84.4 164 86 174 C86.6 200 87.6 232 90.6 262 C91.4 268 92.6 272.6 94.4 276.4 C88.6 273 85.4 266 84.2 256 C82.4 232 82 176 83.4 140 Z" fill="#05080b"/>
+      <path d="M83.2 152 C83.4 162 84.6 170 86 177 C86.4 200 87.4 222 89.4 244 C89.4 247 87.6 247.6 86.6 245 C83.4 236 82.4 180 83.2 152 Z" fill="#05080b"/>
       <!-- crease in the hood, like the roof rails -->
-      <path d="M95.4 117.6 C95.4 107 96.6 96.4 99.8 86.4" fill="none" stroke="#37424f" stroke-width="1.8" stroke-linecap="round" filter="url(#rail)"/>
+      <path d="M95.2 129 C94.8 114 96 99 99.8 86.4" fill="none" stroke="#37424f" stroke-width="1.8" stroke-linecap="round" filter="url(#rail)"/>
     </g>
-    <g id="rails"><path d="M88.4 172 C88.8 204 90 236 92.4 264" fill="none" stroke="#37424f" stroke-width="2" stroke-linecap="round" filter="url(#rail)"/><path transform="matrix(-1 0 0 1 240 0)" d="M88.4 172 C88.8 204 90 236 92.4 264" fill="none" stroke="#37424f" stroke-width="2" stroke-linecap="round" filter="url(#rail)"/></g>
+    <g id="rails"><path d="M88.4 177 C88.6 200 89.4 222 91 242" fill="none" stroke="#37424f" stroke-width="2" stroke-linecap="round" filter="url(#rail)"/><path transform="matrix(-1 0 0 1 240 0)" d="M88.4 177 C88.6 200 89.4 222 91 242" fill="none" stroke="#37424f" stroke-width="2" stroke-linecap="round" filter="url(#rail)"/></g>
   </defs>
 
   <!-- Under the car, which itself stays dark -->
@@ -74,11 +80,14 @@
       <rect x="76" y="76" width="88" height="60" fill="url(#hood)"/>
       <use href="#half"/>
       <use href="#half" transform="matrix(-1 0 0 1 240 0)"/>
-      <path d="M86.6 170 C108 165.4 132 165.4 153.4 170 C153.4 202 151.8 238 147.6 268 C131 271.6 109 271.6 92.4 268 C88.2 238 86.6 202 86.6 170 Z" fill="url(#roof)"/>
+      <path d="M86.6 174 C108 169.4 132 169.4 153.4 174 C153.4 200 152 224 149.6 245 C132 249.4 108 249.4 90.4 245 C88 224 86.6 200 86.6 174 Z" fill="url(#roof)"/>
       <use href="#rails"/>
-      <path d="M83 131 C84.6 125.6 88.6 123 94 121.8 C110 118.8 130 118.8 146 121.8 C151.4 123 155.4 125.6 157 131 C157.6 143 156 158 153.4 171 C132 166 108 166 86.6 171 C84 158 82.4 143 83 131 Z" fill="url(#windscreen)"/>
+      <path d="M83 143 C84.6 137.6 88.6 135 94 133.8 C110 130.8 130 130.8 146 133.8 C151.4 135 155.4 137.6 157 143 C157.6 153 156 164 153.4 175 C132 170 108 170 86.6 175 C84 164 82.4 153 83 143 Z" fill="url(#windscreen)"/>
+      <!-- light on the windows -->
+      <path d="M83 143 C84.6 137.6 88.6 135 94 133.8 C110 130.8 130 130.8 146 133.8 C151.4 135 155.4 137.6 157 143 C157.6 153 156 164 153.4 175 C132 170 108 170 86.6 175 C84 164 82.4 153 83 143 Z" fill="url(#shine)"/>
       <!-- rear window -->
-      <path d="M92.8 268.4 C109 272 131 272 147.2 268.4 C146.8 272 146 275 144.8 277.4 C130 280.6 110 280.6 95.2 277.4 C94 275 93.2 272 92.8 268.4 Z" fill="#05080b"/>
+      <path d="M94.6 253.6 C109 257 131 257 145.4 253.6 C147.4 253.2 148.6 254.4 148.2 256.4 C147.4 261 146.2 265.6 144.6 269.6 C144 271 143 271.8 141.4 272.2 C128 275 112 275 98.6 272.2 C97 271.8 96 271 95.4 269.6 C93.8 265.6 92.6 261 91.8 256.4 C91.4 254.4 92.6 253.2 94.6 253.6 Z" fill="#070b10"/>
+      <path d="M94.6 253.6 C109 257 131 257 145.4 253.6 C147.4 253.2 148.6 254.4 148.2 256.4 C147.4 261 146.2 265.6 144.6 269.6 C144 271 143 271.8 141.4 272.2 C128 275 112 275 98.6 272.2 C97 271.8 96 271 95.4 269.6 C93.8 265.6 92.6 261 91.8 256.4 C91.4 254.4 92.6 253.2 94.6 253.6 Z" fill="url(#rear-shine)"/>
     </g>
   </g>
 
