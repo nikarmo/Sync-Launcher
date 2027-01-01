@@ -422,6 +422,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   showClimateTemps: true,
   showClimateTab: false,
   speedLimitMode: 'topbar',
+  signAtNight: 'dimmed',
   overspeedToleranceKmh: 5,
   overspeedSound: false,
   iconStyle: 'modern',

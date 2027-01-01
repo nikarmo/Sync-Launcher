@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatSpeedLimitValue } from '../services/speedLimit';
-import { UnitSystem } from '../types/launcher';
+import { useLauncher } from '../context/LauncherContext';
+import { SignAtNight, UnitSystem } from '../types/launcher';
 
 interface SpeedLimitSignProps {
   limitKmh: number;
@@ -9,6 +10,8 @@ interface SpeedLimitSignProps {
   size?: 'xs' | 'sm';
   roadName?: string;
   titlePrefix?: string;
+  /** Instead of the one chosen in the settings */
+  atNight?: SignAtNight;
 }
 
 export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
@@ -18,7 +21,10 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
   size = 'sm',
   roadName,
   titlePrefix = 'Limit',
+  atNight,
 }) => {
+  const { settings } = useLauncher();
+  const look = atNight ?? settings.signAtNight;
   const displayVal = formatSpeedLimitValue(limitKmh, units);
   const isThreeDigits = displayVal >= 100;
   const title = roadName
@@ -37,13 +43,14 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
       <div
         title={title}
         aria-label={title}
+        data-sign={look}
         className={`flex flex-col items-center justify-center shrink-0 select-none shadow-md transition-transform ${boxCls} ${
           overspeed ? 'ring-2 ring-red-500 animate-pulse' : ''
         }`}
         style={{
           backgroundColor: 'var(--sync-sign)',
-          borderColor: overspeed ? '#dc2626' : '#111827',
-          color: '#111827',
+          borderColor: overspeed ? '#dc2626' : 'var(--sync-sign-ink)',
+          color: 'var(--sync-sign-ink)',
         }}
       >
         <span className={`${labelCls} font-extrabold uppercase leading-none tracking-tight`}>
@@ -64,6 +71,7 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
     <div
       title={title}
       aria-label={title}
+      data-sign={look}
       className={`inline-flex items-center justify-center rounded-full shrink-0 select-none transition-all ${
         overspeed ? 'ring-2 ring-red-500/80 scale-105' : ''
       }`}
@@ -93,7 +101,7 @@ export const SpeedLimitSign: React.FC<SpeedLimitSignProps> = ({
           y="51"
           textAnchor="middle"
           dominantBaseline="central"
-          fill="#111827"
+          fill="var(--sync-sign-ink)"
           fontSize={fontSize}
           fontWeight="800"
           letterSpacing={isThreeDigits ? '-2' : '-0.5'}

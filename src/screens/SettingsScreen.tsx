@@ -39,6 +39,7 @@ import {
   IconStyle,
   MapProvider,
   SkinVariant,
+  SignAtNight,
   SpeedLimitMode,
   DockTabId,
   ThemeMode,
@@ -58,11 +59,14 @@ import { ShareReceiverCard } from '../components/ShareReceiverCard';
 import { AppIconCard } from '../components/AppIconCard';
 import { CarBatteryRow } from '../components/CarBatteryRow';
 import { FontChoice } from '../components/FontChoice';
+import { SpeedLimitSign } from '../components/SpeedLimitSign';
 import { DefaultLauncherCard } from '../components/DefaultLauncherCard';
 import { UpdateCard } from '../components/UpdateBanner';
 import { soundLevelOf } from '../components/SoundWaves';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
 import { canOpenAppsInWindow, getNativeDiagnosticsState, setNativeDarkMode } from '../utils/androidBridge';
+
+const SIGNS_AT_NIGHT: SignAtNight[] = ['white', 'dimmed', 'grey', 'dark'];
 
 type SettingsSection =
   | null
@@ -1290,7 +1294,7 @@ export const SettingsScreen: React.FC = () => {
                   {t.settings.speedLimitModeDesc}
                 </div>
               </div>
-              <div className="sync-choice grid grid-cols-3 gap-1.5 shrink-0">
+              <div className="sync-choice grid grid-cols-3 gap-1.5 shrink-0 sm:w-[20.5rem]">
                 {(
                   [
                     { id: 'off' as SpeedLimitMode, label: t.settings.speedLimitOff },
@@ -1318,6 +1322,47 @@ export const SettingsScreen: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            {settings.speedLimitMode !== 'off' && (
+              <div
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t"
+                style={{ borderColor: 'var(--sync-border)' }}
+              >
+                <div>
+                  <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                    {t.settings.signAtNight}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                    {t.settings.signAtNightDesc}
+                  </div>
+                </div>
+                <div className="sync-choice grid grid-cols-4 gap-1.5 shrink-0 sm:w-[27.46rem]">
+                  {SIGNS_AT_NIGHT.map((look) => {
+                    const active = settings.signAtNight === look;
+                    return (
+                      <button
+                        key={look}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => updateSettings({ signAtNight: look })}
+                        className="sync-press flex flex-col items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold whitespace-nowrap"
+                        style={{
+                          backgroundColor: active ? 'var(--sync-accent)' : 'var(--sync-surface-subtle)',
+                          borderColor: active ? 'var(--sync-accent)' : 'var(--sync-border)',
+                          color: active ? 'var(--sync-on-color)' : 'var(--sync-ink)',
+                        }}
+                      >
+                        {/* As at night, also while the light theme is on */}
+                        <span className="dark flex">
+                          <SpeedLimitSign limitKmh={50} units={settings.units} size="xs" atNight={look} />
+                        </span>
+                        {t.settings.signLooks[look]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {settings.speedLimitMode !== 'off' && (
               <div

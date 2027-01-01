@@ -53,6 +53,8 @@ export type ThemeMode = 'day' | 'night' | 'auto' | 'sun';
 export type BrightnessMode = 'auto' | 'manual';
 export type BrightnessController = 'app' | 'system';
 export type SpeedLimitMode = 'off' | 'widgets' | 'topbar';
+/** How the speed limit sign looks in the dark themes; by day it is white */
+export type SignAtNight = 'white' | 'dimmed' | 'grey' | 'dark';
 export type SkinVariant =
   | 'sync34'
   | 'sync34-my20'
@@ -327,6 +329,7 @@ export interface LauncherSettings {
   /** Show all of these also on top of other apps; needs the Android permission for that */
   carPopupsOverApps: boolean;
   speedLimitMode: SpeedLimitMode;
+  signAtNight: SignAtNight;
   iconStyle: IconStyle;
   dockSlideAnimation: boolean;
   dockSlideDurationMs: number;
