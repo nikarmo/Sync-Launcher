@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
 /** The most urgent first */
-export type CarWarning = 'door' | 'trunk' | 'charging' | 'battery';
-const WARNINGS: CarWarning[] = ['door', 'trunk', 'charging', 'battery'];
+export type CarWarning = 'hood' | 'door' | 'trunk' | 'charging' | 'battery';
+const WARNINGS: CarWarning[] = ['hood', 'door', 'trunk', 'charging', 'battery'];
 
+/** Bits of the car's message */
+const DOORS = 0xf0;
 const TRUNK = 0x08;
+const HOOD = 0x04;
 const MOVING_FROM_KMH = 5;
 /** A running engine keeps the battery at 13.5-14.5 V */
 const CHARGED_FROM_V = 12.5;
@@ -53,7 +56,8 @@ export function createCarWarnings() {
     lowSince = volts > 0 && volts < CHARGED_FROM_V ? (lowSince ?? now) : null;
     weakSince = volts > 0 && volts < WEAK_BELOW_V ? (weakSince ?? now) : null;
 
-    set('door', (isRolling || isMoving) && (doors & ~TRUNK) !== 0);
+    set('hood', (isRolling || isMoving) && (doors & HOOD) !== 0);
+    set('door', (isRolling || isMoving) && (doors & DOORS) !== 0);
     set('trunk', (isRolling || isMoving) && (doors & TRUNK) !== 0);
     if (lowSince === null) set('charging', false);
     else if (isMoving && now - lowSince >= NOT_CHARGING_AFTER_MS) set('charging', true);

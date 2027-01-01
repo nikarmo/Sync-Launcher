@@ -3,7 +3,7 @@ import { useLauncher } from '../context/LauncherContext';
 import { useHeadlights } from '../lib/headlights';
 import { CarFromAbove } from './CarFromAbove';
 
-type DoorName = 'frontLeft' | 'frontRight' | 'rearLeft' | 'rearRight' | 'trunk';
+type DoorName = 'frontLeft' | 'frontRight' | 'rearLeft' | 'rearRight' | 'trunk' | 'hood';
 
 /** Bits of the car's message */
 const DOORS: { bit: number; name: DoorName }[] = [
@@ -12,6 +12,7 @@ const DOORS: { bit: number; name: DoorName }[] = [
   { bit: 0x10, name: 'rearLeft' },
   { bit: 0x20, name: 'rearRight' },
   { bit: 0x08, name: 'trunk' },
+  { bit: 0x04, name: 'hood' },
 ];
 
 /** Shows which doors are open for as long as they are; a tap hides it until something changes. */

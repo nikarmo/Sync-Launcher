@@ -4,7 +4,7 @@ import React from 'react';
 const layer = (name: string) => `/assets/car/${name}.webp`;
 
 // Ready before the first door opens, so that the car does not appear piece by piece
-['body', 'mirror', 'front-door', 'rear-door', 'trunk', 'lights'].forEach((name) => {
+['body', 'mirror', 'front-door', 'rear-door', 'trunk', 'hood-open', 'lights'].forEach((name) => {
   new Image().src = layer(name);
 });
 
@@ -20,6 +20,7 @@ export const CarFromAbove: React.FC<{ doors: number; lights: boolean }> = ({ doo
   if (doors & 0x10) layers.push(['rear-door', false]);
   if (doors & 0x20) layers.push(['rear-door', true]);
   if (doors & 0x08) layers.push(['trunk', false]);
+  if (doors & 0x04) layers.push(['hood-open', false]);
 
   return (
     <span className="relative block h-44 low:h-32 aspect-[176/272] shrink-0" aria-hidden="true">

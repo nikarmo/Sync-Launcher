@@ -2387,6 +2387,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         rearLeft: t.doors.rearLeft,
         rearRight: t.doors.rearRight,
         trunk: t.doors.trunk,
+        hood: t.doors.hood,
       },
     });
   }, [
