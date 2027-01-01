@@ -44,6 +44,10 @@
     <linearGradient id="rear-shine" x1="0" x2="0" y1="253" y2="274" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#8fb4dc" stop-opacity="0"/><stop offset="1" stop-color="#8fb4dc" stop-opacity=".16"/>
     </linearGradient>
+    <radialGradient id="front-glow">
+      <stop offset="0" stop-color="#e6eef7" stop-opacity=".62"/><stop offset=".4" stop-color="#dce7f2" stop-opacity=".32"/>
+      <stop offset=".7" stop-color="#c8d8e8" stop-opacity=".09"/><stop offset="1" stop-color="#b4c8de" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="rear-glow">
       <stop offset="0" stop-color="#e02a2e" stop-opacity=".62"/><stop offset=".45" stop-color="#d0282d" stop-opacity=".32"/>
       <stop offset=".72" stop-color="#c0262c" stop-opacity=".1"/><stop offset="1" stop-color="#b0242a" stop-opacity="0"/>
@@ -72,10 +76,10 @@
 
   <!-- Under the car, which itself stays dark -->
   <g id="lights">
-    <!-- one soft glow, with a small light in each front corner -->
-    <ellipse cx="120" cy="88" rx="84" ry="50" fill="url(#glow)" opacity=".42"/>
-    <ellipse cx="88" cy="86" rx="13" ry="12" fill="url(#glow)" opacity=".6"/>
-    <ellipse cx="152" cy="86" rx="13" ry="12" fill="url(#glow)" opacity=".6"/>
+    <!-- front like the rear: a soft light from each corner, joined by one faint glow -->
+    <ellipse cx="120" cy="88" rx="84" ry="50" fill="url(#glow)" opacity=".24"/>
+    <ellipse cx="90" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity=".44"/>
+    <ellipse cx="150" cy="87" rx="38" ry="34" fill="url(#front-glow)" opacity=".44"/>
     <ellipse cx="90" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity=".55"/>
     <ellipse cx="150" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity=".55"/>
   </g>
