@@ -1,4 +1,4 @@
-import { AndroidAppItem, AppLanguage, BarHeight, ThemeMode } from '../types/launcher';
+import { AndroidAppItem, AppLanguage, BarHeight, SignAtNight, ThemeMode } from '../types/launcher';
 import type { ShareReceiverState } from '../utils/androidBridge';
 
 export interface TranslationBundle {
@@ -634,6 +634,9 @@ export interface TranslationBundle {
     speedLimitOff: string;
     speedLimitWidgets: string;
     speedLimitTopBar: string;
+    signAtNight: string;
+    signAtNightDesc: string;
+    signLooks: Record<SignAtNight, string>;
     overspeedTitle: string;
     overspeedDesc: string;
     overspeedSound: string;
@@ -1380,6 +1383,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       speedLimitOff: 'Wyłączony',
       speedLimitWidgets: 'Na kafelkach',
       speedLimitTopBar: 'Górny pasek',
+      signAtNight: 'Znak w ciemnym motywie',
+      signAtNightDesc: 'W jasnym motywie znak jest zawsze biały',
+      signLooks: { white: 'Biały', dimmed: 'Przygaszony', dark: 'Ciemny' },
       overspeedTitle: 'Ostrzeżenie o prędkości',
       overspeedDesc: 'O ile km/h ponad limit licznik ma zmienić kolor. Dźwięk działa, gdy launcher jest na ekranie',
       overspeedSound: 'Dźwięk',
@@ -2136,6 +2142,9 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       speedLimitOff: 'Off',
       speedLimitWidgets: 'On Widgets',
       speedLimitTopBar: 'Top Bar',
+      signAtNight: 'Sign in the dark theme',
+      signAtNightDesc: 'In the light theme the sign is always white',
+      signLooks: { white: 'White', dimmed: 'Dimmed', dark: 'Dark' },
       overspeedTitle: 'Speed warning',
       overspeedDesc: 'How many km/h over the limit turn the readout red. The sound works while the launcher is on screen',
       overspeedSound: 'Sound',

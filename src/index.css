@@ -80,6 +80,7 @@
     /* Text on colored buttons */
     --sync-on-color: #ffffff;
     --sync-sign: #ffffff;
+    --sync-sign-ink: #111827;
     --sync-heat: #d94826;
     --sync-cool: #0e76c4;
     --sync-danger: #c9332b;
@@ -704,6 +705,13 @@
 .sync-switch-knob {
   background-image: linear-gradient(#ffffff, #d5e0ec);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.dark [data-sign="white"] {
+  --sync-sign: #ffffff;
+}
+.dark [data-sign="dark"] {
+  --sync-sign: #121215;
+  --sync-sign-ink: #e4e6ea;
 }
 .dark .text-white {
   color: var(--sync-on-color);
