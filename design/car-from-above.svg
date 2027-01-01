@@ -122,6 +122,8 @@
     <linearGradient id="wing" x1="0" y1="151" x2="0" y2="161" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="var(--g90)"/><stop offset="0.4" stop-color="var(--g130)"/><stop offset="0.7" stop-color="var(--g220)"/><stop offset="1" stop-color="var(--g240)"/>
     </linearGradient>
+    <!-- edges as soft as in a photo -->
+    <filter id="photo" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".6"/></filter>
     <filter id="fine" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".3"/></filter>
     <radialGradient id="front-glow">
       <stop offset="0" stop-color="var(--lamp)" stop-opacity=".62"/><stop offset=".4" stop-color="var(--lamp-2)" stop-opacity=".32"/>
@@ -150,7 +152,7 @@
     <ellipse cx="150" cy="282" rx="30" ry="25" fill="url(#rear-glow)" opacity=".55"/>
   </g>
 
-  <g id="body">
+  <g id="body" filter="url(#photo)">
     <use href="#shape" transform="translate(0 2)" fill="#000" opacity=".35" filter="url(#soft)"/>
     <path d="M74.9 229.4 C73.9 231.4 73.9 234.6 74.9 236.6" fill="var(--g100)" stroke="var(--g80)" stroke-width=".9" stroke-linecap="round" filter="url(#fine)"/><path d="M74.6 236.4 L74.9 237.2" stroke="var(--g200)" stroke-width="1" stroke-linecap="round" filter="url(#fine)"/>
     <g transform="matrix(-1 0 0 1 240 0)"><path d="M74.9 229.4 C73.9 231.4 73.9 234.6 74.9 236.6" fill="var(--g100)" stroke="var(--g80)" stroke-width=".9" stroke-linecap="round" filter="url(#fine)"/><path d="M74.6 236.4 L74.9 237.2" stroke="var(--g200)" stroke-width="1" stroke-linecap="round" filter="url(#fine)"/></g>
@@ -182,8 +184,8 @@
       <path d="M140.6 80.6 C142.4 88 143.6 94 144.4 100" fill="none" stroke="var(--g110)" stroke-width="0.9" opacity=".7" filter="url(#fine)"/>
       <path d="M144.5 99.6 C145.7 107 146.9 115 147.8 123.6" fill="none" stroke="url(#spark)" stroke-width="1.5" stroke-linecap="round" filter="url(#fine)"/>
       <!-- lamps: a thin dark line in each front corner, a red one at the back -->
-      <path d="M100 79.2 C93 80.2 86 85.2 81 90.6 C79 93 78 96 77.8 99.4 C79 97.4 80.2 95.4 82.2 93.2 C87 87.8 93.6 82.6 100.2 80.6 Z" fill="var(--g20)" filter="url(#fine)"/>
-      <path transform="matrix(-1 0 0 1 240 0)" d="M100 79.2 C93 80.2 86 85.2 81 90.6 C79 93 78 96 77.8 99.4 C79 97.4 80.2 95.4 82.2 93.2 C87 87.8 93.6 82.6 100.2 80.6 Z" fill="var(--g20)" filter="url(#fine)"/>
+      <path d="M100 79.5 C93.2 80.6 86.4 85.5 81.4 90.9 C79.5 93.1 78.5 96 78.2 99 C79.2 96.6 80.4 94.5 82 92.4 C86.9 87.1 93.4 82 100.1 80.3 Z" fill="var(--g20)" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M100 79.5 C93.2 80.6 86.4 85.5 81.4 90.9 C79.5 93.1 78.5 96 78.2 99 C79.2 96.6 80.4 94.5 82 92.4 C86.9 87.1 93.4 82 100.1 80.3 Z" fill="var(--g20)" filter="url(#fine)"/>
       <path d="M100.4 78 C106 77.6 112 77.2 120 77 C128 77.2 134 77.4 139.6 78" fill="none" stroke="var(--g50)" stroke-width="1.1" filter="url(#fine)"/>
       <path d="M114 76.9 C118 76.6 122 76.5 126 76.6" fill="none" stroke="var(--g130)" stroke-width="1" filter="url(#fine)"/>
       <!-- windows at the sides, the pillars are black -->
@@ -228,24 +230,24 @@
       <path d="M119.6 294.6 C130 294.4 141 292.8 150 290.4 C142 294.8 131 296 119.6 294.6 Z" fill="var(--g160)" opacity=".85" filter="url(#fine)"/>
       <path d="M88 293.6 C98 296 109 296.6 120 296.6 C131 296.6 142 296 152 293.6" fill="none" stroke="var(--g30)" stroke-width="1" opacity=".75" filter="url(#fine)"/>
       <path d="M115 296.7 L125 296.7" fill="none" stroke="var(--g170)" stroke-width="1" filter="url(#fine)"/>
-      <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 102 295.6 C95.4 294 90 292.2 86.4 289.4 C83.2 286.8 80.8 283.4 78.9 279.6 Z" fill="var(--tail)" filter="url(#fine)"/>
-      <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 102 295.6 C95.4 294 90 292.2 86.4 289.4 C83.2 286.8 80.8 283.4 78.9 279.6 Z" fill="var(--tail)" filter="url(#fine)"/>
+      <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="var(--tail)" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="var(--tail)" filter="url(#fine)"/>
     </g>
   </g>
 
   <!-- On the body, with the lights on -->
-  <g id="lamps" clip-path="url(#inside)">
-    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="2.6" stroke-linecap="round" opacity=".5" filter="url(#rail-2)"/>
-    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width=".9" stroke-linecap="round" filter="url(#fine)"/>
-    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 102 295.6 C95.4 294 90 292.2 86.4 289.4 C83.2 286.8 80.8 283.4 78.9 279.6 Z" fill="#d8262c" opacity=".5" filter="url(#rail-2)"/>
-    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 102 295.6 C95.4 294 90 292.2 86.4 289.4 C83.2 286.8 80.8 283.4 78.9 279.6 Z" fill="#d22e32" filter="url(#fine)"/>
-    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="2.6" stroke-linecap="round" opacity=".5" filter="url(#rail-2)"/>
-    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width=".9" stroke-linecap="round" filter="url(#fine)"/>
-    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 102 295.6 C95.4 294 90 292.2 86.4 289.4 C83.2 286.8 80.8 283.4 78.9 279.6 Z" fill="#d8262c" opacity=".5" filter="url(#rail-2)"/>
-    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 102 295.6 C95.4 294 90 292.2 86.4 289.4 C83.2 286.8 80.8 283.4 78.9 279.6 Z" fill="#d22e32" filter="url(#fine)"/>
+  <g id="lamps" filter="url(#photo)" clip-path="url(#inside)">
+    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="1.8" stroke-linecap="round" opacity=".5" filter="url(#rail-2)"/>
+    <path d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width=".65" stroke-linecap="round" filter="url(#fine)"/>
+    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d8262c" opacity=".5" filter="url(#rail-2)"/>
+    <path d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d22e32" filter="url(#fine)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam)" stroke-width="1.8" stroke-linecap="round" opacity=".5" filter="url(#rail-2)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M98 80.6 C92.4 82.2 86.4 86.6 81.8 91.6 C80.2 93.4 79.2 95.2 78.6 97" fill="none" stroke="var(--beam-2)" stroke-width=".65" stroke-linecap="round" filter="url(#fine)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d8262c" opacity=".5" filter="url(#rail-2)"/>
+    <path transform="matrix(-1 0 0 1 240 0)" d="M78.9 279.6 C80.2 285.2 82 288.8 84.8 290.8 C89 293.4 95 294.8 101 295.4 C95.2 294.2 89.6 292.6 85.7 290 C82.6 287.6 80.4 284 78.9 279.6 Z" fill="#d22e32" filter="url(#fine)"/>
   </g>
 
-  <g id="mirror">
+  <g id="mirror" filter="url(#photo)">
     <g>
       <path d="M81.2 150.4 L76.8 150.6 C76.4 153 76.6 155.4 77.4 157.4 L81.2 154.8 Z" fill="var(--g10)" filter="url(#fine)"/>
       <path d="M77 151.2 C72.4 152 68 155.6 67.2 159 C66.9 160.8 67.8 161.5 69.4 161 C71.8 160 74.4 159 77 158.5 C76.5 156 76.5 153.6 77 151.2 Z" fill="url(#wing)" stroke="var(--g60)" stroke-width=".8" stroke-linejoin="round"/>
@@ -253,7 +255,7 @@
     <path d="M74.9 181.4 C73.9 183.4 73.9 186.6 74.9 188.6" fill="var(--g100)" stroke="var(--g80)" stroke-width=".9" stroke-linecap="round" filter="url(#fine)"/><path d="M74.6 188.4 L74.9 189.2" stroke="var(--g200)" stroke-width="1" stroke-linecap="round" filter="url(#fine)"/>
   </g>
 
-  <g id="front-door">
+  <g id="front-door" filter="url(#photo)">
     <path d="M76 149 C81 151 84.6 158 87 170 L87.8 200.4 L76 200.4 Z" fill="var(--inside)" filter="url(#rail)"/>
     <g transform="rotate(57 77 152) translate(-4 2.5)">
       <path d="M81.2 150.4 L76.8 150.6 C76.4 153 76.6 155.4 77.4 157.4 L81.2 154.8 Z" fill="var(--g10)" filter="url(#fine)"/>
@@ -267,7 +269,7 @@
     </g>
   </g>
 
-  <g id="rear-door">
+  <g id="rear-door" filter="url(#photo)">
     <path d="M75.6 199.4 L87.8 199.4 L89.4 238 C86 242 80 243 75.2 240 Z" fill="var(--inside)" filter="url(#rail)"/>
     <path d="M77 202 L77 237 A35 35 0 0 1 47.65 221 Z" fill="url(#rear-field)" filter="url(#softer-edge)"/>
     <g transform="rotate(57 77 202)">
