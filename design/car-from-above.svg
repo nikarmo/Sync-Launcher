@@ -18,13 +18,13 @@
       <stop offset="0" stop-color="#1d242e"/><stop offset="1" stop-color="#12171e"/>
     </linearGradient>
     <linearGradient id="front-red" x1="77" y1="153" x2="77" y2="201" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#96202a"/><stop offset="1" stop-color="#7c1920" stop-opacity=".85"/>
+      <stop offset="0" stop-color="#74181f"/><stop offset="1" stop-color="#5e1318" stop-opacity=".85"/>
     </linearGradient>
     <linearGradient id="rear-red" x1="77" y1="203" x2="77" y2="239" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#96202a"/><stop offset="1" stop-color="#7c1920" stop-opacity=".85"/>
+      <stop offset="0" stop-color="#74181f"/><stop offset="1" stop-color="#5e1318" stop-opacity=".85"/>
     </linearGradient>
     <linearGradient id="trunk-red" x1="79" y1="0" x2="161" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7c1920" stop-opacity=".7"/><stop offset=".5" stop-color="#96202a"/><stop offset="1" stop-color="#7c1920" stop-opacity=".7"/>
+      <stop offset="0" stop-color="#5e1318" stop-opacity=".7"/><stop offset=".5" stop-color="#74181f"/><stop offset="1" stop-color="#5e1318" stop-opacity=".7"/>
     </linearGradient>
     <linearGradient id="shoulder" x1="0" x2="0" y1="104" y2="262" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#3a4655" stop-opacity="0"/><stop offset=".3" stop-color="#3a4655"/>
