@@ -7,32 +7,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="32 36 176 272" width="528" height="816" color-interpolation-filters="sRGB">
   <style>
     svg {
-      --pillar: #10151b;
-      --side: #07090d; --side-2: #10151b; --side-3: #171d25; --side-4: #151b22; --side-5: #0e1318;
-      --side-6: #06080b; --gleam: #27303a; --hood: #1a212a; --hood-2: #1c232c; --hood-3: #12171e;
-      --shine: #4a5766; --shine-strength: .36; --crease: #2e3843; --glass: #030507;
-      --glass-2: #0a0f15; --glass-3: #05080b; --glass-4: #111820; --glass-5: #070a0e;
-      --roof: #181e26; --roof-2: #222a34; --roof-3: #1a2029; --roof-4: #10151b;
-      --roof-edge: #06080b; --frame: #1d242d; --frame-2: #181e26; --glass-side: #05080b;
-      --inside: #05080b; --mirror: #0d1218; --door: #2b3643; --door-middle: #1a222c;
+      --edge: #06080b; --side: #07090d; --side-2: #12171e; --side-3: #151b22; --gleam: #29323c;
+      --hood: #1f2730; --hood-2: #1b222b; --hood-3: #12171e; --crease: #0a0e13; --spark: #4d5a69;
+      --sky: .26; --sky-2: .16; --glass: #020406; --glass-2: #0a0f15; --glass-3: #070b10;
+      --glass-4: #0c1218; --glass-5: #030507; --roof: #2a333e; --roof-2: #1e262f; --roof-3: #11161c;
+      --frame: #12171d; --frame-2: #161c23; --glass-side: #05080b; --pillar: #0e1319;
+      --mirror: #171d25; --arm: #06080b; --inside: #05080b; --door: #2b3643; --door-middle: #1a222c;
       --door-end: #0c1117; --lamp: #e6eef7; --lamp-2: #dce7f2; --lamp-3: #c8d8e8; --lamp-4: #b4c8de;
       --glow: #fff; --glow-2: #f2f6fa; --glow-3: #d3dfec; --glow-4: #b4c8de; --glow-5: #9db6d2;
       --field: #96202a; --field-2: #8a1b22; --field-3: #74181f; --swing: #a02028; --line: #8f1d25;
       --line-2: #7c1920; --halo-red: #a3222b;
     }
     svg.light {
-      --pillar: #e3e7ed;
-      --side: #8d97a6; --side-2: #b4bcc8; --side-3: #cdd3dc; --side-4: #c6cdd7; --side-5: #abb4c1;
-      --side-6: #8590a0; --gleam: #fff; --hood: #d5dae2; --hood-2: #dfe3ea; --hood-3: #c3cad5;
-      --shine: #fff; --shine-strength: 1; --crease: #7c8695; --glass: #151b22; --glass-2: #26303b;
-      --glass-3: #1a2129; --glass-4: #2f3a46; --glass-5: #1f2731; --roof: #cdd3dc;
-      --roof-2: #eceff3; --roof-3: #d7dce4; --roof-4: #b7bfcb; --roof-edge: #8791a0;
-      --frame: #f6f8fa; --frame-2: #eef1f5; --glass-side: #1b222b; --inside: #1b222b;
-      --mirror: #bcc4cf; --door: #e8ebef; --door-middle: #c6cdd4; --door-end: #98a2ad;
-      --lamp: #ffdb80; --lamp-2: #ffdf8e; --lamp-3: #ffe49e; --lamp-4: #ffe9b0; --glow: #ffdb80;
-      --glow-2: #ffdb80; --glow-3: #ffdf8e; --glow-4: #ffe49e; --glow-5: #ffe9b0; --field: #b5222d;
-      --field-2: #b5222d; --field-3: #b5222d; --swing: #b5222d; --line: #a81f2a; --line-2: #a81f2a;
-      --halo-red: #b5222d;
+      --edge: #3b4047; --side: #5d636b; --side-2: #a2a7ae; --side-3: #878d95; --gleam: #eef0f2;
+      --hood: #c0c4c9; --hood-2: #b0b4ba; --hood-3: #8f959c; --crease: #595f67; --spark: #fff;
+      --sky: .17; --sky-2: .38; --glass: #15181b; --glass-2: #33383d; --glass-3: #272b2f;
+      --glass-4: #1d2023; --glass-5: #0e1012; --roof: #dadde0; --roof-2: #a4a9af; --roof-3: #6b7078;
+      --frame: #2c3035; --frame-2: #7c828a; --glass-side: #15181b; --pillar: #050607;
+      --mirror: #a9aeb4; --arm: #2c3035; --inside: #15181b; --door: #d3d6da; --door-middle: #a0a5ab;
+      --door-end: #656b73; --lamp: #ffdb80; --lamp-2: #ffdf8e; --lamp-3: #ffe49e; --lamp-4: #ffe9b0;
+      --glow: #ffdb80; --glow-2: #ffdb80; --glow-3: #ffdf8e; --glow-4: #ffe49e; --glow-5: #ffe9b0;
+      --field: #b5222d; --field-2: #b5222d; --field-3: #b5222d; --swing: #b5222d; --line: #a81f2a;
+      --line-2: #a81f2a; --halo-red: #b5222d;
     }
   </style>
   <defs>
@@ -59,35 +55,38 @@
       <stop offset="0" stop-color="var(--swing)" stop-opacity=".75"/><stop offset=".55" stop-color="var(--field-2)" stop-opacity=".45"/>
       <stop offset="1" stop-color="var(--field-3)" stop-opacity=".06"/>
     </radialGradient>
-    <linearGradient id="paint" x1="75" x2="165" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="var(--side)"/><stop offset=".07" stop-color="var(--side-2)"/><stop offset=".2" stop-color="var(--side-3)"/>
-      <stop offset=".8" stop-color="var(--side-4)"/><stop offset=".93" stop-color="var(--side-5)"/><stop offset="1" stop-color="var(--side-6)"/>
+    <linearGradient id="paint" x1="75" x2="165" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--side)"/><stop offset=".07" stop-color="var(--side-2)"/><stop offset=".2" stop-color="var(--side-3)"/><stop offset=".8" stop-color="var(--side-3)"/><stop offset=".93" stop-color="var(--side-2)"/><stop offset="1" stop-color="var(--side)"/>
     </linearGradient>
     <linearGradient id="side" x1="0" x2="0" y1="112" y2="268" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="var(--gleam)" stop-opacity="0"/><stop offset=".25" stop-color="var(--gleam)"/>
-      <stop offset=".75" stop-color="var(--gleam)"/><stop offset="1" stop-color="var(--gleam)" stop-opacity="0"/>
+      <stop offset="0" stop-color="var(--gleam)" stop-opacity="0"/><stop offset=".2" stop-color="var(--gleam)"/><stop offset=".8" stop-color="var(--gleam)"/><stop offset="1" stop-color="var(--gleam)" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="hood" x1="0" x2="0" y1="78" y2="133" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="var(--hood)"/><stop offset=".5" stop-color="var(--hood-2)"/><stop offset="1" stop-color="var(--hood-3)"/>
     </linearGradient>
-    <radialGradient id="hood-shine" cx="128" cy="94" r="30" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="var(--shine)" stop-opacity=".85"/><stop offset=".5" stop-color="var(--shine)" stop-opacity=".35"/><stop offset="1" stop-color="var(--shine)" stop-opacity="0"/>
-    </radialGradient>
     <linearGradient id="crease" x1="0" x2="0" y1="79" y2="133" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="var(--crease)" stop-opacity=".3"/><stop offset=".5" stop-color="var(--crease)" stop-opacity=".8"/><stop offset="1" stop-color="var(--crease)" stop-opacity=".6"/>
     </linearGradient>
+    <linearGradient id="spark" x1="0" x2="0" y1="86" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--spark)" stop-opacity="0"/><stop offset=".5" stop-color="var(--spark)"/><stop offset="1" stop-color="var(--spark)" stop-opacity="0"/>
+    </linearGradient>
     <linearGradient id="glass" x1="0" x2="0" y1="128" y2="173" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="var(--glass)"/><stop offset=".7" stop-color="var(--glass-2)"/><stop offset="1" stop-color="var(--glass-3)"/>
+      <stop offset="0" stop-color="var(--glass)"/><stop offset=".2" stop-color="var(--glass)"/><stop offset=".28" stop-color="var(--glass-2)"/><stop offset="1" stop-color="var(--glass-3)"/>
     </linearGradient>
-    <linearGradient id="rear-glass" x1="84" x2="156" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="var(--glass)"/><stop offset=".38" stop-color="var(--glass-4)"/><stop offset=".62" stop-color="var(--glass-5)"/><stop offset="1" stop-color="var(--glass)"/>
+    <linearGradient id="rear-glass" x1="84" x2="156" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--glass-5)"/><stop offset=".38" stop-color="var(--glass-4)"/><stop offset="1" stop-color="var(--glass-5)"/>
     </linearGradient>
-    <linearGradient id="roof" x1="88" x2="152" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="var(--roof)"/><stop offset=".3" stop-color="var(--roof-2)"/><stop offset=".7" stop-color="var(--roof-3)"/><stop offset="1" stop-color="var(--roof-4)"/>
+    <linearGradient id="roof" x1="0" x2="0" y1="169" y2="274" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--roof)"/><stop offset=".45" stop-color="var(--roof-2)"/><stop offset="1" stop-color="var(--roof-3)"/>
     </linearGradient>
-    <radialGradient id="roof-shine" gradientTransform="translate(106 215) scale(24 52)" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1">
-      <stop offset="0" stop-color="var(--shine)"/><stop offset=".45" stop-color="var(--shine)" stop-opacity=".6"/><stop offset="1" stop-color="var(--shine)" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="rail-light" x1="0" x2="0" y1="176" y2="262" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--spark)" stop-opacity="0"/><stop offset=".18" stop-color="var(--spark)"/><stop offset=".6" stop-color="var(--spark)" stop-opacity=".5"/><stop offset="1" stop-color="var(--spark)" stop-opacity=".25"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="110" x2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#000" style="stop-opacity: var(--sky)"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset=".6" stop-color="var(--spark)" stop-opacity="0"/><stop offset="1" stop-color="var(--spark)" style="stop-opacity: var(--sky-2)"/>
+    </linearGradient>
+    <clipPath id="on-hood"><path d="M101 79.6 C113 78.2 127 78.2 139 79.6 C146.6 93 150.8 112 152.4 133.4 C143.4 129.4 132 127.4 120 127.4 C108 127.4 96.6 129.4 87.6 133.4 C89.2 112 93.4 93 101 79.6 Z"/></clipPath>
+    <clipPath id="on-roof"><path d="M89 174 C99 170.6 109 169.6 120 169.6 C131 169.6 141 170.6 151 174 C151.9 200 151.6 232 149.4 262 C148.9 267.4 147 269.6 142.6 270.8 C128 274.4 112 274.4 97.4 270.8 C93 269.6 91.1 267.4 90.6 262 C88.4 232 88.1 200 89 174 Z"/></clipPath>
     <filter id="fine" filterUnits="userSpaceOnUse" x="0" y="0" width="240" height="340"><feGaussianBlur stdDeviation=".3"/></filter>
     <radialGradient id="front-glow">
       <stop offset="0" stop-color="var(--lamp)" stop-opacity=".62"/><stop offset=".4" stop-color="var(--lamp-2)" stop-opacity=".32"/>
@@ -120,35 +119,51 @@
     <use href="#shape" transform="translate(0 2)" fill="#000" opacity=".35" filter="url(#soft)"/>
     <use href="#shape" fill="url(#paint)"/>
     <g clip-path="url(#inside)">
-      <path d="M78.4 112 C77.8 160 77.8 220 78.8 268" fill="none" stroke="url(#side)" stroke-width="1.4" opacity=".7" filter="url(#softer-edge)"/>
-      <path transform="matrix(-1 0 0 1 240 0)" d="M78.4 112 C77.8 160 77.8 220 78.8 268" fill="none" stroke="url(#side)" stroke-width="1.4" opacity=".7" filter="url(#softer-edge)"/>
+      <use href="#shape" fill="none" stroke="var(--edge)" stroke-width="3.4" opacity=".75" filter="url(#softer-edge)"/>
+      <path d="M79.2 112 C79 126 79.6 140 80 150 C80 190 80.6 232 82.4 268" fill="none" stroke="url(#side)" stroke-width="1.3" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M79.2 112 C79 126 79.6 140 80 150 C80 190 80.6 232 82.4 268" fill="none" stroke="url(#side)" stroke-width="1.3" filter="url(#fine)"/>
       <path d="M101 79.6 C113 78.2 127 78.2 139 79.6 C146.6 93 150.8 112 152.4 133.4 C143.4 129.4 132 127.4 120 127.4 C108 127.4 96.6 129.4 87.6 133.4 C89.2 112 93.4 93 101 79.6 Z" fill="url(#hood)"/>
-      <path d="M101 79.6 C113 78.2 127 78.2 139 79.6 C146.6 93 150.8 112 152.4 133.4 C143.4 129.4 132 127.4 120 127.4 C108 127.4 96.6 129.4 87.6 133.4 C89.2 112 93.4 93 101 79.6 Z" fill="url(#hood-shine)" style="opacity: var(--shine-strength)"/>
+      <!-- the sky in the paint: one edge runs over the hood and the roof -->
+      <g clip-path="url(#on-hood)"><path d="M143 78 C131 86 118 98 112.6 112 C110.4 118 108.8 124 108 134 L160 134 L160 78 Z" fill="url(#sky)" filter="url(#softer-edge)"/></g>
       <path d="M101 79.6 C93.4 93 89.2 112 87.6 133.4" fill="none" stroke="url(#crease)" stroke-width="1" filter="url(#fine)"/>
       <path transform="matrix(-1 0 0 1 240 0)" d="M101 79.6 C93.4 93 89.2 112 87.6 133.4" fill="none" stroke="url(#crease)" stroke-width="1" filter="url(#fine)"/>
-      <path d="M81.2 149.6 C82.4 159 84.6 168 87.4 175.6 C86.9 203 87.4 232 89 258 C87.8 261.6 86 264.6 83.6 267.4 C81.8 230 80.9 188 81.2 149.6 Z" fill="var(--glass-side)" stroke="var(--frame)" stroke-width="1.1" stroke-linejoin="round"/>
-      <path transform="matrix(-1 0 0 1 240 0)" d="M81.2 149.6 C82.4 159 84.6 168 87.4 175.6 C86.9 203 87.4 232 89 258 C87.8 261.6 86 264.6 83.6 267.4 C81.8 230 80.9 188 81.2 149.6 Z" fill="var(--glass-side)" stroke="var(--frame)" stroke-width="1.1" stroke-linejoin="round"/>
-      <!-- pillar between the doors; it stays when they open -->
+      <path d="M145.6 99 C147.2 106 148.4 113 149 121" fill="none" stroke="url(#spark)" stroke-width="1.5" stroke-linecap="round" filter="url(#fine)"/>
+      <path d="M97.4 87 C94.2 92 92 99 90.6 107" fill="none" stroke="url(#spark)" stroke-width="2.2" stroke-linecap="round" opacity=".45" filter="url(#softer-edge)"/>
+      <path d="M81.2 149.6 C82.4 159 84.6 168 87.4 175.6 C86.9 203 87.4 232 89 258 C87.8 261.6 86 264.6 83.6 267.4 C81.8 230 80.9 188 81.2 149.6 Z" fill="var(--glass-side)" stroke="var(--frame)" stroke-width=".7" stroke-linejoin="round"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M81.2 149.6 C82.4 159 84.6 168 87.4 175.6 C86.9 203 87.4 232 89 258 C87.8 261.6 86 264.6 83.6 267.4 C81.8 230 80.9 188 81.2 149.6 Z" fill="var(--glass-side)" stroke="var(--frame)" stroke-width=".7" stroke-linejoin="round"/>
+      <!-- pillar between the doors -->
       <path d="M81.3 198.1 L87.2 197.7 L87.3 202.3 L81.4 202.7 Z" fill="var(--pillar)"/>
       <path transform="matrix(-1 0 0 1 240 0)" d="M81.3 198.1 L87.2 197.7 L87.3 202.3 L81.4 202.7 Z" fill="var(--pillar)"/>
-      <path d="M81.6 143.6 C84.4 134.6 100 128 120 128 C140 128 155.6 134.6 158.4 143.6 C157 153.6 154.4 164 151 173 C141 169.8 131 168.8 120 168.8 C109 168.8 99 169.8 89 173 C85.6 164 83 153.6 81.6 143.6 Z" fill="url(#glass)" stroke="var(--frame-2)" stroke-width=".7"/>
-      <path d="M88.6 264.6 C90 269 92.4 271.2 96.8 272.4 C112 276.2 128 276.2 143.2 272.4 C147.6 271.2 150 269 151.4 264.6 C153.4 270.6 154.8 276.4 155.6 281.8 C155.8 283.6 155 284.8 153.2 285.4 C133 290.6 107 290.6 86.8 285.4 C85 284.8 84.2 283.6 84.4 281.8 C85.2 276.4 86.6 270.6 88.6 264.6 Z" fill="url(#rear-glass)"/>
+      <path d="M81.6 143.6 C84.4 134.6 100 128 120 128 C140 128 155.6 134.6 158.4 143.6 C157 153.6 154.4 164 151 173 C141 169.8 131 168.8 120 168.8 C109 168.8 99 169.8 89 173 C85.6 164 83 153.6 81.6 143.6 Z" fill="url(#glass)" stroke="var(--frame-2)" stroke-width=".8"/>
+      <path d="M88.6 264.6 C90 269 92.4 271.2 96.8 272.4 C112 276.2 128 276.2 143.2 272.4 C147.6 271.2 150 269 151.4 264.6 C153.4 270.6 154.8 276.4 155.6 281.8 C155.8 283.6 155 284.8 153.2 285.4 C133 290.6 107 290.6 86.8 285.4 C85 284.8 84.2 283.6 84.4 281.8 C85.2 276.4 86.6 270.6 88.6 264.6 Z" fill="url(#rear-glass)" stroke="var(--frame-2)" stroke-width=".6"/>
       <path d="M89 174 C99 170.6 109 169.6 120 169.6 C131 169.6 141 170.6 151 174 C151.9 200 151.6 232 149.4 262 C148.9 267.4 147 269.6 142.6 270.8 C128 274.4 112 274.4 97.4 270.8 C93 269.6 91.1 267.4 90.6 262 C88.4 232 88.1 200 89 174 Z" fill="url(#roof)"/>
-      <path d="M89 174 C99 170.6 109 169.6 120 169.6 C131 169.6 141 170.6 151 174 C151.9 200 151.6 232 149.4 262 C148.9 267.4 147 269.6 142.6 270.8 C128 274.4 112 274.4 97.4 270.8 C93 269.6 91.1 267.4 90.6 262 C88.4 232 88.1 200 89 174 Z" fill="url(#roof-shine)" style="opacity: var(--shine-strength)"/>
-      <path d="M89 174 C99 170.6 109 169.6 120 169.6 C131 169.6 141 170.6 151 174 C151.9 200 151.6 232 149.4 262 C148.9 267.4 147 269.6 142.6 270.8 C128 274.4 112 274.4 97.4 270.8 C93 269.6 91.1 267.4 90.6 262 C88.4 232 88.1 200 89 174 Z" fill="none" stroke="var(--roof-edge)" stroke-width=".6" opacity=".55"/>
+      <g clip-path="url(#on-roof)"><path d="M131 166 C122 172 115.4 182 113 198 C111.8 210 111.8 240 112.4 278 L156 278 L156 166 Z" fill="url(#sky)" filter="url(#softer-edge)"/></g>
+      <!-- light on the edges of the roof -->
+      <path d="M88.4 176 C87.9 203 88.3 232 90 260" fill="none" stroke="url(#rail-light)" stroke-width="1.1" opacity=".6" filter="url(#fine)"/>
+      <path transform="matrix(-1 0 0 1 240 0)" d="M88.4 176 C87.9 203 88.3 232 90 260" fill="none" stroke="url(#rail-light)" stroke-width="1.5" filter="url(#fine)"/>
       <!-- edge of the trunk lid, then the bumper -->
       <path d="M82.6 283.6 C84 287 86.4 288.6 90 289.4 C109 293.4 131 293.4 150 289.4 C153.6 288.6 156 287 157.4 283.6" fill="none" stroke="var(--crease)" stroke-width=".8" opacity=".8" filter="url(#fine)"/>
-      <path d="M88 291.2 C108 295 132 295 152 291.2" fill="none" stroke="var(--gleam)" stroke-width="1.6" stroke-linecap="round" opacity=".75" filter="url(#softer-edge)"/>
+      <path d="M96 292.2 C110 294.4 130 294.4 144 292.2" fill="none" stroke="var(--gleam)" stroke-width="1.3" stroke-linecap="round" opacity=".55" filter="url(#softer-edge)"/>
     </g>
   </g>
 
   <g id="mirror">
-    <path d="M79.6 147.4 C74.6 147 69.4 149 65.6 152.6 C64.2 154.2 65.4 156 67.6 155.6 C71.6 154.4 75.6 154.2 79.8 155.4 Z" fill="var(--mirror)" filter="url(#rail)"/>
+    <g>
+      <path d="M81 147.6 C77.6 147 75 147.6 72.4 149.4 L73.4 152.6 C76 151.8 78.4 151.8 81 152.6 Z" fill="var(--arm)"/>
+      <path d="M75.4 148 C71.4 148.6 67.6 151.2 65.8 155 C65.2 156.8 66 158 67.8 157.6 C70.6 156.6 73.4 155.4 75.8 153.2 Z" fill="var(--mirror)" stroke="var(--arm)" stroke-width=".7" stroke-linejoin="round"/>
+      <path d="M73.6 150 C70.8 150.8 68.4 152.8 67.2 155.4" fill="none" stroke="var(--spark)" stroke-width="1" stroke-linecap="round" opacity=".7" filter="url(#fine)"/>
+    </g>
   </g>
 
   <g id="front-door">
-    <path d="M76 149 C81 151 84.6 158 87 170 L87.8 197.5 L76 198.3 Z" fill="var(--inside)" filter="url(#rail)"/>
-    <path transform="rotate(57 77 152)" d="M75.6 154.4 C70.6 153.6 65.6 155 61.6 158.4 C60.2 160 61.4 161.8 63.6 161.4 C67.6 160.4 71.6 160.4 75.8 161.8 Z" fill="var(--mirror)" filter="url(#rail)"/>
+    <path d="M76 149 C81 151 84.6 158 87 170 L87.8 200.4 L76 200.4 Z" fill="var(--inside)" filter="url(#rail)"/>
+    <g transform="rotate(57 77 152) translate(-4 6)">
+      <g>
+      <path d="M81 147.6 C77.6 147 75 147.6 72.4 149.4 L73.4 152.6 C76 151.8 78.4 151.8 81 152.6 Z" fill="var(--arm)"/>
+      <path d="M75.4 148 C71.4 148.6 67.6 151.2 65.8 155 C65.2 156.8 66 158 67.8 157.6 C70.6 156.6 73.4 155.4 75.8 153.2 Z" fill="var(--mirror)" stroke="var(--arm)" stroke-width=".7" stroke-linejoin="round"/>
+      <path d="M73.6 150 C70.8 150.8 68.4 152.8 67.2 155.4" fill="none" stroke="var(--spark)" stroke-width="1" stroke-linecap="round" opacity=".7" filter="url(#fine)"/>
+    </g>
+    </g>
     <path d="M77 152 L77 199 A47 47 0 0 1 37.6 177.6 Z" fill="url(#front-field)" filter="url(#softer-edge)"/>
     <g transform="rotate(57 77 152)">
       <path d="M75.4 152.6 C73.6 166.4 73.6 184.8 75 198.6 C76.4 200.2 80 200 81 198 C81.6 184.8 81.4 166.4 80 153.6 C79 151.6 76.4 151.6 75.4 152.6 Z" fill="var(--halo-red)" stroke="var(--halo-red)" stroke-width="3" opacity=".5" filter="url(#halo)"/>
@@ -158,7 +173,7 @@
   </g>
 
   <g id="rear-door">
-    <path d="M75.6 203.4 L87.8 202.5 L89.4 238 C86 242 80 243 75.2 240 Z" fill="var(--inside)" filter="url(#rail)"/>
+    <path d="M75.6 199.4 L87.8 199.4 L89.4 238 C86 242 80 243 75.2 240 Z" fill="var(--inside)" filter="url(#rail)"/>
     <path d="M77 202 L77 237 A35 35 0 0 1 47.65 221 Z" fill="url(#rear-field)" filter="url(#softer-edge)"/>
     <g transform="rotate(57 77 202)">
       <path d="M75.4 202.6 C73.6 212.74 73.6 226.26 75 236.4 C76.4 238 80 237.8 81 235.8 C81.6 226.26 81.4 212.74 80 203.6 C79 201.6 76.4 201.6 75.4 202.6 Z" fill="var(--halo-red)" stroke="var(--halo-red)" stroke-width="3" opacity=".5" filter="url(#halo)"/>
