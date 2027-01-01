@@ -778,7 +778,7 @@
   --sync-sign: #ffffff;
 }
 .dark [data-sign="grey"] {
-  --sync-sign: #b4b7bd;
+  --sync-sign: #c3c6cb;
 }
 .dark [data-sign="dark"] {
   --sync-sign: #121215;
@@ -1182,7 +1182,8 @@ html[data-skin="sync34-my20-sync4"]:not(.dark) main .sync-press[style*="var(--sy
   box-shadow: none !important;
 }
 
-/* Sync 4: raised buttons with round ends to control what plays */
+/* Sync 4: raised buttons with rounded ends. Half circles would look shorter than the cover and the
+   progress bar above them */
 html[data-skin="sync34-my20-sync4"] main :is(.sync-pill, .sync-my20-joined > .sync-press) {
   box-shadow: 0 3px 7px rgba(24, 40, 66, 0.18) !important;
 }
@@ -1192,13 +1193,13 @@ html.dark[data-skin="sync34-my20-sync4"] main :is(.sync-pill, .sync-my20-joined 
   box-shadow: 0 3px 8px rgba(0, 8, 24, 0.45) !important;
 }
 html[data-skin="sync34-my20-sync4"] main .sync-press.sync-pill.sync-pill {
-  border-radius: 999px !important;
+  border-radius: 0.75rem !important;
 }
 html[data-skin="sync34-my20-sync4"] main .sync-my20-joined > .sync-press.sync-press:first-child {
-  border-radius: 999px 0 0 999px !important;
+  border-radius: 0.75rem 0 0 0.75rem !important;
 }
 html[data-skin="sync34-my20-sync4"] main .sync-my20-joined > .sync-press.sync-press:last-child {
-  border-radius: 0 999px 999px 0 !important;
+  border-radius: 0 0.75rem 0.75rem 0 !important;
 }
 
 html.dark[data-skin="sync34-my20-sync4"] .sync-home-line {
