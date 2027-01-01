@@ -143,14 +143,14 @@
   </g>
 
   <g id="trunk">
-    <path d="M82 254 C82.2 265 83.4 273 86.4 279 C91.4 288.4 104 291.6 120 291.6 C136 291.6 148.6 288.4 153.6 279 C156.6 273 157.8 265 158 254 Z" fill="url(#trunk-field)" filter="url(#softer-edge)"/>
-    <path d="M82 254 C82.2 265 83.4 273 86.4 279 C91.4 288.4 104 291.6 120 291.6 C136 291.6 148.6 288.4 153.6 279 C156.6 273 157.8 265 158 254" fill="none" stroke="url(#trunk-line)" stroke-width="5" opacity=".5" filter="url(#halo)"/>
-    <path d="M82 254 C82.2 265 83.4 273 86.4 279 C91.4 288.4 104 291.6 120 291.6 C136 291.6 148.6 288.4 153.6 279 C156.6 273 157.8 265 158 254" fill="none" stroke="url(#trunk-line)" stroke-width="2" filter="url(#softer-edge)"/>
+    <path d="M78.2 252 C78.6 264 79.9 273 83.1 280.3 C88.2 290.8 101.5 294 120 294 C138.5 294 151.8 290.8 156.9 280.3 C160.1 273 161.4 264 161.8 252 Z" fill="url(#trunk-field)" filter="url(#softer-edge)"/>
+    <path d="M78.2 252 C78.6 264 79.9 273 83.1 280.3 C88.2 290.8 101.5 294 120 294 C138.5 294 151.8 290.8 156.9 280.3 C160.1 273 161.4 264 161.8 252" fill="none" stroke="url(#trunk-line)" stroke-width="5" opacity=".5" filter="url(#halo)"/>
+    <path d="M78.2 252 C78.6 264 79.9 273 83.1 280.3 C88.2 290.8 101.5 294 120 294 C138.5 294 151.8 290.8 156.9 280.3 C160.1 273 161.4 264 161.8 252" fill="none" stroke="url(#trunk-line)" stroke-width="2" filter="url(#softer-edge)"/>
   </g>
 
   <g id="hood-open">
-    <path d="M87.4 131 C83.2 119 83 105 88.6 95 C94.6 85.4 106 81.4 120 81.4 C134 81.4 145.4 85.4 151.4 95 C157 105 156.8 119 152.6 131 C142 128.6 98 128.6 87.4 131 Z" fill="url(#hood-field)" filter="url(#softer-edge)"/>
-    <path d="M87.4 131 C83.2 119 83 105 88.6 95 C94.6 85.4 106 81.4 120 81.4 C134 81.4 145.4 85.4 151.4 95 C157 105 156.8 119 152.6 131" fill="none" stroke="url(#hood-line)" stroke-width="5" opacity=".5" filter="url(#halo)"/>
-    <path d="M87.4 131 C83.2 119 83 105 88.6 95 C94.6 85.4 106 81.4 120 81.4 C134 81.4 145.4 85.4 151.4 95 C157 105 156.8 119 152.6 131" fill="none" stroke="url(#hood-line)" stroke-width="2" filter="url(#softer-edge)"/>
+    <path d="M80.4 131 L78.9 117 C79.3 104 81.8 93 87.7 86.9 C94.6 80.9 106.5 79 120 79 C133.5 79 145.4 80.9 152.3 86.9 C158.2 93 160.7 104 161.1 117 L159.6 131 C142 128.6 98 128.6 80.4 131 Z" fill="url(#hood-field)" filter="url(#softer-edge)"/>
+    <path d="M80.4 131 L78.9 117 C79.3 104 81.8 93 87.7 86.9 C94.6 80.9 106.5 79 120 79 C133.5 79 145.4 80.9 152.3 86.9 C158.2 93 160.7 104 161.1 117 L159.6 131" fill="none" stroke="url(#hood-line)" stroke-width="5" opacity=".5" filter="url(#halo)"/>
+    <path d="M80.4 131 L78.9 117 C79.3 104 81.8 93 87.7 86.9 C94.6 80.9 106.5 79 120 79 C133.5 79 145.4 80.9 152.3 86.9 C158.2 93 160.7 104 161.1 117 L159.6 131" fill="none" stroke="url(#hood-line)" stroke-width="2" filter="url(#softer-edge)"/>
   </g>
 </svg>
