@@ -1,0 +1,36 @@
+import React from 'react';
+
+/** Made from design/car-from-above.svg; CarOverlay.kt draws the same pictures */
+const layer = (name: string) => `/assets/car/${name}.webp`;
+
+// Ready before the first door opens, so that the car does not appear piece by piece
+['body', 'mirror', 'front-door', 'rear-door', 'trunk', 'lights'].forEach((name) => {
+  new Image().src = layer(name);
+});
+
+/** The car with its open doors, and a soft glow while the lights are on. [doors] has the bits of the car's message. */
+export const CarFromAbove: React.FC<{ doors: number; lights: boolean }> = ({ doors, lights }) => {
+  const layers: [name: string, mirrored: boolean][] = [];
+  if (lights) layers.push(['lights', false]);
+  layers.push(
+    ['body', false],
+    [doors & 0x40 ? 'front-door' : 'mirror', false],
+    [doors & 0x80 ? 'front-door' : 'mirror', true]
+  );
+  if (doors & 0x10) layers.push(['rear-door', false]);
+  if (doors & 0x20) layers.push(['rear-door', true]);
+  if (doors & 0x08) layers.push(['trunk', false]);
+
+  return (
+    <span className="relative block h-44 low:h-32 aspect-[176/272] shrink-0" aria-hidden="true">
+      {layers.map(([name, mirrored]) => (
+        <img
+          key={`${name} ${mirrored}`}
+          src={layer(name)}
+          alt=""
+          className={`absolute inset-0 w-full h-full ${mirrored ? '-scale-x-100' : ''}`}
+        />
+      ))}
+    </span>
+  );
+};

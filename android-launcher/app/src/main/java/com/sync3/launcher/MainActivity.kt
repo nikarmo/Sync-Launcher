@@ -3379,6 +3379,7 @@ class MainActivity : AppCompatActivity() {
         val on = readGetpropMap()["sys.qf.vehicle.headlight_state"]?.toBooleanStrictOrNull() ?: return
         if (on == headlights) return
         headlights = on
+        runOnUiThread { carOverlay.headlights = on }
         dispatchToWeb("sync3-android-headlights", "null")
     }
 
@@ -3440,6 +3441,7 @@ class MainActivity : AppCompatActivity() {
         }
         CarData.headlights(message)?.let { on ->
             headlights = on
+            runOnUiThread { carOverlay.headlights = on }
             // Every time: the head unit also changes the brightness then
             dispatchToWeb("sync3-android-headlights", "null")
         }
