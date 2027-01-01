@@ -54,7 +54,7 @@ export type BrightnessMode = 'auto' | 'manual';
 export type BrightnessController = 'app' | 'system';
 export type SpeedLimitMode = 'off' | 'widgets' | 'topbar';
 /** How the speed limit sign looks in the dark themes; by day it is white */
-export type SignAtNight = 'white' | 'dimmed' | 'dark';
+export type SignAtNight = 'white' | 'dimmed' | 'grey' | 'dark';
 export type SkinVariant =
   | 'sync34'
   | 'sync34-my20'

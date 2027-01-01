@@ -709,6 +709,9 @@
 .dark [data-sign="white"] {
   --sync-sign: #ffffff;
 }
+.dark [data-sign="grey"] {
+  --sync-sign: #b4b7bd;
+}
 .dark [data-sign="dark"] {
   --sync-sign: #121215;
   --sync-sign-ink: #e4e6ea;

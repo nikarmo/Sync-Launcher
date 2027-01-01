@@ -66,7 +66,7 @@ import { soundLevelOf } from '../components/SoundWaves';
 import { DiagnosticsPanel } from '../components/DiagnosticsPanel';
 import { canOpenAppsInWindow, getNativeDiagnosticsState, setNativeDarkMode } from '../utils/androidBridge';
 
-const SIGNS_AT_NIGHT: SignAtNight[] = ['white', 'dimmed', 'dark'];
+const SIGNS_AT_NIGHT: SignAtNight[] = ['white', 'dimmed', 'grey', 'dark'];
 
 type SettingsSection =
   | null
@@ -1336,7 +1336,7 @@ export const SettingsScreen: React.FC = () => {
                     {t.settings.signAtNightDesc}
                   </div>
                 </div>
-                <div className="sync-choice grid grid-cols-3 gap-1.5 shrink-0 sm:w-[20.5rem]">
+                <div className="sync-choice grid grid-cols-4 gap-1.5 shrink-0 sm:w-[27.46rem]">
                   {SIGNS_AT_NIGHT.map((look) => {
                     const active = settings.signAtNight === look;
                     return (
