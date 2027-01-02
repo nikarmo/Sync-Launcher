@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
+  ArrowDownAZ,
   Bluetooth,
   Calculator,
   Camera,
@@ -33,6 +34,7 @@ import {
   POPULAR_ANDROID_APPS,
 } from '../data/appCatalog';
 import { AppWindowNotice } from '../components/AppWindowNotice';
+import { useDragToSort } from '../hooks/useDragToSort';
 import { useWindowSplit } from '../components/WindowSplit';
 
 function renderAppIcon(key: string, sizeClass = 'w-7 h-7') {
@@ -90,6 +92,8 @@ export const AppsScreen: React.FC = () => {
     togglePinApp,
     addAppFromList,
     removeApp,
+    moveApp,
+    sortApps,
     playClickTone,
     settings,
     updateSettings,
@@ -113,6 +117,11 @@ export const AppsScreen: React.FC = () => {
   const iconSize = showNames
     ? 'w-[min(3rem,8vh)] h-[min(3rem,8vh)] low:w-10 low:h-10'
     : 'w-14 h-14 low:w-12 low:h-12';
+
+  const areaRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const sorting = useDragToSort(editMode, areaRef, listRef, moveApp);
+  const draggedApp = apps.find((app) => app.id === sorting.draggedId);
 
   const [category, setCategory] = useState<'All' | AndroidAppItem['category']>('All');
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
@@ -184,8 +193,27 @@ export const AppsScreen: React.FC = () => {
     }
   };
 
+  const appIcon = (app: AndroidAppItem) => {
+    const nativeIcon = getAppIconUrl(app.packageName);
+    return nativeIcon ? (
+      <img
+        src={nativeIcon}
+        alt={app.name}
+        draggable={false}
+        className={`${iconSize} rounded-xl object-contain pointer-events-none ${showFrames ? 'shadow-sm' : ''}`}
+      />
+    ) : (
+      <div
+        className={`${iconSize} rounded-xl flex items-center justify-center text-white shadow-sm`}
+        style={{ backgroundColor: app.accentColor }}
+      >
+        {renderAppIcon(app.iconKey)}
+      </div>
+    );
+  };
+
   return (
-    <div className="relative h-full w-full p-1.5 flex flex-col gap-3 low:gap-2 overflow-hidden">
+    <div ref={areaRef} className="relative h-full w-full p-1.5 flex flex-col gap-3 low:gap-2 overflow-hidden">
       <AppWindowNotice />
       {/* Toolbar: Filter Tabs + Edit/Pin + Add App from List */}
       <div className="@container shrink-0">
@@ -218,7 +246,7 @@ export const AppsScreen: React.FC = () => {
 
           <div className="ml-auto flex items-stretch gap-2">
             {/* With a window open, apps go to windows anyway */}
-            {appWindow.available && !split && (
+            {appWindow.available && !split && !editMode && (
               <div
                 className="flex items-stretch gap-0.5 p-0.5 rounded-xl border"
                 style={{ backgroundColor: 'var(--sync-surface)', borderColor: 'var(--sync-border)' }}
@@ -244,6 +272,23 @@ export const AppsScreen: React.FC = () => {
                   );
                 })}
               </div>
+            )}
+            {editMode && (
+              <button
+                type="button"
+                onClick={sortApps}
+                aria-label={t.apps.sortByName}
+                title={t.apps.sortByName}
+                className="sync-press flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl border text-xs sm:text-sm font-semibold whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--sync-surface)',
+                  borderColor: 'var(--sync-border)',
+                  color: 'var(--sync-ink)',
+                }}
+              >
+                <ArrowDownAZ className="w-4 h-4" />
+                <span>A–Z</span>
+              </button>
             )}
             <button
               type="button"
@@ -271,11 +316,16 @@ export const AppsScreen: React.FC = () => {
               <span>{t.apps.addApp}</span>
             </button>
           </div>
-      </div>
+        </div>
+        {editMode && (
+          <p className="mt-1.5 px-1 text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+            {t.apps.dragToSort}
+          </p>
+        )}
       </div>
 
       {/* Sync 3 Large Android App Tile Grid */}
-      <div className="flex-1 overflow-y-auto">
+      <div ref={listRef} className="flex-1 overflow-y-auto">
         {filteredApps.length === 0 ? (
           <div
             className="h-full flex flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center"
@@ -305,7 +355,8 @@ export const AppsScreen: React.FC = () => {
             {filteredApps.map((app) => (
               <div
                 key={app.id}
-                className={`relative rounded-xl flex flex-col items-center justify-center gap-2 ${showFrames ? 'sync-panel p-2 low:p-1.5 low:min-h-[88px]' : 'p-1 low:min-h-[72px]'} ${tileHeight}`}
+                data-sort-id={app.id}
+                className={`relative rounded-xl flex flex-col items-center justify-center gap-2 ${showFrames ? 'sync-panel p-2 low:p-1.5 low:min-h-[88px]' : 'p-1 low:min-h-[72px]'} ${tileHeight} ${app.id === sorting.draggedId ? 'opacity-30' : ''}`}
               >
                 {editMode ? (
                   <div className="absolute top-1.5 inset-x-1.5 flex items-center justify-between pointer-events-none">
@@ -350,26 +401,16 @@ export const AppsScreen: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => (editMode ? togglePinApp(app.id) : openAppTile(app))}
+                  onPointerDown={(e) => sorting.onPointerDown(e, app.id)}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onClick={() => {
+                    if (sorting.ignoresClick.current) return;
+                    if (editMode) togglePinApp(app.id);
+                    else openAppTile(app);
+                  }}
                   className="sync-press w-full flex flex-col items-center justify-center gap-1.5 low:gap-1 text-center"
                 >
-                  {(() => {
-                    const nativeIcon = getAppIconUrl(app.packageName);
-                    return nativeIcon ? (
-                      <img
-                        src={nativeIcon}
-                        alt={app.name}
-                        className={`${iconSize} rounded-xl object-contain ${showFrames ? 'shadow-sm' : ''}`}
-                      />
-                    ) : (
-                      <div
-                        className={`${iconSize} rounded-xl flex items-center justify-center text-white shadow-sm`}
-                        style={{ backgroundColor: app.accentColor }}
-                      >
-                        {renderAppIcon(app.iconKey)}
-                      </div>
-                    );
-                  })()}
+                  {appIcon(app)}
                   {showNames && (
                     <div className="min-w-0 w-full">
                       <div
@@ -392,6 +433,13 @@ export const AppsScreen: React.FC = () => {
           </div>
         )}
       </div>
+
+      {draggedApp && (
+        <div ref={sorting.ghost} className="absolute left-0 top-0 z-30 pointer-events-none">
+          {/* Above the finger, which would cover it */}
+          <div className="-translate-x-1/2 -translate-y-3/4 scale-125 drop-shadow-xl">{appIcon(draggedApp)}</div>
+        </div>
+      )}
 
       {/* Add Apps from List Picker Modal */}
       {addModalOpen && (

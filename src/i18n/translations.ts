@@ -398,6 +398,8 @@ export interface TranslationBundle {
   apps: {
     categories: Record<'All' | AndroidAppItem['category'], string>;
     editApps: string;
+    sortByName: string;
+    dragToSort: string;
     openAs: Record<'full' | 'wide' | 'half', string>;
     addApp: string;
     noAppsInCategory: string;
@@ -1148,6 +1150,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         System: 'System',
       },
       editApps: 'Edytuj',
+      sortByName: 'Ułóż alfabetycznie',
+      dragToSort: 'Przytrzymaj ikonę i przesuń ją w nowe miejsce. Na ekranie głównym kolejność jest taka sama.',
       openAs: { full: 'Otwieraj na pełnym ekranie', wide: 'Otwieraj w oknie na całą szerokość', half: 'Otwieraj na pół ekranu' },
       addApp: 'Dodaj',
       noAppsInCategory: 'Brak aplikacji w tej kategorii',
@@ -1922,6 +1926,8 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
         System: 'System',
       },
       editApps: 'Edit Apps',
+      sortByName: 'Sort by name',
+      dragToSort: 'Hold an icon and drag it to a new place. Home uses the same order.',
       openAs: { full: 'Open full screen', wide: 'Open in a window over the whole width', half: 'Open in one half' },
       addApp: 'Add App',
       noAppsInCategory: 'No apps in this category yet',
