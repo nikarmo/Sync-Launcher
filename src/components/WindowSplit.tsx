@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { flushSync } from 'react-dom';
 import { Maximize2, PictureInPicture2 } from 'lucide-react';
 import { useLauncher } from '../context/LauncherContext';
+import { findProjectionApp } from '../data/appCatalog';
 import { useAppWindow } from '../hooks/useAppWindow';
 import { useOpenBesideWindow } from '../hooks/useOpenBesideWindow';
 import { useReopenOnReturn } from '../hooks/useReopenOnReturn';
@@ -17,8 +18,8 @@ interface WindowSplitValue {
   split: boolean;
   /** Opens apps in the window */
   appWindow: ReturnType<typeof useAppWindow>;
-  /** Opens an app in a window as wide as the screen, or in one half */
-  openAppAs: (app: AndroidAppItem, wide: boolean) => void;
+  /** Opens an app the way chosen in Apps: full screen, or in a wide or a half window */
+  openAppTile: (app: AndroidAppItem) => void;
 }
 
 const WindowSplitContext = createContext<WindowSplitValue | null>(null);
@@ -30,7 +31,7 @@ export const useWindowSplit = () => useContext(WindowSplitContext)!;
  * here. The navigation screen has a split of its own, with room for two windows.
  */
 export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { settings, updateSettings, launchAndroidApp, t } = useLauncher();
+  const { settings, updateSettings, launchAndroidApp, installedNativeApps, t } = useLauncher();
   const [broughtWindow] = useState(findOpenAppWindow);
   const windowOnLeft = settings.appWindowSide === 'left';
   const windowAreaRef = useRef<HTMLDivElement>(null);
@@ -73,8 +74,15 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
     flushSync(() => setWide(!wide));
     showWindow();
   };
-  const openAppAs = (app: AndroidAppItem, asWide: boolean) => {
-    flushSync(() => setWide(asWide));
+  const openAppTile = (app: AndroidAppItem) => {
+    if (split) return appWindow.openApp(app);
+    // The equalizer looks up the head unit's own app, and Android Auto is made for the whole screen
+    const isFullScreen =
+      settings.appsOpenAs === 'full' ||
+      app.module === 'equalizer' ||
+      app.packageName === findProjectionApp(installedNativeApps)?.packageName;
+    if (isFullScreen || !appWindow.available) return launchAndroidApp(app);
+    flushSync(() => setWide(settings.appsOpenAs === 'wide'));
     if (appWindow.openPackage(app.packageName, '', true)) return;
     setWide(false);
     launchAndroidApp(app);
@@ -97,7 +105,7 @@ export const WindowSplit: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   return (
-    <WindowSplitContext.Provider value={{ split, appWindow, openAppAs }}>
+    <WindowSplitContext.Provider value={{ split, appWindow, openAppTile }}>
       <div className="relative h-full w-full overflow-hidden">
         <div
           data-half={split ? '' : undefined}

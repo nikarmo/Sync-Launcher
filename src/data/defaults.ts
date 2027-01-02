@@ -474,6 +474,7 @@ export const DEFAULT_SETTINGS: LauncherSettings = {
   homeHidePhoneCard: false,
   homeQuickTile: 'contacts',
   homeAppsInWindow: false,
+  appTiles: { homeFrames: false, homeNames: false, menuFrames: false, menuNames: true },
   appsOpenAs: 'wide',
   hideTopBarBesideWindow: false,
   projectionKind: 'android-auto',

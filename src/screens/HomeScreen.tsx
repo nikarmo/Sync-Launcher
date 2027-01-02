@@ -217,7 +217,9 @@ export const HomeScreen: React.FC = () => {
                         ? t.home.btAudio
                         : t.home.usbMedia;
 
-  const { split, appWindow } = useWindowSplit();
+  const { split, appWindow, openAppTile } = useWindowSplit();
+  const { homeNames } = settings.appTiles;
+  const homeFrames = settings.appTiles.homeFrames && !split;
 
   const quickDial =
     quickDialEntries.length > 0 ? (
@@ -956,7 +958,7 @@ export const HomeScreen: React.FC = () => {
             style={hidePhoneCard ? undefined : { borderColor: 'var(--sync-border)' }}
           >
             <div
-              className="grid gap-1.5"
+              className={`grid gap-1.5 ${showQuickSwitch ? 'h-full' : ''}`}
               style={{ gridTemplateColumns: `repeat(${Math.max(3, Math.min(5, pinnedApps.length))}, minmax(0, 1fr))` }}
             >
               {pinnedApps.length === 0 && (
@@ -975,20 +977,24 @@ export const HomeScreen: React.FC = () => {
                   <button
                     key={app.id}
                     type="button"
-                    onClick={() => appWindow.openApp(app)}
-                    className="sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[3.25rem] rounded-lg border"
-                    style={{
-                      backgroundColor: 'var(--sync-surface-subtle)',
-                      borderColor: 'var(--sync-border)',
-                    }}
+                    onClick={() => openAppTile(app)}
+                    aria-label={app.name}
+                    className={`sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[3.25rem] rounded-lg ${homeFrames ? 'border' : ''}`}
+                    style={
+                      homeFrames
+                        ? { backgroundColor: 'var(--sync-surface-subtle)', borderColor: 'var(--sync-border)' }
+                        : undefined
+                    }
                   >
-                    <AppShortcutIcon app={app} />
-                    <span
-                      className="text-xs font-semibold truncate max-w-full"
-                      style={{ color: 'var(--sync-ink)' }}
-                    >
-                      {app.name}
-                    </span>
+                    <AppShortcutIcon app={app} large={!homeNames} />
+                    {homeNames && (
+                      <span
+                        className="text-xs font-semibold truncate max-w-full"
+                        style={{ color: 'var(--sync-ink)' }}
+                      >
+                        {app.name}
+                      </span>
+                    )}
                   </button>
                 );
               })}
