@@ -1,5 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { forgetAppWindow, isLauncherCovered, onAppWindowClosed, setWindowedLayout } from '../lib/openAppWindow';
+import {
+  forgetAppWindow,
+  isLauncherCovered,
+  onAppWindowClosed,
+  onLauncherVisible,
+  setWindowedLayout,
+} from '../lib/openAppWindow';
 import { checkLauncherUncovered, isAppWindowOpen } from '../utils/androidBridge';
 
 /** A touch this close to the focus change means the driver tapped the launcher, not the window's X. */
@@ -82,6 +88,14 @@ export function useSplitForAppWindow(
     holdUntilRef.current = performance.now() + HOLD_MS;
     startLoading();
   };
+  // A full-screen app over the launcher closes nothing, and neither does coming back from it
+  useEffect(
+    () =>
+      onLauncherVisible((visible, byDriver) => {
+        if (byDriver) holdUntilRef.current = visible ? performance.now() + HOLD_MS : Infinity;
+      }),
+    []
+  );
 
   useEffect(() => {
     if (!packageName) return;

@@ -398,8 +398,38 @@ export function canOpenAppsInWindow(): boolean {
   return typeof window.Sync3Android?.openInWindow === 'function';
 }
 
-/** Opens an installed app in a floating window placed over the given element. */
-export function openAppInWindow(packageName: string, target: Element, uri = ''): boolean {
+/** Android may show its bars together with a window, which makes the launcher's page smaller. */
+const BARS_MS = 4000;
+const BARS_SETTLE_MS = 300;
+const stopFollowing = new Map<string, () => void>();
+
+/** Places the window again when the page changes its size right after the window was opened. */
+function followTarget(packageName: string, target: Element): void {
+  stopFollowing.get(packageName)?.();
+  let settled: ReturnType<typeof setTimeout> | undefined;
+  const onResize = () => {
+    clearTimeout(settled);
+    settled = setTimeout(() => {
+      if (target.isConnected) placeWindow(packageName, target, '');
+    }, BARS_SETTLE_MS);
+  };
+  const onVisible = (event: Event) => {
+    if (!(event as CustomEvent<{ visible?: boolean }>).detail?.visible) stop();
+  };
+  const stop = () => {
+    clearTimeout(settled);
+    clearTimeout(end);
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('sync3-android-visible', onVisible);
+    stopFollowing.delete(packageName);
+  };
+  const end = setTimeout(stop, BARS_MS);
+  window.addEventListener('resize', onResize);
+  window.addEventListener('sync3-android-visible', onVisible);
+  stopFollowing.set(packageName, stop);
+}
+
+function placeWindow(packageName: string, target: Element, uri: string): boolean {
   const { left, top, right, bottom } = target.getBoundingClientRect();
   const { innerWidth: w, innerHeight: h } = window;
   try {
@@ -409,6 +439,13 @@ export function openAppInWindow(packageName: string, target: Element, uri = ''):
   } catch {
     return false;
   }
+}
+
+/** Opens an installed app in a floating window placed over the given element. */
+export function openAppInWindow(packageName: string, target: Element, uri = ''): boolean {
+  const opening = placeWindow(packageName, target, uri);
+  if (opening) followTarget(packageName, target);
+  return opening;
 }
 
 /** True while the app is in one of the launcher's windows, also one hidden behind the launcher. */
@@ -425,6 +462,7 @@ export function isAppWindowOpen(packageName: string): boolean {
  * A navigation is ended as well, if possible. Other apps may go on, so that music keeps playing.
  */
 export function closeAppWindow(packageName: string): void {
+  stopFollowing.get(packageName)?.();
   try {
     if (isNavigationApp(packageName) && window.Sync3Android?.quitApp) window.Sync3Android.quitApp(packageName);
     else window.Sync3Android?.closeWindow?.(packageName);
