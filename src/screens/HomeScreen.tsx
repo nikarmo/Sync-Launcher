@@ -25,6 +25,7 @@ import { shownTurn, shownTurnDistance } from '../i18n/turnTexts';
 import { useWindowSplit } from '../components/WindowSplit';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { CoverArt } from '../components/CoverArt';
+import { RadioArt } from '../components/RadioArt';
 import { TrackProgressBar } from '../components/PlaybackProgress';
 import { SyncMapView } from '../components/SyncMapView';
 import { My20NextIcon, My20PauseIcon, My20PlayIcon, My20PrevIcon, tabIcon } from '../components/SyncIcons';
@@ -218,6 +219,8 @@ export const HomeScreen: React.FC = () => {
                         : t.home.usbMedia;
 
   const { split, appWindow, openAppTile } = useWindowSplit();
+  /** In a low tile this takes the place of the song, as there is room for two lines only */
+  const netRadioTrouble = netRadioStatus === 'connecting' || netRadioStatus === 'error';
   const { homeNames } = settings.appTiles;
   const homeFrames = settings.appTiles.homeFrames && !split;
 
@@ -641,10 +644,7 @@ export const HomeScreen: React.FC = () => {
               ref={audioRowRef}
               className={`flex ${settings.coverOnRight ? 'flex-row-reverse' : ''} items-center gap-3 min-w-0 min-h-[3.5rem] short:min-h-[3rem] flex-1 overflow-hidden`}
             >
-              <button
-                type="button"
-                onClick={togglePlay}
-                aria-label={isPlaying ? 'Pause' : 'Play'}
+              <RadioArt
                 className="sync-press rounded-xl overflow-hidden shrink-0 border shadow-sm"
                 style={{
                   width: `${audioArtPx}px`,
@@ -652,17 +652,11 @@ export const HomeScreen: React.FC = () => {
                   borderColor: 'var(--sync-border)',
                   backgroundColor: 'var(--sync-surface-subtle)',
                 }}
-              >
-                <PolishRadioLogo
-                  stationId={activeNetRadioStation.id}
-                  station={activeNetRadioStation}
-                  className="w-full h-full"
-                />
-              </button>
+              />
               <button
                 type="button"
                 onClick={() => setActiveTab('audio')}
-                className="flex-1 min-w-0 text-left flex flex-col justify-center overflow-hidden"
+                className="self-stretch [container-type:size] flex-1 min-w-0 text-left flex flex-col justify-center overflow-hidden"
               >
                 <div
                   className="font-display font-bold truncate text-sm sm:text-base leading-snug"
@@ -671,7 +665,7 @@ export const HomeScreen: React.FC = () => {
                   {activeNetRadioStation.name}
                 </div>
                 <div
-                  className="text-xs font-semibold mt-0.5 truncate leading-snug"
+                  className={`text-xs font-semibold mt-0.5 truncate leading-snug ${netRadioTrouble ? '[@container(max-height:3.85rem)]:hidden' : ''}`}
                   style={{
                     color: netRadioNowPlaying ? 'var(--sync-ink)' : 'var(--sync-ink-muted)',
                   }}
@@ -683,7 +677,7 @@ export const HomeScreen: React.FC = () => {
                     : `${activeNetRadioStation.genre} · ${activeNetRadioStation.city}`}
                 </div>
                 <div
-                  className="text-xs font-semibold mt-1 truncate tabular-nums leading-snug"
+                  className={`text-xs font-semibold mt-1 truncate tabular-nums leading-snug ${netRadioTrouble ? '' : '[@container(max-height:3.85rem)]:hidden'}`}
                   style={{
                     color:
                       netRadioStatus === 'error'

@@ -151,6 +151,10 @@ export interface TranslationBundle {
     netRadioLive: string;
     netRadioConnecting: string;
     netRadioPaused: string;
+    showStationLogo: string;
+    showSongCover: string;
+    searchingCover: string;
+    noCover: string;
     netRadioError: string;
     netRadioRetry: string;
     netRadioSearchPlaceholder: string;
@@ -884,6 +888,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       netRadioLive: 'Na żywo',
       netRadioConnecting: 'Łączenie…',
       netRadioPaused: 'Wstrzymano',
+      showStationLogo: 'Pokaż logo stacji',
+      showSongCover: 'Pokaż okładkę utworu',
+      searchingCover: 'Szukam okładki…',
+      noCover: 'Brak okładki',
       netRadioError: 'Brak połączenia ze stacją',
       netRadioRetry: 'Ponów',
       netRadioSearchPlaceholder: 'Szukaj stacji lub gatunku...',
@@ -1654,6 +1662,10 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       netRadioLive: 'Live',
       netRadioConnecting: 'Connecting…',
       netRadioPaused: 'Paused',
+      showStationLogo: 'Show the station logo',
+      showSongCover: 'Show the song cover',
+      searchingCover: 'Looking for the cover…',
+      noCover: 'No cover',
       netRadioError: 'Stream unavailable',
       netRadioRetry: 'Retry',
       netRadioSearchPlaceholder: 'Search station or genre...',
