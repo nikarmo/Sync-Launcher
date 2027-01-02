@@ -100,14 +100,12 @@ export const AppsScreen: React.FC = () => {
 
   const { split, appWindow, openAppTile } = useWindowSplit();
   // Editing needs the frames for its buttons, and the names to know what is removed
-  const showFrames = settings.appTiles.menuFrames || editMode;
+  const showFrames = (settings.appTiles.menuFrames && !split) || editMode;
   const showNames = settings.appTiles.menuNames || editMode;
   const gridColumns = split
     ? editMode // The buttons on both sides of the icon need the room
       ? 'grid-cols-2'
-      : showFrames
-        ? 'grid-cols-3'
-        : 'grid-cols-4'
+      : 'grid-cols-4'
     : showFrames
       ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
       : 'grid-cols-4 sm:grid-cols-5 md:grid-cols-6';

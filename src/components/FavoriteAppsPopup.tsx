@@ -5,6 +5,8 @@ import { AndroidAppItem } from '../types/launcher';
 import { AppShortcutIcon } from './AppShortcutIcon';
 
 interface FavoriteAppsPopupProps {
+  /** An app window is open beside the map */
+  split: boolean;
   windowsAvailable: boolean;
   windowsEnabled: boolean;
   onToggleWindows: () => void;
@@ -14,6 +16,7 @@ interface FavoriteAppsPopupProps {
 
 /** Apps pinned to Home, reachable from the full map. */
 export const FavoriteAppsPopup: React.FC<FavoriteAppsPopupProps> = ({
+  split,
   windowsAvailable,
   windowsEnabled,
   onToggleWindows,
@@ -21,7 +24,8 @@ export const FavoriteAppsPopup: React.FC<FavoriteAppsPopupProps> = ({
   onClose,
 }) => {
   const { apps, settings, setActiveTab, t } = useLauncher();
-  const { homeFrames, homeNames } = settings.appTiles;
+  const { homeNames } = settings.appTiles;
+  const homeFrames = settings.appTiles.homeFrames && !split;
   const tileClass = `sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[4.25rem] min-w-0 rounded-lg ${homeFrames ? 'border' : ''}`;
   const buttonStyle = {
     backgroundColor: 'var(--sync-surface-subtle)',

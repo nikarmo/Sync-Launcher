@@ -822,6 +822,7 @@ export const NavigationScreen: React.FC = () => {
         <AppWindowNotice />
         {appsOpen && (
           <FavoriteAppsPopup
+            split={split}
             windowsAvailable={appWindow.available}
             windowsEnabled={appWindow.enabled}
             onToggleWindows={appWindow.toggle}

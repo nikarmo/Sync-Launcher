@@ -355,7 +355,7 @@ export interface LauncherSettings {
   homeQuickTile: 'contacts' | 'apps';
   /** Open apps from the map in a floating window instead of full screen */
   homeAppsInWindow: boolean;
-  /** Frames and names of the app tiles on Home (and in its list over the map) and in Apps */
+  /** Frames and names of the app tiles on Home (and in its list over the map) and in Apps; never frames beside an app window */
   appTiles: AppTiles;
   /** How the tiles on Home and in Apps open them: over everything, or in a window between the bars */
   appsOpenAs: 'full' | 'wide' | 'half';

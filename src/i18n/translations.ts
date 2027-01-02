@@ -1215,7 +1215,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeightDesc: 'Górny pasek i dolne menu. Niższe zostawiają więcej miejsca na mapę',
       barHeights: { low: 'Niskie', medium: 'Średnie', sync: 'Jak w Sync 3.4' },
       appTilesTitle: 'Ikony aplikacji',
-      appTilesDesc: 'Bez ramek w menu Aplikacje mieści się więcej ikon',
+      appTilesDesc: 'Bez ramek mieści się więcej ikon. Obok otwartego okna ramek nie ma nigdy.',
       appTiles: {
         homeFrames: 'Ramki na ekranie głównym',
         homeNames: 'Podpisy na ekranie głównym',
@@ -1985,7 +1985,7 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeightDesc: 'The top bar and the bottom menu. Lower ones leave more room for the map',
       barHeights: { low: 'Low', medium: 'Medium', sync: 'Like Sync 3.4' },
       appTilesTitle: 'App icons',
-      appTilesDesc: 'Without frames more icons fit in Apps',
+      appTilesDesc: 'More icons fit without frames. Beside an open window there are never any.',
       appTiles: {
         homeFrames: 'Frames on Home',
         homeNames: 'Names on Home',

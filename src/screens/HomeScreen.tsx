@@ -218,7 +218,8 @@ export const HomeScreen: React.FC = () => {
                         : t.home.usbMedia;
 
   const { split, appWindow, openAppTile } = useWindowSplit();
-  const { homeFrames, homeNames } = settings.appTiles;
+  const { homeNames } = settings.appTiles;
+  const homeFrames = settings.appTiles.homeFrames && !split;
 
   const quickDial =
     quickDialEntries.length > 0 ? (
