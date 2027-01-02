@@ -119,6 +119,7 @@ import {
   transferNativeCallAudioToSpeaker,
   triggerNativeAutoStartNow,
 } from '../utils/androidBridge';
+import { moveAppTo, sortAppsByName } from '../lib/appOrder';
 import { isCarArrow } from '../lib/carArrow';
 import { carWarnings } from '../lib/carWarnings';
 import { useReportsBattery } from '../lib/carData';
@@ -374,6 +375,9 @@ interface LauncherContextValue {
   addAppFromList: (entry: CatalogAppEntry) => void;
   addCustomApp: (name: string, packageName: string, category: AndroidAppItem['category'], module: BuiltinAppModule) => void;
   removeApp: (id: string) => void;
+  /** Puts an app in the place of another one, here and among the icons on Home */
+  moveApp: (id: string, placeOfId: string) => void;
+  sortApps: () => void;
 
   // Helpers
   formatTemp: (tempF: number) => string;
@@ -3337,6 +3341,18 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [playClickTone]
   );
 
+  const moveApp = useCallback(
+    (id: string, placeOfId: string) => setApps((prev) => moveAppTo(prev, id, placeOfId)),
+    []
+  );
+
+  const sortApps = useCallback(() => {
+    playClickTone();
+    // By the names on the screen: some tiles are saved under another one
+    const names = new Map(visibleApps.map((app) => [app.id, app.name]));
+    setApps((prev) => sortAppsByName(prev, lang, (app) => names.get(app.id) ?? app.name));
+  }, [playClickTone, lang, visibleApps]);
+
   const updateSettings = useCallback(
     (patch: Partial<LauncherSettings>) => {
       if (
@@ -3703,6 +3719,8 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     addAppFromList,
     addCustomApp,
     removeApp,
+    moveApp,
+    sortApps,
     formatTemp,
     formatWeatherTemp,
     formatSpeed,
