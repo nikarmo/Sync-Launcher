@@ -1,4 +1,4 @@
-import { AndroidAppItem, AppLanguage, BarHeight, SignAtNight, ThemeMode } from '../types/launcher';
+import { AndroidAppItem, AppLanguage, AppTiles, BarHeight, SignAtNight, ThemeMode } from '../types/launcher';
 import type { ShareReceiverState } from '../utils/androidBridge';
 
 export interface TranslationBundle {
@@ -459,6 +459,9 @@ export interface TranslationBundle {
     barHeightTitle: string;
     barHeightDesc: string;
     barHeights: Record<BarHeight, string>;
+    appTilesTitle: string;
+    appTilesDesc: string;
+    appTiles: Record<keyof AppTiles, string>;
     hideTopBar: string;
     hideTopBarDesc: string;
     brightText: string;
@@ -1211,6 +1214,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeightTitle: 'Wysokość pasków',
       barHeightDesc: 'Górny pasek i dolne menu. Niższe zostawiają więcej miejsca na mapę',
       barHeights: { low: 'Niskie', medium: 'Średnie', sync: 'Jak w Sync 3.4' },
+      appTilesTitle: 'Ikony aplikacji',
+      appTilesDesc: 'Bez ramek w menu Aplikacje mieści się więcej ikon',
+      appTiles: {
+        homeFrames: 'Ramki na ekranie głównym',
+        homeNames: 'Podpisy na ekranie głównym',
+        menuFrames: 'Ramki w Aplikacjach',
+        menuNames: 'Podpisy w Aplikacjach',
+      },
       hideTopBar: 'Chowaj górny pasek przy otwartym oknie',
       hideTopBarDesc: 'Okno aplikacji jest wyższe, a przycisk Home przechodzi do dolnego menu',
       brightText: 'Jaśniejsze teksty w nocy',
@@ -1973,6 +1984,14 @@ export const TRANSLATIONS: Record<AppLanguage, TranslationBundle> = {
       barHeightTitle: 'Bar height',
       barHeightDesc: 'The top bar and the bottom menu. Lower ones leave more room for the map',
       barHeights: { low: 'Low', medium: 'Medium', sync: 'Like Sync 3.4' },
+      appTilesTitle: 'App icons',
+      appTilesDesc: 'Without frames more icons fit in Apps',
+      appTiles: {
+        homeFrames: 'Frames on Home',
+        homeNames: 'Names on Home',
+        menuFrames: 'Frames in Apps',
+        menuNames: 'Names in Apps',
+      },
       hideTopBar: 'Hide the top bar while a window is open',
       hideTopBarDesc: 'The app window is taller, and the Home button moves to the bottom menu',
       brightText: 'Brighter texts at night',

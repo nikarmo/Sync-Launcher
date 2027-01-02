@@ -542,6 +542,7 @@ export const LauncherProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       hideTopBarBesideWindow:
         persisted.settings?.hideTopBarBesideWindow ?? DEFAULT_SETTINGS.hideTopBarBesideWindow,
       projectionKind: persisted.settings?.projectionKind ?? DEFAULT_SETTINGS.projectionKind,
+      appTiles: { ...DEFAULT_SETTINGS.appTiles, ...persisted.settings?.appTiles },
       appsOpenAs: persisted.settings?.appsOpenAs ?? DEFAULT_SETTINGS.appsOpenAs,
       appWindowSide: persisted.settings?.appWindowSide ?? DEFAULT_SETTINGS.appWindowSide,
       mapView: persisted.settings?.mapView ?? DEFAULT_SETTINGS.mapView,

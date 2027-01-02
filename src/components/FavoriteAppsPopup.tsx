@@ -20,14 +20,15 @@ export const FavoriteAppsPopup: React.FC<FavoriteAppsPopupProps> = ({
   onOpen,
   onClose,
 }) => {
-  const { apps, setActiveTab, t } = useLauncher();
-  const tileClass =
-    'sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[4.25rem] min-w-0 rounded-lg border';
-  const tileStyle = {
+  const { apps, settings, setActiveTab, t } = useLauncher();
+  const { homeFrames, homeNames } = settings.appTiles;
+  const tileClass = `sync-press flex flex-col items-center justify-center gap-1 py-1.5 px-1 min-h-[4.25rem] min-w-0 rounded-lg ${homeFrames ? 'border' : ''}`;
+  const buttonStyle = {
     backgroundColor: 'var(--sync-surface-subtle)',
     borderColor: 'var(--sync-border)',
     color: 'var(--sync-ink)',
   };
+  const tileStyle = homeFrames ? buttonStyle : { color: 'var(--sync-ink)' };
 
   return (
     <>
@@ -67,7 +68,7 @@ export const FavoriteAppsPopup: React.FC<FavoriteAppsPopupProps> = ({
               onClick={onClose}
               aria-label={t.common.close}
               className="sync-press flex items-center justify-center w-10 min-h-[2.5rem] rounded-lg border"
-              style={tileStyle}
+              style={buttonStyle}
             >
               <X className="w-4 h-4" />
             </button>
@@ -84,23 +85,25 @@ export const FavoriteAppsPopup: React.FC<FavoriteAppsPopupProps> = ({
                   onClose();
                   onOpen(app);
                 }}
+                aria-label={app.name}
                 className={tileClass}
                 style={tileStyle}
               >
-                <AppShortcutIcon app={app} />
-                <span className="text-xs font-semibold truncate max-w-full">{app.name}</span>
+                <AppShortcutIcon app={app} large={!homeNames} />
+                {homeNames && <span className="text-xs font-semibold truncate max-w-full">{app.name}</span>}
               </button>
             ))}
           <button
             type="button"
             onClick={() => setActiveTab('apps')}
+            aria-label={t.home.moreApps}
             className={tileClass}
             style={tileStyle}
           >
             <span className="flex items-center justify-center w-9 h-9">
               <LayoutGrid className="w-5 h-5" style={{ color: 'var(--sync-accent)' }} />
             </span>
-            <span className="text-xs font-semibold truncate max-w-full">{t.home.moreApps}</span>
+            {homeNames && <span className="text-xs font-semibold truncate max-w-full">{t.home.moreApps}</span>}
           </button>
         </div>
       </div>

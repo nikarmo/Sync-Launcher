@@ -269,6 +269,8 @@ export interface TripComputerState {
   liveGpsActive: boolean;
 }
 
+export type AppTiles = Record<'homeFrames' | 'homeNames' | 'menuFrames' | 'menuNames', boolean>;
+
 export interface LauncherSettings {
   language: AppLanguage;
   themeMode: ThemeMode;
@@ -351,9 +353,11 @@ export interface LauncherSettings {
   homeHidePhoneCard: boolean;
   /** Very low screens show either favourite contacts or app shortcuts on Home */
   homeQuickTile: 'contacts' | 'apps';
-  /** Open apps from Home and the map in a floating window instead of full screen */
+  /** Open apps from the map in a floating window instead of full screen */
   homeAppsInWindow: boolean;
-  /** How the list of apps opens them: over everything, or in a window between the bars */
+  /** Frames and names of the app tiles on Home (and in its list over the map) and in Apps */
+  appTiles: AppTiles;
+  /** How the tiles on Home and in Apps open them: over everything, or in a window between the bars */
   appsOpenAs: 'full' | 'wide' | 'half';
   /** An open app window also takes the place of the top bar */
   hideTopBarBesideWindow: boolean;

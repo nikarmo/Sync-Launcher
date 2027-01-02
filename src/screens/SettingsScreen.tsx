@@ -1913,6 +1913,40 @@ export const SettingsScreen: React.FC = () => {
               />
             </div>
 
+            <div
+              className="flex flex-col gap-3 pt-4 border-t"
+              style={{ borderColor: 'var(--sync-border)' }}
+            >
+              <div>
+                <div className="text-base font-bold" style={{ color: 'var(--sync-ink)' }}>
+                  {t.settings.appTilesTitle}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--sync-ink-muted)' }}>
+                  {t.settings.appTilesDesc}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {(['homeFrames', 'homeNames', 'menuFrames', 'menuNames'] as const).map((key) => (
+                  <div
+                    key={key}
+                    className="sync-switch-row flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border"
+                    style={{ backgroundColor: 'var(--sync-surface-subtle)', borderColor: 'var(--sync-border)' }}
+                  >
+                    <span className="text-sm font-semibold min-w-0" style={{ color: 'var(--sync-ink)' }}>
+                      {t.settings.appTiles[key]}
+                    </span>
+                    <OnOffSwitch
+                      isOn={settings.appTiles[key]}
+                      onToggle={() =>
+                        updateSettings({ appTiles: { ...settings.appTiles, [key]: !settings.appTiles[key] } })
+                      }
+                      label={t.settings.appTiles[key]}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <AppIconCard />
 
             <div

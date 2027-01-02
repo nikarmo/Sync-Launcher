@@ -30,7 +30,6 @@ import { PHONE_QR_APP } from '../data/defaults';
 import {
   CatalogAppEntry,
   classifyNativeAndroidApp,
-  findProjectionApp,
   POPULAR_ANDROID_APPS,
 } from '../data/appCatalog';
 import { AppWindowNotice } from '../components/AppWindowNotice';
@@ -88,7 +87,6 @@ export const AppsScreen: React.FC = () => {
     installedNativeApps,
     getAppIconUrl,
     refreshInstalledApps,
-    launchAndroidApp,
     togglePinApp,
     addAppFromList,
     removeApp,
@@ -100,22 +98,23 @@ export const AppsScreen: React.FC = () => {
 
   const [editMode, setEditMode] = useState<boolean>(false);
 
-  const { split, appWindow, openAppAs } = useWindowSplit();
-  const openApp = (app: AndroidAppItem) => {
-    if (split) return appWindow.openApp(app);
-    // The equalizer looks up the head unit's own app, and Android Auto is made for the whole screen
-    const isFullScreen =
-      settings.appsOpenAs === 'full' ||
-      app.module === 'equalizer' ||
-      app.packageName === findProjectionApp(installedNativeApps)?.packageName;
-    if (isFullScreen || !appWindow.available) return launchAndroidApp(app);
-    openAppAs(app, settings.appsOpenAs === 'wide');
-  };
-  const gridColumns = !split
-    ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
-    : editMode // The buttons on both sides of the icon need the room
+  const { split, appWindow, openAppTile } = useWindowSplit();
+  // Editing needs the frames for its buttons, and the names to know what is removed
+  const showFrames = settings.appTiles.menuFrames || editMode;
+  const showNames = settings.appTiles.menuNames || editMode;
+  const gridColumns = split
+    ? editMode // The buttons on both sides of the icon need the room
       ? 'grid-cols-2'
-      : 'grid-cols-3';
+      : showFrames
+        ? 'grid-cols-3'
+        : 'grid-cols-4'
+    : showFrames
+      ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4'
+      : 'grid-cols-4 sm:grid-cols-5 md:grid-cols-6';
+  const tileHeight = !showFrames ? 'min-h-[84px]' : split ? 'min-h-[88px]' : 'min-h-[112px]';
+  const iconSize = showNames
+    ? 'w-[min(3rem,8vh)] h-[min(3rem,8vh)] low:w-10 low:h-10'
+    : 'w-14 h-14 low:w-12 low:h-12';
 
   const [category, setCategory] = useState<'All' | AndroidAppItem['category']>('All');
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
@@ -308,7 +307,7 @@ export const AppsScreen: React.FC = () => {
             {filteredApps.map((app) => (
               <div
                 key={app.id}
-                className={`sync-panel relative rounded-xl p-2 low:p-1.5 flex flex-col items-center justify-center gap-2 low:min-h-[88px] ${split ? 'min-h-[88px]' : 'min-h-[112px]'}`}
+                className={`relative rounded-xl flex flex-col items-center justify-center gap-2 ${showFrames ? 'sync-panel p-2 low:p-1.5 low:min-h-[88px]' : 'p-1 low:min-h-[72px]'} ${tileHeight}`}
               >
                 {editMode ? (
                   <div className="absolute top-1.5 inset-x-1.5 flex items-center justify-between pointer-events-none">
@@ -338,7 +337,7 @@ export const AppsScreen: React.FC = () => {
                     </button>
                   </div>
                 ) : (
-                  app.pinnedToHome && (
+                  showFrames && app.pinnedToHome && (
                     <span
                       role="img"
                       aria-label={t.apps.pinned}
@@ -353,7 +352,7 @@ export const AppsScreen: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => (editMode ? togglePinApp(app.id) : openApp(app))}
+                  onClick={() => (editMode ? togglePinApp(app.id) : openAppTile(app))}
                   className="sync-press w-full flex flex-col items-center justify-center gap-1.5 low:gap-1 text-center"
                 >
                   {(() => {
@@ -362,31 +361,33 @@ export const AppsScreen: React.FC = () => {
                       <img
                         src={nativeIcon}
                         alt={app.name}
-                        className="w-[min(3rem,8vh)] h-[min(3rem,8vh)] low:w-10 low:h-10 rounded-xl object-contain shadow-sm"
+                        className={`${iconSize} rounded-xl object-contain ${showFrames ? 'shadow-sm' : ''}`}
                       />
                     ) : (
                       <div
-                        className="w-[min(3rem,8vh)] h-[min(3rem,8vh)] low:w-10 low:h-10 rounded-xl flex items-center justify-center text-white shadow-sm"
+                        className={`${iconSize} rounded-xl flex items-center justify-center text-white shadow-sm`}
                         style={{ backgroundColor: app.accentColor }}
                       >
                         {renderAppIcon(app.iconKey)}
                       </div>
                     );
                   })()}
-                  <div className="min-w-0 w-full">
-                    <div
-                      className="font-display text-sm font-bold truncate"
-                      style={{ color: 'var(--sync-ink)' }}
-                    >
-                      {app.name}
+                  {showNames && (
+                    <div className="min-w-0 w-full">
+                      <div
+                        className="font-display text-sm font-bold truncate"
+                        style={{ color: 'var(--sync-ink)' }}
+                      >
+                        {app.name}
+                      </div>
+                      <div
+                        className={`text-xs font-medium truncate mt-0.5 low:hidden ${split || !showFrames ? 'hidden' : ''}`}
+                        style={{ color: 'var(--sync-ink-subtle)' }}
+                      >
+                        {t.apps.categories[app.category]}
+                      </div>
                     </div>
-                    <div
-                      className={`text-xs font-medium truncate mt-0.5 low:hidden ${split ? 'hidden' : ''}`}
-                      style={{ color: 'var(--sync-ink-subtle)' }}
-                    >
-                      {t.apps.categories[app.category]}
-                    </div>
-                  </div>
+                  )}
                 </button>
               </div>
             ))}

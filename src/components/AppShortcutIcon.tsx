@@ -50,14 +50,15 @@ function renderShortcutIcon(key: string) {
 }
 
 /** The app's own icon, or a coloured symbol when Android gives none. */
-export const AppShortcutIcon: React.FC<{ app: AndroidAppItem }> = ({ app }) => {
+export const AppShortcutIcon: React.FC<{ app: AndroidAppItem; large?: boolean }> = ({ app, large = false }) => {
   const { getAppIconUrl } = useLauncher();
   const nativeIcon = getAppIconUrl(app.packageName);
+  const size = large ? 'w-12 h-12' : 'w-9 h-9';
   return nativeIcon ? (
-    <img src={nativeIcon} alt="" className="w-9 h-9 rounded-md object-contain" />
+    <img src={nativeIcon} alt="" className={`${size} rounded-md object-contain`} />
   ) : (
     <span
-      className="flex items-center justify-center w-9 h-9 rounded-md text-white"
+      className={`flex items-center justify-center ${size} rounded-md text-white`}
       style={{ backgroundColor: app.accentColor }}
     >
       {renderShortcutIcon(app.iconKey)}
