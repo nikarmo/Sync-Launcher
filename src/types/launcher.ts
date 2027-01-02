@@ -318,6 +318,8 @@ export interface LauncherSettings {
   doorQuietResume: boolean;
   /** The cover and the station logo to the right of the title instead of the left */
   coverOnRight: boolean;
+  /** Internet radio shows the cover of the song instead of the logo of the station */
+  radioShowsCover: boolean;
   /** Brighter texts in the dark themes, as in Android Auto */
   brightText: boolean;
   /** Lamp in the top bar while the headlights are on */

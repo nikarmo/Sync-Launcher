@@ -37,6 +37,7 @@ import { useQueueCovers } from '../hooks/useQueueCovers';
 import type { NativeMediaQueueItem } from '../utils/androidBridge';
 import { isYoutube } from '../data/appCatalog';
 import { CoverArt } from '../components/CoverArt';
+import { RadioArt } from '../components/RadioArt';
 import { TrackElapsed, TrackProgressBar } from '../components/PlaybackProgress';
 import { AudioSource, InternetRadioCategory, InternetRadioStation } from '../types/launcher';
 import {
@@ -1333,7 +1334,7 @@ export const AudioScreen: React.FC = () => {
                 }}
                 className={`flex-1 min-h-[112px] low:min-h-[80px] half:min-h-max flex ${settings.coverOnRight ? 'flex-row-reverse' : ''} items-center gap-3 sm:gap-4 touch-pan-y select-none min-w-0`}
               >
-                <div
+                <RadioArt
                   className="rounded-xl overflow-hidden border shrink-0 shadow-md"
                   style={{
                     width: `${netLogoPx}px`,
@@ -1343,13 +1344,7 @@ export const AudioScreen: React.FC = () => {
                     borderColor: 'var(--sync-border-strong)',
                     backgroundColor: 'var(--sync-surface-subtle)',
                   }}
-                >
-                  <PolishRadioLogo
-                    stationId={activeNetRadioStation.id}
-                    station={activeNetRadioStation}
-                    className="w-full h-full"
-                  />
-                </div>
+                />
 
                 <div
                   className="min-w-0 flex-1 flex flex-col justify-between gap-2 low:gap-0"

@@ -12,7 +12,7 @@ import { fetchNativeRadioMetadata, NativeMediaQueueItem } from '../utils/android
 const RETRY_MS = 60_000;
 
 /** Covers for queue items that came without one. Returns the address, or '' while there is none. */
-export function useQueueCovers(queue: NativeMediaQueueItem[]): (item: CoverQuery) => string {
+export function useQueueCovers(queue: Pick<NativeMediaQueueItem, 'title' | 'artist' | 'artworkUrl'>[]): (item: CoverQuery) => string {
   const [covers, setCovers] = useState(loadCoverCache);
   const [retry, setRetry] = useState(0);
   const wanted = queue

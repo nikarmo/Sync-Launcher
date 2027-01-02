@@ -56,7 +56,7 @@ function parseRmfPlaylistJson(
       title: title || artist,
       artist: title && artist ? artist : undefined,
       album: String(current.recordTitle ?? '').trim() || undefined,
-      coverUrl: sanitizeCoverUrl(current.coverUrl || current.authorUrl),
+      coverUrl: sanitizeCoverUrl(current.coverUrl),
       nextTrack,
       updatedAt: Date.now(),
     };

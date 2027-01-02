@@ -66,6 +66,9 @@ export function parseCoverSearch(body: string | undefined, query: CoverQuery): s
   return match?.cover ?? '';
 }
 
+/** The same cover in a size for the big picture */
+export const largeCover = (url: string) => url.replace('/250x250-', '/500x500-');
+
 export function loadCoverCache(): Record<string, string> {
   try {
     const saved = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}');
